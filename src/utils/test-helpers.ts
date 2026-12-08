@@ -14,41 +14,68 @@ import { errorReporter } from '../core/error-reporter'
 import { modLoader } from '../core/mod-loader'
 import { PluginManager } from '../core/plugin-manager'
 import { SlotRegistry } from '../ui/slots/slot-registry'
+import { discoverPlugins, warnMissingPluginTomls } from '../core/plugin-discovery'
+import type { LoadedMod } from '../core/mod-loader'
+
+export interface BootTestPluginsOptions {
+  /** 覆盖玩家角色 id；默认 mod.playerCharacter ?? 'player' */
+  playerId?: string
+  /** 传给 bindingResolver 的绑定表；默认 mod.bindings（个别测试传 {} 隔离绑定） */
+  bindings?: Record<string, Record<string, string>>
+  /** 覆盖起始地点 id；null = 不设置地点；默认 mod.startingLocation ?? 第一个地点 */
+  locationId?: string | null
+  /** 设置选中角色；undefined = 不触碰 */
+  selectedCharacterId?: string | null
+  /** 插件加载前的测试专属准备（注册实体/地点等） */
+  beforePlugins?: () => void | Promise<void>
+}
+
+/** 只做「发现全部引擎插件 → loadPlugins」；调用方自己完成 mod 加载与上下文准备 */
+export async function loadAllTestPlugins(): Promise<PluginManager> {
+  const pluginManager = new PluginManager(apiSystem, eventBus, new SlotRegistry(), commandRegistry)
+  const { enginePlugins } = discoverPlugins()
+  await pluginManager.loadPlugins(enginePlugins, new Map())
+  return pluginManager
+}
 
 /**
  * 真实启动一遍引擎插件集（与 main.ts 同源：loadMod → bindings/condition → PluginManager）。
- * 集成测试复用此函数，避免各自手写 boot 或手工镜像前提注册（镜像会漂移）。
+ * 集成测试统一复用，避免各自手写 boot 或手工镜像前提注册（镜像会漂移）。
  * 调用方负责按需重置额外状态（时间、选中角色等）。
  */
-export async function bootTestPlugins(modName = 'test-mod'): Promise<PluginManager> {
+export async function bootTestPlugins(
+  modName = 'test-mod',
+  options: BootTestPluginsOptions = {},
+): Promise<PluginManager> {
   entitySystem.clear()
   commandRegistry.clear()
   errorReporter.clear()
   conditionEngine.clear()
 
   await modLoader.loadMod(modName)
-  const mod = modLoader.getMod()
+  const mod = modLoader.getMod() as LoadedMod | null
   if (!mod) throw new Error(`测试模组加载失败：${modName}`)
-  bindingResolver.loadBindings(mod.bindings)
+  bindingResolver.loadBindings(options.bindings ?? mod.bindings)
   conditionRegistry.clear()
   conditionRegistry.registerFromAttributes(mod.attributes)
   conditionRegistry.registerFromBindings(mod.bindings)
 
-  gameContext.setPlayer(mod.playerCharacter ?? 'player')
-  const startLoc = entitySystem.get('location', mod.startingLocation ?? '')
-    ?? mod.locations.values().next().value
-  if (startLoc) gameContext.setLocation(startLoc as any)
-
-  const pluginManager = new PluginManager(apiSystem, eventBus, new SlotRegistry(), commandRegistry)
-  const pluginModules = import.meta.glob('/src/plugins/*/index.ts', { eager: true }) as Record<string, any>
-  const pluginTomls = import.meta.glob('/src/plugins/*/plugin.toml', { import: 'default', eager: true }) as Record<string, string>
-  const enginePlugins = new Map<string, { toml: string; module?: any }>()
-  for (const [path, toml] of Object.entries(pluginTomls)) {
-    const dirName = path.match(/\/src\/plugins\/([^/]+)\//)?.[1]
-    if (!dirName) continue
-    enginePlugins.set(dirName, { toml, module: pluginModules[`/src/plugins/${dirName}/index.ts`] ?? undefined })
+  gameContext.setPlayer(options.playerId ?? mod.playerCharacter ?? 'player')
+  if (options.locationId !== null) {
+    const startLoc: any = options.locationId
+      ? entitySystem.get('location', options.locationId)
+      : entitySystem.get('location', mod.startingLocation ?? '') ?? mod.locations.values().next().value
+    if (startLoc) gameContext.setLocation(startLoc)
   }
-  await pluginManager.loadPlugins(enginePlugins, new Map())
+  if (options.selectedCharacterId !== undefined) {
+    gameContext.setSelectedCharacterId(options.selectedCharacterId)
+  }
+
+  await options.beforePlugins?.()
+  const discovery = discoverPlugins()
+  warnMissingPluginTomls(discovery)
+  const pluginManager = new PluginManager(apiSystem, eventBus, new SlotRegistry(), commandRegistry)
+  await pluginManager.loadPlugins(discovery.enginePlugins, new Map())
   return pluginManager
 }
 

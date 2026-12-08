@@ -18,6 +18,7 @@
     "check:catalog": "node scripts/gen-native-catalog.cjs --check",
     "scan:attrs": "node scripts/scan-attr-refs.cjs",
     "scan:erark": "node scripts/scan-erark-defs.cjs",
+    "check:boundaries": "node scripts/check-boundaries.cjs",
     "tauri": "tauri"
   },
   "dependencies": {

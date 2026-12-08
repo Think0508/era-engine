@@ -5,8 +5,19 @@
  * 靠注释维持隐含一致性契约。现集中到 core（core 不认识具体插件，只描述路径形态）。
  */
 
-/** B1 契约：插件自加载数据目录（跳过 pluginDefaultCache 驻留的目录） */
-export const SELF_LOADED_DATA_DIRS = ['/talk-common/']
+/**
+ * 插件自加载 TOML（mod-loader 跳过）：
+ * - talk-common：168 文件 / 73MB 口上数据
+ * - bondage/types.toml：h-bondage 插件 eager glob（插件默认 + mod 层）
+ * - h-hypnosis roleplay.toml：h-hypnosis 插件 eager glob
+ * 这些文件 parseModData 不消费；留在 mod-loader glob 里只会造成同一模块
+ * eager+dynamic 双所有权（INEFFECTIVE_DYNAMIC_IMPORT）与 raw 字符串死内存。
+ */
+export const SELF_LOADED_DATA_DIRS = [
+  '/talk-common/',
+  '/bondage/',
+  '/h-hypnosis/data/default/roleplay.toml',
+]
 
 /** 插件默认层 glob：任何插件 data/default 下的 TOML（SELF_LOADED 除外） */
 export const PLUGIN_DEFAULT_GLOB = '/src/plugins/*/data/default/**/*.toml'

@@ -26,12 +26,24 @@ export * from './mod-parse'
 
 // Vite 要求 glob 字面量：以下两处与 data-paths 的契约一致
 // （PLUGIN_DEFAULT_GLOB / talkCommonDefaultRoot 仅作文档化常量，不能在 glob 处插值）
-const tomlModules = import.meta.glob('/mods/**/*.toml', {
+// 负模式是 SELF_LOADED_DATA_DIRS 的构建期对应物：这些 TOML 由插件自己 eager glob，
+// 若仍留在动态 glob 里，同一模块 eager+dynamic 双所有权 → INEFFECTIVE_DYNAMIC_IMPORT
+// （运行时跳过只省 raw 内存，消不掉构建警告）。新增 SELF_LOADED 条目时同步加负模式。
+const tomlModules = import.meta.glob([
+  '/mods/**/*.toml',
+  // h-bondage 自行 eager glob（SELF_LOADED_DATA_DIRS 登记）
+  '!/mods/**/bondage/types.toml',
+], {
   import: 'default',
   eager: false,
 })
 
-const pluginDefaultModules = import.meta.glob('/src/plugins/*/data/default/**/*.toml', {
+const pluginDefaultModules = import.meta.glob([
+  '/src/plugins/*/data/default/**/*.toml',
+  // h-bondage / h-hypnosis 自行 eager glob（SELF_LOADED_DATA_DIRS 登记）
+  '!/src/plugins/*/data/default/bondage/types.toml',
+  '!/src/plugins/h-hypnosis/data/default/roleplay.toml',
+], {
   import: 'default',
   eager: false,
 })

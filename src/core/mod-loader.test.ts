@@ -277,6 +277,10 @@ describe('mod-loader integration', () => {
     expect([...cache.keys()].some(k => k.includes('/data/default/attributes.toml'))).toBe(true)
     expect([...cache.keys()].some(k => k.includes('/data/default/items.toml'))).toBe(true)
     expect([...cache.keys()].some(k => k.includes('/data/default/instructions/'))).toBe(true)
+    // h-bondage（插件默认 + mod 层）与 h-hypnosis roleplay 由插件自己 eager glob，
+    // mod-loader 不得再动态 glob 同一模块（否则 INEFFECTIVE_DYNAMIC_IMPORT + raw 死内存）
+    expect([...cache.keys()].some(k => k.includes('/bondage/'))).toBe(false)
+    expect([...cache.keys()].some(k => k.includes('/h-hypnosis/data/default/roleplay.toml'))).toBe(false)
   })
 
   // 注释：⚠️ 2026-08-14 第四轮审查——深拷贝注册 + resetWorld（退出到标题→新游戏干净世界）

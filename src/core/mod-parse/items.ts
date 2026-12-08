@@ -4,7 +4,7 @@ import { deepMerge } from '../template'
 import { errorReporter } from '../error-reporter'
 import type { ItemDef, LoadedMod, RawTomlMap } from '../mod-types'
 import { S, validateSchema } from './schema'
-import { parseFile } from './shared'
+import { loadEntriesByPrefix, parseFile } from './shared'
 
 // 只校验结构字段；use/consume/price 等类型问题保持 warning（见 loadItemDefs 合并后字段检查），不进 schema。
 const ITEM_SCHEMA = S.object({
@@ -19,6 +19,13 @@ const ITEM_SCHEMA = S.object({
 })
 
 export function loadItems(rawTomlMap: RawTomlMap, mod: LoadedMod, modName: string): void {
+  // 注释：物品模板（templates/item/）→ 实体表（原 mod-parse/index.ts 内联逻辑，行为不变；
+  // 该实体当前无消费方，保留写入以维持 LoadedMod 内容不变）
+  mod.entities.set(
+    '__templates_item__',
+    loadEntriesByPrefix(rawTomlMap, `/mods/${modName}/templates/item/`),
+  )
+
   const { items, modLayerIds } = loadItemDefs(rawTomlMap, modName)
   mod.items = items
   // 注释：mod 层物品 id 集合——revalidateItemUses 补跑用（use 校验时序：插件注册后执行）

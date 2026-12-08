@@ -11,6 +11,8 @@ import { eventBus } from '../core/event-bus'
 import { entitySystem } from '../core/entity-system'
 import { narrativeLog } from '../core/narrative-log'
 import { apiSystem } from '../core/api'
+import { autoSave } from '../core/save-system'
+import { errorReporter } from '../core/error-reporter'
 import { useGameStore, type LogEntry } from './stores/game-store'
 import { useUIStore } from './stores/ui-store'
 import { createCommandEvaluators } from './utils/command-eval'
@@ -193,11 +195,9 @@ export class EngineUIBridge {
     // 对齐 erArk pl_sleep_save_flag → sleep_settle.update_save()（auto 槽）
     const autosaveHandler: BridgeHandler = async (payload: any) => {
       try {
-        const { autoSave } = await import('../core/save-system')
         await autoSave(uiStore.toSaveData(), payload?.label ?? '睡醒自动存档')
       } catch (err) {
         // M14 修复：错误处理铁律——UI 层同样走 errorReporter（console.warn 静默无痕）
-        const { errorReporter } = await import('../core/error-reporter')
         errorReporter.report({
           source: 'engine-ui-bridge',
           severity: 'warning',
@@ -245,16 +245,14 @@ export class EngineUIBridge {
     // 错误只进 console，玩家无感知；@errors 调试命令默认隐藏）。经 errorReporter.onReport
     // 订阅（非事件总线——避免 event-bus 自身报错 → report → 事件循环）。只显示 error 级
     // （warning 仍进 console/@errors，避免刷屏）。订阅者只写日志，不再触发上报（无环）。
-    import('../core/error-reporter').then(({ errorReporter }) => {
-      this.errorUnsub = errorReporter.onReport((err) => {
-        if (err.severity !== 'error') return
-        const gameStore = useGameStore(this.pinia)
-        gameStore.addLogEntry({
-          id: `err-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          text: `⚠️ [${err.source}] ${err.message}${err.suggestion ? `（${err.suggestion}）` : ''}`,
-          type: 'system',
-          source: 'error-reporter',
-        })
+    this.errorUnsub = errorReporter.onReport((err) => {
+      if (err.severity !== 'error') return
+      const gameStore = useGameStore(this.pinia)
+      gameStore.addLogEntry({
+        id: `err-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        text: `⚠️ [${err.source}] ${err.message}${err.suggestion ? `（${err.suggestion}）` : ''}`,
+        type: 'system',
+        source: 'error-reporter',
       })
     })
 

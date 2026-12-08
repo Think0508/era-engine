@@ -11,6 +11,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useUIStore } from '../stores/ui-store'
 import { getUIText } from '../../core/ui-text'
 import { SAVE_CONFIG } from '../../core/save-system'
+import { getSaveSlots, getSaveMemory, saveGame, setSaveMemory, loadAndRestoreSave, deleteSave, exportSave, importSave } from '../../core/save-system'
 import ConfirmDialog from './ConfirmDialog.vue'
 
 const props = defineProps<{
@@ -70,7 +71,6 @@ const pageSlots = computed(() => {
 })
 
 async function refreshSlots(): Promise<void> {
-  const { getSaveSlots, getSaveMemory } = await import('../../core/save-system')
   const slots = await getSaveSlots()
   const map: Record<string, any> = {}
   for (const s of slots) {
@@ -116,7 +116,6 @@ const memLastSaveId = ref('')
 async function doSave(slotId: string): Promise<void> {
   busy.value = true
   try {
-    const { saveGame, getSaveMemory, setSaveMemory } = await import('../../core/save-system')
     await saveGame(slotId, uiStore.toSaveData(), `存档 ${slotId}`)
     // 注释：数字槽保存 → 更新界面记忆（对齐 erArk set_last_save_page/set_last_save_id）
     const mem = getSaveMemory()
@@ -136,7 +135,6 @@ async function doSave(slotId: string): Promise<void> {
 async function doLoad(slotId: string): Promise<void> {
   busy.value = true
   try {
-    const { loadAndRestoreSave } = await import('../../core/save-system')
     const data = await loadAndRestoreSave(slotId)
     if (!data) {
       showMsg(`读档失败：槽位 ${slotId} 不存在`, true)
@@ -155,7 +153,6 @@ async function doLoad(slotId: string): Promise<void> {
 async function doDelete(slotId: string): Promise<void> {
   busy.value = true
   try {
-    const { deleteSave } = await import('../../core/save-system')
     await deleteSave(slotId)
     showMsg(`已删除槽位 ${slotId}`)
     await refreshSlots()
@@ -169,7 +166,6 @@ async function doDelete(slotId: string): Promise<void> {
 // 注释：导出存档（下载 JSON 文件）
 async function doExport(slotId: string): Promise<void> {
   try {
-    const { exportSave } = await import('../../core/save-system')
     const json = await exportSave(slotId)
     if (!json) {
       showMsg(`导出失败：槽位 ${slotId} 不存在`, true)
@@ -196,7 +192,6 @@ async function doImport(file: File): Promise<void> {
   busy.value = true
   try {
     const text = await file.text()
-    const { importSave } = await import('../../core/save-system')
     const slotId = await importSave(text)
     showMsg(`导入成功：槽位 ${slotId}`)
     await refreshSlots()

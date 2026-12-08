@@ -1,6 +1,5 @@
 // 模组数据解析（2026-08-15 E1 拆分——mod-loader 解析段独立）
 // 依赖方向：mod-types ← mod-validate ← mod-parse ← mod-loader（无环）
-import type { Edge, LocationData, MapLayout, MoveConfig } from '../types'
 import type { Effect } from '../effect-type-registry'
 import { deepMerge } from '../template'
 import { errorReporter } from '../error-reporter'
@@ -15,7 +14,7 @@ import { parseConversationRef, resolveConversation } from '../mod-types'
 import type {
   LoadedMod, RawTomlMap, Quest, Conversation, ConversationRef, HConfig, HInstruction,
   MigrationStep, AITargetDef, AIBehaviorSpec, AIWorkTypeDef, AIEntertainmentTypeDef,
-  SleepConfig, RandomEventDef, AbilityDef, TalentDef, EquipmentSlot, CalendarConfig,
+  SleepConfig, RandomEventDef, AbilityDef, TalentDef,
   ReactiveLine, ConversationNode, ItemDef, SetDef, StatusEffectDef, JuelDef,
   GainRuleDef, AchievementDef,
   CounterDef, CounterViewDef, BattleEffectDef,
@@ -35,6 +34,8 @@ import {
   normalizeRelations,
 } from '../mod-validate'
 import { loadBodyShape } from './body-shape'
+import { loadMaps } from './maps'
+import { loadWorldConfig } from './world-config'
 import { createEmptyMod, loadMeta } from './meta'
 import { loadAttributes, loadBindings } from './attributes'
 import { createLoadMerged, loadEntriesByPrefix, parseFile } from './shared'
@@ -67,52 +68,6 @@ export function collectPluginDefaultStyles(rawTomlMap: RawTomlMap): Record<strin
   return defaultStyles
 }
 
-function loadLocations(
-  rawTomlMap: RawTomlMap,
-  modName: string,
-): Map<string, LocationData> {
-  const result = new Map<string, LocationData>()
-  const prefix = `/mods/${modName}/maps/locations/`
-  for (const [path, raw] of Object.entries(rawTomlMap)) {
-    if (!path.startsWith(prefix) || !path.endsWith('.toml')) continue
-    const data = parseFile(path, raw) as any
-    // Support both [[locations]] array and single-object file
-    const entries: any[] = data.locations ?? [data]
-    for (const loc of entries) {
-      if (!loc.id) {
-        throw new Error(`${path}: location 缺少 id 字段`)
-      }
-      if (loc.parent === undefined) {
-        loc.parent = null
-      }
-      // Silently ignore exits — new format uses parent chain + graph
-      delete loc.exits
-      result.set(loc.id, loc as LocationData)
-    }
-  }
-  return result
-}
-
-function loadGraph(
-  rawTomlMap: RawTomlMap,
-  modName: string,
-): Edge[] {
-  const result: Edge[] = []
-  const prefix = `/mods/${modName}/maps/graph/`
-  for (const [path, raw] of Object.entries(rawTomlMap)) {
-    if (!path.startsWith(prefix) || !path.endsWith('.toml')) continue
-    const data = parseFile(path, raw) as any
-    const edges = (data.edges as Edge[]) ?? []
-    for (const edge of edges) {
-      if (!edge.from || !edge.to) {
-        throw new Error(`${path}: edge 缺少 from 或 to 字段`)
-      }
-      result.push(edge)
-    }
-  }
-  return result
-}
-
 /**
  * 角色契约校验（标准角色契约 spec §10.1 决策 11a，加载时执行）：
  * ① 裸字段检查（通用机制，core 不认具体名）：属性承载命名空间（base/params/abilities/talents）
@@ -134,53 +89,16 @@ export function parseModData(modName: string, rawTomlMap: RawTomlMap): LoadedMod
 
   loadCharacterData(rawTomlMap, mod, modName)
 
-  mod.locations = loadLocations(rawTomlMap, modName)
-  mod.graph = loadGraph(rawTomlMap, modName)
-
-  // 注释：加载视觉地图 layout JSON
-  const layoutPrefix = `/mods/${modName}/maps/layout/`
-  for (const [path, raw] of Object.entries(rawTomlMap)) {
-    if (!path.startsWith(layoutPrefix) || !path.endsWith('.json')) continue
-    const data = parseFile(path, raw) as MapLayout
-    const layoutId = path.slice(layoutPrefix.length).replace(/\.json$/, '')
-    mod.layouts.set(layoutId, data)
-  }
+  loadMaps(rawTomlMap, mod, modName)
 
   // 注释：插件默认层 + mod 定义层合并（同名 key deepMerge；skipDeepMerge 时后写覆盖）
   const loadMerged = createLoadMerged(rawTomlMap, modName)
 
-  // 注释：加载移动配置（插件默认 + mod override）
-  const moveData = loadMerged<{ move: MoveConfig }>('move.toml', 'move')
-  if (moveData?.move) mod.moveConfig = moveData.move
-
-  const themePath = `/mods/${modName}/theme.toml`
-  if (themePath in rawTomlMap) {
-    mod.theme = parseFile(themePath, rawTomlMap[themePath]) as Record<
-      string,
-      Record<string, string>
-    >
-  }
+  loadWorldConfig(rawTomlMap, mod, modName)
 
   // 注释：加载定义数据——插件默认（Layer 1）+ mod 定义（Layer 3）
   // 插件默认在 /src/plugins/*/data/default/ 下，mod 定义在 /mods/${modName}/definitions/
   // 同名字段：mod 覆盖插件默认
-
-  // 注释：equipment.toml 和 calendar.toml 是 mod 文化/显示层定义
-  const equipmentData = loadMerged<{ slots: EquipmentSlot[] }>('equipment.toml', 'slots', true)
-  if (equipmentData?.slots) mod.equipmentSlots = equipmentData.slots
-
-  const calendarPath = `/mods/${modName}/definitions/calendar.toml`
-  if (calendarPath in rawTomlMap) {
-    const data = parseFile(calendarPath, rawTomlMap[calendarPath])
-    const cal = data.calendar as CalendarConfig | undefined
-    if (cal) {
-      mod.calendar = {
-        month_names: cal.month_names ?? [],
-        weekday_names: cal.weekday_names ?? [],
-        hour_names: cal.hour_names,
-      }
-    }
-  }
 
   loadNpcSpawns(rawTomlMap, mod, modName)
 

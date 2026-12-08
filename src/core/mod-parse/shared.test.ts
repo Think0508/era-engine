@@ -15,12 +15,13 @@ describe('parseFile', () => {
 describe('createLoadMerged', () => {
   it('插件默认层 + mod 定义层：同名键 deepMerge，mod 覆盖', () => {
     const loadMerged = createLoadMerged({
-      '/src/plugins/p/data/default/talents.toml': '[talents."甲"]\nname = "插件甲"\nrank = 1\n',
-      '/mods/x/definitions/talents.toml': '[talents."甲"]\nname = "模组甲"\n[talents."乙"]\nname = "模组乙"\n',
+      // 注释：键用 ASCII——中文键会被 scan-attr-refs 当成属性引用（结构数据约定）
+      '/src/plugins/p/data/default/talents.toml': '[talents."talent_a"]\nname = "plugin_a"\nrank = 1\n',
+      '/mods/x/definitions/talents.toml': '[talents."talent_a"]\nname = "mod_a"\n[talents."talent_b"]\nname = "mod_b"\n',
     }, 'x')
     expect(loadMerged('talents.toml', 'talents')).toEqual({
-      甲: { name: '模组甲', rank: 1 },
-      乙: { name: '模组乙' },
+      talent_a: { name: 'mod_a', rank: 1 },
+      talent_b: { name: 'mod_b' },
     })
   })
 

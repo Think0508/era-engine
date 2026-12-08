@@ -54,7 +54,7 @@ mods/     内容模组——TOML数据，一次只启用一个
 
 | 模块 | 路径 | 职责 |
 |------|------|------|
-| mod-loader | core/mod-loader.ts | 加载 mod TOML → 实体注册 |
+| mod-loader | core/mod-loader.ts + core/mod-parse/ | 加载 mod TOML → 实体注册（mod-parse/ 是解析编排 + 各数据类型 loader） |
 | template | core/template.ts | 模板深合并（多级继承） |
 | entity-system | core/entity-system.ts | 按 type+id 存取实体 |
 | binding-resolver | core/binding-resolver.ts | 插件通用名 ↔ mod 属性名映射 |
@@ -267,6 +267,18 @@ const data = TOML.parse(rawToml)
 - 模组切换：`mod-loader` 仅加载目标模组的文件，不碰其他模组
 - HMR：**未实现，有意不做**（全 `src/` 零处 `import.meta.hot`）。改 TOML → Vite 让该惰性模块失效 → 无 `accept` 处理器 → **整页重载**：数据生效，但内存进度回到标题界面。详见本文「开发时改 TOML 的行为」
 - 局限：新增模组文件夹需重启Vite dev server（因glob在启动时扫描）。但切换模组本来就要求重启，不是额外负担
+
+### 数据边界校验（mod-parse）
+
+`src/core/mod-parse/index.ts` 只做编排；每个数据类型一个 loader：
+`meta / attributes / characters / maps / world-config / conversations / items / definitions /
+body-shape / styles / scenes / runtime-data`，共享 `shared.ts`（TOML 解析与三层合并）与
+`schema.ts`（手写零依赖结构校验）。
+
+边界校验只检查 TOML 结构（类型/必填/数组元素），语义校验仍在 `mod-validate.ts` 与各 loader。
+校验失败通过 `errorReporter` 报 **文件 + TOML 键路径 + 原因 + 建议**，并跳过该条目
+（不中止整个 mod 加载；`meta.toml` 缺失仍是致命错误）。注意 `@iarna/toml` 不保留键的行号，
+因此 schema 错误用键路径定位，行号只出现在 TOML 语法错误里。
 
 ---
 

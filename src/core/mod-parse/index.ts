@@ -1,19 +1,19 @@
 // 模组数据解析（2026-08-15 E1 拆分——mod-loader 解析段独立）
 // 依赖方向：mod-types ← mod-validate ← mod-parse ← mod-loader（无环）
 import { parse as parseTOML } from '@iarna/toml'
-import type { Edge, EntityData, LocationData, MapLayout, MoveConfig } from './types'
-import type { Effect } from './effect-type-registry'
-import { resolveTemplate, deepMerge } from './template'
-import { ATTR } from './entity-utils'
-import { errorReporter } from './error-reporter'
+import type { Edge, EntityData, LocationData, MapLayout, MoveConfig } from '../types'
+import type { Effect } from '../effect-type-registry'
+import { resolveTemplate, deepMerge } from '../template'
+import { ATTR } from '../entity-utils'
+import { errorReporter } from '../error-reporter'
 import {
   modNamedCharactersPrefix,
   modSceneDialoguePath,
   modCharacterDialoguePath,
   modTalkStylesPath,
   PLUGIN_DEFAULT_STYLES_RE,
-} from './data-paths'
-import { parseConversationRef, resolveConversation } from './mod-types'
+} from '../data-paths'
+import { parseConversationRef, resolveConversation } from '../mod-types'
 import type {
   LoadedMod, RawTomlMap, Quest, Conversation, ConversationRef, HConfig, HInstruction,
   MigrationStep, AITargetDef, AIBehaviorSpec, AIWorkTypeDef, AIEntertainmentTypeDef,
@@ -22,7 +22,7 @@ import type {
   AttributeDefinition, ModDependency, PendingSpawn, GainRuleDef, AchievementDef,
   CounterDef, CounterViewDef, BodyShapeDef, BodyShapeTierDef, BattleEffectDef,
   ManualDef, ManualTierTable, ManualConfig,
-} from './mod-types'
+} from '../mod-types'
 import {
   validateCharacterContract,
   validateSceneSteps,
@@ -35,7 +35,7 @@ import {
   validateManualDefs,
   normalizeRelationGroups,
   normalizeRelations,
-} from './mod-validate'
+} from '../mod-validate'
 
 function parseFile(path: string, raw: string): Record<string, any> {
   try {

@@ -12,7 +12,7 @@ import type {
   LoadedMod, RawTomlMap, Quest, Conversation, ConversationRef, HConfig, HInstruction,
   MigrationStep, AITargetDef, AIBehaviorSpec, AIWorkTypeDef, AIEntertainmentTypeDef,
   SleepConfig, RandomEventDef, AbilityDef, TalentDef,
-  ItemDef, SetDef, StatusEffectDef, JuelDef,
+  SetDef, StatusEffectDef, JuelDef,
   GainRuleDef, AchievementDef,
   CounterDef, CounterViewDef, BattleEffectDef,
   ManualDef, ManualTierTable, ManualConfig,
@@ -31,6 +31,7 @@ import {
   normalizeRelations,
 } from '../mod-validate'
 import { loadBodyShape } from './body-shape'
+import { loadItems } from './items'
 import { loadMaps } from './maps'
 import { loadConversations } from './conversations'
 import { loadWorldConfig } from './world-config'
@@ -102,110 +103,8 @@ export function parseModData(modName: string, rawTomlMap: RawTomlMap): LoadedMod
 
   loadConversations(rawTomlMap, mod, modName)
 
-  // 注释：mod 层文件定义的物品 id（revalidateItemUses 用——只重校验 mod 层，
-  // 插件默认层物品的 use 由各自插件负责，不重复警告）
-  const modLayerIds = new Set<string>()
-
-  // 注释：加载 items——单文件 items.toml（插件默认 + mod definitions）+ 目录拆分
-  // definitions/items/*.toml 与 data/default/items/*.toml（2026-08-12：物品按类别分文件）；
-  // 合并规则：插件默认先合并（同 id 覆盖合法），mod 文件间同 id 重复 → error（文件名+行号）
-  function loadItemDefs(): Record<string, ItemDef> {
-    const result: Record<string, ItemDef> = {}
-    // 注释：插件默认层已合并过的 id——mod 覆盖插件默认合法（deepMerge mod 优先），不触发重复 error
-    const pluginIds = new Set<string>()
-    const isItemFile = (path: string) =>
-      path.endsWith('/items.toml')
-      || path.includes('/definitions/items/')
-      || path.includes('/data/default/items/')
-    const mergeInto = (path: string, raw: string, checkDuplicate: boolean) => {
-      const data = parseFile(path, raw)
-      const items = (data as any).items as Record<string, ItemDef> | undefined
-      if (!items) return
-      // 注释：字段校验只对 mod 层生效（插件默认数据假设自检合格）——与 checkDuplicate 独立
-      const shouldValidate = path.startsWith('/mods/')
-      for (const [id, def] of Object.entries(items)) {
-        if (!def || typeof def !== 'object') continue
-        if (checkDuplicate && !pluginIds.has(id) && id in result) {
-          errorReporter.report({
-            source: 'mod-loader',
-            severity: 'error',
-            message: `物品 '${id}' 重复定义（${path}）——物品 id 必须在整个模组内唯一`,
-            suggestion: '检查 definitions/items/ 下多个文件是否定义了同名物品，合并或改名',
-          })
-          continue
-        }
-        // 注释：mod 层首个定义后从 pluginIds 移除——后续 mod 文件再定义同一 id 视为 mod 间重复
-        // （插件默认 + 一个 mod 文件 = 合法覆盖；插件默认 + 两个 mod 文件 = 第二个报重复 error）
-        if (checkDuplicate) pluginIds.delete(id)
-        if (checkDuplicate) modLayerIds.add(id)
-        result[id] = deepMerge(result[id] ?? {}, def) as ItemDef
-        if (!checkDuplicate) pluginIds.add(id)
-        if (!shouldValidate) continue
-        // 注释：物品字段校验（grill Q8 定案）——用合并结果判断（mod 覆盖插件默认时继承未覆盖字段）
-        const merged = result[id] as ItemDef | undefined
-        if (typeof merged?.body_slot === 'number' && merged.body_slot >= 0 && !merged.body_auto_remove) {
-          errorReporter.report({
-            source: 'mod-loader',
-            severity: 'error',
-            message: `物品 '${id}' 缺少 body_auto_remove（${path}）——body_slot≥0 的物品必须声明 manual/h_end/expiry`,
-          })
-        }
-        // 注释：use 兼容字符串与数组两种写法（grill Q2：use 数组化；旧数据有字符串写法）
-        if (def.use !== undefined && !Array.isArray(def.use) && typeof def.use !== 'string') {
-          errorReporter.report({
-            source: 'mod-loader',
-            severity: 'warning',
-            message: `物品 '${id}' 的 use 必须是 string 或数组（${path}）`,
-          })
-        }
-        // 注释：use 未注册检查不在此处（时序——插件自定义 use 在插件 onLoad 注册，晚于
-        // mod 数据加载；见 revalidateItemUses()：插件注册后对 mod 层物品补跑，防误报）
-        if (def.consume !== undefined && typeof def.consume !== 'boolean') {
-          errorReporter.report({ source: 'mod-loader', severity: 'warning', message: `物品 '${id}' 的 consume 必须是 boolean（${path}）` })
-        }
-        for (const f of ['price', 'level', 'time_cost'] as const) {
-          const v = (def as any)[f]
-          if (v !== undefined && typeof v !== 'number') {
-            errorReporter.report({ source: 'mod-loader', severity: 'warning', message: `物品 '${id}' 的 ${f} 必须是 number（${path}）` })
-          }
-        }
-      }
-    }
-    // 插件默认层（data/default/items/*.toml + 插件内 items.toml）——同 id 覆盖合法
-    for (const [path, raw] of Object.entries(rawTomlMap)) {
-      if (!path.startsWith('/src/plugins/')) continue
-      if (!isItemFile(path)) continue
-      mergeInto(path, raw, false)
-    }
-    // mod 层（definitions/items.toml + definitions/items/*.toml）——文件间重复 error
-    for (const [path, raw] of Object.entries(rawTomlMap)) {
-      if (!path.startsWith(`/mods/${modName}/`)) continue
-      if (!isItemFile(path)) continue
-      mergeInto(path, raw, true)
-    }
-    return result
-  }
-  mod.items = loadItemDefs()
-  // 注释：mod 层物品 id 集合——revalidateItemUses 补跑用（use 校验时序：插件注册后执行）
-  mod.modItemLayerIds = modLayerIds
-
-  // 注释：角色 equipment 引用物品存在性校验（2026-08-12 第三轮审计）——
-  // roster/named 穿不存在的物品 → 服装前提恒显示"已穿"但物品定义缺失（静默），精准报错
-  // 注意：放在 items 合并之后（角色加载先于 items，此处补校验）
-  for (const [, char] of mod.entities.get('character') ?? []) {
-    const equip = (char as any)?.equipment as Record<string, string> | undefined
-    if (!equip) continue
-    for (const [slot, itemId] of Object.entries(equip)) {
-      if (!mod.items[itemId]) {
-        errorReporter.report({
-          source: 'mod-loader',
-          severity: 'error',
-          message: `角色 '${(char as any).id ?? '?'}' 的 equipment.${slot} 引用了不存在的物品 '${itemId}'`,
-          suggestion: `检查 items.toml / definitions/items/ 是否定义了该物品（可用物品示例：${Object.keys(mod.items).slice(0, 5).join('、')}）`,
-        })
-      }
-    }
-  }
+  // 注释：加载 items（插件默认 + mod 定义合并、合并后边界校验、装备引用校验）
+  loadItems(rawTomlMap, mod, modName)
 
   // 注释：加载 sets.toml
   const setsPath = `/mods/${modName}/definitions/sets.toml`

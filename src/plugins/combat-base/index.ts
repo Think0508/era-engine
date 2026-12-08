@@ -1500,42 +1500,59 @@ function tickDurations(c: Combatant, phase: 'turn_start' | 'turn_end'): void {
 // ── 行动执行 ─────────────────────────────────────────────────────────────
 
 // 玩家侧行动（指令/API 入口）
-async function executePlayerAction(actorId: string, options: { type: string; skillId?: string | null; targetId?: string }): Promise<void> {
-  if (!currentCombat) return
+type ActionChoice =
+  | { type: 'flee' }
+  | { type: 'attack'; targetId: string }
+  | { type: 'skill'; skillId: string | null; targetId: string }
+
+type ActionOutcome = 'acted' | 'blocked' | 'retry' | 'fled'
+
+interface PerformOptions {
+  /** 玩家路径把选择的目标写回 combat.target（NPC 随机目标不写） */
+  setTarget?: boolean
+  /** NPC 路径在默认攻击时补一条日志（玩家路径不补） */
+  announceDefaultAttack?: boolean
+  /** combat:turn 的 action 归类沿用各自旧口径 */
+  npcEventStyle?: boolean
+}
+
+// 行动主体：玩家与 NPC 共用（action_pre → 扣费 → on_use → 攻击 → 事件 → 胜负）
+// 返回结果由调用方决定是否 advanceTurn（玩家命令与 nextTurn 的推进时机不同）。
+async function performAction(
+  actorId: string, choice: ActionChoice, opts: PerformOptions = {},
+): Promise<ActionOutcome> {
+  if (!currentCombat) return 'retry'
   const combat = currentCombat
   const actor = combat.combatants.get(actorId)
-  if (!actor || actor.dead) return
-  // 必须是当前行动者（玩家或玩家控制的队友）
-  if (combat.order[combat.orderIndex] !== actorId) {
-    narrativeLog.write(`还没轮到 ${getCharName(actorId)}。`, 'combat', 'combat-base')
-    return
-  }
-  if (options.type === 'flee') {
+  if (!actor || actor.dead) return 'retry'
+
+  if (choice.type === 'flee') {
     await endCombat('', 'fled')
-    return
+    return 'fled'
   }
-  const targetId = options.targetId ?? combat.target ?? combat.enemies[0] ?? null
+
+  const targetId = choice.targetId
   if (!targetId || !combat.combatants.has(targetId)) {
     narrativeLog.write('没有攻击目标。', 'combat', 'combat-base')
-    return
+    return 'retry'
   }
-  combat.target = targetId
+  if (opts.setTarget) combat.target = targetId
 
   // 技能校验（无 skillId = 默认攻击）
-  const skillId = options.skillId ?? null
+  const skillId = choice.type === 'skill' ? choice.skillId : null
   const skillDef = skillId ? modLoader.getMod()?.abilities?.[skillId] : null
   if (skillId && !skillDef) {
     errorReporter.reportDedup(`combat-skill:${skillId}`, {
       source: 'combat-base', severity: 'warning',
       message: `技能 '${skillId}' 不存在，行动被拒绝`,
     })
-    return
+    return 'retry'
   }
   // 消耗校验（默认攻击无消耗；技能未写 cost 时由蓝耗提供者按品级给）
   const cost = resolveSkillCost(actorId, skillId, skillDef)
   if (actor.mp < cost) {
     narrativeLog.write(`${getCharName(actorId)} 内力不足，无法使用 ${skillDef?.name ?? skillId}（需 ${cost}）`, 'combat', 'combat-base')
-    return
+    return 'retry'
   }
 
   const skillLevel = getSkillLevel(actorId, skillId ?? '')
@@ -1550,22 +1567,21 @@ async function executePlayerAction(actorId: string, options: { type: string; ski
   await runPhase(combat, 'action_pre', actor, makePhaseCtx(combat, null, actor, combat.combatants.get(targetId) ?? actor, {
     skillDef, skillLevel, blockedRef,
   }), combat.actionOverlay)
-  if (!currentCombat) return
-  if (blockedRef.blocked) {
-    await advanceTurn()
-    return
-  }
+  if (!currentCombat) return 'retry'
+  if (blockedRef.blocked) return 'blocked'
 
   if (cost > 0) actor.mp -= cost
   if (skillDef) {
     narrativeLog.write(`${getCharName(actorId)} 使用 ${skillDef.name ?? skillId}！`, 'combat', 'combat-base')
+  } else if (opts.announceDefaultAttack) {
+    narrativeLog.write(`${getCharName(actorId)} 攻击了 ${getCharName(targetId)}！`, 'combat', 'combat-base')
   }
 
   const result: any = { damage: 0, hits: 0, crits: 0 }
 
   // on_use 效果（蓄势类：蛤蟆功）
   await runPhase(combat, 'on_use', actor, makePhaseCtx(combat, null, actor, actor, { skillDef, skillLevel }))
-  if (!currentCombat) return
+  if (!currentCombat) return 'retry'
   combat.depthBudget = MAX_JOB_DEPTH
 
   // 有 power（或子插件判定为攻击技）= 攻击技；否则 = 增益/架势技（本回合不攻击）
@@ -1588,18 +1604,47 @@ async function executePlayerAction(actorId: string, options: { type: string; ski
   // 内力已扣、on_use 已跑完、行动未被 action_block 作废。**不论命中与否都发出**
   // （经验是"练招"的报酬，不是"打中"的报酬）；默认攻击（skillId=null）不发。
   // 谁积累技能经验由监听方（manual-system 的闸门：玩家/在队）决定，本插件不做判断。
-  if (skillId) await emitSkillUsed(actorId, skillId, combat.target, result, skillLevel)
+  if (skillId) await emitSkillUsed(actorId, skillId, targetId, result, skillLevel)
 
+  const actionKind = opts.npcEventStyle
+    ? (skillDef ? 'skill' : 'attack')
+    : (skillId ? (skillDef?.power !== undefined ? 'skill' : 'skill_buff') : 'attack')
   await eventBus.emit('combat:turn', {
     actor: actorId,
-    action: skillId ? (skillDef?.power !== undefined ? 'skill' : 'skill_buff') : 'attack',
+    action: actionKind,
     skillId,
-    target: combat.target,
+    target: targetId,
     result,
   })
   await checkBattleEnd()
+  return 'acted'
+}
+
+// 玩家侧行动（指令/API 入口）：回合校验 + 目标缺省 + 推进时机
+async function executePlayerAction(actorId: string, options: { type: string; skillId?: string | null; targetId?: string }): Promise<void> {
   if (!currentCombat) return
-  await advanceTurn()
+  const combat = currentCombat
+  const actor = combat.combatants.get(actorId)
+  if (!actor || actor.dead) return
+  // 必须是当前行动者（玩家或玩家控制的队友）
+  if (combat.order[combat.orderIndex] !== actorId) {
+    narrativeLog.write(`还没轮到 ${getCharName(actorId)}。`, 'combat', 'combat-base')
+    return
+  }
+  if (options.type === 'flee') {
+    await performAction(actorId, { type: 'flee' })
+    return
+  }
+  const targetId = options.targetId ?? combat.target ?? combat.enemies[0] ?? null
+  if (!targetId || !combat.combatants.has(targetId)) {
+    narrativeLog.write('没有攻击目标。', 'combat', 'combat-base')
+    return
+  }
+  const choice: ActionChoice = options.type === 'skill' || options.skillId
+    ? { type: 'skill', skillId: options.skillId ?? null, targetId }
+    : { type: 'attack', targetId }
+  const outcome = await performAction(actorId, choice, { setTarget: true })
+  if (outcome === 'acted' || outcome === 'blocked') await advanceTurn()
 }
 
 // NPC 自动行动——MVP 随机选可用主动技能（或默认攻击）打随机敌方
@@ -1618,54 +1663,11 @@ async function npcAutoAction(actorId: string): Promise<void> {
   const usable = getUsableSkills(actorId, actor.mp)
   const pick = usable.length > 0 ? usable[Math.floor(combat.rng() * usable.length)] : null
   const skillId = pick?.id ?? null
-  const skillDef = skillId ? modLoader.getMod()?.abilities?.[skillId] : null
-  const cost = resolveSkillCost(actorId, skillId, skillDef)
-
-  const skillLevel = getSkillLevel(actorId, skillId ?? '')
-  const formulaStart = formulaLog.length
-
-  // action_pre：禁技/技能加成（NPC 被禁 → 本回合不出手，内力不扣）
-  const blockedRef = { blocked: false }
-  combat.actionOverlay = zeroOverlay()
-  combat.actionOverlayOwner = actorId
-  combat.extraAttacksLeft = 1
-  await runPhase(combat, 'action_pre', actor, makePhaseCtx(combat, null, actor, combat.combatants.get(targetId) ?? actor, {
-    skillDef, skillLevel, blockedRef,
-  }), combat.actionOverlay)
-  if (!currentCombat) return
-  if (blockedRef.blocked) return
-
-  if (cost > 0) actor.mp -= cost
-  if (skillDef) {
-    narrativeLog.write(`${getCharName(actorId)} 使用 ${skillDef.name ?? skillId}！`, 'combat', 'combat-base')
-  } else {
-    narrativeLog.write(`${getCharName(actorId)} 攻击了 ${getCharName(targetId)}！`, 'combat', 'combat-base')
-  }
-
-  await runPhase(combat, 'on_use', actor, makePhaseCtx(combat, null, actor, actor, { skillDef, skillLevel }))
-  if (!currentCombat) return
-  combat.depthBudget = MAX_JOB_DEPTH
-
-  const result: any = { damage: 0, hits: 0, crits: 0 }
-  const isAttack = (await callHookAsync('is_attack_skill', { skill: skillDef }))
-    ?? (typeof skillDef?.power === 'number')
-  if (skillDef && isAttack) {
-    const totals = await battleRunAction(actorId, skillId, targetId, skillLevel)
-    result.damage = totals.damage
-    result.hits = totals.hits
-    result.crits = totals.crits
-  } else if (!skillDef) {
-    const totals = await battleRunAction(actorId, null, targetId, skillLevel)
-    result.damage = totals.damage
-    result.hits = totals.hits
-    result.crits = totals.crits
-  }
-  result.formulas = formulaLog.slice(formulaStart)
-  if (skillId) await emitSkillUsed(actorId, skillId, targetId, result, skillLevel)
-  await eventBus.emit('combat:turn', {
-    actor: actorId, action: skillDef ? 'skill' : 'attack', skillId, target: targetId, result,
-  })
-  await checkBattleEnd()
+  await performAction(
+    actorId,
+    skillId ? { type: 'skill', skillId, targetId } : { type: 'attack', targetId },
+    { announceDefaultAttack: true, npcEventStyle: true },
+  )
 }
 
 /** 发 `combat:skill_used`（标准事件，战斗域）——payload：

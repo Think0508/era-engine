@@ -169,6 +169,17 @@ describe('combat-base 回合循环', () => {
     await apiSystem.call('combat', 'executeAction', 'player', { type: 'flee' })
     expect(ended?.outcome).toBe('fled')
   })
+
+  it('玩家与 NPC 走同一行动主体：两者都发 combat:turn', async () => {
+    await startBattle(() => 0.9)
+    const turns: any[] = []
+    const h = (p: any) => { turns.push(p) }
+    eventBus.on('combat:turn', h)
+    await playerAct(null)
+    eventBus.off('combat:turn', h)
+    expect(turns.some(t => t.actor === 'player')).toBe(true)
+    expect(turns.some(t => t.actor === 'enemy')).toBe(true)
+  })
 })
 
 describe('combat-base 命中/暴击/浮动', () => {

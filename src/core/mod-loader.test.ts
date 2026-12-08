@@ -293,7 +293,7 @@ describe('mod-loader integration', () => {
     // ② 插件默认层：构建期 glob 不得包含插件自加载 TOML（否则 eager+dynamic 双所有权）
     expect(Object.keys(pluginDefaultModules).some(k => k.includes('/bondage/'))).toBe(false)
     expect(Object.keys(pluginDefaultModules).some(k => k.includes('/h-hypnosis/data/default/roleplay.toml'))).toBe(false)
-    // ③ mod 层：h-bondage 自己 eager glob /mods/**/bondage/types.toml，mod-loader 不得重复拥有
+    // ③ mod 层：h-bondage 自己 eager glob /mods/<mod>/bondage/types.toml，mod-loader 不得重复拥有
     expect(Object.keys(tomlModules).some(k => k.includes('/bondage/'))).toBe(false)
   })
 

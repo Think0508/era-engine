@@ -125,6 +125,7 @@ export function makeTestExecCtx(overrides: any = {}): any {
  * h_state / experience / action_info / current_location——漏任何一个都会跨测试污染。
  * 契约化（2026-08-09，标准角色契约 §5.1）：base 键集合 = 最小必需集 + 常用状态键，
  * 与 DEFAULT_NPC_BASE/DEFAULT_PLAYER_BASE 一致（一致性测试保证 ⊆ attributes.toml 定义）。
+ * marks 已退役，不在此重置（2026-12-08 用户确认有意为之；读取方统一走 abilities）。
  */
 export function resetCharacterEntity(char: any, baseKeys: Record<string, number> = {}): void {
   if (!char) return
@@ -133,6 +134,7 @@ export function resetCharacterEntity(char: any, baseKeys: Record<string, number>
   char.talents = {}
   char.experience = {}
   char.sp_flag = {}
+  // 注：marks 已退役，不重置（2026-12-08 用户确认有意为之；读取方统一走 abilities）
   char.favorite = { positions: {}, parts: {} }
   char.dead = undefined
   char.hypnosis = undefined

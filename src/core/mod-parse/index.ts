@@ -1,6 +1,5 @@
 // 模组数据解析（2026-08-15 E1 拆分——mod-loader 解析段独立）
 // 依赖方向：mod-types ← mod-validate ← mod-parse ← mod-loader（无环）
-import { parse as parseTOML } from '@iarna/toml'
 import type { Edge, EntityData, LocationData, MapLayout, MoveConfig } from '../types'
 import type { Effect } from '../effect-type-registry'
 import { resolveTemplate, deepMerge } from '../template'
@@ -36,15 +35,7 @@ import {
   normalizeRelationGroups,
   normalizeRelations,
 } from '../mod-validate'
-
-function parseFile(path: string, raw: string): Record<string, any> {
-  try {
-    return parseTOML(raw) as unknown as Record<string, any>
-  } catch (err) {
-    const reason = err instanceof Error ? err.message : String(err)
-    throw new Error(`TOML 解析失败：${path}\n${reason}`, { cause: err })
-  }
-}
+import { createLoadMerged, parseFile } from './shared'
 
 /**
  * 插件默认层 [styles] 收集（2026-08-23）：
@@ -408,6 +399,9 @@ export function parseModData(modName: string, rawTomlMap: RawTomlMap): LoadedMod
     mod.layouts.set(layoutId, data)
   }
 
+  // 注释：插件默认层 + mod 定义层合并（同名 key deepMerge；skipDeepMerge 时后写覆盖）
+  const loadMerged = createLoadMerged(rawTomlMap, modName)
+
   // 注释：加载移动配置（插件默认 + mod override）
   const moveData = loadMerged<{ move: MoveConfig }>('move.toml', 'move')
   if (moveData?.move) mod.moveConfig = moveData.move
@@ -423,20 +417,6 @@ export function parseModData(modName: string, rawTomlMap: RawTomlMap): LoadedMod
   // 注释：加载定义数据——插件默认（Layer 1）+ mod 定义（Layer 3）
   // 插件默认在 /src/plugins/*/data/default/ 下，mod 定义在 /mods/${modName}/definitions/
   // 同名字段：mod 覆盖插件默认
-  function loadMerged<T>(file: string, key: string, skipDeepMerge?: boolean): T | undefined {
-    const paths = Object.keys(rawTomlMap).filter(p => p.endsWith('/' + file) || p === `/mods/${modName}/definitions/${file}`)
-    if (paths.length === 0) return undefined
-    let result: any = {}
-    for (const path of paths) {
-      const data = parseFile(path, rawTomlMap[path])
-      if (skipDeepMerge) {
-        result[key] = data[key] ?? result[key]
-      } else {
-        result = deepMerge(result, (data as any)[key] ?? {})
-      }
-    }
-    return result as T
-  }
 
   // 注释：equipment.toml 和 calendar.toml 是 mod 文化/显示层定义
   const equipmentData = loadMerged<{ slots: EquipmentSlot[] }>('equipment.toml', 'slots', true)

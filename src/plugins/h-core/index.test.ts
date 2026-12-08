@@ -7,25 +7,15 @@ import { apiSystem } from '../../core/api'
 import { eventBus } from '../../core/event-bus'
 import { gameContext } from '../../core/game-context'
 import { bindingResolver } from '../../core/binding-resolver'
-import { PluginManager } from '../../core/plugin-manager'
-import { SlotRegistry } from '../../ui/slots/slot-registry'
 import { commandRegistry } from '../../core/command-registry'
 import { errorReporter } from '../../core/error-reporter'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { registerRuntimeMod } from '../../core/attribute-eval'
 import { readRawAttr, getEntityAttr } from '../../core/entity-utils'
+import { loadAllTestPlugins } from '../../utils/test-helpers'
 
 async function bootPlugins() {
-  const pluginManager = new PluginManager(apiSystem, eventBus, new SlotRegistry(), commandRegistry)
-  const pluginModules = import.meta.glob('/src/plugins/*/index.ts', { eager: true }) as Record<string, any>
-  const pluginTomls = import.meta.glob('/src/plugins/*/plugin.toml', {  import: 'default', eager: true }) as Record<string, string>
-  const enginePlugins = new Map<string, { toml: string; module?: any }>()
-  for (const [path, toml] of Object.entries(pluginTomls)) {
-    const dirName = path.match(/\/src\/plugins\/([^/]+)\//)?.[1]
-    if (!dirName) continue
-    enginePlugins.set(dirName, { toml, module: pluginModules[`/src/plugins/${dirName}/index.ts`] ?? undefined })
-  }
-  await pluginManager.loadPlugins(enginePlugins, new Map())
+  await loadAllTestPlugins()
 }
 
 describe('body_item 归还语义', () => {

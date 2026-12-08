@@ -5,7 +5,7 @@
 // 拆分前 mod-loader.ts 2507 行四段混合（types/parse/validate/class）；现：
 //   mod-types.ts     schema 类型 + parseConversationRef/resolveConversation + RawTomlMap
 //   mod-validate.ts  加载期校验（character-contract/关系/场景步骤/地点/天赋/能力升级）+ 关系规范化
-//   mod-parse.ts     parseModData + 文件/条目解析 + 字符处理（finalizeCharacterData 等）
+//   mod-parse/       parseModData + 文件/条目解析 + 字符处理（finalizeCharacterData 等）
 //   mod-loader.ts    本文件：glob 声明 + ModLoader class + modLoader 实例 + re-exports
 
 import { parseModData } from './mod-parse'
@@ -65,7 +65,7 @@ const scriptModules = import.meta.glob<string>('/mods/*/scripts/*.js', {
 
 // 注释：插件"自加载数据目录"登记表（B1，2026-08-15）——
 // parseModData 只消费特定文件名模式（attributes/items/abilities/h-config/instructions/
-// events/ai-targets/sleep 等，见 mod-parse.ts）；不匹配的插件默认数据不会被 core 消费。
+// events/ai-targets/sleep 等，见 mod-parse/）；不匹配的插件默认数据不会被 core 消费。
 // 若插件选择自己加载自己的数据（如 talk-common-system 的 184 文件 / ≈73MB 口上层），
 // 必须在 loadMod 前把数据目录登记在此（常量见 data-paths.ts），否则其 raw 字符串会永久
 // 驻留 pluginDefaultCache（73MB 级死内存 + 每次 loadMod 全量 fetch）。新增此类数据目录时

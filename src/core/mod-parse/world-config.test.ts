@@ -15,6 +15,9 @@ describe('loadWorldConfig', () => {
     expect(mod.theme.colors.primary).toBe('#fff')
     expect(mod.equipmentSlots).toEqual([{ id: 'upper', name: '上装', category: 'upper' }])
     expect(mod.calendar?.month_names).toEqual(['一月'])
+    // move：overridden 字段生效，未覆盖字段保留内置默认
     expect(mod.moveConfig.parent_time_cost).toBe(20)
+    expect(mod.moveConfig.child_time_cost).toBe(5)
+    expect(mod.moveConfig.edge_default_time_cost).toBe(10)
   })
 })

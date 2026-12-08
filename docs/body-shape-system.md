@@ -1076,7 +1076,7 @@ age_mature = 18
 - 肩宽 `age_start=0`、`age_mature=18`；0/1 因子相同；1–5 推论；18 起成人。
 - `阶段`/`是否成年` 由 `growthStage(age, growth)` 派生；不在 payload/数据里存。
 
-- 加载：`mod-parse.ts loadBodyShape()` 插件默认层 + mod `definitions/body-shape.toml` **字段级 deepMerge（mod 胜出）**；合并「增改不删」。
+- 加载：`mod-parse/body-shape.ts` 的 `loadBodyShape()` 插件默认层 + mod `definitions/body-shape.toml` **字段级 deepMerge（mod 胜出）**；合并「增改不删」。
 - 校验：model/fallback/generation/growth 的结构/语义错误 → 加载期 error（带文件路径）；权重和≈1、sd>0、边界 min<max、因子覆盖 age_start..age_mature 等；阴道同强度校验（比例>0、外段 0<k≤1、成长因子覆盖 0..12）；身高同强度校验（基准>0、main_sd>0、尾部/主体边界、成长因子覆盖 0..15）；体重同强度校验（基准>0、main_sd>0、尾部/主体边界、成长因子覆盖 0..18）；体脂率同强度校验（基准>0、main_sd>0、尾部/主体边界、成长因子覆盖 0..16）；肩宽同强度校验（基准>0、main_sd>0、尾部/主体边界、成长因子覆盖 0..18）。
 
 ## 存储与分层

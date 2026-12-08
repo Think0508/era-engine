@@ -7,9 +7,10 @@ export function loadWorldConfig(rawTomlMap: RawTomlMap, mod: LoadedMod, modName:
   const loadMerged = createLoadMerged(rawTomlMap, modName)
 
   // 注释：加载移动配置（插件默认 + mod override）
-  // loadMerged 返回 [move] 段本身（已按 key 解包），直接赋给 moveConfig
-  const moveData = loadMerged<MoveConfig>('move.toml', 'move')
-  if (moveData) mod.moveConfig = moveData
+  // loadMerged 返回 [move] 段本身（已按 key 解包）；部分字段缺失时必须保留内置默认，
+  // 否则 child_time_cost / edge_default_time_cost 会变 undefined（时间代价 NaN）
+  const moveData = loadMerged<Partial<MoveConfig>>('move.toml', 'move')
+  if (moveData) mod.moveConfig = { ...mod.moveConfig, ...moveData }
 
   const themePath = `/mods/${modName}/theme.toml`
   if (themePath in rawTomlMap) {

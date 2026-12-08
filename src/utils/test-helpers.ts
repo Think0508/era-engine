@@ -6,6 +6,51 @@ import { apiSystem } from '../core/api'
 import { eventBus } from '../core/event-bus'
 import { conditionEngine } from '../core/condition-engine'
 import { gameContext } from '../core/game-context'
+import { entitySystem } from '../core/entity-system'
+import { commandRegistry } from '../core/command-registry'
+import { conditionRegistry } from '../core/condition-registry'
+import { bindingResolver } from '../core/binding-resolver'
+import { errorReporter } from '../core/error-reporter'
+import { modLoader } from '../core/mod-loader'
+import { PluginManager } from '../core/plugin-manager'
+import { SlotRegistry } from '../ui/slots/slot-registry'
+
+/**
+ * 真实启动一遍引擎插件集（与 main.ts 同源：loadMod → bindings/condition → PluginManager）。
+ * 集成测试复用此函数，避免各自手写 boot 或手工镜像前提注册（镜像会漂移）。
+ * 调用方负责按需重置额外状态（时间、选中角色等）。
+ */
+export async function bootTestPlugins(modName = 'test-mod'): Promise<PluginManager> {
+  entitySystem.clear()
+  commandRegistry.clear()
+  errorReporter.clear()
+  conditionEngine.clear()
+
+  await modLoader.loadMod(modName)
+  const mod = modLoader.getMod()
+  if (!mod) throw new Error(`测试模组加载失败：${modName}`)
+  bindingResolver.loadBindings(mod.bindings)
+  conditionRegistry.clear()
+  conditionRegistry.registerFromAttributes(mod.attributes)
+  conditionRegistry.registerFromBindings(mod.bindings)
+
+  gameContext.setPlayer(mod.playerCharacter ?? 'player')
+  const startLoc = entitySystem.get('location', mod.startingLocation ?? '')
+    ?? mod.locations.values().next().value
+  if (startLoc) gameContext.setLocation(startLoc as any)
+
+  const pluginManager = new PluginManager(apiSystem, eventBus, new SlotRegistry(), commandRegistry)
+  const pluginModules = import.meta.glob('/src/plugins/*/index.ts', { eager: true }) as Record<string, any>
+  const pluginTomls = import.meta.glob('/src/plugins/*/plugin.toml', { import: 'default', eager: true }) as Record<string, string>
+  const enginePlugins = new Map<string, { toml: string; module?: any }>()
+  for (const [path, toml] of Object.entries(pluginTomls)) {
+    const dirName = path.match(/\/src\/plugins\/([^/]+)\//)?.[1]
+    if (!dirName) continue
+    enginePlugins.set(dirName, { toml, module: pluginModules[`/src/plugins/${dirName}/index.ts`] ?? undefined })
+  }
+  await pluginManager.loadPlugins(enginePlugins, new Map())
+  return pluginManager
+}
 
 /**
  * 创建标准执行上下文。
@@ -49,7 +94,7 @@ export function makeTestExecCtx(overrides: any = {}): any {
 /**
  * 全字段重置角色实体（镜像 applyAttributeDefaults 语义 + 测试可写字段）。
  * 必须覆盖：base 键集合 / abilities / talents / hypnosis / sp_flag / dead / body_items /
- * h_state / experience / action_info / current_location / marks——漏任何一个都会跨测试污染。
+ * h_state / experience / action_info / current_location——漏任何一个都会跨测试污染。
  * 契约化（2026-08-09，标准角色契约 §5.1）：base 键集合 = 最小必需集 + 常用状态键，
  * 与 DEFAULT_NPC_BASE/DEFAULT_PLAYER_BASE 一致（一致性测试保证 ⊆ attributes.toml 定义）。
  */
@@ -60,7 +105,6 @@ export function resetCharacterEntity(char: any, baseKeys: Record<string, number>
   char.talents = {}
   char.experience = {}
   char.sp_flag = {}
-  char.marks = {}
   char.favorite = { positions: {}, parts: {} }
   char.dead = undefined
   char.hypnosis = undefined

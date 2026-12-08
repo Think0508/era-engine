@@ -1547,7 +1547,7 @@ async function executePlayerAction(actorId: string, options: { type: string; ski
   combat.actionOverlay = zeroOverlay()
   combat.actionOverlayOwner = actorId
   combat.extraAttacksLeft = 1
-  await runPhaseWithOverlay(combat, 'action_pre', actor, makePhaseCtx(combat, null, actor, combat.combatants.get(targetId) ?? actor, {
+  await runPhase(combat, 'action_pre', actor, makePhaseCtx(combat, null, actor, combat.combatants.get(targetId) ?? actor, {
     skillDef, skillLevel, blockedRef,
   }), combat.actionOverlay)
   if (!currentCombat) return
@@ -1629,7 +1629,7 @@ async function npcAutoAction(actorId: string): Promise<void> {
   combat.actionOverlay = zeroOverlay()
   combat.actionOverlayOwner = actorId
   combat.extraAttacksLeft = 1
-  await runPhaseWithOverlay(combat, 'action_pre', actor, makePhaseCtx(combat, null, actor, combat.combatants.get(targetId) ?? actor, {
+  await runPhase(combat, 'action_pre', actor, makePhaseCtx(combat, null, actor, combat.combatants.get(targetId) ?? actor, {
     skillDef, skillLevel, blockedRef,
   }), combat.actionOverlay)
   if (!currentCombat) return
@@ -1816,8 +1816,8 @@ async function executeHit(
   // 起点 = action_pre 相位的叠加（本次行动全部段共享；仅归属者可享——反击/复读作业不得借用）
   const actionOverlay = combat.actionOverlayOwner === attacker.entityId ? combat.actionOverlay : zeroOverlay()
   const preOverlay = zeroOverlay()
-  await runPhaseWithOverlay(combat, 'attack_pre', attacker, baseCtx, preOverlay)
-  await runPhaseWithOverlay(combat, 'attack_launch', attacker, baseCtx, preOverlay)
+  await runPhase(combat, 'attack_pre', attacker, baseCtx, preOverlay)
+  await runPhase(combat, 'attack_launch', attacker, baseCtx, preOverlay)
 
   // c. 命中判定（命中公式钩子 + hit_roll 相位叠加；不截断——>100 必中 / <0 必 Miss）
   const hitOverlay = await runPhaseStats(combat, 'hit_roll', attacker, baseCtx)
@@ -2009,7 +2009,11 @@ function makePhaseCtx(
 }
 
 // 相位（收集效果 + 概率/条件/次数 + 动作分发）
-async function runPhase(combat: CombatScene, phase: BattleTrigger, owner: Combatant, ctx: PhaseCtx): Promise<void> {
+// overlay 存在时：本相位的统计/通道修正写进该叠加包（attack_pre 等）；
+// 不存在时：动作照常执行，actCtx.overlay = null（回合级相位）。
+async function runPhase(
+  combat: CombatScene, phase: BattleTrigger, owner: Combatant, ctx: PhaseCtx, overlay?: StatOverlay,
+): Promise<void> {
   if (!currentCombat || combat !== currentCombat) return
   const candidates = collectPhaseEffects(owner, phase, ctx)
   for (const inst of candidates) {
@@ -2022,11 +2026,14 @@ async function runPhase(combat: CombatScene, phase: BattleTrigger, owner: Combat
       target: ctx.job ? combat.combatants.get(ctx.job.target) ?? owner : ctx.defender,
       effect: inst,
       pendingDamage: ctx.pendingDamage,
-      overlay: null,
+      overlay: overlay ?? null,
       canceledRef: ctx.canceledRef,
       blockedRef: ctx.blockedRef,
       // 通道包（v1.2）：插件自定义动作（如毒 DoT 的「毒伤害」减免）需要读修正
-      channels: { self: channelBagOf(owner), target: channelBagOf(ctx.job ? combat.combatants.get(ctx.job.target) : ctx.defender) },
+      channels: {
+        self: channelBagOf(owner, ...(overlay ? [overlay] : [])),
+        target: channelBagOf(ctx.job ? combat.combatants.get(ctx.job.target) : ctx.defender),
+      },
       skillLevel: ctx.skillLevel,
     }
     try {
@@ -2060,53 +2067,8 @@ async function runPhase(combat: CombatScene, phase: BattleTrigger, owner: Combat
 // 统计叠加相位（modify_stat 类 → overlay 临时统计）
 async function runPhaseStats(combat: CombatScene, phase: BattleTrigger, owner: Combatant, ctx: PhaseCtx): Promise<StatOverlay> {
   const overlay = zeroOverlay()
-  await runPhaseWithOverlay(combat, phase, owner, ctx, overlay)
+  await runPhase(combat, phase, owner, ctx, overlay)
   return overlay
-}
-
-async function runPhaseWithOverlay(
-  combat: CombatScene, phase: BattleTrigger, owner: Combatant, ctx: PhaseCtx, overlay: StatOverlay,
-): Promise<void> {
-  if (!currentCombat || combat !== currentCombat) return
-  const candidates = collectPhaseEffects(owner, phase, ctx)
-  for (const inst of candidates) {
-    if (!currentCombat || combat !== currentCombat) break
-    if (inst.usesLeft !== null && inst.usesLeft <= 0) continue
-    if (inst.chance < 1 && combat.rng() >= inst.chance) continue
-    if (inst.condition && !evalBattleCondition(inst.condition, ctx, owner)) continue
-    const actCtx: any = {
-      combat, job: ctx.job, self: owner,
-      target: ctx.job ? combat.combatants.get(ctx.job.target) ?? owner : ctx.defender,
-      effect: inst, pendingDamage: ctx.pendingDamage,
-      overlay, canceledRef: ctx.canceledRef,
-      blockedRef: ctx.blockedRef,
-      channels: { self: channelBagOf(owner, overlay), target: channelBagOf(ctx.job ? combat.combatants.get(ctx.job.target) : ctx.defender) },
-      skillLevel: ctx.skillLevel,
-    }
-    try {
-      const handler = battleActions.get(inst.action)
-      if (!handler) {
-        errorReporter.reportDedup(`battle-action:${inst.action}`, {
-          source: 'combat-base', severity: 'warning', message: `战斗动作 '${inst.action}' 未注册，跳过`,
-        })
-        continue
-      }
-      await handler(actCtx)
-    } catch (err) {
-      errorReporter.report({
-        source: 'combat-base', severity: 'error',
-        message: `战斗效果 '${inst.id}' (${inst.action}) 执行抛错：${err instanceof Error ? err.message : String(err)}`,
-      })
-    }
-    if (ctx.canceledRef?.canceled) break
-    if (inst.usesLeft !== null && inst.usesLeft > 0) {
-      inst.usesLeft--
-      if (inst.usesLeft <= 0) {
-        const idx = owner.zone.indexOf(inst)
-        if (idx >= 0) owner.zone.splice(idx, 1)
-      }
-    }
-  }
 }
 
 // 收集相位候选：效果区 + 攻击方技能自带效果条目（min_level 过滤）+ when_skill 过滤

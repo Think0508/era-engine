@@ -384,6 +384,18 @@ describe('combat-base 效果区与防护', () => {
     expect(st.combatants.enemy.effects.find((e: any) => e.id === '战中毒')).toBeUndefined()
   })
 
+  it('uses 到期：带 overlay 的相位执行后条目从效果区移除', async () => {
+    await startBattle(() => 0.9)
+    await addEffect('player', {
+      id: '一次性增益', trigger: 'damage_base', action: 'modify_stat',
+      stat: 'damage_out', value: { percent: 0.1 }, uses: 1,
+    })
+    await playerAct(null)
+    const list = (apiSystem.callSync('combat', 'getCombatState').combatants.player.effects as any[])
+      .filter(e => e.id === '一次性增益')
+    expect(list.length).toBe(0)
+  })
+
   it('反击链一层：反击不会触发对方的反震/反击', async () => {
     await startBattle(() => 0.9)
     await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)

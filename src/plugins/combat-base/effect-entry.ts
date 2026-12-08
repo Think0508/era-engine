@@ -291,6 +291,35 @@ export function usedParams(entry: ResolvedEffect): string[] {
   return used
 }
 
+/** 效果库目录条目（UI 表单数据源）：静态定义的展示投影，不参与运行。 */
+export function toCatalogEntry(id: string, e: ResolvedEffect): Record<string, any> {
+  return {
+    id,
+    name: e.name,
+    description: e.description,
+    delivery: e.delivery,
+    group: classifyEffect(e),
+    target: e.target,
+    at: e.at,
+    settle: e.spec.trigger,
+    action: e.spec.action,
+    apply: e.apply,
+    category: e.spec.category,
+    params: usedParams(e),
+    defaults: {
+      chance: e.chance,
+      value: e.spec.value,
+      growth: e.spec.growth,
+      stacks: e.spec.stacks,
+      turns: typeof e.spec.duration === 'object' ? e.spec.duration.turns : undefined,
+      merge: e.spec.merge,
+      max_stack: e.spec.maxStack,
+      uses: e.spec.uses,
+    },
+    paramLabels: e.paramLabels,
+  }
+}
+
 // ── 工具 ────────────────────────────────────────────────────────────────
 
 function num(v: any): number {

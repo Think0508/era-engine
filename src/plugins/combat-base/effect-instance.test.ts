@@ -91,6 +91,7 @@ describe('instantiate', () => {
     expect(s.kind).toBe('skill')
     expect(s.id).toBe('火毒掌#流血')
     expect(s.trigger).toBe('on_hit')
+    expect(s.action).toBe('mount_effect')
     expect(s.chance).toBe(0.3)
     expect(s.resolved).toBe(entry)
     expect(s.stack).toBe(2)

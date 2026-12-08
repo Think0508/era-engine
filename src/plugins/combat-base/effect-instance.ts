@@ -9,10 +9,16 @@ import {
   displayNameOf,
   normalizeDuration,
   normalizeValue,
+  scaleValue,
+  valueAmount,
+  POINT_STATS,
+  RATIO_STATS,
   type EffectOrigin,
   type EffectValue,
   type ResolvedEffect,
 } from './effect-entry'
+import { accumulateChannel, zeroChannelBag, type ChannelBag } from './formula-channels'
+import { errorReporter } from '../../core/error-reporter'
 
 // ── 战斗相位与统计键词汇（运行时契约；静态条目解析只当字符串）──────────
 export type BattleTrigger =
@@ -143,6 +149,8 @@ function skillFrom(params: EffectParams, entry: ResolvedEffect, o: InstantiateOv
   return {
     ...params,
     kind: 'skill',
+    // 词条执行的是顶层动作：zone 条目被技能引用时 = mount_effect（spec.action 是挂上后的结算动作）
+    action: entry.action,
     chance: o.chance ?? entry.chance,
     resolved: o.resolved ?? entry,
   }
@@ -247,4 +255,80 @@ export function toSnapshot(zone: ZoneEffect): CombatEffectSnapshot {
     origin: zone.origin,
     originId: zone.originId,
   }
+}
+
+// ── 实例落点：统计/通道聚合 ──────────────────────────────────────────────
+
+export interface CombatStats {
+  hit_bonus: number      // 命中%点
+  dodge_bonus: number    // 闪避%点（对方）
+  crit_rate: number      // 暴击%点
+  crit_mul: number       // 暴击倍率加成（加法倍率）
+  damage_out: number     // 伤害输出加成（加法倍率）
+  damage_in: number      // 减伤/易伤（加法倍率；正 = 减伤，负 = 易伤）
+  defense_mult: number   // 防御加减（加法倍率；正 = 加防，负 = 破甲）
+}
+
+/** 相位叠加：当次结算的临时统计增量 + 临时通道修正 */
+export interface StatOverlay extends CombatStats {
+  channels: ChannelBag
+}
+
+export function zeroStats(): CombatStats {
+  return { hit_bonus: 0, dodge_bonus: 0, crit_rate: 0, crit_mul: 0, damage_out: 0, damage_in: 0, defense_mult: 0 }
+}
+
+export function zeroOverlay(): StatOverlay {
+  return { ...zeroStats(), channels: zeroChannelBag() }
+}
+
+/** 实例数值（已按层数乘性缩放）：value × (1 + growth×(层数−1)) */
+export function effValue(inst: EffectParams): EffectValue {
+  return scaleValue(inst.value, inst.growth, inst.stack)
+}
+
+/** 实例数值落到具体量：flat + percent × 基准（基准由各动作定义） */
+export function effAmount(inst: EffectParams, basis: number): number {
+  return valueAmount(effValue(inst), basis)
+}
+
+/**
+ * 统计键累加——**不做单位换算**：点数组只认 value.flat，倍率组只认 value.percent。
+ * 用错（点位给 percent / 倍率给 flat）时忽略并报一次 warning（不静默折算）。
+ */
+export function accumulateStat(target: CombatStats | StatOverlay, stat: CombatStatKey, v: EffectValue): void {
+  if (POINT_STATS.has(stat)) {
+    if (v.percent !== 0) {
+      errorReporter.reportDedup(`battle-stat-unit:${stat}`, {
+        source: 'combat-base', severity: 'warning',
+        message: `统计键 '${stat}' 是点数制，只吃 value.flat；本条给了 percent（已忽略度数）`,
+        suggestion: `改写 value = { flat = N }（N = 点数）`,
+      })
+    }
+    target[stat] += v.flat
+    return
+  }
+  if (v.flat !== 0 && RATIO_STATS.has(stat)) {
+    errorReporter.reportDedup(`battle-stat-unit:${stat}`, {
+      source: 'combat-base', severity: 'warning',
+      message: `统计键 '${stat}' 是倍率制，只吃 value.percent；本条给了 flat（已忽略平值）`,
+      suggestion: `改写 value = { percent = N }（N = 倍率，0.3 = 30%）`,
+    })
+  }
+  target[stat] += v.percent
+}
+
+/** 通道累加：set / flat / percent 可同时给（语义见 formula-channels 的 applyChannel） */
+export function accumulateChannelValue(bag: ChannelBag, channel: string, v: EffectValue): void {
+  if (v.set !== undefined) accumulateChannel(bag, channel, 'set', v.set)
+  if (v.flat !== 0) accumulateChannel(bag, channel, 'flat', v.flat)
+  if (v.percent !== 0) accumulateChannel(bag, channel, 'percent', v.percent)
+}
+
+/** 合并数值：逐分量取大（merge = strongest） */
+export function maxValue(a: EffectValue, b: EffectValue): EffectValue {
+  const out: EffectValue = { flat: Math.max(a.flat, b.flat), percent: Math.max(a.percent, b.percent) }
+  const set = b.set ?? a.set
+  if (set !== undefined) out.set = set
+  return out
 }

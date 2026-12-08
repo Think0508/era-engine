@@ -33,72 +33,24 @@ import { modLoader } from '../../core/mod-loader'
 import type { CommandDef } from '../../core/command-registry'
 import type { BattleEffectDef } from '../../core/mod-types'
 import {
-  accumulateChannel, clearChannels, getChannelDefs, mergeChannelBags, normalizeFormulaResult,
+  clearChannels, getChannelDefs, mergeChannelBags, normalizeFormulaResult,
   registerChannel, zeroChannelBag, formatChannelBag, formatParts,
 } from './formula-channels'
 import type { ChannelBag, FormulaRecord } from './formula-channels'
 import {
-  MOUNT_ACTION, PARAM_VOCAB, POINT_STATS, RATIO_STATS, classifyEffect, displayNameOf,
-  normalizeValue, resolveEffectRef, scaleValue, usedParams, valueAmount,
+  MOUNT_ACTION, PARAM_VOCAB, displayNameOf,
+  resolveEffectRef, toCatalogEntry,
 } from './effect-entry'
 import { validateBattleEffectDefs } from './effect-validate'
 import type { EffectOrigin, EffectValue, ResolvedEffect } from './effect-entry'
-import type { BattleTrigger, CombatStatKey } from './effect-instance'
+import {
+  accumulateChannelValue, accumulateStat, effAmount, effValue, instantiateSkill, instantiateZone,
+  makeZoneEffect, maxValue, toSnapshot, zeroOverlay, zeroStats,
+  type BattleTrigger, type CombatStats, type EffectParams, type PhaseEffect,
+  type SkillEffectEntry, type StatOverlay, type ZoneEffect,
+} from './effect-instance'
 
 // ── 类型定义 ────────────────────────────────────────────────────────────
-
-export interface CombatStats {
-  hit_bonus: number      // 命中%点
-  dodge_bonus: number    // 闪避%点（对方）
-  crit_rate: number      // 暴击%点
-  crit_mul: number       // 暴击倍率加成（加法倍率）
-  damage_out: number     // 伤害输出加成（加法倍率）
-  damage_in: number      // 减伤/易伤（加法倍率；正 = 减伤，负 = 易伤）
-  defense_mult: number   // 防御加减（加法倍率；正 = 加防，负 = 破甲）
-}
-
-export interface BattleEffectInst {
-  id: string
-  name?: string
-  trigger?: BattleTrigger
-  action: string
-  chance: number
-  /** 归一化数值（flat + percent × 基准；set 仅通道） */
-  value: EffectValue
-  /** 每层乘性增量：value × (1 + growth×(层数−1)) */
-  growth: number
-  target: 'self' | 'enemy'
-  duration: 'battle' | 'permanent' | { turns: number }
-  remainingTurns: number
-  stack: number
-  maxStack: number
-  priority: number
-  category: 'buff' | 'debuff' | 'neutral'
-  condition?: string
-  usesLeft: number | null   // null=无限
-  stat?: CombatStatKey
-  /** modify_channel 用：通道名（语义由注册通道的插件解释，base 只当不透明字符串） */
-  channel?: string
-  /** modify_attribute 用：要修正的角色属性名（落点 = 属性有效值层运行时清单，非战斗本地聚合） */
-  attr?: string
-  /** 只在施展该技能（技能 id）时参与—攻击/伤害类相位与 action_pre 判定用 */
-  when_skill?: string
-  /** counter/cancel 类：反制使用的技能 id */
-  skill?: string
-  /** 层数→显示名（缺省 "名字 x层"） */
-  levelNames?: string[]
-  /** extra_attack 用：每次行动最大追加次数（缺省 1；0 = 不限） */
-  maxPerAction?: number
-  /** 该实例当前的有效显示名（随层数变化） */
-  displayName?: string
-  /** 来源类型：skill（技能词条挂的）/ passive / talent（常驻编译）/ system（API 直挂） */
-  origin: EffectOrigin
-  /** 来源 id：技能名 / 被动技名 / 天赋名（system 时省略） */
-  originId?: string
-  /** 技能引用解析结果（mount_effect 用；不序列化） */
-  resolved?: ResolvedEffect
-  sourceId: string
-}
 
 export interface Combatant {
   entityId: string
@@ -119,7 +71,7 @@ export interface Combatant {
   dead: boolean
   stats: CombatStats       // 聚合统计（常驻修正）
   channels: ChannelBag     // 聚合中间量通道（常驻修正；相位叠加走 StatOverlay.channels）
-  zone: BattleEffectInst[] // 效果区
+  zone: ZoneEffect[]     // 效果区
   talentDamageMods: any[]  // 天赋伤害修正（当次攻击按技能过滤求值，wuxia 填充）
   talentChannelMods: any[] // 天赋通道修正（当次攻击按技能过滤求值，wuxia 填充）
   consumedEffects: string[] // 一次性效果已消耗记录（复活重建时跳过，如神照经）
@@ -168,18 +120,6 @@ interface PhaseCtx {
   skillLevel?: number
   canceledRef?: { canceled: boolean }
   blockedRef?: { blocked: boolean }   // action_pre：禁止本次行动（禁技）
-}
-
-// 相位叠加（当次结算的临时统计增量 + 临时通道修正）
-interface StatOverlay {
-  hit_bonus: number
-  dodge_bonus: number
-  crit_rate: number
-  crit_mul: number
-  damage_out: number
-  damage_in: number
-  defense_mult: number
-  channels: ChannelBag
 }
 
 interface HitResult { damage: number; crit: boolean }
@@ -401,7 +341,7 @@ export function onLoad(_ctx: PluginContext): void {
   // modify_stat：常驻/瞬态统计修正（无 trigger = 常驻；有 trigger = 该相位临时叠加）
   //   点数组 stat（hit_bonus/dodge_bonus/crit_rate）吃 value.flat；倍率组吃 value.percent
   registerBattleAction('modify_stat', (actCtx: any) => {
-    const inst = actCtx.effect as BattleEffectInst
+    const inst = actCtx.effect as EffectParams
     if (!inst.stat) return
     if (inst.trigger && actCtx.overlay) {
       accumulateStat(actCtx.overlay, inst.stat, effValue(inst))
@@ -412,7 +352,7 @@ export function onLoad(_ctx: PluginContext): void {
   // modify_channel：公式中间量通道修正（无 trigger = 常驻；有 trigger = 该相位临时叠加）
   // 通道名是不透明字符串（语义由注册它的插件解释，如 combat-wuxia 的 风格系数/准头/防御）
   registerBattleAction('modify_channel', (actCtx: any) => {
-    const inst = actCtx.effect as BattleEffectInst
+    const inst = actCtx.effect as EffectParams
     if (!inst.channel) return
     if (inst.trigger && actCtx.overlay) {
       accumulateChannelValue(actCtx.overlay.channels, inst.channel, effValue(inst))
@@ -426,7 +366,7 @@ export function onLoad(_ctx: PluginContext): void {
   // 常驻型（无 trigger）在 recalcStats 的增量同步里统一写入/撤销，本 handler 不做事。
   // 有了 trigger 的条目无处落地（运行时清单没有"相位"概念）→ 明确报一次，不静默无效。
   registerBattleAction('modify_attribute', (actCtx: any) => {
-    const inst = actCtx.effect as BattleEffectInst
+    const inst = actCtx.effect as EffectParams
     if (!inst.trigger) return
     errorReporter.reportDedup(`battle-attr-triggered:${inst.id}`, {
       source: 'combat-base', severity: 'warning',
@@ -438,7 +378,7 @@ export function onLoad(_ctx: PluginContext): void {
   // mount_effect：zone 型引用的统一入口——把库条目按 apply 施加器挂到目标身上（BUFF/DEBUFF 通用）
   // 时机（on_hit/on_use）与目标（self/enemy）由库条目的 target/apply_at 决定，技能行只传参数
   registerBattleAction(MOUNT_ACTION, async (actCtx: any) => {
-    const inst = actCtx.effect as BattleEffectInst & { resolved?: ResolvedEffect }
+    const inst = actCtx.effect as SkillEffectEntry
     const entry = inst.resolved
     if (!entry) return
     const targetCombatant = entry.target === 'self' ? actCtx.self : (actCtx.target ?? actCtx.self)
@@ -470,7 +410,7 @@ export function onLoad(_ctx: PluginContext): void {
 
   // periodic_damage：周期伤害（按层缩放）；value.percent 的基准 = 受方最大气血
   registerBattleAction('periodic_damage', async (actCtx: any) => {
-    const inst = actCtx.effect as BattleEffectInst
+    const inst = actCtx.effect as EffectParams
     const owner = actCtx.self as Combatant
     const dmg = Math.max(0, Math.round(effAmount(inst, owner.maxHp)))
     if (dmg <= 0) return
@@ -479,7 +419,7 @@ export function onLoad(_ctx: PluginContext): void {
 
   // heal_hp / heal_mp：回复（封顶）；value.percent 的基准 = 自身最大气血/内力
   registerBattleAction('heal_hp', (actCtx: any) => {
-    const inst = actCtx.effect as BattleEffectInst
+    const inst = actCtx.effect as EffectParams
     const self = actCtx.self as Combatant
     const amount = Math.max(0, Math.round(effAmount(inst, self.maxHp)))
     if (amount <= 0) return
@@ -490,7 +430,7 @@ export function onLoad(_ctx: PluginContext): void {
   })
 
   registerBattleAction('heal_mp', (actCtx: any) => {
-    const inst = actCtx.effect as BattleEffectInst
+    const inst = actCtx.effect as EffectParams
     const self = actCtx.self as Combatant
     const amount = Math.max(0, Math.round(effAmount(inst, self.maxMp)))
     if (amount <= 0) return
@@ -502,7 +442,7 @@ export function onLoad(_ctx: PluginContext): void {
 
   // leech_hp / leech_mp：吸取转移给自己（value.percent 基准 = 对方最大气血/内力）
   registerBattleAction('leech_hp', (actCtx: any) => {
-    const inst = actCtx.effect as BattleEffectInst
+    const inst = actCtx.effect as EffectParams
     const self = actCtx.self as Combatant, target = actCtx.target as Combatant
     if (!target || target.dead) return
     const amount = Math.max(0, Math.round(effAmount(inst, target.maxHp)))
@@ -514,7 +454,7 @@ export function onLoad(_ctx: PluginContext): void {
   })
 
   registerBattleAction('leech_mp', (actCtx: any) => {
-    const inst = actCtx.effect as BattleEffectInst
+    const inst = actCtx.effect as EffectParams
     const self = actCtx.self as Combatant, target = actCtx.target as Combatant
     if (!target || target.dead) return
     const amount = Math.max(0, Math.round(effAmount(inst, target.maxMp)))
@@ -527,7 +467,7 @@ export function onLoad(_ctx: PluginContext): void {
 
   // leech_hp_from_damage（饮血）：按**本次实际扣掉的血量**回血给自己；value.percent 基准 = 本次实际伤害
   registerBattleAction('leech_hp_from_damage', (actCtx: any) => {
-    const inst = actCtx.effect as BattleEffectInst
+    const inst = actCtx.effect as EffectParams
     const self = actCtx.self as Combatant
     const dealt = typeof actCtx.pendingDamage === 'number' ? actCtx.pendingDamage : 0
     const amount = Math.max(0, Math.round(effAmount(inst, dealt)))
@@ -540,7 +480,7 @@ export function onLoad(_ctx: PluginContext): void {
   // extra_attack（追击）：命中后再打一次**同一招**；不递归（作业 isOriginal=false）、照常扣内力
   // 每次行动的次数上限 = 库条目 max_per_action（缺省 1；写 0 = 不限）
   registerBattleAction('extra_attack', (actCtx: any) => {
-    const inst = actCtx.effect as BattleEffectInst
+    const inst = actCtx.effect as EffectParams
     const job = actCtx.job
     if (!job || !job.isOriginal || !job.skillId) return
     const limit = typeof inst.maxPerAction === 'number' ? inst.maxPerAction : 1
@@ -561,7 +501,7 @@ export function onLoad(_ctx: PluginContext): void {
   })
 
   registerBattleAction('leech_mp_max', (actCtx: any) => {
-    const inst = actCtx.effect as BattleEffectInst
+    const inst = actCtx.effect as EffectParams
     const self = actCtx.self as Combatant, target = actCtx.target as Combatant
     if (!target || target.dead) return
     const amount = Math.max(0, Math.round(effAmount(inst, target.maxMp)))
@@ -578,7 +518,7 @@ export function onLoad(_ctx: PluginContext): void {
   })
 
   registerBattleAction('mp_drain', (actCtx: any) => {
-    const inst = actCtx.effect as BattleEffectInst
+    const inst = actCtx.effect as EffectParams
     const target = actCtx.target as Combatant
     if (!target || target.dead) return
     const amount = Math.max(0, Math.round(effAmount(inst, target.maxMp)))
@@ -589,7 +529,7 @@ export function onLoad(_ctx: PluginContext): void {
   // reflect：反震（value.percent 基准 = 受击前的待结算伤害；扣防前）
   registerBattleAction('reflect', async (actCtx: any) => {
     const job = actCtx.job
-    const inst = actCtx.effect as BattleEffectInst
+    const inst = actCtx.effect as EffectParams
     if (!job) return
     const raw = Math.round(effAmount(inst, actCtx.pendingDamage))
     if (raw <= 0) return
@@ -725,23 +665,7 @@ export function onEnable(ctx: PluginContext): void {
           extraTurns: currentCombat.extraTurns.get(id) ?? 0,
           stats: { ...c.stats },
           channels: { ...c.channels },
-          effects: c.zone.map(z => ({
-            id: z.id,
-            name: z.displayName ?? z.name ?? z.id,
-            stack: z.stack,
-            remainingTurns: z.remainingTurns,
-            category: z.category,
-            trigger: z.trigger,
-            action: z.action,
-            stat: z.stat,
-            channel: z.channel,
-            attr: z.attr,
-            value: { ...z.value },
-            growth: z.growth,
-            usesLeft: z.usesLeft,
-            origin: z.origin,
-            originId: z.originId,
-          })),
+          effects: c.zone.map(toSnapshot),
         }
       }
       return state
@@ -759,7 +683,7 @@ export function onEnable(ctx: PluginContext): void {
     addZoneEffect: (entityId: string, partial: any): void => {
       const c = currentCombat?.combatants.get(entityId)
       if (!c) return
-      c.zone.push(makeInst({ ...partial, sourceId: partial.sourceId ?? entityId }))
+      c.zone.push(makeZoneEffect({ ...partial, sourceId: partial.sourceId ?? entityId }))
       recalcStats(c)
     },
     recalcStats: (entityId: string): void => {
@@ -790,29 +714,9 @@ export function onEnable(ctx: PluginContext): void {
     addResolvedEffect: (entityId: string, entry: ResolvedEffect, opts?: any): void => {
       const c = currentCombat?.combatants.get(entityId)
       if (!c || !entry) return
-      const spec = entry.spec
-      c.zone.push(makeInst({
+      c.zone.push(instantiateZone(entry, {
         id: opts?.id ?? entry.id,
-        name: entry.name,
-        trigger: spec.trigger,
-        action: spec.action,
-        value: spec.value,
-        growth: spec.growth,
-        target: entry.target,
         duration: opts?.duration ?? 'battle',
-        stack: spec.stacks,
-        maxStack: spec.maxStack,
-        priority: spec.priority,
-        category: spec.category,
-        condition: spec.condition,
-        uses: spec.uses,
-        stat: spec.stat,
-        channel: spec.channel,
-        attr: spec.attr,
-        skill: spec.skill,
-        when_skill: spec.whenSkill,
-        levelNames: spec.levelNames,
-        maxPerAction: spec.maxPerAction,
         origin: (opts?.origin ?? 'system') as EffectOrigin,
         originId: opts?.originId,
         sourceId: entityId,
@@ -897,32 +801,7 @@ export function onEnable(ctx: PluginContext): void {
       for (const id of Object.keys(defs)) {
         const r = resolveEffectRef(id, defs)
         if (!r.ok) { out.push({ id, error: r.error }); continue }
-        const e = r.entry
-        out.push({
-          id,
-          name: e.name,
-          description: e.description,
-          delivery: e.delivery,
-          group: classifyEffect(e),
-          target: e.target,
-          at: e.at,
-          settle: e.spec.trigger,
-          action: e.spec.action,
-          apply: e.apply,
-          category: e.spec.category,
-          params: usedParams(e),
-          defaults: {
-            chance: e.chance,
-            value: e.spec.value,
-            growth: e.spec.growth,
-            stacks: e.spec.stacks,
-            turns: typeof e.spec.duration === 'object' ? e.spec.duration.turns : undefined,
-            merge: e.spec.merge,
-            max_stack: e.spec.maxStack,
-            uses: e.spec.uses,
-          },
-          paramLabels: e.paramLabels,
-        })
+        out.push(toCatalogEntry(id, r.entry))
       }
       return out
     },
@@ -1099,10 +978,6 @@ function buildCombatant(entityId: string): Combatant | null {
   }
 }
 
-function zeroStats(): CombatStats {
-  return { hit_bonus: 0, dodge_bonus: 0, crit_rate: 0, crit_mul: 0, damage_out: 0, damage_in: 0, defense_mult: 0 }
-}
-
 // 聚合常驻修正（效果区无 trigger 的 modify_stat / modify_channel 条目；数值已含层数缩放）
 // 并把本场 modify_attribute 效果同步进实体运行时清单（见 syncAttributeMods）
 function recalcStats(c: Combatant): void {
@@ -1166,94 +1041,6 @@ function syncAttributeMods(c: Combatant): void {
   }
 }
 
-/** 实例数值（已按层数乘性缩放）：value × (1 + growth×(层数−1)) */
-function effValue(inst: BattleEffectInst): EffectValue {
-  return scaleValue(inst.value, inst.growth, inst.stack)
-}
-
-/** 实例数值落到具体量：flat + percent × 基准（基准由各动作定义） */
-function effAmount(inst: BattleEffectInst, basis: number): number {
-  return valueAmount(effValue(inst), basis)
-}
-
-/**
- * 统计键累加——**不做单位换算**：点数组只认 value.flat，倍率组只认 value.percent。
- * 用错（点位给 percent / 倍率给 flat）时忽略并报一次 warning（不静默折算）。
- */
-function accumulateStat(target: CombatStats | StatOverlay, stat: CombatStatKey, v: EffectValue): void {
-  if (POINT_STATS.has(stat)) {
-    if (v.percent !== 0) {
-      errorReporter.reportDedup(`battle-stat-unit:${stat}`, {
-        source: 'combat-base', severity: 'warning',
-        message: `统计键 '${stat}' 是点数制，只吃 value.flat；本条给了 percent（已忽略度数）`,
-        suggestion: `改写 value = { flat = N }（N = 点数）`,
-      })
-    }
-    target[stat] += v.flat
-    return
-  }
-  if (v.flat !== 0 && RATIO_STATS.has(stat)) {
-    errorReporter.reportDedup(`battle-stat-unit:${stat}`, {
-      source: 'combat-base', severity: 'warning',
-      message: `统计键 '${stat}' 是倍率制，只吃 value.percent；本条给了 flat（已忽略平值）`,
-      suggestion: `改写 value = { percent = N }（N = 倍率，0.3 = 30%）`,
-    })
-  }
-  target[stat] += v.percent
-}
-
-/** 通道累加：set / flat / percent 可同时给（语义见 formula-channels 的 applyChannel） */
-function accumulateChannelValue(bag: ChannelBag, channel: string, v: EffectValue): void {
-  if (v.set !== undefined) accumulateChannel(bag, channel, 'set', v.set)
-  if (v.flat !== 0) accumulateChannel(bag, channel, 'flat', v.flat)
-  if (v.percent !== 0) accumulateChannel(bag, channel, 'percent', v.percent)
-}
-
-// 构建效果实例（归一化：数值/层数/时长）
-function makeInst(raw: any): BattleEffectInst {
-  const durNorm = normDuration(raw.duration ?? 'battle')
-  const inst: BattleEffectInst = {
-    id: raw.id,
-    name: raw.name,
-    trigger: raw.trigger as BattleTrigger | undefined,
-    action: raw.action,
-    chance: typeof raw.chance === 'number' ? raw.chance : 1,
-    value: normalizeValue(raw.value),
-    growth: typeof raw.growth === 'number' && Number.isFinite(raw.growth) ? raw.growth : 0,
-    target: raw.target ?? 'self',
-    duration: durNorm,
-    remainingTurns: typeof durNorm === 'object' ? durNorm.turns : 0,
-    stack: typeof raw.stack === 'number' && Number.isFinite(raw.stack) ? raw.stack : (typeof raw.stacks === 'number' ? raw.stacks : 1),
-    maxStack: typeof raw.maxStack === 'number' && Number.isFinite(raw.maxStack)
-      ? raw.maxStack
-      : (typeof raw.max_stack === 'number' && Number.isFinite(raw.max_stack) ? raw.max_stack : 99),
-    priority: typeof raw.priority === 'number' ? raw.priority : 0,
-    category: raw.category ?? 'neutral',
-    condition: raw.condition,
-    usesLeft: typeof raw.uses === 'number' ? raw.uses : null,
-    stat: raw.stat as CombatStatKey,
-    skill: raw.skill,
-    channel: raw.channel,
-    attr: typeof raw.attr === 'string' && raw.attr.length > 0 ? raw.attr : undefined,
-    when_skill: raw.when_skill,
-    levelNames: raw.levelNames,
-    maxPerAction: typeof raw.maxPerAction === 'number' ? raw.maxPerAction : 1,
-    origin: (raw.origin ?? 'system') as EffectOrigin,
-    originId: raw.originId,
-    resolved: raw.resolved,
-    sourceId: raw.sourceId ?? '',
-  }
-  inst.displayName = displayNameOf(inst.name ?? inst.id, inst.levelNames, inst.stack)
-  return inst
-}
-
-function normDuration(d: any): 'battle' | 'permanent' | { turns: number } {
-  if (d === 'battle' || d === 'permanent') return d
-  if (typeof d === 'number') return { turns: Math.max(1, Math.round(d)) }
-  if (d && typeof d === 'object' && typeof d.turns === 'number') return { turns: Math.max(1, Math.round(d.turns)) }
-  return 'battle'
-}
-
 // ── 挂载（zone 型条目的公共实现）────────────────────────────────────────
 // 一个 zone 效果 = 库条目（时机/目标/结算动作/默认参数）+ 技能引用（参数覆盖，已由 resolveEffectRef 合并）。
 // 生命周期：技能行 turns > 库条目 duration > zone 默认 5 回合（含本回合）。
@@ -1262,26 +1049,19 @@ function normDuration(d: any): 'battle' | 'permanent' | { turns: number } {
 //   stack         ：层数累加（受 max_stack 限制），基础数值不变（层数由 growth 放大）
 //   strongest     ：本次层数 ≥ 现有层数才升级（数值取大），否则只重置时长——弱的一击不降级
 
-function maxValue(a: EffectValue, b: EffectValue): EffectValue {
-  const out: EffectValue = { flat: Math.max(a.flat, b.flat), percent: Math.max(a.percent, b.percent) }
-  const set = b.set ?? a.set
-  if (set !== undefined) out.set = set
-  return out
-}
-
 export async function mountInstance(
   combat: CombatScene,
   owner: Combatant,
   entry: ResolvedEffect,
   opts: { sourceId: string; valueOverride?: EffectValue; turnsOverride?: number; origin?: EffectOrigin; originId?: string },
-): Promise<BattleEffectInst | null> {
+): Promise<ZoneEffect | null> {
   if (!currentCombat || combat !== currentCombat) return null
   const spec = entry.spec
   const value = opts.valueOverride ?? spec.value
   const origin: EffectOrigin = opts.origin ?? 'system'
   const originId = opts.originId
   const turns = opts.turnsOverride ?? (typeof spec.duration === 'object' ? spec.duration.turns : undefined)
-  const duration: BattleEffectInst['duration'] = turns !== undefined
+  const duration: ZoneEffect['duration'] = turns !== undefined
     ? { turns: Math.max(1, Math.round(turns)) }
     : spec.duration
 
@@ -1316,29 +1096,9 @@ export async function mountInstance(
     return existing
   }
 
-  const inst = makeInst({
-    id: entry.id,
-    name: entry.name,
-    trigger: spec.trigger as BattleTrigger | undefined,
-    action: spec.action,
-    chance: 1,
+  const inst = instantiateZone(entry, {
     value,
-    growth: spec.growth,
-    target: entry.target,
     duration,
-    stack: spec.stacks,
-    maxStack: spec.maxStack,
-    priority: spec.priority,
-    category: spec.category,
-    condition: spec.condition,
-    uses: spec.uses,
-    stat: spec.stat,
-    channel: spec.channel,
-    attr: spec.attr,
-    skill: spec.skill,
-    when_skill: spec.whenSkill,
-    levelNames: spec.levelNames,
-    maxPerAction: spec.maxPerAction,
     origin,
     originId,
     sourceId: opts.sourceId,
@@ -1350,7 +1110,7 @@ export async function mountInstance(
 }
 
 /** 挂载日志（施加器自己写更具体日志时可以设 apply 跳过本条） */
-function reportMount(owner: Combatant, inst: BattleEffectInst): void {
+function reportMount(owner: Combatant, inst: ZoneEffect): void {
   const turns = typeof inst.duration === 'object' ? `（${inst.remainingTurns} 回合）` : ''
   narrativeLog.write(`${getCharName(owner.entityId)} 被挂上【${inst.displayName ?? inst.id}】${turns}`, 'combat', 'combat-base')
 }
@@ -2018,15 +1778,19 @@ async function runPhase(
 ): Promise<void> {
   if (!currentCombat || combat !== currentCombat) return
   const candidates = collectPhaseEffects(owner, phase, ctx)
-  for (const inst of candidates) {
+  for (const effect of candidates) {
     if (!currentCombat || combat !== currentCombat) break
-    if (inst.usesLeft !== null && inst.usesLeft <= 0) continue
-    if (inst.chance < 1 && combat.rng() >= inst.chance) continue
-    if (inst.condition && !evalBattleCondition(inst.condition, ctx, owner)) continue
+    const usesLeft = effect.kind === 'zone'
+      ? effect.usesLeft
+      : (typeof effect.resolved.spec.uses === 'number' ? effect.resolved.spec.uses : null)
+    if (usesLeft !== null && usesLeft <= 0) continue
+    const chance = effect.kind === 'skill' ? effect.chance : 1
+    if (chance < 1 && combat.rng() >= chance) continue
+    if (effect.condition && !evalBattleCondition(effect.condition, ctx, owner)) continue
     const actCtx: any = {
       combat, job: ctx.job, self: owner,
       target: ctx.job ? combat.combatants.get(ctx.job.target) ?? owner : ctx.defender,
-      effect: inst,
+      effect,
       pendingDamage: ctx.pendingDamage,
       overlay: overlay ?? null,
       canceledRef: ctx.canceledRef,
@@ -2039,11 +1803,11 @@ async function runPhase(
       skillLevel: ctx.skillLevel,
     }
     try {
-      const handler = battleActions.get(inst.action)
+      const handler = battleActions.get(effect.action)
       if (!handler) {
-        errorReporter.reportDedup(`battle-action:${inst.action}`, {
+        errorReporter.reportDedup(`battle-action:${effect.action}`, {
           source: 'combat-base', severity: 'warning',
-          message: `战斗动作 '${inst.action}' 未注册，跳过`,
+          message: `战斗动作 '${effect.action}' 未注册，跳过`,
         })
         continue
       }
@@ -2051,14 +1815,14 @@ async function runPhase(
     } catch (err) {
       errorReporter.report({
         source: 'combat-base', severity: 'error',
-        message: `战斗效果 '${inst.id}' (${inst.action}) 执行抛错：${err instanceof Error ? err.message : String(err)}`,
+        message: `战斗效果 '${effect.id}' (${effect.action}) 执行抛错：${err instanceof Error ? err.message : String(err)}`,
       })
     }
     if (ctx.canceledRef?.canceled) break
-    if (inst.usesLeft !== null && inst.usesLeft > 0) {
-      inst.usesLeft--
-      if (inst.usesLeft <= 0) {
-        const idx = owner.zone.indexOf(inst)
+    if (effect.kind === 'zone' && effect.usesLeft !== null && effect.usesLeft > 0) {
+      effect.usesLeft--
+      if (effect.usesLeft <= 0) {
+        const idx = owner.zone.indexOf(effect)
         if (idx >= 0) owner.zone.splice(idx, 1)
         recalcStats(owner)
       }
@@ -2073,14 +1837,14 @@ async function runPhaseStats(combat: CombatScene, phase: BattleTrigger, owner: C
   return overlay
 }
 
-// 收集相位候选：效果区 + 攻击方技能自带效果条目（min_level 过滤）+ when_skill 过滤
-function collectPhaseEffects(owner: Combatant, phase: BattleTrigger, ctx: PhaseCtx): BattleEffectInst[] {
-  const list: BattleEffectInst[] = owner.zone.filter(z => z.trigger === phase)
+// 收集相位候选：效果区 + 攻击方技能自带效果条目（min_level 过滤）+ whenSkill 过滤
+function collectPhaseEffects(owner: Combatant, phase: BattleTrigger, ctx: PhaseCtx): PhaseEffect[] {
+  const list: ZoneEffect[] = owner.zone.filter(z => z.trigger === phase)
   // 技能 id 优先取作业，on_use 等行动前相位未建作业时回退 ctx.skillDef
   const skillId = ctx.job?.skillId ?? (ctx.skillDef as any)?.id ?? null
-  // when_skill：条目只在施展该技能时参与（不改变 skill 字段原有的"反击用技能"语义）
-  const applicable = skillId ? list : list.filter(z => !z.when_skill)
-  const filtered = applicable.filter(z => !z.when_skill || z.when_skill === skillId)
+  // whenSkill：条目只在施展该技能时参与（不改变 skill 字段原有的"反击用技能"语义）
+  const applicable = skillId ? list : list.filter(z => !z.whenSkill)
+  const filtered: PhaseEffect[] = applicable.filter(z => !z.whenSkill || z.whenSkill === skillId)
   if (ctx.includeSkillEffects && skillId && ctx.attacker.entityId === owner.entityId) {
     const mod = modLoader.getMod()
     const def = mod?.abilities?.[skillId]
@@ -2101,35 +1865,15 @@ function collectPhaseEffects(owner: Combatant, phase: BattleTrigger, ctx: PhaseC
         const e = r.entry
         if (e.at !== phase) continue
         if (typeof e.spec.minLevel === 'number' && level < e.spec.minLevel) continue
-        const inst = makeInst({
+        filtered.push(instantiateSkill(e, {
           id: `${skillId}#${e.id}`,
-          name: e.name,
           trigger: phase,
-          action: e.action,
           chance: e.chance,
-          value: e.spec.value,
-          growth: e.spec.growth,
-          target: e.target,
-          duration: typeof e.spec.duration === 'object' ? e.spec.duration : 'battle',
-          stack: e.spec.stacks,
-          maxStack: e.spec.maxStack,
-          priority: e.spec.priority,
-          category: e.spec.category,
-          condition: e.spec.condition,
-          uses: e.spec.uses,
-          stat: e.spec.stat,
-          channel: e.spec.channel,
-          attr: e.spec.attr,
-          skill: e.spec.skill,
-          when_skill: e.spec.whenSkill,
-          levelNames: e.spec.levelNames,
-          maxPerAction: e.spec.maxPerAction,
+          resolved: e,
           origin: 'skill',
           originId: skillId,
-          resolved: e,
           sourceId: owner.entityId,
-        })
-        filtered.push(inst)
+        }))
       }
     }
   }
@@ -2157,14 +1901,6 @@ function evalBattleCondition(condition: string, ctx: PhaseCtx, owner: Combatant)
         suggestion: '当前支持：target_has_debuff / target_has_buff / self_has_debuff / self_has_buff',
       })
       return true
-  }
-}
-
-function zeroOverlay(): StatOverlay {
-  return {
-    hit_bonus: 0, dodge_bonus: 0, crit_rate: 0, crit_mul: 0,
-    damage_out: 0, damage_in: 0, defense_mult: 0,
-    channels: zeroChannelBag(),
   }
 }
 

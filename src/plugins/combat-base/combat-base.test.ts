@@ -407,6 +407,18 @@ describe('combat-base 效果区与防护', () => {
     expect(list.length).toBe(0)
   })
 
+  it('getCombatState 的效果区快照字段名稳定（UI 契约）', async () => {
+    await startBattle(() => 0.9)
+    await addEffect('player', { id: '形状探针', action: 'modify_stat', stat: 'damage_out', value: { percent: 0.1 } })
+    const inst = (apiSystem.callSync('combat', 'getCombatState').combatants.player.effects as any[])
+      .find(e => e.id === '形状探针')
+    expect(Object.keys(inst).sort()).toEqual([
+      'action', 'attr', 'category', 'channel', 'growth', 'id', 'name',
+      'origin', 'originId', 'remainingTurns', 'stack', 'stat', 'trigger',
+      'usesLeft', 'value',
+    ].sort())
+  })
+
   it('反击链一层：反击不会触发对方的反震/反击', async () => {
     await startBattle(() => 0.9)
     await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)

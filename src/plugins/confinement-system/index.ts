@@ -19,6 +19,7 @@ import { errorReporter } from '../../core/error-reporter'
 import { apiSystem } from '../../core/api'
 import { modLoader } from '../../core/mod-loader'
 import { gameContext } from '../../core/game-context'
+import { registerSkipRule } from '../../core/skip-registry'
 import { registerConfinementPremises } from './premises'
 import { registerConfinementSaveProvider, getPrisoners, getSettings, getWardenId } from './state'
 import { charaBecomePrisoner, charaRelease, getUnusedPrisonCell } from './prisoner'
@@ -369,9 +370,8 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
   await loadTrainingModes()
 
   // 注释：逃跑中角色跳过 AI 结算（escaping = 位7 离线语义——藏匿点上线但 AI 不决策）
-  // npc-ai skip-registry 通用机制（core 中介，不直接 import）
+  // npc-ai skip-registry 通用机制（core 中介；静态 import 避免 INEFFECTIVE_DYNAMIC_IMPORT）
   try {
-    const { registerSkipRule } = await import('../../core/skip-registry')
     registerSkipRule('escaping', (_entityId: string, entity: any) => {
       return entity?.sp_flag?.escaping === true
     })

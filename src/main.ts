@@ -13,7 +13,8 @@ import { apiSystem } from './core/api'
 import { commandRegistry } from './core/command-registry'
 import { bindingResolver } from './core/binding-resolver'
 import { conditionRegistry } from './core/condition-registry'
-import { PluginManager, warnMissingPluginTomls } from './core/plugin-manager'
+import { PluginManager } from './core/plugin-manager'
+import { discoverPlugins, warnMissingPluginTomls } from './core/plugin-discovery'
 import { EngineUIBridge } from './ui/engine-ui-bridge'
 import { themeManager } from './ui/theme/theme-manager'
 import { SlotRegistry, SLOT_REGISTRY_KEY } from './ui/slots/slot-registry'
@@ -174,26 +175,13 @@ async function main(): Promise<void> {
   // 注释：7. 创建 PluginManager 并发现引擎插件
   const pluginManager = new PluginManager(apiSystem, eventBus, slotRegistry, commandRegistry)
 
-  // 注释：孤儿插件检测（2026-08-12：有 index.ts 无 plugin.toml → 静默不加载，warning 上报）
-  warnMissingPluginTomls()
-
-  // 注释：动态扫描 src/plugins/ 下所有插件的 plugin.toml + index.ts
-  const pluginModules = import.meta.glob('/src/plugins/*/index.ts', { eager: true }) as Record<string, any>
-  const pluginTomls = import.meta.glob('/src/plugins/*/plugin.toml', {  import: 'default', eager: true }) as Record<string, string>
-
-  const enginePlugins = new Map<string, { toml: string; module?: any }>()
-  for (const [path, toml] of Object.entries(pluginTomls)) {
-    const dirName = path.match(/\/src\/plugins\/([^/]+)\//)?.[1]
-    if (!dirName) continue
-    const modulePath = `/src/plugins/${dirName}/index.ts`
-    enginePlugins.set(dirName, {
-      toml,
-      module: pluginModules[modulePath] ?? undefined,
-    })
-  }
+  // 注释：插件发现唯一实现（main.ts 与测试基座共用）：
+  // eager glob 只此一处，避免 plugin.toml 同时 eager/lazy 触发 INEFFECTIVE_DYNAMIC_IMPORT
+  const discovery = discoverPlugins()
+  warnMissingPluginTomls(discovery)
 
   // 注释：8. 加载插件（onLoad → onEnable，含 data_dependencies topo-sort）
-  await pluginManager.loadPlugins(enginePlugins, new Map())
+  await pluginManager.loadPlugins(discovery.enginePlugins, new Map())
 
   // 注释：9. 加载主题
   try {

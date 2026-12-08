@@ -14,7 +14,8 @@ import { commandRegistry } from '../core/command-registry'
 import { bindingResolver } from '../core/binding-resolver'
 import { conditionRegistry } from '../core/condition-registry'
 import { errorReporter } from '../core/error-reporter'
-import { PluginManager, warnMissingPluginTomls } from '../core/plugin-manager'
+import { PluginManager } from '../core/plugin-manager'
+import { discoverPlugins, warnMissingPluginTomls } from '../core/plugin-discovery'
 import { SlotRegistry } from '../ui/slots/slot-registry'
 import { conditionEngine } from '../core/condition-engine'
 import type { GameContext } from '../core/types'
@@ -38,7 +39,7 @@ describe('全模组条件运行时求值冒烟', () => {
     gameContext.setPlayer('player')
     const startLoc = entitySystem.get('location', 'town_square') as any
     if (startLoc) gameContext.setLocation(startLoc)
-    warnMissingPluginTomls()
+    warnMissingPluginTomls(discoverPlugins())
     const pluginManager = new PluginManager(apiSystem, eventBus, new SlotRegistry(), commandRegistry)
     const pluginModules = import.meta.glob('/src/plugins/*/index.ts', { eager: true }) as Record<string, any>
     const pluginTomls = import.meta.glob('/src/plugins/*/plugin.toml', {  import: 'default', eager: true }) as Record<string, string>

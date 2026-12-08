@@ -110,6 +110,10 @@ const STRUCTURAL_WHITELIST = new Set([
   // character-contract.test.ts 的 TOML fixture 引用（test-mod 已定义的真实天赋名——
   // `[talents."剑骨"]` 表头被属性索引启发式误判，实际是模组数据定义）
   '剑骨',
+  // mod-parse definitions loader 测试夹具（definitions.test.ts 的内联 TOML 假定义——
+  // `[abilities."技能甲"]` / `[talents."天赋甲"]` 表头与 mod.abilities['...'] 断言
+  // 被属性索引启发式误判，实际是测试专用定义）
+  '技能甲', '天赋甲',
   // growth.test.fixture.ts 的测试夹具能力（growth-test 假 mod 专用，非 test-mod 定义）
   '吐纳', '玄功', '玄门心法',
   // manual-system 测试夹具（manual.test.fixture.ts 的 manual-test 假 mod 专用——

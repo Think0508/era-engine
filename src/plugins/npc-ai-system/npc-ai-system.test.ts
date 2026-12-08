@@ -3,17 +3,11 @@
 
 import { conditionEngine } from '../../core/condition-engine'
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest'
-import { modLoader } from '../../core/mod-loader'
 import { gameContext } from '../../core/game-context'
 import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
 import { apiSystem } from '../../core/api'
-import { commandRegistry } from '../../core/command-registry'
-import { bindingResolver } from '../../core/binding-resolver'
-import { conditionRegistry } from '../../core/condition-registry'
-import { errorReporter } from '../../core/error-reporter'
-import { PluginManager } from '../../core/plugin-manager'
-import { SlotRegistry } from '../../ui/slots/slot-registry'
+import { bootTestPlugins } from '../../utils/test-helpers'
 import { getEntityAttr, readRawAttr } from '../../core/entity-utils'
 import { registerRuntimeMod, removeRuntimeModsByPrefix } from '../../core/attribute-eval'
 import { dailySettle } from './index'
@@ -26,36 +20,7 @@ describe('npc-ai-system 集成', () => {
   let behaviorStartedEvents: any[] = []
 
   beforeAll(async () => {
-    entitySystem.clear()
-    commandRegistry.clear()
-    errorReporter.clear()
-    conditionEngine.clear()
-
-    await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()
-    if (!mod) throw new Error('模组加载失败')
-    bindingResolver.loadBindings(mod.bindings)
-    conditionRegistry.clear()
-    conditionRegistry.registerFromAttributes(mod.attributes)
-    conditionRegistry.registerFromBindings(mod.bindings)
-
-    gameContext.setPlayer('player')
-    const startLoc = entitySystem.get('location', 'town_square') as any
-    if (startLoc) gameContext.setLocation(startLoc)
-
-    const pluginManager = new PluginManager(apiSystem, eventBus, new SlotRegistry(), commandRegistry)
-    const pluginModules = import.meta.glob('/src/plugins/*/index.ts', { eager: true }) as Record<string, any>
-    const pluginTomls = import.meta.glob('/src/plugins/*/plugin.toml', {  import: 'default', eager: true }) as Record<string, string>
-    const enginePlugins = new Map<string, { toml: string; module?: any }>()
-    for (const [path, toml] of Object.entries(pluginTomls)) {
-      const dirName = path.match(/\/src\/plugins\/([^/]+)\//)?.[1]
-      if (!dirName) continue
-      enginePlugins.set(dirName, {
-        toml,
-        module: pluginModules[`/src/plugins/${dirName}/index.ts`] ?? undefined,
-      })
-    }
-    await pluginManager.loadPlugins(enginePlugins, new Map())
+    await bootTestPlugins('test-mod')
 
     eventBus.on('npc:arrived', (p: any) => { arrivedEvents.push(p) })
     eventBus.on('npc:behavior_started', (p: any) => { behaviorStartedEvents.push(p) })

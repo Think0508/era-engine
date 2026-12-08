@@ -2,7 +2,6 @@
 // 覆盖：① 裸字段 warning（mod-loader 通用校验）② 缺必需 warning（插件注册校验器）
 // ③ 存档补齐（fillMissingAttributes + restoreFromSave 接线）④ 测试基座一致性
 // ⑤ 扫描脚本自测（scan-attr-refs / scan-erark-defs 退出码 + 报告内容）
-import { conditionEngine } from '../core/condition-engine'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
@@ -13,7 +12,8 @@ import {
   registerCharacterValidator, clearCharacterValidators, getCharacterValidators,
 } from './character-contract'
 import { restoreFromSave } from './save-system'
-import { resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE } from '../utils/test-helpers'
+import { eventBus } from './event-bus'
+import { bootTestPlugins, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE } from '../utils/test-helpers'
 import { parse as parseTOML } from '@iarna/toml'
 import {
   CONTRACT_REQUIRED_BASE, CONTRACT_REQUIRED_PARAMS,
@@ -456,43 +456,7 @@ talents = { "剑骨" = 1 }
 
   it('npc.toml 路人生成路径契约化（character-system handleNpcSpawns）', async () => {
     // 镜像 boot-smoke：加载 mod + 全量插件（character-system onEnable 注册 location:enter 监听）
-    const { modLoader } = await import('./mod-loader')
-    const { gameContext } = await import('./game-context')
-    const { bindingResolver } = await import('./binding-resolver')
-    const { conditionRegistry } = await import('./condition-registry')
-        const { commandRegistry } = await import('./command-registry')
-    const { apiSystem } = await import('./api')
-    const { eventBus } = await import('./event-bus')
-    const { PluginManager } = await import('./plugin-manager')
-    const { SlotRegistry } = await import('../ui/slots/slot-registry')
-
-    entitySystem.clear()
-    commandRegistry.clear()
-    conditionEngine.clear()
-    await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()
-    if (!mod) throw new Error('模组加载失败')
-    bindingResolver.loadBindings(mod.bindings)
-    conditionRegistry.clear()
-    conditionRegistry.registerFromAttributes(mod.attributes)
-    conditionRegistry.registerFromBindings(mod.bindings)
-    gameContext.setPlayer('player')
-    const startLoc = entitySystem.get('location', 'town_square') as any
-    if (startLoc) gameContext.setLocation(startLoc)
-
-    const pluginManager = new PluginManager(apiSystem, eventBus, new SlotRegistry(), commandRegistry)
-    const pluginModules = import.meta.glob('/src/plugins/*/index.ts', { eager: true }) as Record<string, any>
-    const pluginTomls = import.meta.glob('/src/plugins/*/plugin.toml', {  import: 'default', eager: true }) as Record<string, string>
-    const enginePlugins = new Map<string, { toml: string; module?: any }>()
-    for (const [path, toml] of Object.entries(pluginTomls)) {
-      const dirName = path.match(/\/src\/plugins\/([^/]+)\//)?.[1]
-      if (!dirName) continue
-      enginePlugins.set(dirName, {
-        toml,
-        module: pluginModules[`/src/plugins/${dirName}/index.ts`] ?? undefined,
-      })
-    }
-    await pluginManager.loadPlugins(enginePlugins, new Map())
+    await bootTestPlugins('test-mod')
 
     // 触发 location:enter → character-system 生成路人
     await eventBus.emit('location:enter', { to: 'town_square' })

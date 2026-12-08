@@ -6,22 +6,17 @@
 
 import { conditionEngine } from '../../core/condition-engine'
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
-import { modLoader } from '../../core/mod-loader'
 import { gameContext } from '../../core/game-context'
 import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
 import { apiSystem } from '../../core/api'
-import { commandRegistry } from '../../core/command-registry'
 import { commandExecutor, recordBehaviorHistory, clearBehaviorHistory } from '../../core/command-executor'
-import { bindingResolver } from '../../core/binding-resolver'
-import { conditionRegistry } from '../../core/condition-registry'
 import { errorReporter } from '../../core/error-reporter'
 import { narrativeLog } from '../../core/narrative-log'
 import { registerRuntimeMod, removeRuntimeMod } from '../../core/attribute-eval'
 import { getEntityAttr, readRawAttr } from '../../core/entity-utils'
 import { settleJuelConversion } from '../../core/juel-settle'
-import { PluginManager } from '../../core/plugin-manager'
-import { SlotRegistry } from '../../ui/slots/slot-registry'
+import { bootTestPlugins } from '../../utils/test-helpers'
 import { getSleepLevelInfo } from './sleep-state'
 import { updateSleepAll } from './update-sleep'
 import { settleSleepH } from '../h-npc-ai/sleep-h'
@@ -53,34 +48,7 @@ function makeSleeping(char: any, sleepPoint: number, unconscious = true): void {
 
 describe('sleep-system 集成', () => {
   beforeAll(async () => {
-    entitySystem.clear()
-    commandRegistry.clear()
-    errorReporter.clear()
-    conditionEngine.clear()
-
-    await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()
-    if (!mod) throw new Error('模组加载失败')
-    bindingResolver.loadBindings(mod.bindings)
-    conditionRegistry.clear()
-    conditionRegistry.registerFromAttributes(mod.attributes)
-    conditionRegistry.registerFromBindings(mod.bindings)
-
-    gameContext.setPlayer(PLAYER)
-    const tavern = entitySystem.get('location', 'tavern') as any
-    if (tavern) gameContext.setLocation(tavern)
-    gameContext.setSelectedCharacterId(null)
-
-    const pluginManager = new PluginManager(apiSystem, eventBus, new SlotRegistry(), commandRegistry)
-    const pluginModules = import.meta.glob('/src/plugins/*/index.ts', { eager: true }) as Record<string, any>
-    const pluginTomls = import.meta.glob('/src/plugins/*/plugin.toml', {  import: 'default', eager: true }) as Record<string, string>
-    const enginePlugins = new Map<string, { toml: string; module?: any }>()
-    for (const [path, toml] of Object.entries(pluginTomls)) {
-      const dirName = path.match(/\/src\/plugins\/([^/]+)\//)?.[1]
-      if (!dirName) continue
-      enginePlugins.set(dirName, { toml, module: pluginModules[`/src/plugins/${dirName}/index.ts`] ?? undefined })
-    }
-    await pluginManager.loadPlugins(enginePlugins, new Map())
+    await bootTestPlugins('test-mod', { locationId: 'tavern', selectedCharacterId: null })
   })
 
   beforeEach(() => {

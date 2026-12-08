@@ -8,12 +8,9 @@ import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
 import { apiSystem } from '../../core/api'
 import { commandRegistry } from '../../core/command-registry'
-import { bindingResolver } from '../../core/binding-resolver'
-import { conditionRegistry } from '../../core/condition-registry'
 import { errorReporter } from '../../core/error-reporter'
 import { conditionEngine } from '../../core/condition-engine'
-import { PluginManager } from '../../core/plugin-manager'
-import { SlotRegistry } from '../../ui/slots/slot-registry'
+import { bootTestPlugins } from '../../utils/test-helpers'
 import { getPrisoners, getSettings, resetConfinementState, getState } from './state'
 import { getUnusedPrisonCell } from './prisoner'
 import { calculateEscapeProbability, judgeCanEscape } from './escape'
@@ -21,37 +18,8 @@ import { registerRuntimeMod, removeRuntimeMod } from '../../core/attribute-eval'
 import { readRawAttr, getEntityAttr } from '../../core/entity-utils'
 
 async function boot(): Promise<void> {
-  entitySystem.clear()
-  commandRegistry.clear()
-  errorReporter.clear()
-  conditionEngine.clear()
   resetConfinementState()
-
-  await modLoader.loadMod('test-mod')
-  const mod = modLoader.getMod()
-  if (!mod) throw new Error('模组加载失败')
-  bindingResolver.loadBindings(mod.bindings)
-  conditionRegistry.clear()
-  conditionRegistry.registerFromAttributes(mod.attributes)
-  conditionRegistry.registerFromBindings(mod.bindings)
-
-  gameContext.setPlayer('player')
-  const startLoc = entitySystem.get('location', 'town_square') as any
-  if (startLoc) gameContext.setLocation(startLoc)
-
-  const pluginManager = new PluginManager(apiSystem, eventBus, new SlotRegistry(), commandRegistry)
-  const pluginModules = import.meta.glob('/src/plugins/*/index.ts', { eager: true }) as Record<string, any>
-  const pluginTomls = import.meta.glob('/src/plugins/*/plugin.toml', { import: 'default', eager: true }) as Record<string, string>
-  const enginePlugins = new Map<string, { toml: string; module?: any }>()
-  for (const [path, toml] of Object.entries(pluginTomls)) {
-    const dirName = path.match(/\/src\/plugins\/([^/]+)\//)?.[1]
-    if (!dirName) continue
-    enginePlugins.set(dirName, {
-      toml,
-      module: pluginModules[`/src/plugins/${dirName}/index.ts`] ?? undefined,
-    })
-  }
-  await pluginManager.loadPlugins(enginePlugins, new Map())
+  await bootTestPlugins('test-mod')
 }
 
 // 注释：注册一个测试角色（模仿 test-mod 角色结构——base-human 模板）

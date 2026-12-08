@@ -3,6 +3,11 @@
 // 被插件覆盖的指令（move/talk/save/load）不在 native-commands 注册，由插件接管
 
 import { commandRegistry } from '../core/command-registry'
+import { autoSave } from '../core/save-system'
+import { gameContext } from '../core/game-context'
+import { modLoader } from '../core/mod-loader'
+import { conditionEngine } from '../core/condition-engine'
+import { eventBus } from '../core/event-bus'
 import { useUIStore } from './stores/ui-store'
 import { useGameStore } from './stores/game-store'
 
@@ -134,7 +139,6 @@ export function registerNativeCommands(): void {
     source: 'native',
     handler: async () => {
       try {
-        const { autoSave } = await import('../core/save-system')
         const uiStore = useUIStore()
         await autoSave(uiStore.toSaveData(), '退出自动存档')
       } catch {
@@ -148,12 +152,10 @@ export function registerNativeCommands(): void {
       gameStore.reset()
       // 注释：⚠️ 2026-08-14 审查修复——此前只清 Pinia，core gameContext 残留旧会话
       // （player/location/time/modeStack）——回标题后若直接新游戏，core 与 UI 状态脱节
-      const { gameContext } = await import('../core/game-context')
       gameContext.reset()
       // 注释：⚠️ 2026-08-14 第四轮审查——世界卸载：清空实体池（否则"退出到标题→新游戏"
       // 时实体残留旧会话运行时数据——移动/物品/状态污染新游戏；mod 静态数据因
       // 深拷贝注册保持纯净，resetWorld 可从初始数据重建）
-      const { modLoader } = await import('../core/mod-loader')
       modLoader.resetWorld()
       uiStore.setGameScreen('title')
     },
@@ -209,8 +211,7 @@ export function registerNativeCommands(): void {
     { id: '@errors', label: '@查看错误', handler: () => {
       useGameStore().addLogEntry({ id: `@err-${Date.now()}`, text: `查看控制台错误`, type: 'system', source: 'native' })
     }},
-    { id: '@premises', label: '@前提列表', handler: async () => {
-      const { conditionEngine } = await import('../core/condition-engine')
+    { id: '@premises', label: '@前提列表', handler: () => {
       const ids = conditionEngine.getRegisteredPremiseIds()
       useGameStore().addLogEntry({ id: `@pre-${Date.now()}`, text: `已注册前提(${ids.length}): ${ids.join(', ')}`, type: 'system', source: 'native' })
     }},
@@ -223,7 +224,6 @@ export function registerNativeCommands(): void {
         useGameStore().addLogEntry({ id: `@tc-${Date.now()}`, text: `请先选中一个角色`, type: 'system', source: 'native' })
         return
       }
-      const { eventBus } = await import('../core/event-bus')
       const gs = useGameStore()
       gs.addLogEntry({ id: `@tc-${Date.now()}`, text: `与 ${uiStore.selectedCharacterId} 战斗！`, type: 'system', source: 'native' })
       await eventBus.emit('combat:request', { enemies: [uiStore.selectedCharacterId] })

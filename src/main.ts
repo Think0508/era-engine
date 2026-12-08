@@ -22,6 +22,7 @@ import { registerNativeCommands } from './ui/native-commands'
 import { useGameStore } from './ui/stores/game-store'
 import { useUIStore } from './ui/stores/ui-store'
 import { errorReporter } from './core/error-reporter'
+import { saveGame, autoSave } from './core/save-system'
 import configRaw from '../era-engine.config.toml?raw'
 
 // 注释：读取活跃模组（era-engine.config.toml active_mod 为缺省；localStorage
@@ -59,11 +60,9 @@ function resolveActiveMod(): string {
 function registerCrashSave(uiStore: any): void {
   const crashSave = () => {
     if (uiStore.gameScreen !== 'game') return
-    import('./core/save-system')
-      .then(async ({ saveGame }) => {
-        await saveGame('99', uiStore.toSaveData(), '崩溃存档')
-        const { errorReporter: er } = await import('./core/error-reporter')
-        er.report({
+    void saveGame('99', uiStore.toSaveData(), '崩溃存档')
+      .then(() => {
+        errorReporter.report({
           source: 'main',
           severity: 'error',
           message: '发生错误，当前游戏状态已存入 99 号存档位（可读回继续/排查）',
@@ -84,10 +83,7 @@ function registerCrashSave(uiStore: any): void {
 function registerPagehideAutoSave(uiStore: any): void {
   const onPagehide = () => {
     if (uiStore.gameScreen !== 'game') return
-    import('./core/save-system')
-      .then(async ({ autoSave }) => {
-        await autoSave(uiStore.toSaveData(), '页面关闭自动存档')
-      })
+    autoSave(uiStore.toSaveData(), '页面关闭自动存档')
       .catch(() => {
         // 注释：尽力而为，失败静默
       })

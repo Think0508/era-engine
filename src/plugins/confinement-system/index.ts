@@ -9,6 +9,7 @@
 //   npc-ai-system（跳过集/pre-check）、character-system（离线/在线）、map-system（tag）、
 //   inventory-system（背包）、quest-system（B）、sleep-system（前提覆盖）、effect-system
 
+import { parse as parseTOML } from '@iarna/toml'
 import type { PluginContext } from '../../core/types'
 import { conditionEngine } from '../../core/condition-engine'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
@@ -42,7 +43,7 @@ async function loadTrainingModes(): Promise<void> {
   for (const loader of Object.values(trainingDefaultModules)) {
     try {
       const raw = await loader()
-      const parsed = (await import('@iarna/toml')).parse(raw) as { modes?: TrainingModeDef[] }
+      const parsed = parseTOML(raw) as { modes?: TrainingModeDef[] }
       if (Array.isArray(parsed.modes)) modes.push(...parsed.modes)
     } catch (err) {
       errorReporter.report({
@@ -60,7 +61,7 @@ async function loadTrainingModes(): Promise<void> {
       if (path !== prefix) continue
       try {
         const raw = await loader()
-        const parsed = (await import('@iarna/toml')).parse(raw) as { modes?: TrainingModeDef[] }
+        const parsed = parseTOML(raw) as { modes?: TrainingModeDef[] }
         if (Array.isArray(parsed.modes)) {
           for (const m of parsed.modes) {
             const idx = modes.findIndex(x => x.id === m.id)

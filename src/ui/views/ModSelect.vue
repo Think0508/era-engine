@@ -5,6 +5,7 @@
 // 不写回 era-engine.config.toml（构建期 ?raw 导入不可写 + 避免污染 git）
 
 <script setup lang="ts">
+import { parse as parseTOML } from '@iarna/toml'
 import { ref, onMounted } from 'vue'
 
 const emit = defineEmits<{
@@ -30,7 +31,7 @@ function selectMod(modId: string): void {
   window.location.reload()
 }
 
-onMounted(async () => {
+onMounted(() => {
   // 注释：用 Vite glob 扫描所有 mod 的 meta.toml
   const metaFiles = import.meta.glob('/mods/*/meta.toml', {
     query: '?raw',
@@ -38,7 +39,6 @@ onMounted(async () => {
     eager: true,
   }) as Record<string, string>
 
-  const { parse: parseTOML } = await import('@iarna/toml')
   for (const [path, raw] of Object.entries(metaFiles)) {
     try {
       const data = parseTOML(raw) as any

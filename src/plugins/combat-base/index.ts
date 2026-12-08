@@ -43,29 +43,9 @@ import {
 } from './effect-entry'
 import { validateBattleEffectDefs } from './effect-validate'
 import type { EffectOrigin, EffectValue, ResolvedEffect } from './effect-entry'
+import type { BattleTrigger, CombatStatKey } from './effect-instance'
 
 // ── 类型定义 ────────────────────────────────────────────────────────────
-
-// 相位时机（合同 v3.1 定稿）
-export type BattleTrigger =
-  | 'on_use' | 'turn_start' | 'action_pre' | 'attack_pre' | 'attack_launch'
-  | 'hit_roll' | 'attack_miss' | 'on_hit' | 'damage_base' | 'damage_crit'
-  | 'damage_output' | 'damage_on_target' | 'damage_mitigate' | 'damage_taken'
-  | 'attack_end' | 'action_end' | 'turn_end' | 'death'
-
-export const BATTLE_TRIGGERS: BattleTrigger[] = [
-  'on_use', 'turn_start', 'action_pre', 'attack_pre', 'attack_launch', 'hit_roll',
-  'attack_miss', 'on_hit', 'damage_base', 'damage_crit', 'damage_output',
-  'damage_on_target', 'damage_mitigate', 'damage_taken', 'attack_end',
-  'action_end', 'turn_end', 'death',
-]
-
-// 战斗统计键（修正型效果的落点）
-// 点数组（吃 value.flat）：hit_bonus / dodge_bonus / crit_rate
-// 倍率组（吃 value.percent）：crit_mul / damage_out / damage_in / defense_mult
-export type CombatStatKey =
-  | 'hit_bonus' | 'dodge_bonus' | 'crit_rate' | 'crit_mul'
-  | 'damage_out' | 'damage_in' | 'defense_mult'
 
 export interface CombatStats {
   hit_bonus: number      // 命中%点

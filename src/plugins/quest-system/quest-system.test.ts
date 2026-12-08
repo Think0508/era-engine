@@ -7,8 +7,6 @@ import { apiSystem } from '../../core/api'
 import { eventBus } from '../../core/event-bus'
 import { bindingResolver } from '../../core/binding-resolver'
 import { gameContext } from '../../core/game-context'
-import { PluginManager } from '../../core/plugin-manager'
-import { SlotRegistry } from '../../ui/slots/slot-registry'
 import { commandRegistry } from '../../core/command-registry'
 import { commandExecutor } from '../../core/command-executor'
 import { errorReporter } from '../../core/error-reporter'
@@ -17,18 +15,10 @@ import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { getGameStateProviders } from '../../core/save-system'
 import type { Quest } from '../../core/mod-loader'
 import { parseConversationRef, resolveConversation, validateSceneSteps } from '../../core/mod-loader'
+import { loadAllTestPlugins } from '../../utils/test-helpers'
 
 async function bootPlugins() {
-  const pluginManager = new PluginManager(apiSystem, eventBus, new SlotRegistry(), commandRegistry)
-  const pluginModules = import.meta.glob('/src/plugins/*/index.ts', { eager: true }) as Record<string, any>
-  const pluginTomls = import.meta.glob('/src/plugins/*/plugin.toml', {  import: 'default', eager: true }) as Record<string, string>
-  const enginePlugins = new Map<string, { toml: string; module?: any }>()
-  for (const [path, toml] of Object.entries(pluginTomls)) {
-    const dirName = path.match(/\/src\/plugins\/([^/]+)\//)?.[1]
-    if (!dirName) continue
-    enginePlugins.set(dirName, { toml, module: pluginModules[`/src/plugins/${dirName}/index.ts`] ?? undefined })
-  }
-  await pluginManager.loadPlugins(enginePlugins, new Map())
+  await loadAllTestPlugins()
 }
 
 describe('quest-system combat 步骤推进（B3）', () => {

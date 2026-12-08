@@ -29,7 +29,8 @@ export * from './mod-parse'
 // 负模式是 SELF_LOADED_DATA_DIRS 的构建期对应物：这些 TOML 由插件自己 eager glob，
 // 若仍留在动态 glob 里，同一模块 eager+dynamic 双所有权 → INEFFECTIVE_DYNAMIC_IMPORT
 // （运行时跳过只省 raw 内存，消不掉构建警告）。新增 SELF_LOADED 条目时同步加负模式。
-const tomlModules = import.meta.glob([
+// 两处 glob 导出仅供所有权回归测试（mod-loader.test.ts B1）断言 loader 拥有哪些模块。
+export const tomlModules = import.meta.glob([
   '/mods/**/*.toml',
   // h-bondage 自行 eager glob（SELF_LOADED_DATA_DIRS 登记）
   '!/mods/**/bondage/types.toml',
@@ -38,7 +39,7 @@ const tomlModules = import.meta.glob([
   eager: false,
 })
 
-const pluginDefaultModules = import.meta.glob([
+export const pluginDefaultModules = import.meta.glob([
   '/src/plugins/*/data/default/**/*.toml',
   // h-bondage / h-hypnosis 自行 eager glob（SELF_LOADED_DATA_DIRS 登记）
   '!/src/plugins/*/data/default/bondage/types.toml',

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { parseModData, ModLoader, modLoader, revalidateItemUses, type LoadedMod } from './mod-loader'
+import { parseModData, ModLoader, modLoader, revalidateItemUses, tomlModules, pluginDefaultModules, type LoadedMod } from './mod-loader'
+import { SELF_LOADED_DATA_DIRS } from './data-paths'
 import { entitySystem } from './entity-system'
 import { bindingResolver } from './binding-resolver'
 import { getEntityAttr, setEntityAttr, readRawAttr } from './entity-utils'
@@ -281,6 +282,19 @@ describe('mod-loader integration', () => {
     // mod-loader 不得再动态 glob 同一模块（否则 INEFFECTIVE_DYNAMIC_IMPORT + raw 死内存）
     expect([...cache.keys()].some(k => k.includes('/bondage/'))).toBe(false)
     expect([...cache.keys()].some(k => k.includes('/h-hypnosis/data/default/roleplay.toml'))).toBe(false)
+  })
+
+  // 注释：B1 补充（2026-12-09 审查）——上面的 cache 断言在两道防线同时存在时对单个机制是空断言：
+  // 去掉登记表或负模式任一边，cache 仍然干净。本用例按机制分别锁定所有权（改哪一边都会红）。
+  it('B1: TOML 所有权按机制各自锁定（登记表 / 插件默认层 / mod 层）', () => {
+    // ① 运行时登记表：pluginDefaultCache 跳过（bondage 与 h-hypnosis roleplay）
+    expect(SELF_LOADED_DATA_DIRS).toContain('/bondage/')
+    expect(SELF_LOADED_DATA_DIRS).toContain('/h-hypnosis/data/default/roleplay.toml')
+    // ② 插件默认层：构建期 glob 不得包含插件自加载 TOML（否则 eager+dynamic 双所有权）
+    expect(Object.keys(pluginDefaultModules).some(k => k.includes('/bondage/'))).toBe(false)
+    expect(Object.keys(pluginDefaultModules).some(k => k.includes('/h-hypnosis/data/default/roleplay.toml'))).toBe(false)
+    // ③ mod 层：h-bondage 自己 eager glob /mods/**/bondage/types.toml，mod-loader 不得重复拥有
+    expect(Object.keys(tomlModules).some(k => k.includes('/bondage/'))).toBe(false)
   })
 
   // 注释：⚠️ 2026-08-14 第四轮审查——深拷贝注册 + resetWorld（退出到标题→新游戏干净世界）

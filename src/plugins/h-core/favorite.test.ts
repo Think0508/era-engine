@@ -16,7 +16,7 @@ import { calcJudge } from './settle/judge'
 import { getFeelExtraAdjust } from './settle/state-settle'
 import {
   addFavoriteScore, favoritePositionIds, favoritePartKeys, isFavoritePosition, isFavoritePart,
-  resolvePartKey, actionPartKeyFromHState, migrateLegacyFavoritePosition, getFavoriteConfig,
+  resolvePartKey, actionPartKeyFromHState, getFavoriteConfig,
   favoritePartApplies, recordPartUseAndScore, getPartDisplayName,
 } from './settle/favorite'
 import { resetCharacterEntity, DEFAULT_NPC_BASE } from '../../utils/test-helpers'
@@ -91,18 +91,6 @@ describe('favorite（喜欢的体位/部位）', () => {
     expect(actionPartKeyFromHState(ch)).toBe('6')
     ch.h_state = { insert_position: 4 }
     expect(actionPartKeyFromHState(ch)).toBe('2')
-  })
-
-  it('迁移：旧体位经验 141-152 ≥100 与旧 favorite_position 天赋均写入 favorite.positions 并清旧天赋', () => {
-    const ch = npc('npc_1')
-    ch.experience = { '141': 100, '142': 200 }
-    ch.talents = { 正常位喜好: 1, 背后位喜好: 0 }
-    const mod = modLoader.getMod()!
-    // 旧正常位喜好天赋经 LEGACY_FAVORITE_POSITION_TALENTS 静态映射迁移
-    migrateLegacyFavoritePosition(ch, mod)
-    expect(ch.favorite.positions['1']).toBe(100)
-    expect(ch.favorite.positions['2']).toBe(100)
-    expect(ch.talents['正常位喜好'] ?? 0).toBe(0)
   })
 
   it('快感归属：谁有该喜好，谁自己的快感结算加成', () => {

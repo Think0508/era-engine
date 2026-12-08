@@ -100,6 +100,13 @@ async function main(): Promise<void> {
 
   const uiStore = useUIStore(pinia)
   uiStore.loadFromLocalStorage()
+  // 注释：UI 偏好持久化（此前 saveToLocalStorage 无生产调用 → 刷新后设置全丢）。
+  // 订阅放在 load 之后（避免读档触发的回写），防抖合并连续变更。
+  let persistTimer: ReturnType<typeof setTimeout> | undefined
+  uiStore.$subscribe(() => {
+    clearTimeout(persistTimer)
+    persistTimer = setTimeout(() => uiStore.saveToLocalStorage(), 300)
+  })
 
   // 注释：崩溃槽 + pagehide 自动存（需要 uiStore 提供存档数据）
   registerCrashSave(uiStore)

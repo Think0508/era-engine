@@ -13,8 +13,7 @@ export interface QuestState {
     vars: Record<string, any>
     stepAdvanceCount: number
   }[]
-  // 注释：新格式 {parent, child, resumeStepId}；旧格式 {sceneId, resumeStepId} 兼容
-  sceneStack: ({ parent: string; child: string; resumeStepId?: string } | { sceneId: string; resumeStepId?: string })[]
+  sceneStack: { parent: string; child: string; resumeStepId?: string }[]
 }
 
 export function serializeQuestState(): QuestState {
@@ -82,27 +81,10 @@ export function restoreQuestState(data: QuestState | undefined): void {
       })
       continue
     }
-    // 注释：新条目结构 {parent, child, resumeStepId}（child = push 时实际启动的
+    // 注释：条目结构 {parent, child, resumeStepId}（child = push 时实际启动的
     // 子 scene）——completeScene 只弹 child === 完成者的条目。
-    // 旧存档 {sceneId, resumeStepId} 兼容：sceneId 语义是**父**（旧 push 代码
-    // sceneStack.push({ sceneId, resumeStepId: step.next }) 中 sceneId = 挂起的父，
-    // 非子 scene）——旧格式不记录子 id，无法精确恢复嵌套关系：child 置空
-    //（completeScene 的 top.child === 完成者恒不匹配 → 条目安全搁置不会误弹），
-    // parent 恢复为 sceneId，恢复时发 warning 告知"无法精确恢复"。
-    // resumeStepId 缺省保持 undefined（两种格式都是：新格式省略 next / 旧格式
-    // 无 next = 父挂起；勿 ?? '' 否则被 F-1 的空串结束标记误触发 completeScene(parent)
-    // ——M1 修复：新格式分支此前漏改，嵌套任务存档往返后父场景被错误终结）
+    // resumeStepId 缺省保持 undefined（省略 next = 父挂起；勿 ?? '' 否则被空串结束标记误触发）
     const stackEntry = s as any
-    if (stackEntry.child !== undefined) {
-      sceneStack.push({ parent: stackEntry.parent ?? '', child: stackEntry.child, resumeStepId: stackEntry.resumeStepId })
-    } else if (stackEntry.sceneId !== undefined) {
-      sceneStack.push({ parent: stackEntry.sceneId, child: '', resumeStepId: stackEntry.resumeStepId })
-      errorReporter.reportDedup(`restore|old-stack|${String(stackEntry.sceneId)}`, {
-        source: 'quest-system',
-        severity: 'warning',
-        message: `读档恢复：场景 '${String(stackEntry.sceneId)}' 的嵌套栈条目来自旧存档格式（未记录子场景 id，嵌套关系无法精确恢复）`,
-        suggestion: '旧格式存档的嵌套任务恢复后可能停在挂起步骤，如遇卡住请重新触发该任务或迁移存档',
-      })
-    }
+    sceneStack.push({ parent: stackEntry.parent ?? '', child: stackEntry.child, resumeStepId: stackEntry.resumeStepId })
   }
 }

@@ -583,20 +583,6 @@ describe('结算保真补全（tenths_add / 连续减值 / 无意识门控）', 
       expect(npc().base['阴道']).toBe(35)
     })
 
-    it('懒授予：经验 ≥100 且无天赋 → 授予喜好天赋 + 叙事（position.ts）', async () => {
-      const { grantFavoritePositionIfDue } = await import('../plugins/h-core/settle/position')
-      npc().experience = { '141': 100 }
-      const granted = grantFavoritePositionIfDue(npc(), modLoader.getMod())
-      expect(granted).toBe(1)
-      expect(npc().talents['正常位喜好']).toBe(1)
-      // 再次调用 → 不重复授予
-      expect(grantFavoritePositionIfDue(npc(), modLoader.getMod())).toBeNull()
-      // 无经验 → 不授予
-      npc().talents = {}
-      npc().experience = {}
-      expect(grantFavoritePositionIfDue(npc(), modLoader.getMod())).toBeNull()
-    })
-
     it('子宫奸（玩家 current_womb_sex_position==2）→ 子宫 +2 → floor(35×3)=105', async () => {
       const p = entitySystem.get('character', 'player') as any
       p.h_state = { current_sex_position: 1, current_womb_sex_position: 2 }

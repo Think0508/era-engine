@@ -104,7 +104,7 @@ describe('h-pregnancy 避孕药清槽语义', () => {
     vi.restoreAllMocks()
   })
 
-  it('B8：浓厚精液（射精方 h_state.thick_semen）rate×2（pregnancy.py:81-84）', async () => {
+  it('B8：浓厚精液（射精方天赋）rate×2（pregnancy.py:81-84）', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.10)
     // 无浓厚：W 100ml 等级 1 → rate = 1+5 = 6 < 10 → 不怀孕
     entitySystem.register('character', 'thick_ctl', {
@@ -121,7 +121,7 @@ describe('h-pregnancy 避孕药清槽语义', () => {
       body_semen: { 7: [7, 100, 1] },
     })
     entitySystem.register('character', 'thick_shooter', {
-      name: 'thick_shooter', id: 'thick_shooter', h_state: { thick_semen: true },
+      name: 'thick_shooter', id: 'thick_shooter', talents: { '浓厚精液': 1 },
     })
     await apiSystem.call('effect-system', 'execute', [
       { type: 'pregnancy_check', params: {} },

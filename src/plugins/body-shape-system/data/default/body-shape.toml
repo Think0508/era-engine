@@ -1,37 +1,22 @@
 # ═══════════════════════════════════════════════════════════════
-# body-shape-system 默认档位表 —— 身材天赋 ↔ cm 数值 的双向映射
+# body-shape-system 默认档位表 + 阴茎状态模型 + ACG 女角色模型
 # body-shape-system 插件消费 mod.bodyShape。mod 可用 definitions/body-shape.toml
-# 覆盖（按 维度(chest/hip) → 档名 min/max 字段级合并，mod 胜出）。
+# 覆盖（按维度 → 档名/字段级合并，mod 胜出；合并是「增改不删」）。
 #
 # 语义（本插件约定）：
 #   - min 闭 / max 开：min ≤ value < max 落入该档；低于首档收边为首档，高于末档收边为末档。
-#   - 档名必须与现有「胸/臀」天赋名逐一对应（天赋仍是唯一"可见标签"，不动档位集合）。
-#   - default = 无数值无天赋时采用的默认档（懒物化时落该档 min 并互斥置位该档天赋）。
-#   - sex_to_apply：性别闸（缺省 female）。本引擎 base.性别 1=男 2=女；非目标性别一律跳过。
+#   - 胸/臀档位/天赋已删除；数值唯一来源 = body_shape.围度.胸围/臀围/罩杯差 当前值。
+#     “大/小”由内容直接对 canonical 数值做区间比较，不设档位/天赋。
+#   - default = 档位表兜底档（身高/阴茎等仍需要档位的特征使用）。
+#   - sex_to_apply：性别闸（缺省 female）。本引擎 base.性别 1=男 2=女。
+#   - default_mode：写实/ACG 默认模式（缺省 写实）；角色 body_shape.模式 覆盖。
 #
-# ⚠️ 边界数字为占位调参值（用户 grill 待定）——改这里/或 mod 覆盖即可，代码零改动。
+# ⚠️ 边界数字为占位调参值——改这里/或 mod 覆盖即可，代码零改动。
 # ═══════════════════════════════════════════════════════════════
 
 [body_shape]
 sex_to_apply = "female"
-
-[body_shape.chest]
-default = "普乳"
-
-[body_shape.chest.tiers]
-"绝壁" = { min = 70, max = 75 }
-"贫乳" = { min = 75, max = 80 }
-"普乳" = { min = 80, max = 90 }
-"巨乳" = { min = 90, max = 100 }
-"爆乳" = { min = 100, max = 999 }
-
-[body_shape.hip]
-default = "普臀"
-
-[body_shape.hip.tiers]
-"小臀" = { min = 70, max = 80 }
-"普臀" = { min = 80, max = 90 }
-"巨臀" = { min = 90, max = 999 }
+default_mode = "写实"
 
 [body_shape.height]
 default = "标准"
@@ -43,16 +28,1336 @@ default = "标准"
 "标准" = { min = 160, max = 175 }
 "大车" = { min = 175, max = 999 }
 
+# 成年基准身高（出生时一次抽定；成人当前=基准；孩子当前=基准×年龄因子）
+[body_shape.height.fallback]
+"成年基准身高" = 158.5
+
+# 成人随机分布：90% 主体 + 5% 低尾 + 5% 高尾（tail_prob 为每侧概率）
+[body_shape.height.generation]
+main_mean = 158.5
+main_sd = 6.5
+main_bounds = [145.0, 178.0]
+tail_prob = 0.05
+low_tail = [135.0, 145.0]
+high_tail = [178.0, 192.0]
+
+# 儿童成长：出生=1 岁（0–1 跳过）；15 岁成熟（15+ 当前=基准，不再成长）
+[body_shape.height.growth]
+age_start = 0
+age_mature = 15
+phases = [ { id = "婴儿期", from = 1, to = 2 }, { id = "儿童期", from = 2, to = 10 }, { id = "青春期", from = 10, to = 15 } ]
+
+[body_shape.height.growth.factors.height]
+0 = 0.3136
+1 = 0.3136
+2 = 0.5502
+3 = 0.6032
+4 = 0.6505
+5 = 0.6953
+6 = 0.7356
+7 = 0.7697
+8 = 0.8107
+9 = 0.8461
+10 = 0.8841
+11 = 0.9250
+12 = 0.9615
+13 = 0.9861
+14 = 1.0006
+15 = 1.0
+# 16–18 不需要：15 岁起已成人
+
+# 女性体重：成年基准 + 90/5/5 随机 + 0–18 成长（出生=1 岁、18 岁成熟）
+# 不耦合身高/BMI/体脂率：独立 feature；体脂率后续 feature 再读身高+体重
+[body_shape.weight]
+sex = "female"
+
+[body_shape.weight.fallback]
+"成年基准体重" = 51.0
+
+# 成人随机分布：90% 主体 + 5% 低尾 + 5% 高尾（tail_prob 为每侧概率）
+[body_shape.weight.generation]
+main_mean = 51.0
+main_sd = 8.0
+main_bounds = [40.0, 78.0]
+tail_prob = 0.05
+low_tail = [30.0, 40.0]
+high_tail = [78.0, 92.0]
+
+# 儿童成长：出生=1 岁（0–1 跳过）；18 岁成熟（18+ 当前=基准）
+[body_shape.weight.growth]
+age_start = 0
+age_mature = 18
+phases = [ { id = "婴儿期", from = 1, to = 2 }, { id = "儿童期", from = 2, to = 11 }, { id = "青春期", from = 11, to = 15 }, { id = "平台期", from = 15, to = 18 } ]
+
+[body_shape.weight.growth.factors.weight]
+0 = 0.1843
+1 = 0.1843
+2 = 0.2337
+3 = 0.2771
+4 = 0.3171
+5 = 0.3580
+6 = 0.3843
+7 = 0.4439
+8 = 0.4951
+9 = 0.5527
+10 = 0.6227
+11 = 0.7078
+12 = 0.7994
+13 = 0.8894
+14 = 0.9378
+15 = 0.9769
+16 = 0.9963
+17 = 1.0039
+18 = 1.0
+# 0/1 同为 1 岁；18 起成人；16–18 仍成长
+
+# 女性体脂率：成年基准 + 90/5/5 随机 + 0–16 成长（出生=1 岁、16 岁成人）
+# 独立生成：不读身高/体重、不算 BMI；体成分/BMI 一致性留给后续 feature
+[body_shape.body_fat]
+sex = "female"
+
+[body_shape.body_fat.fallback]
+"成年基准体脂率" = 26.5
+
+# 成人随机分布：90% 主体 + 5% 极低尾 + 5% 极高尾（tail_prob 为每侧概率）
+[body_shape.body_fat.generation]
+main_mean = 26.5
+main_sd = 4.5
+main_bounds = [17.0, 35.0]
+tail_prob = 0.05
+low_tail = [10.0, 17.0]
+high_tail = [35.0, 45.0]
+
+# 儿童成长：出生=1 岁（0–1 跳过；0–3 无数据用 3 岁 19.0）；16 岁成熟
+[body_shape.body_fat.growth]
+age_start = 0
+age_mature = 16
+phases = [ { id = "幼儿期", from = 1, to = 3 }, { id = "儿童期", from = 3, to = 10 }, { id = "青春期", from = 10, to = 16 } ]
+
+[body_shape.body_fat.growth.factors.body_fat]
+0 = 0.717
+1 = 0.717
+2 = 0.717
+3 = 0.717
+4 = 0.679
+5 = 0.660
+6 = 0.660
+7 = 0.679
+8 = 0.717
+9 = 0.774
+10 = 0.830
+11 = 0.887
+12 = 0.943
+13 = 1.0
+14 = 1.057
+15 = 1.094
+16 = 1.0
+# 17/18 不需要：16 岁起已成人
+
+# 女性肩宽：成年基准 + 90/5/5 随机 + 0–18 成长（出生=1 岁、18 岁成人；1–5 岁推论）
+# 单位 cm（源数据 mm ÷10）；肩宽独立，不读身高；肩宽比仅派生指标
+[body_shape.shoulder]
+sex = "female"
+
+[body_shape.shoulder.fallback]
+"成年基准肩宽" = 35.43
+
+# 成人随机分布：90% 主体 + 5% 窄肩尾 + 5% 宽肩尾（tail_prob 为每侧概率）
+[body_shape.shoulder.generation]
+main_mean = 35.43
+main_sd = 1.82
+main_bounds = [30.4, 38.7]
+tail_prob = 0.05
+low_tail = [27.0, 30.4]
+high_tail = [38.7, 44.0]
+
+# 儿童成长：出生=1 岁（0–1 跳过；1–5 为推论值）；18 岁成熟
+[body_shape.shoulder.growth]
+age_start = 0
+age_mature = 18
+phases = [ { id = "幼儿期", from = 1, to = 3 }, { id = "儿童期", from = 3, to = 10 }, { id = "青春期", from = 10, to = 18 } ]
+
+[body_shape.shoulder.growth.factors.shoulder]
+0 = 0.494
+1 = 0.494
+2 = 0.536
+3 = 0.587
+4 = 0.635
+5 = 0.691
+6 = 0.748
+7 = 0.776
+8 = 0.804
+9 = 0.833
+10 = 0.861
+11 = 0.889
+12 = 0.917
+13 = 0.945
+14 = 0.965
+15 = 0.979
+16 = 0.988
+17 = 0.994
+18 = 1.0
+# 0/1 同为 1 岁；1–5 为推论值；18 起成人
+
+# ── 阴茎：男用；档位基座 = 当前正常最大长度（S=91）──
+# authored 五个初始量（出生时一次定下，儿童/成人共用；角色数据/导入器可写）：
+#   成年潜在长度 / 成年潜在围度（S=83 的成年常态勃起；围度=周长 cm）/
+#   长度膨胀系数 / 围度膨胀系数 / 最大硬度
+# 当前值 = 成年潜在值 × 年龄因子（growth）；硬度不随年龄缩放。
 [body_shape.penis]
 sex = "male"
-default = "普通"
 
-# 阴茎长度：男用纯派生档（不写天赋），边界 min闭max开：8→普通 / 12→粗大 / 16→巨根。
-# base.阴茎大小(0-3) 由系统保持为派生镜像（jj_0~3 前提/pain-adjust/属性面板零改动兼容）。
-# 首触无数据 → 按分布 5%/55%/30%/10% 掷档（修复 attributes 默认值 1 导致的"真实加载全员普通"潜伏 BUG），
-# 显式写 阴茎大小=0/2/3 的角色按该档内随机落 cm（=1 与默认值不可区分，仍走掷档）。
+# 档位按「当前正常最大长度 = 成年潜在长度 × 年龄因子 × 长度膨胀系数 / A_L(83)」计算
 [body_shape.penis.tiers]
 "短小" = { min = 0,  max = 8 }
 "普通" = { min = 8,  max = 12 }
 "粗大" = { min = 12, max = 16 }
 "巨根" = { min = 16, max = 999 }
+
+# 状态模型（S 为百分制 0–100；S 数值上就是相对硬度百分比）
+[body_shape.penis.model]
+reference_state   = 83     # authored 基准的 S（RigiScan 持续 10 分钟以上的通常状态）
+anchor_normal_max = 91     # 正常最大 S（RigiScan 单次事件峰值；档位基座）
+theoretical_max   = 100    # 理论上限 S
+
+[body_shape.penis.model.length]
+s0 = 10                    # 长度开始响应的 S
+k  = 35                    # Hill 半饱和参数（百分制）
+n  = 1.8                   # Hill 陡峭度
+super_delta = 0.20         # S>91 后最多再 +20%
+
+[body_shape.penis.model.girth]
+s0 = 35                    # 围度后启动
+k  = 30
+n  = 2.2
+super_delta = 0.10         # S>91 后最多再 +10%
+
+# 缺失/非法时的确定性兜底（不是随机生成）。正常最大 ≈11.13 → 普通
+[body_shape.penis.fallback]
+"成年基准长度" = 11.0
+"成年基准围度" = 11.0        # 周长；对应直径 3.5cm
+"长度膨胀系数" = 1.5
+"围度膨胀系数" = 1.35
+"最大硬度" = 795
+
+# ── 随机生成（成人通用；五个初始量在出生时一次抽定）──
+# 2026-10 尾部与主体两端重叠：长度低 1–10/高 14–22；围度（周长）低 3–9/高 12–17。
+[body_shape.penis.generation]
+population_weights = { CN = 1.0, global = 0.0 }
+tail_mode = true
+tail_prob = 0.05              # 每侧尾部概率（90% 主 / 5% 低 / 5% 高）
+length_bounds = [7.0, 20.0]
+girth_bounds  = [6.0, 16.0]
+length_tail_low  = [1.0, 10.0]
+length_tail_high = [14.0, 22.0]
+girth_tail_low   = [3.0, 9.0]
+girth_tail_high  = [12.0, 17.0]
+
+[body_shape.penis.generation.populations.CN]
+length_mean = 12.42
+length_sd   = 1.63
+girth_mean  = 10.75
+girth_sd    = 1.34
+
+[body_shape.penis.generation.populations.global]
+length_mean = 13.12
+length_sd   = 1.66
+girth_mean  = 11.66
+girth_sd    = 1.10
+
+# kL/kC：主体 80% + 低尾 10% + 高尾 10%（与主体两端重叠）
+[body_shape.penis.generation.kL]
+main = { weight = 0.80, mean = 1.64, sd = 0.22, min = 1.02, max = 2.80 }
+low  = { weight = 0.10, min = 1.02, max = 1.30 }
+high = { weight = 0.10, min = 1.90, max = 2.80 }
+
+[body_shape.penis.generation.kC]
+main = { weight = 0.80, mean = 1.35, sd = 0.08, min = 1.02, max = 1.70 }
+low  = { weight = 0.10, min = 1.02, max = 1.20 }
+high = { weight = 0.10, min = 1.40, max = 1.70 }
+
+# 最大硬度：主体 90% + 低尾 5%（100–500，与主 300–500 重叠）+ 高尾 5%（1300–2000，与主 1300–1500 重叠）
+[body_shape.penis.generation.hardness]
+p_exception = 0.0              # 默认关闭器质性功能不足组
+p_low_tail = 0.05
+low_tail = { min = 100, max = 500 }
+p_high_tail = 0.05
+high_tail = { min = 1300, max = 2000 }
+main = { mean = 795, sd = 175, min = 300, max = 1500 }
+exception = { min = 100, max = 300 }
+
+# ── 随年龄成长（当前尺寸 = 成年基准值 × 因子；15–16 岁 = 1.0）──
+# 通用契约：每 feature 自己的 age_start/age_mature/factors（通道 → 年龄 → 因子）；无全局成人年龄。
+[body_shape.penis.growth]
+age_start = 1
+age_mature = 16
+phases = [ { id = "幼年期", from = 1, to = 11 }, { id = "青春期", from = 11, to = 16 } ]
+
+# 由儿童数据按 15–16 归一化；累计最大（单调不减）已抹平 7/10 岁的轻微回落
+[body_shape.penis.growth.factors.length]
+1 = 0.463
+2 = 0.479
+3 = 0.485
+4 = 0.489
+5 = 0.502
+6 = 0.523
+7 = 0.525
+8 = 0.541
+9 = 0.547
+10 = 0.550
+11 = 0.585
+12 = 0.724
+13 = 0.826
+14 = 0.946
+15 = 1.0
+16 = 1.0
+
+[body_shape.penis.growth.factors.girth]
+1 = 0.389
+2 = 0.418
+3 = 0.484
+4 = 0.494
+5 = 0.509
+6 = 0.524
+7 = 0.524
+8 = 0.524
+9 = 0.531
+10 = 0.531
+11 = 0.553
+12 = 0.706
+13 = 0.851
+14 = 0.949
+15 = 1.0
+16 = 1.0
+
+# ── 女性阴道：成年基准静息值 + 三系数 + 双状态（无 S/Hill）──
+# 单位 cm（AI 原始 mm ÷10）；腔径=直径（不乘 π）；中段=基准，内/外段按固定比例。
+# 当前值 = 成年基准 × 女性年龄因子 × 状态系数；女性年龄因子在本段 growth（12 岁=1.0）。
+[body_shape.vagina]
+sex = "female"
+inner_ratio = 1.08
+outer_ratio = 0.87
+
+[body_shape.vagina.fallback]
+"成年基准静息深度" = 6.27
+"成年基准静息腔径" = 3.0
+"深度膨胀系数" = 1.16
+"内段膨胀系数" = 1.16
+"外段收缩系数" = 0.60
+
+[body_shape.vagina.generation]
+depth_mean = 6.27
+depth_sd = 0.9
+depth_bounds = [4.0, 9.0]
+depth_tail_prob = 0.05
+depth_tail = { min = 9.0, max = 20.0 }
+cavity_mean = 3.0
+cavity_sd = 0.7
+cavity_bounds = [1.5, 5.0]
+cavity_tail_prob = 0.05
+cavity_tail = { min = 5.0, max = 6.0 }
+depth_k_tail_prob = 0.05
+depth_k_main = { mean = 1.16, sd = 0.05, min = 1.05, max = 1.35 }
+depth_k_tail = { min = 1.35, max = 2.50 }
+inner_k = { mean = 1.16, sd = 0.05, min = 1.05, max = 1.35 }
+inner_k_tail_prob = 0.05
+inner_k_tail = { min = 1.35, max = 1.60 }
+outer_k = { min = 0.50, max = 0.70 }
+outer_k_tail_prob = 0.05
+outer_k_tail = { min = 0.30, max = 0.50 }
+
+# 女性儿童成长因子（仅阴道；男性阴茎仍 16 岁，未来胸部等各自定义）
+# 趋势锚点：0/1 岁 3.5cm、6–7 岁约 5cm、10 岁 5.5cm、12 岁=成年；逐年线性插值。
+[body_shape.vagina.growth]
+age_start = 0
+age_mature = 12
+
+[body_shape.vagina.growth.factors.depth]
+0 = 0.56
+1 = 0.56
+2 = 0.585
+3 = 0.61
+4 = 0.635
+5 = 0.66
+6 = 0.715
+7 = 0.77
+8 = 0.825
+9 = 0.88
+10 = 0.88
+11 = 0.94
+12 = 1.0
+
+# width 通道缺省 = depth（儿童宽度数据稀缺，按深度同比例）
+
+# ═══════════════════════════════════════════════════════════════
+# 女性围度生成模块（独立算法库）
+# 胸/下胸/罩杯差/腰/臀/大腿/臀凸比；输入四量成年基准；D 出生定；儿童当前=基准×因子。
+# 旧 body_shape.胸围/臀围 静态作者值/档位/天赋不在本段——「生成值→档位」映射为后续 TODO。
+# ═══════════════════════════════════════════════════════════════
+
+[body_shape.circumference]
+sex = "female"
+
+[body_shape.circumference.fallback]
+"下胸围" = 73.5
+"罩杯差" = 10.5
+"腰围" = 66.0
+"臀围" = 89.0
+"大腿围" = 51.5
+"臀凸比" = 1.85
+
+[body_shape.circumference.generation]
+height_bar = 158.5
+shoulder_bar = 35.43
+fm_bar = 13.515
+ffm_bar = 37.485
+under_base = 73.5
+under_coef_h = 0.05
+under_coef_s = 2.0
+under_coef_fm = 0.10
+under_coef_ffm = 0.05
+under_coef_d = 0.8
+under_noise_sd = 3.5
+under_main_bounds = [58.0, 88.0]
+under_low_tail = [50.0, 58.0]
+under_low_tail_prob = 0.05
+cup_zero_prob = 0.02
+cup_superflat_prob = 0.05
+cup_superflat_bounds = [0.01, 10.0]
+cup_high_tail = [18.0, 28.0]
+cup_high_tail_prob = 0.05
+cup_base = 10.5
+cup_coef_fm = 0.30
+cup_coef_d = 3.0
+cup_noise_sd = 3.5
+cup_bounds = [2.0, 25.0]
+waist_base = 66.0
+waist_coef_h = 0.05
+waist_coef_s = 0.2
+waist_coef_fm = 1.2
+waist_coef_ffm = 0.1
+waist_coef_d = 4.0
+waist_noise_sd = 4.0
+waist_main_bounds = [52.0, 80.0]
+waist_main_prob = 0.85
+waist_low_tail = [45.0, 52.0]
+waist_low_tail_prob = 0.10
+waist_high_tail = [80.0, 85.0]
+waist_high_tail_prob = 0.05
+hip_base = 89.0
+hip_coef_h = 0.1
+hip_coef_fm = 1.0
+hip_coef_ffm = 0.3
+hip_coef_d = 4.0
+hip_noise_sd = 3.0
+hip_main_bounds = [72.0, 108.0]
+hip_main_prob = 0.90
+hip_low_tail = [62.0, 80.0]
+hip_low_tail_prob = 0.05
+hip_high_tail = [100.0, 125.0]
+hip_high_tail_prob = 0.05
+thigh_base = 51.5
+thigh_link = 0.4
+thigh_link_high = 0.48
+thigh_link_low = 0.35
+thigh_flesh = 3.5
+thigh_coef_fm = 0.2
+thigh_coef_ffm = 0.3
+thigh_noise_sd = 2.0
+thigh_main_bounds = [40.0, 72.0]
+thigh_main_prob = 0.90
+thigh_low_tail = [30.0, 40.0]
+thigh_low_tail_prob = 0.05
+thigh_high_tail = [72.0, 80.0]
+thigh_high_tail_prob = 0.05
+proj_base = 1.85
+proj_coef_d = 0.35
+proj_noise_sd = 0.15
+proj_main_bounds = [1.0, 3.0]
+proj_main_prob = 0.95
+proj_high_tail = [3.0, 3.5]
+proj_high_tail_prob = 0.05
+max_attempts = 50
+
+[body_shape.circumference.d]
+sd = 1.25
+bounds = [-3.5, 3.5]
+hip_waist_corr = -0.4
+hip_proj_corr = -0.2
+thigh_flesh_sd = 1.0
+thigh_flesh_bounds = [-3.0, 3.0]
+under_sd = 1.0
+under_bounds = [-3.0, 3.0]
+low_fm_lambda = 0.08
+low_fm_cap = 2.5
+
+# 儿童成长（当前=成年基准×因子；0/1–6 用 7 岁值；腰/臀/胸 16，大腿 18，臀凸比无成长）
+# 腰：7 岁 WHtR 0.425 × 儿童身高 / 成人 66；臀：腰/WHR / 89；胸：下胸(D−cup)/73.5 与罩杯 cup/10.5 分开。
+[body_shape.circumference.child.waist]
+age_start = 0
+age_mature = 16
+
+[body_shape.circumference.child.waist.factors.waist]
+0 = 0.7856
+1 = 0.7856
+2 = 0.7856
+3 = 0.7856
+4 = 0.7856
+5 = 0.7856
+6 = 0.7856
+7 = 0.7856
+8 = 0.8275
+9 = 0.8636
+10 = 0.9024
+11 = 0.9441
+12 = 0.9813
+13 = 1.0065
+14 = 1.0213
+15 = 1.0206
+16 = 1.0
+
+[body_shape.circumference.child.hip]
+age_start = 0
+age_mature = 16
+
+[body_shape.circumference.child.hip.factors.hip]
+0 = 0.6935
+1 = 0.6935
+2 = 0.6935
+3 = 0.6935
+4 = 0.6935
+5 = 0.6935
+6 = 0.6935
+7 = 0.6935
+8 = 0.7383
+9 = 0.7789
+10 = 0.8228
+11 = 0.8703
+12 = 0.9147
+13 = 0.9488
+14 = 0.9737
+15 = 0.9844
+16 = 1.0
+
+[body_shape.circumference.child.under]
+age_start = 0
+age_mature = 16
+
+[body_shape.circumference.child.under.factors.under]
+0 = 0.7483
+1 = 0.7483
+2 = 0.7483
+3 = 0.7483
+4 = 0.7483
+5 = 0.7483
+6 = 0.7483
+7 = 0.7483
+8 = 0.7801
+9 = 0.8009
+10 = 0.8218
+11 = 0.8835
+12 = 0.9451
+13 = 1.0068
+14 = 1.0054
+15 = 1.0041
+16 = 1.0
+
+[body_shape.circumference.child.cup]
+age_start = 0
+age_mature = 16
+
+[body_shape.circumference.child.cup.factors.cup]
+0 = 0.0952
+1 = 0.0952
+2 = 0.0952
+3 = 0.0952
+4 = 0.0952
+5 = 0.0952
+6 = 0.0952
+7 = 0.0952
+8 = 0.0952
+9 = 0.1714
+10 = 0.2476
+11 = 0.3238
+12 = 0.4
+13 = 0.4762
+14 = 0.5524
+15 = 0.6286
+16 = 1.0
+
+[body_shape.circumference.child.thigh]
+age_start = 0
+age_mature = 18
+
+[body_shape.circumference.child.thigh.factors.thigh]
+0 = 0.7379
+1 = 0.7379
+2 = 0.7379
+3 = 0.7379
+4 = 0.7379
+5 = 0.7379
+6 = 0.7379
+7 = 0.7379
+8 = 0.749
+9 = 0.7602
+10 = 0.7714
+11 = 0.7825
+12 = 0.8258
+13 = 0.869
+14 = 0.9
+15 = 0.931
+16 = 0.961
+17 = 0.9805
+18 = 1.0
+
+# ═══════════════════════════════════════════════════════════════
+# 女性腿长（全腿长 cm）：成年基准 + 身高锚点×腿身比 D_leg + 0–15 儿童成长
+# 只读成年基准身高；不读体重/体脂率/肩宽；高尾覆盖 ACG 大长腿。
+# ═══════════════════════════════════════════════════════════════
+
+[body_shape.leg]
+sex = "female"
+
+[body_shape.leg.fallback]
+"成年基准腿长" = 73.7
+
+# 成人：R_leg = 0.465 + 0.0015×(H−158.5) + 0.035×D_leg + N(0,0.018²)
+# 主体 95% clamp [0.38,0.60]；高尾 5% U(0.60,0.70)（无显式低尾）
+[body_shape.leg.generation]
+height_bar = 158.5
+ratio_base = 0.465
+beta_h = 0.0015
+d_coef = 0.035
+d_sd = 1.0
+d_bounds = [-3.0, 3.0]
+ratio_sd = 0.018
+ratio_bounds = [0.38, 0.60]
+high_tail_prob = 0.05
+high_tail = [0.60, 0.70]
+
+# 儿童成长：0/1 跳过、出生=1 岁；15 岁成熟（与身高同步）
+# 因子 = 儿童身高×年龄别腿身比 / 成人腿长均值；0/1=0.2563、13=0.9649、14=0.9898、15=1.0
+[body_shape.leg.growth]
+age_start = 0
+age_mature = 15
+
+[body_shape.leg.growth.factors.leg]
+0 = 0.2563
+1 = 0.2563
+2 = 0.4733
+3 = 0.5448
+4 = 0.5875
+5 = 0.6280
+6 = 0.6961
+7 = 0.7283
+8 = 0.7671
+9 = 0.8006
+10 = 0.8366
+11 = 0.9051
+12 = 0.9408
+13 = 0.9649
+14 = 0.9898
+15 = 1.0
+
+# ═══════════════════════════════════════════════════════════════
+# 男性四量（成人 18 岁成熟；尾部不对称，覆盖 ACG 侏儒正太/2 米壮汉/痴肥/极精瘦）
+# 男/女共享存储字段；[body_shape.male.*] 与女段并存，按角色性别分派。
+# 儿童因子 = 儿童均值 ÷ 18 岁均值；体脂率 0–17 按成人中心 24 归一、18 岁=1 对接。
+# ═══════════════════════════════════════════════════════════════
+
+[body_shape.male.height]
+sex = "male"
+
+[body_shape.male.height.fallback]
+"成年基准身高" = 169.5
+
+[body_shape.male.height.generation]
+main_mean = 169.5
+main_sd = 6.5
+main_bounds = [155.0, 184.0]
+tail_prob = 0.05
+low_tail_prob = 0.06
+high_tail_prob = 0.04
+low_tail = [110.0, 155.0]
+high_tail = [184.0, 275.0]
+
+[body_shape.male.height.growth]
+age_start = 0
+age_mature = 18
+
+[body_shape.male.height.growth.factors.height]
+0 = 0.4435
+1 = 0.4435
+2 = 0.5130
+3 = 0.5612
+4 = 0.6035
+5 = 0.6452
+6 = 0.6823
+7 = 0.7188
+8 = 0.7536
+9 = 0.7849
+10 = 0.8128
+11 = 0.8423
+12 = 0.8806
+13 = 0.9275
+14 = 0.9617
+15 = 0.9843
+16 = 0.9936
+17 = 0.9971
+18 = 1.0
+
+[body_shape.male.weight]
+sex = "male"
+
+[body_shape.male.weight.fallback]
+"成年基准体重" = 68.0
+
+[body_shape.male.weight.generation]
+main_mean = 68.0
+main_sd = 9.0
+main_bounds = [52.0, 88.0]
+tail_prob = 0.05
+low_tail_prob = 0.05
+high_tail_prob = 0.07
+low_tail = [30.0, 52.0]
+high_tail = [88.0, 300.0]
+
+[body_shape.male.weight.growth]
+age_start = 0
+age_mature = 18
+
+[body_shape.male.weight.growth.factors.weight]
+0 = 0.1558
+1 = 0.1558
+2 = 0.1944
+3 = 0.2271
+4 = 0.2580
+5 = 0.2943
+6 = 0.3296
+7 = 0.3730
+8 = 0.4237
+9 = 0.4722
+10 = 0.5231
+11 = 0.5843
+12 = 0.6588
+13 = 0.7454
+14 = 0.8274
+15 = 0.8850
+16 = 0.9230
+17 = 0.9752
+18 = 1.0
+
+[body_shape.male.body_fat]
+sex = "male"
+
+[body_shape.male.body_fat.fallback]
+"成年基准体脂率" = 24.0
+
+[body_shape.male.body_fat.generation]
+main_mean = 24.0
+main_sd = 5.0
+main_bounds = [12.0, 35.0]
+tail_prob = 0.05
+low_tail_prob = 0.09
+high_tail_prob = 0.09
+low_tail = [4.0, 12.0]
+high_tail = [35.0, 55.0]
+
+[body_shape.male.body_fat.growth]
+age_start = 0
+age_mature = 18
+
+[body_shape.male.body_fat.growth.factors.body_fat]
+0 = 0.7625
+1 = 0.7625
+2 = 0.7625
+3 = 0.7625
+4 = 0.7583
+5 = 0.7542
+6 = 0.7500
+7 = 0.8125
+8 = 0.8750
+9 = 0.9375
+10 = 1.0
+11 = 0.9583
+12 = 0.8750
+13 = 0.7708
+14 = 0.6875
+15 = 0.6458
+16 = 0.6250
+17 = 0.6250
+18 = 1.0
+
+[body_shape.male.shoulder]
+sex = "male"
+
+[body_shape.male.shoulder.fallback]
+"成年基准肩宽" = 39.5
+
+[body_shape.male.shoulder.generation]
+main_mean = 39.5
+main_sd = 2.2
+main_bounds = [34.0, 44.5]
+tail_prob = 0.05
+low_tail_prob = 0.06
+high_tail_prob = 0.07
+low_tail = [29.0, 34.0]
+high_tail = [44.5, 55.0]
+
+[body_shape.male.shoulder.growth]
+age_start = 0
+age_mature = 18
+
+[body_shape.male.shoulder.growth.factors.shoulder]
+0 = 0.6608
+1 = 0.6608
+2 = 0.6608
+3 = 0.6608
+4 = 0.6608
+5 = 0.6608
+6 = 0.6608
+7 = 0.6835
+8 = 0.7089
+9 = 0.7342
+10 = 0.7595
+11 = 0.7848
+12 = 0.8101
+13 = 0.8354
+14 = 0.8608
+15 = 0.8861
+16 = 0.9114
+17 = 0.9367
+18 = 1.0
+
+
+# ═══════════════════════════════════════════════════════════════
+# ACG 幻想女角色模型（2026-11；默认 default_mode="写实"）
+# 注释：写实/ACG 共用同一套 canonical 字段（成年基准身高/体重/体脂率/肩宽/腿长 +
+#   围度.成年基准.*）；ACG 只多出「模式 / 发育偏移 / 胸臀偏移」三个算法特征量。
+#   成长读 base.年龄；16 岁成年；早熟用偏移（只提前、不延长）；阴道复用写实模型。
+#   人设先验默认关闭（archetypes_enabled=false）；显式 generateAcgInitials({人设}) 仍可用。
+# ═══════════════════════════════════════════════════════════════
+
+[body_shape.acg]
+archetypes_enabled = false
+
+[body_shape.acg.timing]
+global_offsets = [
+  { weight = 0.85, value = 0.0 },
+  { weight = 0.12, value = 1.5 },
+  { weight = 0.03, value = 2.5 },
+]
+bust_hip_offsets = [
+  { weight = 0.55, value = 0.0 },
+  { weight = 0.25, value = 1.5 },
+  { weight = 0.12, value = 3.0 },
+  { weight = 0.05, value = 5.0 },
+  { weight = 0.03, value = 7.5 },
+]
+max_global = 3.0
+max_bust_hip = 9.0
+
+# 人设先验（开启后生效；权重和 = 1.0；bias 只用于生成偏置区间，不是条件/档位）
+# 固有随机 = 未开人设时的连续基线（无偏置）；其余 8 类均分 0.70。
+[body_shape.acg.archetypes."固有随机"]
+weight = 0.30
+examples = []
+
+[body_shape.acg.archetypes."标准均衡"]
+weight = 0.0875
+examples = ["加藤惠", "安和昴", "宝多六花", "八奈见杏菜", "山田凉"]
+bias = { height = { "标准下" = 2.0, "标准上" = 2.0 }, bfp = { "标准" = 2.0 }, bust = { "标准" = 3.0 }, cup = { "标准" = 2.5 }, hip = { "匀称的翘臀" = 2.0, "圆润的翘臀" = 2.0 }, proj = { "标准" = 2.0 }, thigh = { "标准" = 2.0 } }
+
+[[body_shape.acg.archetypes."标准均衡".optional]]
+name = "肉腿"
+probability = 0.30
+bias = { thigh = { "肉腿" = 4.0 }, bfp = { "标准" = 1.5, "丰满" = 1.5 }, hip = { "结实的肉臀" = 2.0 } }
+
+[[body_shape.acg.archetypes."标准均衡".optional]]
+name = "贫乳"
+probability = 0.30
+bias = { bust = { "贫乳" = 3.0, "偏小" = 2.0 }, cup = { "超贫乳" = 2.0, "贫乳" = 3.0, "偏小" = 2.0 } }
+
+[[body_shape.acg.archetypes."标准均衡".optional]]
+name = "纤细"
+probability = 0.30
+bias = { bfp = { "纤细" = 4.0 } }
+
+[body_shape.acg.archetypes."凹凸有致"]
+weight = 0.0875
+examples = ["由比滨结衣", "藤原千花", "日向雏田", "樱岛麻衣", "雪之下阳乃"]
+bias = { height = { "标准下" = 1.5, "标准上" = 1.5, "娇小" = 1.2 }, bfp = { "标准" = 1.5 }, bust = { "偏大" = 3.0, "巨乳" = 3.0 }, cup = { "偏大" = 3.0, "巨乳" = 3.0 }, hip = { "圆润的翘臀" = 2.0, "结实的肉臀" = 2.0 }, proj = { "翘臀" = 3.0 }, thigh = { "标准" = 1.5 } }
+
+[[body_shape.acg.archetypes."凹凸有致".optional]]
+name = "高挑"
+probability = 0.30
+bias = { height = { "高挑" = 4.0, "极高" = 2.0 } }
+
+[body_shape.acg.archetypes."纤细贫乳"]
+weight = 0.0875
+examples = ["雪之下雪乃", "四宫辉夜", "远坂凛", "泽村英梨梨"]
+bias = { height = { "标准下" = 2.0, "标准上" = 2.0, "高挑" = 1.2 }, bfp = { "纤细" = 4.0 }, bust = { "贫乳" = 3.0, "偏小" = 3.0 }, cup = { "超贫乳" = 2.0, "贫乳" = 3.0, "偏小" = 3.0 }, hip = { "圆润的翘臀" = 2.0, "结实的肉臀" = 2.0, "匀称的翘臀" = 1.2 }, proj = { "翘臀" = 3.0 }, thigh = { "细腿" = 3.0 } }
+
+[[body_shape.acg.archetypes."纤细贫乳".optional]]
+name = "娇小"
+probability = 0.30
+bias = { height = { "标准下" = 2.0, "娇小" = 3.0 } }
+
+[body_shape.acg.archetypes."肉感巨乳"]
+weight = 0.0875
+examples = ["间桐樱", "柏崎星奈", "秋山凛子"]
+bias = { height = { "标准下" = 1.5, "标准上" = 1.5, "高挑" = 1.2 }, bfp = { "标准" = 2.0, "丰满" = 2.0 }, bust = { "标准" = 2.0, "偏大" = 3.0, "巨乳" = 3.0 }, cup = { "标准" = 2.0, "偏大" = 3.0, "巨乳" = 3.0 }, hip = { "结实的肉臀" = 2.0, "柔软的肉臀" = 2.0, "结实的肥臀" = 2.0 }, proj = { "标准" = 2.0, "翘臀" = 1.2 }, thigh = { "标准" = 1.5, "肉腿" = 1.2 } }
+
+[[body_shape.acg.archetypes."肉感巨乳".optional]]
+name = "高挑"
+probability = 0.30
+bias = { height = { "高挑" = 4.0, "极高" = 2.0 } }
+
+[body_shape.acg.archetypes."娇小肉感"]
+weight = 0.0875
+examples = ["蕾姆", "赫斯缇娅"]
+bias = { height = { "萝莉" = 2.0, "娇小" = 4.0 }, bfp = { "标准" = 2.5, "丰满" = 1.5, "纤细" = 0.5 }, bust = { "标准" = 2.0, "偏大" = 1.5 }, cup = { "标准" = 2.0, "偏大" = 1.2 }, hip = { "匀称的翘臀" = 1.5, "圆润的翘臀" = 1.5, "结实的肉臀" = 1.2 }, proj = { "标准" = 1.5 }, thigh = { "标准" = 1.2 } }
+
+[[body_shape.acg.archetypes."娇小肉感".optional]]
+name = "标准以上罩杯"
+probability = 0.30
+bias = { cup = { "巨乳" = 4.0, "爆乳" = 1.5 }, bust = { "偏大" = 2.0, "巨乳" = 1.5 } }
+
+[body_shape.acg.archetypes."贫乳萝莉"]
+weight = 0.0875
+examples = ["战栗的龙卷"]
+bias = { height = { "萝莉" = 4.0, "娇小" = 1.5 }, bfp = { "纤细" = 4.0 }, bust = { "超贫乳" = 3.0, "贫乳" = 3.0 }, cup = { "超贫乳" = 3.0, "贫乳" = 3.0 }, hip = { "稚臀" = 3.0, "小臀" = 2.0, "娇小的臀部" = 2.0 }, proj = { "翘臀" = 3.0 }, thigh = { "细腿" = 4.0 } }
+
+[body_shape.acg.archetypes."健康少女"]
+weight = 0.0875
+examples = ["喜多川海梦", "锦木千束", "毛利兰", "春丽"]
+bias = { height = { "标准下" = 2.0, "标准上" = 2.0, "高挑" = 1.2 }, bfp = { "标准" = 2.0 }, bust = { "标准" = 2.0, "偏大" = 2.0 }, cup = { "标准" = 2.0, "偏大" = 2.0 }, hip = { "匀称的翘臀" = 2.0, "圆润的翘臀" = 2.0, "结实的肉臀" = 1.2 }, proj = { "标准" = 1.5, "翘臀" = 1.2 }, thigh = { "肉腿" = 4.0 } }
+
+[[body_shape.acg.archetypes."健康少女".optional]]
+name = "高挑"
+probability = 0.30
+bias = { height = { "高挑" = 4.0, "极高" = 2.0 } }
+
+[body_shape.acg.archetypes."运动健康"]
+weight = 0.0875
+examples = ["禅院真希"]
+bias = { height = { "标准上" = 2.0, "高挑" = 3.0, "极高" = 1.2 }, bfp = { "标准" = 1.5, "纤细" = 1.2 }, bust = { "偏大" = 3.0, "巨乳" = 3.0 }, cup = { "偏大" = 3.0, "巨乳" = 3.0 }, hip = { "圆润的翘臀" = 2.0, "结实的肉臀" = 2.0 }, proj = { "标准" = 2.0, "翘臀" = 1.2 }, thigh = { "肉腿" = 3.5 } }
+
+[[body_shape.acg.archetypes."运动健康".optional]]
+name = "高挑"
+probability = 0.30
+bias = { height = { "高挑" = 4.0, "极高" = 2.0 } }
+# ── 身高：16 岁标准；1 岁≈3 岁视觉；10–14 加速；14→16 增长不多 ──
+[body_shape.acg.height]
+default = "标准"
+
+[body_shape.acg.height.tiers]
+"小车" = { min = 0, max = 151 }
+"标准" = { min = 151, max = 162 }
+"大车" = { min = 162, max = 999 }
+
+[body_shape.acg.height.fallback]
+"成年基准身高" = 156.5
+
+[body_shape.acg.height.generation]
+main_mean = 156.5
+main_sd = 5.8
+main_bounds = [142.0, 170.0]
+tail_prob = 0.05
+low_tail = [135.0, 142.0]
+high_tail = [170.0, 182.0]
+
+[body_shape.acg.height.growth]
+age_start = 0
+age_mature = 16
+phases = [
+  { id = "幼体", from = 1, to = 5 },
+  { id = "低龄", from = 5, to = 8 },
+  { id = "少女", from = 8, to = 12 },
+  { id = "青春期", from = 12, to = 15 },
+  { id = "标准", from = 15, to = 16 },
+]
+
+[body_shape.acg.height.growth.factors.height]
+0 = 0.580
+1 = 0.580
+2 = 0.630
+3 = 0.670
+4 = 0.700
+5 = 0.720
+6 = 0.745
+7 = 0.765
+8 = 0.795
+9 = 0.825
+10 = 0.855
+11 = 0.885
+12 = 0.920
+13 = 0.955
+14 = 0.978
+15 = 0.993
+16 = 1.0
+
+# ── 体重：体脂 → BMI → 体重；不是独立单峰体重分布 ──
+[body_shape.acg.weight]
+fallback = { "成年基准体重" = 43.0 }
+
+[body_shape.acg.weight.generation]
+bmi_base = 17.4
+bmi_bfp_coef = 0.18
+bmi_noise_sd = 0.9
+bmi_bounds = [15.0, 21.0]
+bmi_low_tail_prob = 0.03
+bmi_low_tail = [13.5, 15.0]
+bmi_high_tail_prob = 0.03
+bmi_high_tail = [21.0, 24.5]
+weight_bounds = [18.0, 90.0]
+
+[body_shape.acg.weight.growth]
+age_start = 0
+age_mature = 16
+
+[body_shape.acg.weight.growth.factors.weight]
+0 = 0.30
+1 = 0.30
+2 = 0.34
+3 = 0.38
+4 = 0.42
+5 = 0.45
+6 = 0.48
+7 = 0.52
+8 = 0.56
+9 = 0.60
+10 = 0.65
+11 = 0.70
+12 = 0.76
+13 = 0.83
+14 = 0.91
+15 = 0.96
+16 = 1.0
+
+# ── 体脂：三分类混合（纤细/标准/丰满） ──
+[body_shape.acg.body_fat]
+fallback = { "成年基准体脂率" = 20.0 }
+
+[body_shape.acg.body_fat.generation]
+classes = [
+  { weight = 0.45, mean = 15.5, sd = 2.2, min = 10.0, max = 18.5 },
+  { weight = 0.30, mean = 20.5, sd = 2.2, min = 18.5, max = 25.5 },
+  { weight = 0.25, mean = 26.5, sd = 3.0, min = 25.5, max = 35.0 },
+]
+
+[body_shape.acg.body_fat.growth]
+age_start = 0
+age_mature = 16
+
+[body_shape.acg.body_fat.growth.factors.body_fat]
+0 = 0.80
+1 = 0.80
+2 = 0.79
+3 = 0.78
+4 = 0.77
+5 = 0.76
+6 = 0.75
+7 = 0.76
+8 = 0.78
+9 = 0.80
+10 = 0.83
+11 = 0.86
+12 = 0.89
+13 = 0.92
+14 = 0.95
+15 = 0.98
+16 = 1.0
+
+# ── 肩宽：身高条件项 ──
+[body_shape.acg.shoulder]
+fallback = { "成年基准肩宽" = 34.2 }
+
+[body_shape.acg.shoulder.generation]
+main_mean = 34.2
+main_sd = 1.6
+main_bounds = [29.5, 39.5]
+tail_prob = 0.05
+low_tail_prob = 0.07
+high_tail_prob = 0.05
+low_tail = [26.0, 29.5]
+high_tail = [39.5, 45.0]
+height_bar = 156.5
+height_coef = 0.10
+
+[body_shape.acg.shoulder.growth]
+age_start = 0
+age_mature = 16
+
+[body_shape.acg.shoulder.growth.factors.shoulder]
+0 = 0.60
+1 = 0.60
+2 = 0.64
+3 = 0.67
+4 = 0.70
+5 = 0.72
+6 = 0.74
+7 = 0.76
+8 = 0.78
+9 = 0.80
+10 = 0.85
+11 = 0.88
+12 = 0.91
+13 = 0.94
+14 = 0.965
+15 = 0.98
+16 = 1.0
+
+# ── 围度：下胸/罩杯/腰/臀/大腿/臀凸；ACG 罩杯用 cup_classes 三档 + 零质量 ──
+[body_shape.acg.circumference]
+
+[body_shape.acg.circumference.fallback]
+"下胸围" = 71.0
+"罩杯差" = 11.5
+"腰围" = 56.5
+"臀围" = 82.0
+"大腿围" = 46.0
+"臀凸比" = 2.0
+
+[body_shape.acg.circumference.generation]
+height_bar = 156.5
+shoulder_bar = 34.2
+fm_bar = 8.4
+ffm_bar = 34.6
+under_base = 71.0
+under_coef_h = 0.05
+under_coef_s = 2.0
+under_coef_fm = 0.10
+under_coef_ffm = 0.05
+under_coef_d = 0.8
+under_noise_sd = 3.0
+under_main_bounds = [60.0, 88.0]
+under_low_tail = [52.0, 60.0]
+under_low_tail_prob = 0.05
+cup_zero_prob = 0.03
+cup_superflat_prob = 0.0
+cup_superflat_bounds = [0.01, 8.0]
+cup_high_tail = [28.0, 36.0]
+cup_high_tail_prob = 0.0
+cup_base = 11.5
+cup_coef_fm = 0.08
+cup_coef_d = 1.8
+cup_noise_sd = 1.0
+cup_bounds = [0.01, 36.0]
+# 类权重已归一化（不含 3% 零质量）：贫乳 29/97、普通 45/97、巨乳 20/97、爆乳 3/97
+cup_classes = [
+  { weight = 0.299, mean = 5.0, sd = 2.0, min = 0.5, max = 8.0 },
+  { weight = 0.464, mean = 11.5, sd = 2.4, min = 8.0, max = 16.0 },
+  { weight = 0.206, mean = 20.0, sd = 3.2, min = 16.0, max = 28.0 },
+  { weight = 0.031, mean = 30.0, sd = 2.0, min = 28.0, max = 36.0 },
+]
+waist_base = 56.5
+waist_coef_h = 0.08
+waist_coef_s = 0.2
+waist_coef_fm = 0.8
+waist_coef_ffm = 0.1
+waist_coef_d = 3.0
+waist_noise_sd = 3.0
+waist_main_bounds = [48.0, 72.0]
+waist_main_prob = 0.87
+waist_low_tail = [42.0, 50.0]
+waist_low_tail_prob = 0.08
+waist_high_tail = [72.0, 80.0]
+waist_high_tail_prob = 0.05
+hip_base = 82.0
+hip_coef_h = 0.12
+hip_coef_fm = 1.0
+hip_coef_ffm = 0.3
+hip_coef_d = 3.4
+hip_noise_sd = 2.8
+hip_main_bounds = [70.0, 96.0]
+hip_main_prob = 0.90
+hip_low_tail = [62.0, 70.0]
+hip_low_tail_prob = 0.05
+hip_high_tail = [96.0, 106.0]
+hip_high_tail_prob = 0.05
+thigh_base = 46.0
+thigh_link = 0.45
+thigh_link_high = 0.48
+thigh_link_low = 0.42
+thigh_flesh = 3.0
+thigh_coef_fm = 0.2
+thigh_coef_ffm = 0.3
+thigh_noise_sd = 1.8
+thigh_main_bounds = [38.0, 60.0]
+thigh_main_prob = 0.90
+thigh_low_tail = [28.0, 38.0]
+thigh_low_tail_prob = 0.05
+thigh_high_tail = [56.0, 64.0]
+thigh_high_tail_prob = 0.05
+proj_base = 2.0
+proj_coef_d = 0.35
+proj_noise_sd = 0.16
+proj_main_bounds = [1.2, 3.0]
+proj_main_prob = 0.92
+proj_high_tail = [3.0, 3.8]
+proj_high_tail_prob = 0.08
+max_attempts = 50
+
+[body_shape.acg.circumference.d]
+sd = 1.25
+bounds = [-3.5, 3.5]
+hip_waist_corr = -0.45
+hip_proj_corr = -0.15
+thigh_flesh_sd = 1.0
+thigh_flesh_bounds = [-3.0, 3.0]
+under_sd = 1.0
+under_bounds = [-3.0, 3.0]
+low_fm_lambda = 0.06
+low_fm_cap = 2.0
+
+[body_shape.acg.circumference.child.waist]
+age_start = 0
+age_mature = 16
+[body_shape.acg.circumference.child.waist.factors.waist]
+0 = 0.78
+1 = 0.78
+2 = 0.80
+3 = 0.81
+4 = 0.82
+5 = 0.83
+6 = 0.84
+7 = 0.86
+8 = 0.88
+9 = 0.89
+10 = 0.90
+11 = 0.92
+12 = 0.94
+13 = 0.96
+14 = 0.98
+15 = 0.99
+16 = 1.0
+
+[body_shape.acg.circumference.child.hip]
+age_start = 0
+age_mature = 16
+[body_shape.acg.circumference.child.hip.factors.hip]
+0 = 0.60
+1 = 0.60
+2 = 0.63
+3 = 0.66
+4 = 0.69
+5 = 0.71
+6 = 0.73
+7 = 0.75
+8 = 0.77
+9 = 0.79
+10 = 0.82
+11 = 0.85
+12 = 0.88
+13 = 0.91
+14 = 0.95
+15 = 0.98
+16 = 1.0
+
+[body_shape.acg.circumference.child.under]
+age_start = 0
+age_mature = 16
+[body_shape.acg.circumference.child.under.factors.under]
+0 = 0.66
+1 = 0.66
+2 = 0.69
+3 = 0.71
+4 = 0.73
+5 = 0.75
+6 = 0.77
+7 = 0.79
+8 = 0.81
+9 = 0.83
+10 = 0.85
+11 = 0.87
+12 = 0.89
+13 = 0.92
+14 = 0.95
+15 = 0.97
+16 = 1.0
+
+[body_shape.acg.circumference.child.cup]
+age_start = 0
+age_mature = 16
+[body_shape.acg.circumference.child.cup.factors.cup]
+0 = 0.03
+1 = 0.03
+2 = 0.03
+3 = 0.03
+4 = 0.03
+5 = 0.03
+6 = 0.04
+7 = 0.05
+8 = 0.07
+9 = 0.10
+10 = 0.15
+11 = 0.26
+12 = 0.42
+13 = 0.62
+14 = 0.85
+15 = 0.95
+16 = 1.0
+
+[body_shape.acg.circumference.child.thigh]
+age_start = 0
+age_mature = 16
+[body_shape.acg.circumference.child.thigh.factors.thigh]
+0 = 0.70
+1 = 0.70
+2 = 0.72
+3 = 0.74
+4 = 0.75
+5 = 0.76
+6 = 0.77
+7 = 0.78
+8 = 0.79
+9 = 0.80
+10 = 0.82
+11 = 0.85
+12 = 0.88
+13 = 0.91
+14 = 0.94
+15 = 0.97
+16 = 1.0
+
+# ── 腿长：身高锚点 × 腿身比；16 岁成熟 ──
+[body_shape.acg.leg]
+fallback = { "成年基准腿长" = 74.3 }
+
+[body_shape.acg.leg.generation]
+height_bar = 156.5
+ratio_base = 0.475
+beta_h = 0.0015
+d_coef = 0.04
+d_sd = 1.0
+d_bounds = [-3.0, 3.0]
+ratio_sd = 0.018
+ratio_bounds = [0.40, 0.62]
+high_tail_prob = 0.05
+high_tail = [0.62, 0.70]
+
+[body_shape.acg.leg.growth]
+age_start = 0
+age_mature = 16
+
+[body_shape.acg.leg.growth.factors.leg]
+0 = 0.55
+1 = 0.55
+2 = 0.60
+3 = 0.64
+4 = 0.68
+5 = 0.71
+6 = 0.74
+7 = 0.77
+8 = 0.80
+9 = 0.83
+10 = 0.86
+11 = 0.89
+12 = 0.92
+13 = 0.95
+14 = 0.97
+15 = 0.99
+16 = 1.0
+
+

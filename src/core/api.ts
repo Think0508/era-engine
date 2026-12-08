@@ -129,8 +129,9 @@ class ApiSystem {
       },
       // 注释：前提注册/求值（condition-engine 能力暴露——mod 插件注册自定义前提
       // 不再依赖 h-core 插件；'premises.evaluate' 供动态求值场景）
-      'premises.register': async (id: string, handler: any) => {
-        conditionEngine.registerPremise(id, handler)
+      // opts.intentional：有意覆盖/镜像（mod override、跨插件防御性镜像）——不触发多 owner 警告
+      'premises.register': async (id: string, handler: any, opts?: { intentional?: boolean }) => {
+        conditionEngine.registerPremise(id, handler, opts)
       },
       'premises.evaluate': async (premises: string[], ctx: any) => {
         return conditionEngine.evaluatePremises(premises, ctx)

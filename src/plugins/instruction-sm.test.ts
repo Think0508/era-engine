@@ -144,7 +144,7 @@ describe('B4-B7 SEX/sm 保留（6503/6506/6507）', () => {
     resetChars()
     setInventory([['绳子', 1]])
     await commandExecutor.execute('bondage', execCtx())
-    expect(npc().h_state.bondage).toBe(1)
+    expect(npc().h_state.bondage_type).toBe(1)
     expect(npc().base['苦痛']).toBeGreaterThan(0)
     expect(player().base['习得']).toBeGreaterThan(0)
     expect(player().base['先导']).toBeGreaterThan(0)

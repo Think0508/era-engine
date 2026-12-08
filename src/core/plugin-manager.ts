@@ -30,7 +30,6 @@ interface PluginDef {
   conditionFields: Record<string, { type: string; description: string }>
   events: { listen: { name: string; description: string }[] }
   ui: Record<string, any>
-  commands: { name: string; description: string; handler: string }[]
   // 注释：data_dependencies——provides 和 depends_on
   dataDependencies: { provides: string[]; dependsOn: string[] }
   source: 'engine' | 'mod'
@@ -74,7 +73,6 @@ class PluginManager {
       conditionFields: data.condition_fields || {},
       events: data.events || { listen: [] },
       ui: data.ui || {},
-      commands: data.commands || [],
       dataDependencies: {
         provides: dd.provides || [],
         dependsOn: dd.depends_on || [],
@@ -139,7 +137,7 @@ class PluginManager {
       }
     }
 
-    let sorted: PluginDef[] = []
+    let sorted: PluginDef[]
     try {
       sorted = this.sortByExtends(allDefs)
     } catch (e) {
@@ -311,11 +309,6 @@ class PluginManager {
           this.eventBus.off(event, handler as any),
         emit: (event: string, payload: any) =>
           this.eventBus.emit(event, payload),
-      },
-      gameState: {
-        currentLocation: null,
-        player: null,
-        time: { minute: 0, hour: 8, day: 1, month: 1, year: 1 },
       },
     }
   }

@@ -20,25 +20,6 @@ export const DEFAULT_FAVORITE_PARTS: ReadonlySet<string> = new Set([
   '2', '3', '4', '6', '7', '8', '9', '13', 'mental',
 ])
 
-/**
- * 旧版“体位喜好天赋”→ 体位 ID 的静态映射（2026-08-25 清理 favorite_position 字段后保留，
- * 仅用于旧存档/旧数据迁移和 legacy position.ts；新系统不再消费这个字段）。
- */
-export const LEGACY_FAVORITE_POSITION_TALENTS: Record<string, number> = {
-  '正常位喜好': 1,
-  '背后位喜好': 2,
-  '对面骑乘位喜好': 3,
-  '背面骑乘位喜好': 4,
-  '对面座位喜好': 5,
-  '背面座位喜好': 6,
-  '对面立位喜好': 7,
-  '背面立位喜好': 8,
-  '对面抱位喜好': 9,
-  '背面抱位喜好': 10,
-  '对面卧位喜好': 11,
-  '背面卧位喜好': 12,
-}
-
 /** 部位显示名（口语名；内部键仍为数字/mental） */
 export const PART_DISPLAY_NAMES: Record<string, string> = {
   '2': '口',
@@ -86,10 +67,8 @@ export const INSERT_POSITION_TO_PART_KEY: Record<number, string> = {
   2: '10',
   3: '7',
   4: '2',
-  5: '0',
   6: '1',
   7: '3',
-  8: '4',
   9: '5',
   10: '10',
   11: '11',
@@ -299,38 +278,5 @@ export async function recordPartUseAndScore(actorId: string, targetId: string, p
   } else {
     await eventBus.emit('h:part_use', { target: actorId, partner: targetId, ...payload })
     await eventBus.emit('h:part_use', { target: targetId, partner: actorId, ...payload })
-  }
-}
-
-/**
- * 迁移旧数据（2026-08-25 定稿：废弃旧单一 favorite_position 字段/天赋，全量迁移）：
- * - 旧体位经验 141-152 >= 100 → 写入 favorite.positions；
- * - 旧天赋定义中带 favorite_position 且角色拥有该天赋 → 同样写入（分数=阈值=100）。
- * 幂等：已有分数只取最大值。
- */
-export function migrateLegacyFavoritePosition(ch: any, mod: any): void {
-  if (!ch) return
-  ensureFavorite(ch)
-  const cfg = getFavoriteConfig(mod)
-  const targetScore = cfg.position_threshold
-  // 1. 旧体位经验（experience 141-152）
-  const exp = ch.experience ?? {}
-  for (let i = 141; i <= 152; i++) {
-    const v = exp[String(i)] ?? 0
-    if (v >= cfg.position_threshold) {
-      const posKey = String(i - 140)
-      const cur = ch.favorite.positions[posKey] ?? 0
-      ch.favorite.positions[posKey] = Math.max(cur, targetScore)
-    }
-  }
-  // 2. 旧 favorite_position 天赋（静态映射，不再依赖 talents.toml 的 favorite_position 字段）
-  for (const [talentId, posId] of Object.entries(LEGACY_FAVORITE_POSITION_TALENTS)) {
-    if (ch.talents?.[talentId]) {
-      const posKey = String(posId)
-      const cur = ch.favorite.positions[posKey] ?? 0
-      ch.favorite.positions[posKey] = Math.max(cur, targetScore)
-      // 迁移后移除旧天赋标志（废弃旧单一字段）
-      delete ch.talents[talentId]
-    }
   }
 }

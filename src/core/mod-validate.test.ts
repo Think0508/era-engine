@@ -58,14 +58,4 @@ describe('validate——全 mod 数据文件离线校验（npm run validate）',
     })
   }
 
-  it('example-mod 加载冒烟：player 存在 + 起始地点存在（照猫画虎的可复制性保证）', async () => {
-    const { modLoader } = await import('./mod-loader')
-    await modLoader.loadMod('example-mod')
-    const mod = modLoader.getMod()
-    expect(mod).toBeDefined()
-    expect(mod!.playerCharacter).toBeTruthy()
-    const player = mod!.entities.get('character')?.get(mod!.playerCharacter!)
-    expect(player).toBeDefined()
-    expect(mod!.locations.has(mod!.startingLocation!)).toBe(true)
-  })
 })

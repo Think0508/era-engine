@@ -17,6 +17,7 @@ import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './h-core/index
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
 import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
 import { eventBus } from '../core/event-bus'
+import { registerHiddenSexPremises } from './h-hidden/premises'
 import { makeTestExecCtx } from '../utils/test-helpers'
 
 // 注释：events 用真实 eventBus——h-core 的 execution_end 二段结算监听器必须真实注册才能测到
@@ -46,6 +47,8 @@ describe('指令执行链路冒烟', () => {
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
     hCoreOnEnable(stubCtx)
+    // 注释：隐奸前提的 owner 是 h-hidden（rest 指令引用 NOT_SHOW_NON_H_IN_HIDDEN_SEX）
+    registerHiddenSexPremises(stubCtx)
     dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
     // 注释：talk-common 提供口上插值（trigger_dialogue/interpolateLine 依赖，真实 boot 必载）

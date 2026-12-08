@@ -137,7 +137,6 @@ describe('B4-B7 SEX/foreplay D 组（6215/6216）', () => {
     expect(n.base['羞耻']).toBe(40)
     expect(n.base['反感']).toBe(15)
     expect(n.experience?.['41']).toBe(1)
-    expect(n.experience?.['47']).toBe(1)
     expect(errorReporter.getErrors().some(e => e.severity === 'error')).toBe(false)
   })
 

@@ -25,7 +25,7 @@ A dotted path expression used in TOML `condition` fields (e.g. `player.气血 < 
 _Avoid_: contains operator, ... syntax, function calls in conditions
 
 **Developer handbook**:
-An auto-generated reference set, rebuilt at startup, covering every registry in the engine: condition handbook (condition paths), binding handbook (required/optional attribute bindings), effect handbook (registered effect types with params and source), event handbook (all available events with payload and source), command handbook (registered commands with ID/label/modes/source), mode handbook (all registered mode IDs), slot handbook (UI slot names and locations per layout), attribute handbook (all attribute definitions with display flag). Handbooks are used internally for validation (a TOML reference to an unknown effect/event/command produces a load-time error) and can be exported to markdown via `npm run generate-handbooks`.
+An auto-generated reference set, rebuilt at startup, covering every registry in the engine: condition handbook (condition paths), binding handbook (required/optional attribute bindings), effect handbook (registered effect types with params and source), event handbook (all available events with payload and source), command handbook (registered commands with ID/label/modes/source), mode handbook (all registered mode IDs), slot handbook (UI slot names and locations per layout), attribute handbook (all attribute definitions with display flag). Handbooks are used internally for validation (a TOML reference to an unknown effect/event/command produces a load-time error).
 _Avoid_: In-game handbook browser, runtime handbook UI
 
 **Active mod**:
@@ -41,7 +41,7 @@ A set of temporary physical and emotional numeric values that reset daily by def
 _Avoid_: Hardcoding parameter keys in ParameterSection, treating parameters as permanent attributes, using erArk-specific terms like 兽部
 
 **Sex position**:
-A sexual intercourse posture, identified by numeric ID 1-12 (with -1 = no position). The position's pleasure coefficient is defined in h-config `[sex_positions]`; when a participant is in a position, V/A/U/W pleasure gains that coefficient (chara_feel_state_adjust:314-325). A character's favorite position (体位喜好 talent with `favorite_position` field, or derived from position experience 141-152 ≥ 100) adds +0.5; womb sex (子宫奸) adds +2 to W pleasure. Position is stored on the settled character's `h_state.current_sex_position`.
+A sexual intercourse posture, identified by numeric ID 1-12 (with -1 = no position). The position's pleasure coefficient is defined in h-config `[sex_positions]`; when a participant is in a position, V/A/U/W pleasure gains that coefficient (chara_feel_state_adjust:314-325). A character's favorite position (derived from position experience 141-152 ≥ 100) adds +0.5; womb sex (子宫奸) adds +2 to W pleasure. Position is stored on the settled character's `h_state.current_sex_position`.
 _Avoid_: Hardcoding position coefficients in engine code, treating position as a global scene state
 
 **Ejaculation desire**:
@@ -149,7 +149,7 @@ An entity of type `item_def` with four mandatory fields: id, name, type, stackab
 _Avoid_: Per-instance identity for all items, flat universal schema
 
 **Talent**:
-A character trait defined in `definitions/talents.toml`. Fields: `name`, `description`, `category` (innate/learned), optional `effects` (passive effects when active), optional `condition` (only active when met). Stored on character entity as a map: `talents = { 剑骨 = 1 }`. Accessed in conditions via `character.{id}.talents.{talentId}` (returns level or false if not present). Modified via `set_field` effect. No dedicated talent-system plugin — talents are data consumed by other systems (conditions, combat, dialogue).
+A character trait defined in `definitions/talents.toml`. Fields: `name`, `description`, `category` (innate/learned), optional `effects` (passive effects when active), optional `condition` (only active when met). Stored on character entity as a map: `talents = { 剑骨 = 1 }`. Accessed in conditions via `character.{id}.talents.{talentId}` (returns 1 if present, false otherwise; levels belong to Ability). Modified via `set_field` effect. No dedicated talent-system plugin — talents are data consumed by other systems (conditions, combat, dialogue).
 _Avoid_: Talent as an attribute, talent system plugin (unnecessary for MVP)
 
 **Ability**:
@@ -302,3 +302,147 @@ _Avoid_: All validation at runtime (slow debugging), all validation at load-time
 **Game startup flow**:
 The user-facing sequence: engine initializes (10-step init sequence) → if `active_mod` is empty, show mod selection screen → load selected mod → show title screen (engine-provided UI with mod's title text/image) → player chooses: "新游戏" (triggers character creation → game starts), "继续冒险" (show save list → load save → game starts), "设置" (show settings panel), "切换模组" (back to mod selection). The title screen is engine-provided (not mod-customized UI); mods only supply title text, image, and description via `meta.toml`. Character creation only runs for new games, never for save loading.
 _Avoid_: Mod-customized title screen UI, character creation on save load, skipping title screen
+
+**Body feature state model**:
+A per-character model for body dimensions that change with arousal and age. Each feature stores its adult base values — penis S=83 length/girth with expansion coefficients and absolute maximum hardness; vagina resting depth/cavity with expansion/contraction coefficients; height with its adult base; weight with its adult base; body-fat rate with its adult base; shoulder width with its adult base — sampled once at birth and shared by child and adult. Current dimensions are derived on read as `adult base × feature age factor` and then the state curve; only the base values (plus the character's age attribute and state) are persisted. A later game effect may rewrite any base value.
+_Avoid_: Storing both flaccid and erect sizes, deriving dimensions from a stored "current" value, per-system duplicate formulas, storing a separate child flaccid base
+
+**Excitement state (S)**:
+The character's current sexual excitement, 0-100, which is numerically also the relative hardness percentage (RigiScan-inspired: sustained 82.9%, single-event peak 91.4%, theoretical 100). Normal content keeps S in 0-91; the (91, 100] "super" band is opened only by talents or special states. S is distinct from 欲情 (the daily-reset psychological arousal parameter) — the H system decides how to set it. S is stored on the character so conditions and UI can read it; callers may also pass an explicit S for hypothetical calculations. This is the male penis model; the female vagina uses a binary state instead.
+_Avoid_: Treating S as identical to 欲情, letting normal content reach 91-100 freely, computing hardness with a second curve
+
+**Adult base (S=83)**:
+The character's adult default erection, anchored at S=83 (the RigiScan sustained state), sampled from the adult distribution once at birth. Character data stores this base instead of the child's current flaccid size; the current reference is `adult base × age factor`, and flaccid (S=0), normal max (S=91), super max (S=100), and current sizes are derived. For an adult the age factor is 1, so the current reference equals the stored base. The anchor is a reference point, not a curve change — moving it rescales the stored constant without altering the curve shape.
+_Avoid_: Storing flaccid as the canonical value, treating S=83 as the maximum, treating the child's current size as the stored truth
+
+**Age growth factor**:
+The per-age multiplier applied to a feature's adult base to get the current dimensions. It comes from that feature's `growth` data (`age_start`, `age_mature`, `factors` per channel): male penis 16, female vagina 12, female height 15, female weight 18, female body-fat rate 16, female shoulder width 18; future features define their own. Age is read from `base.年龄` (ATTR.AGE); missing age is treated as adult (factor 1), `age<=0` uses the feature's `age_start` factor (height/weight/body-fat/shoulder 0–1 is skipped, so birth counts as age 1). The growth module only updates `base.年龄` — sizes, stage, tier, and mirror follow automatically. Hardness/coefficients are not age-scaled.
+_Avoid_: Storing per-year sizes, re-rolling the adult base at maturity, a global adult age, treating the 15–16 child study absolute value as the adult level
+
+**Growth stage**:
+A per-feature label `阶段: '成人' | '儿童'` plus boolean `是否成年`, derived from that feature's own growth data: missing age or `age >= age_mature` → 成人; otherwise 儿童. The adult stage is the canonical case: current = stored adult base (factor 1). A child stage projects the adult base by the feature's age factor. At one age different features can have different stages (e.g. vagina adult at 12, height adult at 15, body-fat adult at 16, weight adult at 18, shoulder adult at 18, penis child until 16).
+_Avoid_: A global stage, one feature's age_mature deciding another's stage, treating adult as a special branch
+
+**Current vs adult base**:
+The stored field is the adult base (`成年基准长度/围度` for the penis, `成年基准静息深度/腔径` for the vagina, `成年基准身高` for the height, `成年基准体重` for the weight, `成年基准体脂率` for the body-fat rate, `成年基准肩宽` for the shoulder width); the metrics/condition paths `常态勃起/疲软/正常最大/当前` all mean the current value (base × age factor), and `成年基准*` means the stored value. For an adult the two are equal. The `档名` is the current normal-max tier; `基准档名` is the adult-base normal-max tier. `getPenisSizeRank` exposes the current normal-max tier rank (0–3, used by `jj_0~3` / pain-adjust); there is no `base` mirror. The height has `身高档` (current) / `基准身高档` (base) and `hgt_N` uses the current tier; the weight, body-fat rate, and shoulder width have no tier.
+_Avoid_: Using `常态勃起` for the stored value, making the adult base derived from the current size, mixing up current and base tiers, treating the adult as a special branch
+
+**Expansion coefficient**:
+The ratio between normal-max (S=91) and flaccid (S=0) size, one per dimension (length/girth). It is combined with the Hill curve to derive every intermediate state. A coefficient below 1 is invalid (arousal must not shrink the organ).
+_Avoid_: Interpreting the coefficient as normal-max divided by the S=83 reference, allowing coefficients below 1
+
+**Absolute hardness (A_max)**:
+The per-character rigidity at S=100, measured in gf. Current hardness = A_max × S/100. There is no separate hardness curve because S already is the relative hardness percentage. A_max is one of the five initial values sampled at birth; it is not scaled by age.
+_Avoid_: Treating hardness as a percentage only, adding a hardness super-channel, giving A_max a curve of its own, age-scaling A_max
+
+**Penis generation tails**:
+The five initial values are sampled at birth with low/high uniform tails that intentionally overlap the main distribution's ends (2026-10): length 90% `N(12.42,1.63²)|[7,20]` + 5% `U(1,10)` + 5% `U(14,22)`; girth (circumference, cm) 90% `N(10.75,1.34²)|[6,16]` + 5% `U(3,9)` + 5% `U(12,17)`; kL 80/10/10 with low 1.02–1.30 / high 1.90–2.80; kC 80/10/10 with low 1.02–1.20 / high 1.40–1.70; A_max 90% `N(795,175²)|[300,1500]` + 5% `U(100,500)` + 5% `U(1300,2000)` (the exception group is off by default). The tails are sampled once and reused by the child (current = adult base × age factor); only the out-of-range segments (<7 / >20 / <6 / >16) come purely from the tails. The generated girth is the circumference; the content word 粗细 is the diameter (girth/π).
+_Avoid_: Treating the tails as non-overlapping extreme ranges, treating the generated girth as a diameter, re-rolling tails per age, age-scaling the coefficients or hardness
+
+**Diameter vs circumference**:
+Storage and formulas use circumference (围度, cm) so girth is comparable with chest/hip. Content, conditions, and imported data use diameter (直径, cm) — the everyday word 粗细. Diameter = circumference/π; import converts diameter × π. The two are never stored together.
+_Avoid_: Storing both diameter and circumference, exposing circumference in conditions, forgetting the ×π at import
+
+**Adult vaginal base**:
+The female character's adult resting vaginal depth (D0) and mid-segment cavity diameter (W0), both cm, plus depth/inner expansion and outer contraction coefficients. Sampled once at birth, shared by child and adult, and modifiable later. The current resting values are `adult base × female age factor`; the excited values multiply the current resting values by the state coefficients. For an adult the age factor is 1, so the current resting values equal the stored base. Stored in `body_shape.阴道`; a child's initial resting values are an input (setVaginaResting) that is converted back to the adult base.
+_Avoid_: Storing the child's current resting values as the canonical truth, treating the cavity as a circumference, using the male penile S model for the vagina
+
+**Vaginal state (静息/兴奋)**:
+A binary state (no continuous S/Hill) selecting the resting or excited formulas. `状态` is stored in `body_shape.阴道` (default 静息), written by the H system via setVaginaState; getVaginaMetrics can take a hypothetical state. The excited state applies the full coefficients (depth kD, inner kW_inner, outer kW_outer); no partial response. Orgasm rhythmic contraction is out of scope.
+_Avoid_: Reusing penile 性兴奋度 S, adding a Hill curve for the vagina, modeling partial arousal
+
+**Vaginal segment ratios**:
+The inner and outer segment cavity diameters are proxies derived from the mid-segment W0 by fixed ratios (1.08 inner, 0.87 outer); the mid-segment is the base and does not change with state. The outer segment contracts on excitement (kW_outer 0.5–0.7); the inner expands (kW_inner). Only the ratios are stored as data; the three segments are not three independent truths.
+_Avoid_: Storing three independent segment values, applying a coefficient to the mid segment, treating the ratios as per-character randomness
+
+**Per-feature growth**:
+Each feature owns its own growth data (`age_start`, `age_mature`, `factors` per channel): male penis `age_mature=16`, female vagina `age_mature=12`, female height `age_mature=15` (0–1 skipped, birth counts as age 1), female weight `age_mature=18` (0–1 skipped, birth counts as age 1), female body-fat rate `age_mature=16` (0–1 skipped, birth counts as age 1), female shoulder width `age_mature=18` (0–1 skipped, birth counts as age 1); future female chest etc. define their own. There is no global adult age; `body_shape` only shares the character's `base.年龄` input. `growthFactor(age, growth, channel)` returns 1 for adults/missing age; `growthStage(age, growth)` returns the per-feature `阶段`/`是否成年`. Runtimes do not read each other's thresholds.
+_Avoid_: A global adult age, one feature's threshold affecting another, sharing factor tables between features, treating adult as a special branch
+
+**Adult height base**:
+The female character's adult height (cm), sampled once at birth from the 90% main `N(158.5,6.5²)` truncated `[145,178]` / 5% low `U(135,145)` / 5% high `U(178,192)` distribution and stored in `body_shape.成年基准身高`. The current height = base × height factor; 0–1 is skipped (birth counts as age 1); 15 is mature (15+ current = base). Current tier = tier(current); base tier = tier(base); `hgt_N` uses the current tier. The height is the vertical skeleton for later girth features.
+_Avoid_: Storing the current height as the canonical value, re-rolling the adult height at maturity, using the child's current height as the base, an 18-year height maturity, independent child sampling
+
+**Height growth factor**:
+The 0–15 height multiplier from `[body_shape.height.growth.factors.height]`: 0/1 = 0.3136 (birth counts as age 1), 2 = 0.5502, 7 = 0.7697, 12 = 0.9615, 14 = 1.0006, 15 = 1.0; 16–18 are not growth data (15+ adult). Child SD = adult SD (6.5) × factor; the age-specific SD table is a reference (approximate). Missing age → adult; `age<=0` uses the 0/1 factor. The height growth uses the same `FeatureGrowthDef`/`growthFactor`/`growthStage` contract as the penis/vagina.
+_Avoid_: A child-specific SD table as the canonical dispersion, treating age 0 as a separate 49.7 birth length, growth after 15, a global height age
+
+**Adult weight base**:
+The female character's adult weight (kg), sampled once at birth from the 90% main `N(51,8²)` truncated `[40,78]` / 5% low `U(30,40)` / 5% high `U(78,92)` distribution and stored in `body_shape.成年基准体重`. The current weight = base × weight factor; 0–1 is skipped (birth counts as age 1); 18 is mature (18+ current = base). No tier; no BMI/body-fat coupling: the weight and height are independent features, and the body-fat feature later reads the current/base height and weight. The truncation shifts the main mean up to ≈52.33 and the overall mean to ≈53.1.
+_Avoid_: Storing the current weight as the canonical value, re-rolling the adult weight at maturity, using the child's current weight as the base, constraining weight by BMI/body fat, a height-coupled weight
+
+**Weight growth factor**:
+The 0–18 weight multiplier from `[body_shape.weight.growth.factors.weight]`: 0/1 = 0.1843 (birth counts as age 1), 2 = 0.2337, 7 = 0.4439, 12 = 0.7994, 15 = 0.9769, 16 = 0.9963, 17 = 1.0039, 18 = 1.0. Child SD = adult SD (8) × factor; the age-specific SD table is a reference (approximate). Missing age → adult; `age<=0` uses the 0/1 factor. The weight growth uses the same `FeatureGrowthDef`/`growthFactor`/`growthStage` contract as the penis/vagina/height.
+_Avoid_: A child-specific SD table as the canonical dispersion, treating age 0 as a separate 9.4 birth weight, growth after 18, a height-coupled weight
+
+**Adult body-fat base**:
+The female character's adult body-fat rate (%), sampled once at birth from the 90% main `N(26.5,4.5²)` truncated `[17,35]` / 5% very-low `U(10,17)` / 5% very-high `U(35,45)` distribution and stored in `body_shape.成年基准体脂率`. The current body-fat rate = base × body-fat factor; 0–1 is skipped (birth counts as age 1); 16 is mature (16+ current = base). No tier; the feature is independent of height/weight (does not read them, no BMI); the body-composition feature later reads height, weight, and body-fat rate. The truncation shifts the main mean to ≈26.39 and the overall mean to ≈26.43; the 45% high tail is a stress-test bound, not a healthy-aesthetic norm.
+_Avoid_: Storing the current body-fat rate as the canonical value, re-rolling the adult body-fat rate at maturity, using the child's current body-fat rate as the base, coupling body-fat generation to height/weight/BMI, treating the 43% tail as normal
+
+**Body-fat growth factor**:
+The 0–16 body-fat multiplier from `[body_shape.body_fat.growth.factors.body_fat]`: 0–3 = 0.717 (3 years and below share the 3-year 19.0% anchor; birth counts as age 1), 4 = 0.679, 5/6 = 0.660, 7 = 0.679, 8 = 0.717, 9 = 0.774, 10 = 0.830, 11 = 0.887, 12 = 0.943, 13 = 1.0, 14 = 1.057, 15 = 1.094, 16 = 1.0. Child SD = adult SD (4.5) × factor; the 5.0% table SD is a reference. Missing age → adult; `age<=0` uses the 0–3 anchor. There is a deliberate "fall" at 16 (29% → 26.5%) because the adult distribution center is below the child trajectory's endpoint; the 16–18 table value 29.5% is a plateau reference.
+_Avoid_: A child-specific SD table as the canonical dispersion, treating age 0 as a separate 19.0 birth value, growth after 16, an 18-year body-fat maturity, a height-coupled body-fat rate
+
+**Adult shoulder base**:
+The female character's adult shoulder width (cm; source data in mm divided by 10), sampled once at birth from the 90% main `N(35.43,1.82²)` truncated `[30.4,38.7]` / 5% narrow `U(27.0,30.4)` / 5% broad `U(38.7,44.0)` distribution and stored in `body_shape.成年基准肩宽`. The current shoulder width = base × shoulder factor; 0–1 is skipped (birth counts as age 1); 18 is mature (18+ current = base). No tier; the feature is independent of height (does not read it, no hard ratio check); the shoulder/height ratio is derived for the future girth/composition feature. The truncation shifts the main mean to ≈35.30 and the overall mean to ≈35.27; the 44.0 high tail is a stress-test bound.
+_Avoid_: Storing the current shoulder width as the canonical value, re-rolling the adult shoulder width at maturity, using the child's current shoulder width as the base, coupling shoulder generation to height, hard-constraining the shoulder/height ratio now
+
+**Shoulder growth factor**:
+The 0–18 shoulder multiplier from `[body_shape.shoulder.growth.factors.shoulder]`: 0/1 = 0.494 (birth counts as age 1), 2 = 0.536, 3 = 0.587, 4 = 0.635, 5 = 0.691 (1–5 inferred from the 6-year 26.5 anchor), 6 = 0.748, 7 = 0.776, 8 = 0.804, 9 = 0.833, 10 = 0.861, 11 = 0.889, 12 = 0.917, 13 = 0.945, 14 = 0.965, 15 = 0.979, 16 = 0.988, 17 = 0.994, 18 = 1.0. Child SD = adult SD (1.82) × factor; the 1.5–1.8 cm table SD is a reference. Missing age → adult; `age<=0` uses the 0/1 factor. The 6–18 table is a piecewise approximation; the 18 table 35.4 vs the 35.43 base differs by 0.03 cm.
+_Avoid_: A child-specific SD table as the canonical dispersion, treating age 0 as a separate 17.5 birth value, growth after 18, a height-coupled shoulder width, treating the inferred 1–5 values as measured data
+
+**Shoulder/height ratio**:
+The derived current shoulder width / current height (cm/cm), with the base ratio = adult-base shoulder / adult-base height. The normal value is ≈0.2235; the adult tails can produce ≈0.152–0.300. The ratio is exposed as conditions for content and the future girth/composition feature, which can apply a loose plausibility range (e.g. 0.17–0.28) as part of its joint feasibility check. The shoulder feature itself does not reject or resample on this ratio.
+_Avoid_: Hard-rejecting shoulder generation by the ratio now, treating the ratio as a precise regression, using the ratio to override the stored shoulder base
+
+**Girth/composition feature (future)**:
+The next planned body feature reads the character's current/base height, weight, body-fat rate, and shoulder width; the shoulder width is the skeleton proxy in the girth formula, and a loose shoulder/height ratio is part of the joint feasibility check. The shoulder feature is intentionally independent (does not read height, no hard ratio check), so the girth coupling can be added without changing shoulder generation.
+_Avoid_: Coupling shoulder generation to height now, hard-constraining the shoulder/height ratio in the shoulder feature, treating the shoulder as a precise regressor
+
+**Female circumference module**:
+The canonical algorithm library (2026-10, revised 2026-11) that generates `下胸围 / 罩杯差 / 胸围 / 腰围 / 臀围 / 大腿围 / 臀凸比` from the four adult bases (height, weight, body-fat %, shoulder), stores the adult bases in `body_shape.围度.成年基准`, and derives every current value = base × child factor (bust = under current + cup current; hip projection has no growth). It is the **only canonical source for chest/hip numbers**: the old `body_shape.胸围/臀围` static authored values, the old `[body_shape.chest/hip.tiers]`, the old derived talents, reconcile, multi-talent conflicts, and default-min lazy logic were deleted in 2026-11. “Big/small/tall/short” judgments are plain numeric range comparisons on the canonical fields (`body_shape.selected.围度.胸围/罩杯差/臀围/身高`), with no tier/talent state. `body_shape.selected.胸围/臀围` and `getBust/getHip` are numeric convenience aliases (setBust writes `罩杯差`, setHip writes `臀围`). The realistic module uses D factors sampled once at birth, low-FM compensation for chest/hip, ACG tails (underbust low 50–58, cup 0 2% + low 0.01–10 + high 18–28, waist 45–52/80–85, hip 62–80/100–125, thigh 30–40/72–80, projection 3.0–3.5), and an adult joint-constraint loop (bust>under, waist<hip, thigh<hip; BMI<13/>40 returns a rejection flag, BMI<15 & waist>hip resamples). Children skip the adult absolute BMI; the WHtR/WHR rules are the generation rules. The ACG mode reuses the same storage with its own `[body_shape.acg.circumference]` coefficients and a cup-class mixture.
+_Avoid_: Writing the canonical values into a second chest/hip store, re-rolling the four bases inside the circumference module, treating D/β/γ as epidemiological parameters, applying the adult absolute BMI to children, storing the current circumferences as canonical
+
+**Circumference D factor**:
+The six independent/partly correlated per-character factors (`D_chest`, `D_hip`, `D_waist`, `D_proj`, `D_thigh_flesh`, `D_under`) sampled once at birth with the adult circumference bases; `D_chest` is independent N(0,1.25²) truncated [-3.5,3.5], `(D_hip, D_waist, D_proj)` are correlated (hip↔waist -0.4, hip↔proj -0.2) with the same σ/truncation, `D_thigh_flesh` and `D_under` are N(0,1²) truncated [-3,3]. They are reused by the child (current = adult base × factor), never re-rolled per age. Low-FM compensation multiplies the chest/hip D coefficients by `min(1 + 0.08×max(0, 13.515−FM), 2.5)`.
+_Avoid_: Re-sampling D per age, treating D as a measured population distribution, letting D drive the underbust (D_under is separate)
+
+**Child circumference factor**:
+The per-age multipliers for the six circumference parts: waist from `H_child × WHtR(age)` (0.45 below 7, 0.425 for 7–16), hip from `waist / WHR(age)` (0.84 at 7 linearly to 0.76 at 16), underbust and cup separately (chest mean piecewise 7=56/10=63/13=79/16=82.5, child cup `1+0.8(age−8)` clamped [1,10], under = chest − cup), thigh from the 11–21 +11.2 cm growth (7≈38, 11≈40.3, 18=51.5), projection = 1 at all ages. 0/1–6 all use the 7-year factor; waist/hip/bust mature at 16, thigh at 18, projection has no maturity.
+_Avoid_: Independent child age distributions, re-rolling D, applying the adult absolute BMI to children, growing the hip projection
+
+**Chest/hip numeric judgments (no tiers/talents)**:
+`body_shape.胸围/臀围` are not stored and no longer produce talent labels. The old `[body_shape.chest/hip.tiers]`, `syncChestHipTalents`, and `getChestTalent/getHipTalent` were deleted in 2026-11; `talk-common` and `h-pregnancy` conditions were migrated to canonical numeric ranges (`body_shape.selected.围度.胸围/臀围`, with the old tier boundaries 70/80/90/100 and 78/87 preserved as content-equivalent thresholds). Any feature that needs “is this character busty / big-hipped / tall” compares the canonical number directly; the default “busty” is visual bust (`围度.胸围`), while the bra-cup dimension is `围度.罩杯差`.
+_Avoid_: Restoring a static chest/hip numeric field, reintroducing a tier/talent layer, using the cup difference as the default visual “busty” judgment
+
+**Adult leg length base**:
+The female character's adult full-leg length (cm), sampled once at birth from the adult height base H and the leg-to-height ratio `R_leg = 0.465 + 0.0015×(H−158.5) + 0.035×D_leg + N(0,0.018²)` with `D_leg ~ N(0,1²)` truncated [-3,3]; the main 95% clamps R_leg to [0.38,0.60] and the 5% high tail is `U(0.60,0.70)` (ACG long legs; there is no explicit low tail — the main clamp covers the short side). Stored in `body_shape.成年基准腿长`; the current leg length = base × leg factor; 0/1 is skipped (birth counts as age 1); 15 is mature (13–15 only grows slightly). No tier; the feature reads only the adult height base (not the current height, not weight/body-fat/shoulder); the leg/height ratio is derived. The adult mean is ≈75.2 cm; the high tail is 5%.
+_Avoid_: Treating the leg length as an independent fifth initial value, reading the current height to derive the leg, coupling leg generation to weight/body-fat/shoulder, adding an explicit low tail
+
+**Leg growth factor**:
+The 0–15 leg multiplier derived from the child height mean × the age-specific R_child divided by the adult leg mean (R_child: ≤1 0.38, ≤2 0.40, ≤5 0.42, ≤10 0.44, ≤13 0.455, >13 0.46): 0/1 = 0.2563, 2 = 0.4733, 3 = 0.5448, 4 = 0.5875, 5 = 0.6280, 6 = 0.6961, 7 = 0.7283, 8 = 0.7671, 9 = 0.8006, 10 = 0.8366, 11 = 0.9051, 12 = 0.9408, 13 = 0.9649, 14 = 0.9898, 15 = 1.0. 0/1 share the factor (birth counts as age 1); 15 is mature; 13→15 grows only ≈2.6 cm ("the leg basically stops around 13; later height growth is mostly torso"). Child SD = adult SD × factor; the LMS/growth-velocity data is a reference anchor (approximation).
+_Avoid_: A child-specific distribution, a 13-year hard maturity (jump), treating the child ratio as measured LMS values
+
+**Leg/height ratio**:
+The derived current leg length / current height (cm/cm), and the base ratio = adult-base leg / adult-base height. The normal value is ≈0.465; the 5% high tail reaches 0.60–0.70; the main is clamped to 0.38–0.60. It is exposed as conditions for content; the leg feature does not reject or resample on it.
+_Avoid_: Storing the ratio, hard-rejecting generation by the ratio, treating the ratio as a precise regression
+
+**ACG fantasy female model**:
+An independent generation/growth model (2026-11) for Japanese anime/manga female characters, selected by `body_shape.模式` (`写实`/`ACG`) with mod-level `[body_shape] default_mode` (default 写实); realistic mode is unchanged. It shares the **same canonical generic storage fields** as the realistic female (adult bases `成年基准身高/体重/体脂率/肩宽/腿长` + `body_shape.围度.成年基准.*`) and only adds three stored algorithm fields: `模式`, `发育偏移` (global early-maturity offset, years ≥0, default 0), `胸臀偏移` (extra chest/hip early offset, years ≥0, default 0). There is **no `视觉年龄` field**; growth reads `base.年龄` (age_mature=16). Effective age = `base.年龄 + 发育偏移 + (cup/hip channels add 胸臀偏移)`, clamped 1–16; early offsets only advance the timeline. 1 year ≈ a 3-year-old's look (height 0.580×); 6–7 ≈ typical loli (.745/.765×); 10 = .855×; 12 = .92×; 14 = .978× height / .85× cup / .91× weight; 16 = 1.0. The adult (16) distributions: height 90% N(156.5,5.8²)|[142,170] + 5% U(135,142) + 5% U(170,182); body-fat 45% N(15.5,2.2²)|[10,18.5) / 30% N(20.5,2.2²)|[18.5,25.5) / 25% N(26.5,3.0²)|[25.5,35]; BMI = 17.4 + 0.18×(BFP−20) + N(0,0.9²)|[15,21] with 3%/3% tails; underbust 71.0; cup 3% zero + 29/45/20/3% classes; waist 56.5; hip 82.0; thigh 46.0; projection 2.0; leg ratio 0.475. 5000 baseline means: H≈156.5, W≈43.0, BFP≈20.2, bust≈81.9, waist≈56.9, hip≈82.6, thigh≈46.3, projection≈2.13. The optional archetype prior (`archetypes_enabled=false` by default; explicit `{ 人设 }` always works) has **9 entries**: `固有随机` 0.30 (no bias, equal to the unprioritized continuous baseline) plus 8 user types (标准均衡/凹凸有致/纤细贫乳/肉感巨乳/娇小肉感/贫乳萝莉/健康少女/运动健康) at 0.0875 each. Each archetype is a set of **generation bias ranges** (class-weight multipliers; not stored, not conditions, no profile tiers): height 6 classes, bfp 3, bust 9 + cup 9 (two-dimensional chest), hip 15, proj 3, thigh 3. After selecting an archetype, each `optional` modifier is independently rolled at 30% and its bias multiplies the base bias (标准均衡 has three independent 30% modifiers: 肉腿/贫乳/纤细); the result returns `人设` + `修饰` + canonical numbers. `extraBias` is the future “tag boosts a dimension/range” entry; `archetypeWeights` can boost/exclude a type for random sampling, and an explicit `{ 人设 }` forces one. Body judgments (“busty/tall/big hips”) are plain numeric range comparisons on `body_shape.selected.围度.胸围/罩杯差/臀围/身高`, with the default “busty” being visual bust (`围度.胸围`) and the bra dimension being `围度.罩杯差`. The reference data and range mapping live in `docs/reference/acg-female-body-reference.md` (docs-only, not game data).
+_Avoid_: Adding a required visual-age field, 14-year maturity, early offsets extending the growth window, reusing the realistic adult female distributions for ACG, storing the archetype name/profile/tier, applying the ACG offsets to the vagina, ACG male/futanari in this phase, reintroducing a coarse/fine tier layer for chest/hip judgments
+**Male four body features**:
+The male variants of height/weight/shoulder/body-fat live in `[body_shape.male.height/weight/body_fat/shoulder]` (`sex="male"`) and share the same storage fields (`成年基准身高/体重/体脂率/肩宽`) with the female; the feature APIs dispatch by the character's `base.性别` (`heightFor/weightFor/bodyFatFor/shoulderFor`). The adult distributions: height 90% N(169.5,6.5²)|[155,184] + 6% U(110,155) + 4% U(184,275); weight 88% N(68,9²)|[52,88] + 5% U(30,52) + 7% U(88,300); shoulder 87% N(39.5,2.2²)|[34.0,44.5] cm + 6% U(29.0,34.0) + 7% U(44.5,55.0); body-fat 82% N(24,5²)|[12,35] + 9% U(4,12) + 9% U(35,55). The asymmetric tail probabilities are `low_tail_prob`/`high_tail_prob` (females keep the single `tail_prob`). 110/275/300/4/55 are stylized/stress-test generation ranges, not healthy-population statistics.
+_Avoid_: Reusing the female generation/growth for males, storing separate male fields, applying the female 15/16/18 maturities to males, treating the extreme tails as normal
+
+**Male child growth factors**:
+The male four features mature at 18 (`age_mature=18`; 0/1 skipped, birth=age 1). The factors = the child median ÷ the 18-year value for height/weight/shoulder (height: 0/1 = 0.4435, 10 = 0.8128, 13 = 0.9275, 14 = 0.9617, 15 = 0.9843, 16 = 0.9936, 17 = 0.9971, 18 = 1.0; weight: 0/1 = 0.1558, 10 = 0.5231, 13 = 0.7454, 14 = 0.8274, 15 = 0.8850, 16 = 0.9230, 17 = 0.9752, 18 = 1.0; shoulder: 0/1–6 = 0.6608, 10 = 0.7595, 13 = 0.8354, 14 = 0.8608, 15 = 0.8861, 16 = 0.9114, 17 = 0.9367, 18 = 1.0). Body-fat 0–17 uses the child mean ÷ the adult center 24 (0/1–3 = 0.7625, 10 = 1.0, 14 = 0.6875, 15 = 0.6458, 16/17 = 0.6250) and 18 = 1.0, so the child 18 15% jumps to the adult 24% (documented source difference). Child SD = adult SD × factor; the reference age-specific SDs are anchors. The child current scales by the adult center vs the 18-year mean (height −1.7%, weight +5.4%, shoulder 0, body-fat 0–17 exact).
+_Avoid_: Independent male child LMS sampling, a 13/15/16-year male maturity, applying the adult absolute BMI to children, storing the 18-year value as a separate field
+
+**Male body-composition check**:
+`checkMaleComposition(h, w, bfp)` returns `ok`, `low-bmi-high-bfp` (BMI<18.5 and BFP>30), or `high-bmi-low-bfp` (BMI>30 and BFP<15). `generateMaleInitials(charId)` jointly draws height/weight/body-fat (shoulder independent), retries up to 20 times on violation, writes the four adult bases, and emits `character:changed`. Individual `generate*` calls do not enforce the joint check; females do not use it.
+_Avoid_: Rejecting every individual feature by BMI/BFP, applying the male composition check to females, re-rolling the four bases per feature
+
+**Female cavity diameter**:
+The vaginal cavity (腔径) is stored and exposed as a diameter in cm, not a circumference; no ×π. This differs from the penile girth, which is stored as circumference. Content conditions use the diameter directly.
+_Avoid_: Converting the vaginal cavity with π, mixing the vaginal diameter with the penile circumference
+

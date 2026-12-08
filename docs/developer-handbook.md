@@ -16,6 +16,22 @@
 | H | ✅ | H 系统（h-core/射精/妊娠/第一次/露出/刻印）|
 | 11-15 | ✅ | MVP→发布（@命令/存档/沙箱/角色创建/PWA）|
 
+## 设计理念（类 era，不是复刻 era）
+
+本游戏从 era 迁移而来，但底层是重新设计的。判断新设计时看这些原则：
+
+- **数值驱动**：角色字段以数值为主（软区间 1-100、±100、千分制），便于增减、分级、判定、迁移与微调。数值有三种面目，且不互斥：
+  - **活数值**：经验、好感度等，可随意 +N，上限高，方便映射等级；
+  - **死数值**：道德感、羞耻心等，有稳定上限，+1 都要慎重，本身承担叙事；
+  - **叙事数值**：不必被任何代码消费，只用于丰富人设。MOD 作者只需抓住关键数值，其余可只作人设。
+- **天赋只放独特的、塑造人设的、有专属加成的东西**（性格、敏感性、副职天赋、有名字的战斗天赋），不放通用机制；天赋不设等级（等级归技术），进阶用「失去旧天赋 + 获得更强天赋」。
+- **技术 = 有等级的角色通用能力**：刻印、部位技能、通用 H 技能、副职技能的通用等级。用于指令判定加权与条件组合。
+- **关系独立**：不是「只对于玩家」；一个角色的关系就是一张有向表。
+- **战斗与 H 解耦**：只通过收益相连；主循环是战斗→好感→攻略→H，邪道/事件/征服是变式。
+- **副职**连接生产与经济循环，是战斗与 H 之外的第三块。
+
+> 「对齐 erArk」只指公式/数值/内容语义，不指架构或数据模型。
+
 ## 核心架构
 
 ```
@@ -44,7 +60,7 @@ mods/     内容模组——TOML数据，一次只启用一个
 | binding-resolver | core/binding-resolver.ts | 插件通用名 ↔ mod 属性名映射 |
 | event-bus | core/event-bus.ts | async 串行/优先级/通配符/循环检测 |
 | game-context | core/game-context.ts | 全局状态（时间/地点/模式栈/执行状态/moveTo） |
-| condition | core/condition.ts | 条件表达式解析（6运算符+数组包含） |
+| condition-engine | core/condition-engine.ts | 条件表达式 + 命名前提统一求值（比较/逻辑/数组包含/premise()） |
 | condition-registry | core/condition-registry.ts | 条件字段动态收集+手册生成 |
 | api | core/api.ts | 公共API系统（register/call） |
 | plugin-manager | core/plugin-manager.ts | 插件发现/生命周期/extends/data_dependencies |
@@ -96,11 +112,29 @@ mods/     内容模组——TOML数据，一次只启用一个
 
 ## 开发流程
 
-1. 改代码后跑 `npm run typecheck && npm run test`
-2. 每阶段完成后对照 `开发检查清单.md` 自审
+1. 改代码后跑 `npm run typecheck && npm test`
+2. 对照 `开发检查清单.md` 自审（长期约束 + 一致性验证）
 3. 代码中 TODO 用 `// TODO(phase-x):` 标记
 4. 关键交接位置写简洁注释
 5. 不加无关注释（AGENTS.md 规则），但 TODO 和交接注释允许破例
+
+### 文档规范（最小集）
+
+**原则**：一个主题只有一份权威文档；新文档必须先说明它取代谁。索引只在 `docs/README.md`。
+
+系统手册（`docs/<system>.md`）只写接手需要的四件事：
+
+1. **是什么**：一两句。
+2. **数据怎么写**：TOML 字段与最小示例。
+3. **怎么用**：前提/效果各一条；API 一律指向 `plugin-author-guide.md`，不复制方法表。
+4. **与谁交互**：事件/依赖，一两行。
+
+禁止进文档：变更日志、会话记录、已完成清单、逐行代码翻译、重复的 API 列表、没有消费方的 TODO。
+计划、报告、一次性核对表留在 git 历史，不进 `docs/`。
+小系统 ≤ 60 行；大系统按主题分节。写不出上面四件事的文档不该存在——删掉，或在索引里指向现有权威文档。
+每份手册开头写：`最后核对：YYYY-MM-DD · 代码路径`。
+
+**开发收尾**：`typecheck` + `test` + `validate` 全绿；勾 `docs/master-todo.md`；临时文件与探针测试不留在仓库。
 
 ### 测试分层（2026-09-11）
 
@@ -108,9 +142,9 @@ mods/     内容模组——TOML数据，一次只启用一个
 
 | 命令 | 内容 | 实测 |
 |------|------|------|
-| `npm run test:unit` | 54 个单元文件（core 机制/纯函数/插件隔离用例），**日常内循环用这个** | ~17s / 517 用例 |
-| `npm run test:integration` | 77 个重集成文件（真实引擎+mod 数据装载） | ~93s / 1061 用例 |
-| `npm run test` | 全量（= 两层之和） | ~120s / 1573 用例 |
+| `npm run test:unit` | 60 个单元文件（core 机制/纯函数/插件隔离用例），**日常内循环用这个** | ~20s / 715 用例 |
+| `npm run test:integration` | 92 个重集成文件（真实引擎+mod 数据装载） | ~105s / 1346 用例 |
+| `npm run test` | 全量（= 两层之和） | ~125s / 2061 用例 |
 | `npm run test:tiers` | 只打印分层清单与数量（排查用） | 即时 |
 | `npm run validate` | 数据文件独立校验（脱离游戏） | ~数秒 |
 
@@ -120,12 +154,425 @@ mods/     内容模组——TOML数据，一次只启用一个
 
 ## 下一步
 
-**当前阶段**：Phase P1（核心 era 体验）+ 架构修复
+**TODO 全文**：`docs/master-todo.md`（只含未完成项与 L3 推迟池）。
 
-**TODO 全文**：`docs/master-todo.md`（分层管理：L0 架构层 → L1 系统层 → L2 细节层 → L3 推迟池）
+**查找顺序**：`docs/README.md` 找到对应系统的唯一权威手册 → `docs/master-todo.md` 看是否有已知缺口 → 开工。
 
-**优先级排序**：
-1. **L0 架构修复**（跨插件 import、core 层具体引用、API 文档补全、使用手册补全）——必须先做
-2. **L1 系统实现**（渲染层 step3、纸娃娃兜底、选项面板、指令复刻、服装/道具扩展）
-3. **L2 细节功能**（@命令、沙箱、创建流程、PWA）
-4. **L3 推迟池**（LLM 口上、H 子系统、引擎深化）
+---
+
+## 核心机制参考
+
+> 从 AGENTS.md 迁入的机制细节（2026-12-07）。AGENTS 只保留铁律与文档索引。
+
+### 事件链与异步处理
+- 处理器可以是 async（返回 Promise），总线按优先级顺序 **await 每个处理器**——串行执行，不并行
+- 每个 handler 必须 try/catch 包裹，报错不阻断后续 handler（错误隔离）
+- 总线检测 same-tick 循环（同一事件 → 同一处理器触发两次）并断链报错，不死循环
+- 慢操作（如 LLM 调用）不应作为事件处理器——应从 UI 渲染管线调用
+- 插件加载错误：降级为「禁用该插件 + 弹红色警告（含文件名+行号+原因）」，不死锁启动
+- `@` 前缀 debug 命令输出到叙事日志，浏览器 console 用于调试（无独立开发者面板）
+
+---
+
+### 模板深合并规则
+
+子项继承父模板时，按字段类型差异合并：
+
+| 字段类型 | 合并规则 |
+|----------|----------|
+| 基本类型（number/string/boolean） | 子覆盖父 |
+| 对象 | 深合并：子的key覆盖父的同名key，父独有的key保留 |
+| 数组 | 子**替换**父（不追加） |
+| 设为 `null` | 从结果中**移除**该字段 |
+
+支持无限层级继承。引擎内置循环继承检测（A→B→C→A），发现死循环精准报错（文件+行号+继承链）。
+
+---
+
+### 模组切换机制
+
+- **一次只启用一个模组**。在启动配置中指定当前活跃模组
+- 切换模组 = 重启游戏，加载新模组的全部数据
+- 存档按模组命名空间隔离：`saves/武侠/slot_1`、`saves/哈利波特/slot_1` 互不影响
+- 模组专属插件放在 `mods/[模组名]/plugins/`，只在加载该模组时发现并启用
+
+---
+
+### 依赖与版本约束
+
+所有依赖声明强制使用 semver：
+
+**模组 meta.toml**：
+```toml
+[meta]
+id = "武侠"
+name = "武侠世界"
+version = "1.0.0"
+
+dependencies = [
+  { plugin = "combat-wuxia", version = "^1.0.0" },
+  { plugin = "map-system", version = ">=1.0.0" }
+]
+```
+
+**插件 plugin.toml**：
+```toml
+[meta]
+id = "combat-wuxia"
+name = "武侠回合制战斗"
+version = "1.0.0"
+extends = "combat-base"
+dependencies = [
+  { plugin = "combat-base", version = "^1.0.0" }
+]
+```
+
+版本不匹配时：明确报错（需要哪个版本、当前是哪个版本），阻止加载。
+
+---
+
+### TOML格式自动校验
+- 数据加载时严格TOML解析 + 结构校验，精准报文件名+行号+原因+建议
+- 提供 `npm run validate` 命令——脱离游戏，独立校验所有模组数据文件
+- 自动生成的条件手册也要校验：确保所有引用的字段路径真实存在于属性表中
+
+### 数据加载技术实现（TOML在浏览器SPA中如何加载）
+
+**问题**：纯浏览器端无Node `fs`，`mods/` 下的TOML文件如何读入内存？
+
+**方案**：使用 Vite 的 `import.meta.glob` —— 构建时自动扫描文件系统，生成映射表打入bundle，运行时按需加载原始字符串：
+
+```typescript
+// src/core/mod-loader.ts
+const tomlFiles = import.meta.glob('/mods/**/*.toml', { as: 'raw' })
+
+// 运行时加载某个文件
+const rawToml = await tomlFiles['/mods/武侠/definitions/attributes.toml']()
+const data = TOML.parse(rawToml)
+```
+
+**关键特性**：
+- 构建时：Vite 扫描 `/mods/` 下所有 `.toml` 文件，生成路径→模块的映射表
+- 运行时：`import()` 走 Vite 内置模块系统，dev模式走真实HTTP请求，生产模式走代码分割chunk
+- 模组切换：`mod-loader` 仅加载目标模组的文件，不碰其他模组
+- HMR：**未实现，有意不做**（全 `src/` 零处 `import.meta.hot`）。改 TOML → Vite 让该惰性模块失效 → 无 `accept` 处理器 → **整页重载**：数据生效，但内存进度回到标题界面。详见本文「开发时改 TOML 的行为」
+- 局限：新增模组文件夹需重启Vite dev server（因glob在启动时扫描）。但切换模组本来就要求重启，不是额外负担
+
+---
+
+### UI插槽技术实现
+
+**机制**：使用 Vue 3 `provide/inject` + 动态组件渲染。
+
+**两种注册方式**：
+- **静态声明**（`plugin.toml` 的 `[ui]` 段）：适用于始终存在的UI入口（菜单项、指令按钮）。引擎在 `onEnable` 时自动挂载
+- **动态注册**（`ctx.ui.registerSlot()`）：适用于条件驱动的UI入口（如"只在有采集tag的地点显示采集按钮"）
+
+**引擎端**：
+- 主布局组件（`src/ui/layout/`）`provide` 插槽注册表（响应式数组）
+- 预定义插槽名：`location-panel`（地点信息区）、`character-list`（角色列表区）、`command-bar`（底部指令栏）、`log-panel`（日志区）、`main-menu`（主菜单侧栏）
+- 每个插槽区渲染时用 `<component :is="item.component" />` 遍历注册表
+
+**插件端**——在 `onEnable` 中注册：
+```typescript
+// 注册一个地点指令按钮
+ctx.ui.registerSlot('command-bar', {
+  id: 'gather_herbs',
+  component: GatherButton,        // Vue SFC组件
+  priority: 50,                    // 数字越小越靠前
+  condition: (gameCtx) => gameCtx.location.tags?.includes('has_gather')
+})
+```
+
+**插件 `onDisable` 时自动移除注册**。引擎确保：
+- 同名 slot + 同 id 的重复注册被拒绝
+- 条件函数实时求值，不满足时组件不渲染
+- 优先级排序渲染
+
+**UISlotItem 接口定义**：
+```typescript
+interface UISlotItem {
+  id: string                     // 唯一标识
+  component: Component           // Vue SFC 组件
+  priority: number               // 排序优先级，数字越小越靠前
+  condition?: (ctx: GameContext) => boolean  // 可选：满足条件才渲染
+}
+```
+
+**GameContext 接口定义**（供条件求值和插件访问的全局只读状态）：
+```typescript
+interface GameContext {
+  player: EntityData | null           // 玩家实体
+  location: LocationData | null       // 当前地点
+  time: GameTimeData                  // 游戏时间
+  getEntity: (type: string, id: string) => EntityData | null  // 查询任意实体
+}
+```
+
+**相关领域类型**（由模组/插件数据结构决定，以下为最小共识）：
+```typescript
+interface GameTimeData {
+  minute: number     // 0-59
+  hour: number       // 0-23
+  day: number        // 自然日
+  month: number      // 自然月
+  year: number       // 年
+}
+
+interface LocationData {
+  id: string
+  name: string
+  parent: string | null
+  type: string       // 用户自定义
+  tags: string[]
+  exits: { target: string; name: string; time_cost?: number }[]
+}
+
+// EntityData 是动态键值对容器，字段完全由模组定义决定
+// 典型字段：base（基础属性）、talents、abilities、relations、
+// factions、inventory、behavior、current_location 等
+// 内核只提供存取方法，不预设任何字段名
+type EntityData = Record<string, any>
+```
+
+---
+
+### 条件字段动态收集与手册生成
+
+引擎启动时按以下顺序收集所有可用条件字段：
+
+1. **扫描模组 `attributes.toml`** → 每个属性自动生成条件路径：
+   - `player.{属性名}`（用于玩家）
+   - `character.{角色ID}.{属性名}`（用于NPC）
+   - 路径类型、运算符自动推断
+
+2. **扫描插件 `condition_fields`** → 每个插件在 `plugin.toml` 中声明的字段加入字典
+
+3. **扫描 `bindings.toml`** → 每个绑定自动生成条件路径（`player.hp` 等价于 `player.气血`）
+
+4. **引擎内置基础字段**（固定存在）：
+   - `location.id`（string）、`location.type`（string）、`location.tags`（string[]）、`location.parent`（string|null）、`location.name`（string 显示名，2026-08-25 注册；改名敏感，稳定性判定优先 `location.id`）
+   - `game.time.hour`（number 0-23）、`game.time.day`（number）、`game.time.month`（number）
+   - `quest.{任务ID}.status`（string：`not_started`/`active`/`completed`）
+
+系统将以上全部汇总，自动生成 `可用条件属性手册.md`（表格格式，含字段路径/类型/运算符/说明/来源），放在项目根目录。
+
+**校验**：加载任何含有 `condition` 字段的TOML文件时，引擎检查条件中的字段路径是否在手册中存在。不存在则精准报错（文件+行号+不存在的字段名+建议查看手册）。
+
+**换模组后**：引擎重新走完整收集流程，生成属于新模组的手册。
+
+---
+
+### 游戏时间系统
+
+**数据结构**：
+```typescript
+game.time = { minute: number, hour: number, day: number, month: number, year: number }
+```
+
+**核心机制**：时间不由真实时钟驱动，由每个行动完成后推进。行动自身报告耗时（分钟），引擎调用 `advanceTime(分钟数)`。
+
+**行动耗时写入数据**：
+- 移动：每个 exit 可写 `time_cost = 30`（分钟），不写则按距离默认（跨区域60分钟、同区域5分钟）
+- 技能/物品/烹饪：在技能或物品定义里写 `time_cost` 字段
+- 对话/交互：行动代码内部返回耗时
+
+**日夜周期**：
+- `hour >= 24` → `hour -= 24`，`day++`，发出事件 `game:new_day`
+- 每整点变化时发出 `game:hour_changed`
+- 夜晚阈值（如22:00）发出 `game:night_start`，UI提示
+
+**睡觉**：睡觉行动跳转到第二天自设时刻（如6:00），触发精力回复。睡眠逻辑由精力插件实现，引擎只提供时间推进 + 事件。
+
+**条件字段**（基础字段，见本文「条件字段动态收集与手册生成」）：
+```
+game.time.hour   — 当前小时（0-23）
+game.time.day    — 当前天数
+game.time.month  — 当前月份
+```
+
+**可扩展性**：任何系统（困意/精力/马匹/轻功等）只需：
+- 监 `game:hour_changed` 等事件做自己的逻辑
+- 行动耗时修正：行动内部读角色属性/物品后返回修正后的耗时即可，不改引擎
+
+---
+
+### 活跃模组配置
+
+项目根目录下配置文件：
+
+```toml
+# era-engine.config.toml（项目根目录）
+active_mod = "武侠"
+```
+
+`mod-loader.ts` 启动时读取 `active_mod`，只加载对应 `mods/[active_mod]/` 文件夹。切换模组：改此值，重启 `npm run dev`。
+
+---
+
+### 主题变量最小必需集
+
+`theme.toml` 必须包含以下变量（引擎 UI 组件只引用这些变量名）：
+
+```toml
+[colors]
+primary = "#8B4513"          # 主色调
+secondary = "#D2B48C"        # 辅助色
+background = "#F5F0E1"       # 页面背景
+surface = "#FFF8E7"          # 卡片/面板背景
+text = "#2C1810"             # 主要文字
+text_secondary = "#8B7355"   # 次要文字
+border = "#A0866D"           # 边框
+success = "#4CAF50"          # 成功/正面
+danger = "#E53935"           # 危险/负面
+warning = "#FF9800"          # 警告
+
+[typography]
+font_body = "楷体, serif"
+font_title = "隶书, serif"
+font_size_base = "16px"
+
+[spacing]
+radius_button = "2px"
+radius_panel = "4px"
+gap_small = "8px"
+gap_medium = "16px"
+gap_large = "32px"
+```
+
+映射为 CSS 变量（`--color-primary`、`--font-body` 等）。所有组件只用变量，永不写死值。模组可加自定义变量。
+
+---
+
+### 统一错误上报接口
+
+```typescript
+// src/core/error-reporter.ts
+errorReporter.report({
+  source: "map-system",                  // 来源模块
+  severity: "error",                     // "error" | "warning"
+  file: "mods/武侠/maps/locations/huashan.toml",
+  line: 15,
+  message: "exit 目标 'lingzhou_palace' 不存在",
+  suggestion: "检查 maps/locations/ 下是否有 lingzhou_palace.toml"
+})
+```
+
+所有引擎代码通过此接口报错，**禁止直接 `console.error`**。`@` 前缀 debug 命令可用于查看错误，浏览器 console 用于调试。`errorReporter.getErrors()` 查询全部错误列表。
+
+---
+
+### 开发时改 TOML 的行为（**无 HMR**，有意不做）
+
+**现状（2026-09-22 核实）**：`mod-loader.ts` **没有** `import.meta.hot` 处理（全 `src/` 零处）。
+TOML 经 `import.meta.glob(..., { eager: false })` 惰性导入，因此改一个 TOML 文件时，
+Vite 让该模块失效后**向上传播到入口模块 → 整页重载**：
+
+- 数据会生效（整页重载后重新走 `loadMod` 解析全部数据）
+- 但**内存中的游戏进度丢失**（回到标题界面）—— 不是"引擎就地重载该文件"
+- **新增**模组文件夹仍需重启 Vite dev server（glob 在启动时扫描）
+
+**为什么不做**：改 TOML 属于改游戏内容，正常流程本就重启游戏；HMR 的收益仅是"省一次手动刷新"，
+而整页重载已自动发生。真要做无感热重载，需在 `mod-loader.ts` 对每个 glob 模块注册
+`import.meta.hot.accept` 并实现引擎侧就地重载（含模板缓存 / 实体系统 / 效果区的一致性处理）——
+收益不抵复杂度。**这是有意的设计取舍，不是待办欠账。**
+
+**与"属性即时生效"无关**：游戏内"改了属性立刻可见"由属性有效值层负责
+（读属性即重算，见 `docs/attributes-system.md`），不需要 HMR。
+
+---
+
+### 模式栈与执行状态
+
+**执行状态**：游戏在 IDLE 和 EXECUTING 之间交替。
+- **IDLE**：玩家可浏览NPC、查看菜单、从指令栏选择行动
+- **EXECUTING**：行动执行中（移动、对话、战斗回合、物品使用）——指令栏隐藏，全屏文本布局激活，输出流到叙事日志
+- **EXECUTING 不嵌套**：当前执行必须结束（或中止）才能开始下一个执行。对话被战斗打断 → 对话**中止**（不暂停、不恢复），战斗开始。战斗后回 IDLE，mod 可通过事件触发新对话。
+
+**模式栈**：模式用栈管理。进入模式 push，退出模式 pop。
+```
+exploration → (交谈) → dialogue → (对话结束) → exploration
+exploration → (战斗) → combat → (战斗中交谈) → dialogue → (对话结束) → combat → (战斗结束) → exploration
+```
+
+**模式切换机制**：通过 effect 触发
+```toml
+# 进入模式（push 到栈顶）
+effects = [{type = "enter_mode", params = {mode = "dialogue"}}]
+# 退出模式（pop 栈顶）
+effects = [{type = "exit_mode", params = {}}]
+```
+
+`enter_mode` push 模式到栈并发出 `game:mode_changed` 事件。拥有该模式的系统监听事件，从 IDLE 接管。进入模式的系统负责在结束时调用 `exitMode()`。
+
+**布局切换**：由 (state × mode) 驱动
+- IDLE + exploration → 探索布局
+- IDLE + combat → 战斗布局
+- EXECUTING (任何模式) → 全屏文本布局
+
+---
+
+### 跨文件 ID 引用校验
+
+**加载时校验**（error，阻止加载）：
+
+| 引用类型 | 校验内容 |
+|----------|----------|
+| 地点 `exit.target` | target ID 存在 |
+| 能力 `unlocks.ability` | ability ID 存在 |
+| 任务 `steps.character` | 角色 ID 存在 |
+| 任务 `steps.conversation` | 对话 ID 存在 |
+| `bindings.toml` 属性名 | 属性在 attributes.toml 中定义 |
+| 对话 `choices.next` | node ID 存在 |
+| effect `depends_on` | effect id 存在 |
+
+报错格式：`文件名 第X行：引用 'XXX' 不存在（可用：YYY, ZZZ）`
+
+**运行时校验**（warning + 跳过，不阻止）：
+- `apply_status` 的 status ID → 不存在则 warning + 跳过
+- `start_conversation` 的对话 ID → 不存在则 warning + 跳过
+- `modify_attribute` 的 attr → 通过绑定系统解析，未绑定则 warning + 跳过
+
+---
+
+### 游戏启动流程
+
+```
+打开游戏
+  ↓
+引擎初始化（10步，后台）
+  ↓
+active_mod 为空？ 
+  ├─ 是 → 显示「模组选择」界面（列出所有可用 mod）
+  └─ 否 → 加载指定 mod
+  ↓
+显示「标题界面」（引擎提供，mod 只提供标题文字/图片）：
+  ┌─────────────────┐
+  │    {mod.title}   │
+  │                   │
+  │  [新的冒险]       │
+  │  [继续冒险]       │ ← 有存档时显示
+  │  [设置]           │
+  │  [切换模组]       │
+  └─────────────────┘
+  ↓
+[新的冒险] → 角色创建流程 → 进入游戏
+[继续冒险] → 存档列表 → 选择 → 读档 → 进入游戏
+```
+
+mod 的 `meta.toml` 可声明标题信息：
+```toml
+[meta]
+title = "武侠世界"
+title_image = "assets/title.png"    # 可选
+description = "一个武侠同人 ERA 游戏"
+player_character = "player_01"       # 玩家实体的固定 ID
+starting_location = "华山_正殿"       # 可选：创建完成后起始地点
+# 加载画面素材（可选，2026-08-10）——引擎启动期间显示（loadMod 后、Vue 挂载前）：
+#   loading_video 优先（autoplay muted loop）；否则 loading_image（图片/GIF）
+#   路径相对 mod 根；未声明 → 引擎用闪烁"加载中……"文字 fallback（不报错）
+loading_image = "assets/loading.gif"
+# loading_video = "assets/loading.mp4"
+```
+
+---

@@ -281,7 +281,7 @@ export function classifyEffect(entry: { delivery: EffectDelivery; target: 'self'
 export function usedParams(entry: ResolvedEffect): string[] {
   const used: string[] = ['chance']
   const v = entry.spec.value
-  if (isValueEmpty(v)) used.push('value')
+  if (!isValueEmpty(v)) used.push('value')
   if (entry.spec.growth) used.push('growth')
   if (entry.spec.stacks !== 1) used.push('stacks')
   if (typeof entry.spec.duration === 'object') used.push('turns')

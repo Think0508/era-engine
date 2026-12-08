@@ -37,8 +37,7 @@ export const activeScenes = new Map<string, SceneRuntime>()
 // 注释：嵌套场景栈——push 子 scene 时暂停父，完成后 pop。
 // 条目记录 {parent, child, resumeStepId}——child = push 时实际启动的子 scene id；
 // completeScene 只在 栈顶.child === 完成者 时 pop（原无条件 pop：非嵌套 scene 完成
-// 会弹错父；且子 scene 无法启动时父永久挂起 + 栈条目泄漏）。旧存档格式
-// {sceneId, resumeStepId} 恢复时兼容。
+// 会弹错父；且子 scene 无法启动时父永久挂起 + 栈条目泄漏）。
 // resumeStepId 三态：'' = 子完成即结束父；string = 恢复推进；
 // undefined = 父保持挂起——push 与 restore 都必须保留 undefined（勿 ?? ''）
 export const sceneStack: { parent: string; child: string; resumeStepId: string | undefined }[] = []

@@ -46,7 +46,7 @@ export function registerAiPremises(): void {
   // 注释：AI_TIRED——疲惫标记（HP≤1，pre-check 维护 sp_flag.tired）；权重 1
   conditionEngine.registerPremise('AI_TIRED', (ctx: GameContext) => {
     const char = charOf(ctx)
-    return !!char?.sp_flag?.tired ? 1 : 0
+    return char?.sp_flag?.tired ? 1 : 0
   })
 
   // 注释：AI_NIGHT——夜晚（22:00-5:59，对齐 game:night_start=22）；权重 1
@@ -100,6 +100,6 @@ export function registerAiPremises(): void {
   // 注释：AI_IMPRISONED——监禁中（sp_flag.imprisonment）；权重 1
   conditionEngine.registerPremise('AI_IMPRISONED', (ctx: GameContext) => {
     const char = charOf(ctx)
-    return !!char?.sp_flag?.imprisonment ? 1 : 0
+    return char?.sp_flag?.imprisonment ? 1 : 0
   })
 }

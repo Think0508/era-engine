@@ -156,38 +156,7 @@ describe('status-system —— expiresAt + 层数三层模型 + 属性修正生�
     expect(readRawAttr(p, 'attack')).toBe(rawBefore)
   })
 
-  // ── 旧档就地迁移 + 存档往返 ─────────────────────────────────────────────
-  it('旧档就地迁移：remaining_duration → expiresAt（幂等、不丢条目、不立即 tick/decay）', () => {
-    const p = player()
-    const t0 = nowMin()                                        // 480
-    // 旧档形态：只有 remaining_duration/stack（无 base_stack/expiresAt/last_decay_at）
-    p.status_effects = [{ id: '修正测试层数', remaining_duration: 300, stack: 4, last_tick_game_time: 0 }]
-    // 永久条目（remaining_duration = -1）
-    p.status_effects.push({ id: '中毒', remaining_duration: -1, stack: 1, last_tick_game_time: 0 })
-
-    expect(effectiveStack('player', '修正测试层数')).toBe(4)    // 读 = 首触 → 就地迁移
-
-    const e = entryOf('player', '修正测试层数')
-    expect(e.base_stack).toBe(4)                               // 旧 stack → base_stack
-    expect(e.expiresAt).toBe(t0 + 300)                         // 旧 remaining_duration → 绝对时刻
-    expect(e.last_decay_at).toBe(t0)                           // 不立即衰减爆发
-    expect(e.last_tick_game_time).toBe(t0)                     // 不立即 tick 爆发
-    expect(e.stack_mods).toEqual([])
-    expect(Object.keys(e)).not.toContain('remaining_duration') // 旧字段不再作为数据留在档里
-    expect(entryOf('player', '中毒').expiresAt).toBeUndefined() // -1 → 永久（无到期时刻）
-    expect(p.status_effects).toHaveLength(2)                   // 条目一个不丢
-
-    // 幂等：时间推进后再读 → 不二次换算（仍是 t0 + 300），衰减从迁移时刻起算
-    setTime(9)
-    expect(effectiveStack('player', '修正测试层数')).toBe(3)    // 迁移后满 60 分钟 → 衰减 1 层
-    expect(entryOf('player', '修正测试层数').expiresAt).toBe(t0 + 300)
-
-    // 永久条目：跳一年也还在
-    setTime(8)
-    gameContext.setTime({ minute: 0, hour: 8, day: 1, month: 1, year: 3 })
-    expect(effectiveStack('player', '中毒')).toBe(1)
-  })
-
+  // ── 存档往返 ─────────────────────────────────────────────
   it('来源到期即撤销层数修正（不是只有手动移除才撤销）', async () => {
     applyStatus('player', '修正测试层数', { stack: 5 })
     applyStatus('player', '修正测试护体')                        // duration 120 → expiresAt 600

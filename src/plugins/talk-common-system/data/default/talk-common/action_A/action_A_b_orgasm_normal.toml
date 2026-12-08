@@ -386,63 +386,63 @@ conditions = "selected.胸部 >= 90000"
 context = "快感从乳尖炸开，{target.name}迎来了一次完整而标准的胸部绝顶，{breast}不受控制地剧烈颤动。\n过度敏感的她只是被轻轻碰触，便被推向了正常强度的高点，胸膛剧烈挺起又落下，乳头充血肿胀，乳肉如波浪般晃荡不止。\n她的脸颊与胸口烧成一片深红，眼神迷离却未涣散，喉间溢出细碎的颤音，整具身子在这场典型的高潮里微微战栗着。"
 
 [[entries]]
-conditions = "selected.talents.绝壁 == 1"
+conditions = "(body_shape.selected.围度.胸围 < 70)"
 context = "{target.name}纤薄的胸膛毫无预兆地剧烈起伏，{breast}随着一阵完整而汹涌的绝顶剧烈颤动起来，两颗充血胀硬到极限的乳尖在近乎平坦的胸口上高高挺立。\n快感如海浪般从小小的乳尖处席卷全身，纤细的腰肢高高弓起，四肢绷得笔直又不住颤栗，小腹一下下抽搐着，她的意识开始模糊，却清楚地沉溺在这场连平胸也被彻底玩到绝顶的羞耻高潮里。"
 
 [[entries]]
-conditions = "selected.talents.绝壁 == 1"
+conditions = "(body_shape.selected.围度.胸围 < 70)"
 context = "一场标准而完整的绝顶猛地攫住了{target.name}，{breast}剧烈地波动着，纤瘦的胸廓高高挺起又重重落下，那两点绷得发硬的乳尖泛着充血的嫣红。\n她那向来自卑于胸前平坦的身子此刻却敏感得离谱，从乳尖窜起的酥麻酸胀如潮水般漫过全身，逼得她背脊弓起，脸颊烧红，呼吸急促而失序，整个人被这份典型而剧烈的快感彻底淹没。"
 
 [[entries]]
-conditions = "selected.talents.绝壁 == 1"
+conditions = "(body_shape.selected.围度.胸围 < 70)"
 context = "快感终于在{breast}上汇成一场彻底的绝顶，{target.name}纤细单薄的身体绷成一张满弓，胸口剧烈起伏，充血的乳头硬挺得几乎发疼。\n这具几乎没有胸部起伏的娇躯敏感得惊人，一波接一波的酥麻从乳尖直冲头顶，四肢颤抖，小腹痉挛，她意识渐渐涣散，却仍无法压下这场完整绝顶带来的灭顶快意。"
 
 [[entries]]
-conditions = "selected.talents.绝壁 == 1"
+conditions = "(body_shape.selected.围度.胸围 < 70)"
 context = "{target.name}平坦的前胸猛地一挺，{breast}随着一次正常强度的完整绝顶剧烈晃颤，两粒充血挺立的乳尖在纤薄的胸膛上格外醒目。\n从乳尖爆开的快感如海啸般席卷了她瘦削的全身，腰肢弓起，大腿绷紧颤抖，汗水顺着泛红的肌肤淌落，她沉浸在这份完整而汹涌的高潮里，意识开始飘忽，却还未被彻底冲垮。"
 
 [[entries]]
-conditions = "selected.talents.绝壁 == 1"
+conditions = "(body_shape.selected.围度.胸围 < 70)"
 context = "一阵典型而剧烈的绝顶浪潮拍上了{target.name}，{breast}不受控地剧烈震颤，几乎平坦的胸脯高高耸动，乳尖充血胀硬到了极点。\n她纤瘦敏感的身子完全臣服于这股从乳尖蔓延至全身的快感洪流，脊背反复弓起，四肢绷直战栗，胸膛剧烈起伏，脸上写满了对平胸竟能高潮至此的羞耻与沉醉，意识在快感中一点点模糊。"
 
 [[entries]]
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "娇小玲珑的{target.name}忽然浑身剧烈一颤，那对{breast}虽然平坦小巧，敏感度却高得惊人，乳尖此刻充血胀硬到了极限。\n一波完整而强烈的快感如汹涌的海浪，自小小的乳尖深处炸开，瞬间席卷了她全身。\n{breast}剧烈地颤抖着，单薄的胸膛高高向上挺起，胸口剧烈起伏，她的意识开始一点点变得模糊，却还没有被彻底冲垮，这是一次货真价实的完整绝顶。"
 
 [[entries]]
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "{target.name}紧致娇小的{breast}猛然绷紧，小巧的乳丘上那两粒乳尖胀硬得几乎要撑破娇嫩的皮肤。\n从乳尖迸发的酥麻快感如潮水般一路烧遍全身，令她整个纤细的身子失控地战栗起来。\n虽然胸脯平坦，颤动的幅度却丝毫不减，绯红顺着胸口一路漫上脖颈，呼吸急促而失序，她彻底沉浸在这场完整而标准的胸部绝顶里，眼神也随之涣散迷离。"
 
 [[entries]]
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "一阵铺天盖地的快感从{target.name}小小的乳尖席卷而出，她那对娇小的{breast}敏感得不可思议，此刻正随着高潮剧烈地颤动。\n单薄的胸膛一次次向上顶起，稚气的脸蛋涨得通红，眉头紧蹙，唇齿间溢出破碎的娇喘。\n这是完整强度的绝顶，快感如海浪层层拍打，冲得她意识发懵却尚存一丝清明，纤瘦的腰肢无意识地弓起又软落。"
 
 [[entries]]
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "娇嫩平坦的{breast}此刻正剧烈地起伏颤栗，{target.name}那对小巧的乳房虽不盈握，敏感却远胜常人。\n乳尖胀硬充血，一股完整而炽烈的快感自那里如浪涛般奔涌开来，转眼吞没了她整个纤细的躯体。\n她高高挺起单薄的胸口，四肢绷紧微颤，意识在这场标准绝顶的浪潮中渐渐模糊，却还未被彻底击垮，只余满脸的潮红与失神。"
 
 [[entries]]
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "{target.name}小小的身子随着一声闷哼骤然绷直，那对娇小紧致的{breast}猛烈颤动，乳尖挺立胀硬到了顶点。\n快感从平坦却敏感至极的胸脯深处如海啸般翻涌而起，一路席卷至四肢百骸。\n这次绝顶完整而强烈，胸膛剧烈起伏，绯红染遍胸口，她的神志开始飘忽恍惚，纤细的双腿不住地夹紧又颤抖，将这场货真价实的胸部高潮尽数展露。"
 
 [[entries]]
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "随着一阵完整而剧烈的绝顶浪潮猛地贯穿全身，{target.name}那对大小适中、柔软又富有弹性的{breast}高高地向上挺起，饱满匀称的乳肉如波浪一般剧烈地颤动。\n充血胀硬的乳尖上炸开的快感如海啸般席卷四肢百骸，她的意识开始一点点变得模糊，胸膛大幅起伏，脸颊烧得滚烫通红。\n这是一场正常强度的完整绝顶，{breast}上每一寸细腻的肌肤都在因高潮而止不住地战栗着，却还远未到彻底失控崩溃的极致地步。"
 
 [[entries]]
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "{target.name}猝然迎来了一次货真价实的完整绝顶，那对形状匀称、手感柔嫩的{breast}随着高潮的到来剧烈地一颤又一颤。\n乳头充血挺立到极限，一股酥麻的快感自乳尖如潮水般一路涌向脑髓，令她背脊高高弓起，呼吸急促而失序。\n汗水顺着泛起大片潮红的胸口缓缓淌落，整个身子沉浸在这场标准而剧烈的绝顶里，神志渐渐迷离，却尚存一丝清醒。"
 
 [[entries]]
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "一记完整而典型的绝顶轰然席卷了{target.name}的全身，她那对大小适中、弹性十足的{breast}猛然绷紧后又剧烈晃动起来。\n快感从胀硬的乳尖翻涌而出，如同海浪般层层拍打过她的胸口与小腹，令她的四肢不受控制地绷直颤抖。\n她的意识在这股汹涌的快感里开始变得模糊，胸膛一次次高高挺起，红晕爬满了柔软颤抖的{breast}，这正是一场正常强度绝顶该有的全部反应。"
 
 [[entries]]
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "{target.name}的娇躯陡然被一阵完整的绝顶浪潮吞没，那对柔软而富有弹性的匀称{breast}高高耸起，乳肉大幅度地上下颤荡。\n乳尖充血鼓胀，一波接一波的酥麻快感自那里如决堤般漫遍全身，她小腹反复抽搐，腰肢弓成好看的弧度。\n这场绝顶完整而剧烈，比起浅尝辄止的小峰值要汹涌得多，她的神志开始飘忽，却还没有被这股快感彻底冲垮。"
 
 [[entries]]
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "完整的绝顶如约而至，{target.name}那对大小恰到好处、柔嫩又有弹性的{breast}在快感中剧烈地震颤起来，乳肉如波涛般翻涌。\n胀硬的乳头传来的电流般的快感席卷了她的整具身子，令她胸膛剧烈起伏，四肢绷紧，脸上写满了沉醉。\n这是一次正常强度的标准绝顶，{breast}颤动得越发厉害，潮红顺着颈项一路蔓延，她的意识渐渐模糊，却仍未跌入失神的深处。"
 
 [[entries]]
@@ -466,43 +466,43 @@ conditions = "selected.talents.未成年 == 0 && selected.talents.性无知 == 1
 context = "{target.name}虽已成年多年，心思却依旧天真得如同白纸，此刻{breast}骤然剧烈耸动，乳尖胀硬发红，胸膛高高挺起，随急促的呼吸剧烈起伏。\n这是一次强度完整的正常绝顶，快感如汹涌的潮水从乳尖直灌全身，远远超出了先前那一点浅浅的酥麻。\n懵懂的她意识渐渐迷糊，却还能勉强维持一丝清明，只是茫然又羞涩地承受着这具成熟身体骤然爆发的欢愉。"
 
 [[entries]]
-conditions = "selected.talents.巨乳 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100) && premise(high_1)"
 context = "快感如决堤的海浪般从乳尖席卷而上，{target.name}整个人猛地一颤，{breast}高高地挺起又重重坠落，沉甸甸的乳肉随着绝顶剧烈晃荡，激起一层层波纹。\n乳头充血胀硬到极点，胸膛大幅起伏，她仰起脸失神地喘息着，这是一次完整而标准的绝顶，全身都被从胸口烧上来的快感彻底浸透，却还未到那种失控崩溃的地步。"
 
 [[entries]]
-conditions = "selected.talents.巨乳 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100) && premise(high_1)"
 context = "{target.name}的娇躯在{player.name}面前彻底绷紧，随即被一波正常强度的绝顶高高托起，{breast}承着自身的分量剧烈弹颤，饱满厚重的乳肉如浪般翻涌，乳尖硬得发疼。\n从胸口漫开的酥麻迅速吞没四肢百骸，她的意识开始变得朦胧，胸膛剧烈起伏，唇间溢出破碎的娇吟，这是绝顶该有的全部反应，却尚未汹涌到冲垮理智的极致。"
 
 [[entries]]
-conditions = "selected.talents.巨乳 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100) && premise(high_1)"
 context = "这一刻{target.name}被完整的绝顶浪潮托到顶点，{breast}沉沉地晃动起来，庞大的乳肉一荡一荡撞出连绵肉浪，乳头挺立充血，乳晕紧紧收缩。\n快感自乳尖如潮水般漫过全身，她小腹抽搐、脊背高高弓起，脸颊烧得通红，神志被这场标准绝顶搅得迷离，却仍存着一线清明，还够不上强绝顶那种彻底失控的烈度。"
 
 [[entries]]
-conditions = "selected.talents.巨乳 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100) && premise(high_1)"
 context = "绝顶如约而至，{target.name}丰腴的身子重重一震，{breast}被这股完整的高潮撼得上下颠动，柔软厚重的乳肉挤出深深的乳沟又猛地弹开，画面极具视觉冲击。\n乳头胀硬，胸口剧烈起伏，她眼神涣散地承受着从乳尖席卷全身的快感洪流，四肢绷紧又颤抖，这是一场典型而饱满的绝顶，尚未越过强绝顶的门槛。"
 
 [[entries]]
-conditions = "selected.talents.巨乳 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100) && premise(high_1)"
 context = "一场正常强度的绝顶将{target.name}整个吞没，{breast}随着痉挛般的颤抖沉沉摇晃，硕大的乳肉激起一圈圈涟漪，乳尖胀立得几乎透出光泽。\n她在{location.name}里再也绷不住，胸膛高高挺起，快感由乳尖一路烧到脑髓，意识开始泛起甜美的空白，全身却仍未跨入强绝顶的失控边界，只完整地经历着这次绝顶该有的每一分战栗。"
 
 [[entries]]
-conditions = "selected.talents.爆乳 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.胸围 >= 100) && premise(high_1)"
 context = "随着一阵完整而剧烈的快感自乳尖席卷开来，{target.name}整个人猛地绷紧，{breast}高高地挺立起来又剧烈地颤动。\n那庞大沉重的乳肉如波涛般大幅摇晃，深深的乳沟随着急促的呼吸一开一合，充血的乳尖胀硬到了极点。\n这是一次完整而正常强度的绝顶，快感如海浪般漫过全身，她的意识开始变得模糊，却还没有被彻底冲垮，只能任由那惊人的双峰在高潮里疯狂晃荡。"
 
 [[entries]]
-conditions = "selected.talents.爆乳 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.胸围 >= 100) && premise(high_1)"
 context = "{target.name}因胸口涌起的强烈快感而彻底绝顶了，{breast}猛然向上挺起，硕大的乳肉毫无节制地上下翻涌颤抖。\n那对惊人的巨乳承着自身的重量剧烈摇摆，乳尖红肿挺立，乳晕紧缩，皮肤上泛起大片潮红。\n这一次绝顶完整而典型，达到了正常绝顶该有的全部烈度，酥麻从乳肉深处一路烧到脑海，她的神志微微涣散，却尚能勉强承受这股席卷全身的浪潮。"
 
 [[entries]]
-conditions = "selected.talents.爆乳 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.胸围 >= 100) && premise(high_1)"
 context = "一次货真价实的绝顶从{target.name}的胸膛炸开，{breast}剧烈震颤，庞大的乳肉被自身的重量带得大幅甩动。\n她的背脊高高弓起，胸膛挺得老高，那深不见底的乳沟里满是细密的汗珠，乳尖胀得又硬又红。\n完整强度的快感如潮水般层层拍打，令她的意识渐渐涣散却未被冲垮，只沉浸在这惊人巨乳被彻底玩到高潮的酥麻里。"
 
 [[entries]]
-conditions = "selected.talents.爆乳 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.胸围 >= 100) && premise(high_1)"
 context = "{target.name}被胸前汹涌而来的快感推上了完整的绝顶，{breast}疯狂地晃荡起来，沉甸甸的乳肉一波接一波地颤抖。\n巨大的双乳随着剧烈的喘息高高耸动，乳尖充血挺硬，乳沟间浸出一层薄汗，胸口大幅起伏。\n这是标准而完整的一次绝顶，快感自乳尖如海浪般卷遍全身，她眼神开始迷离，意识虽已模糊却仍未彻底失守。"
 
 [[entries]]
-conditions = "selected.talents.爆乳 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.胸围 >= 100) && premise(high_1)"
 context = "强烈的快感自乳尖深处轰然席卷全身，{target.name}一下子攀上了完整的绝顶，{breast}高高挺起后剧烈地抖颤不止。\n那惊人硕大的乳肉承着重量疯狂摇晃，深邃的乳沟随胸膛开合，红肿的乳尖胀硬到发痛，肌肤染上潮红。\n这次绝顶完整而典型，是正常强度该有的全部反应，她的思绪渐渐涣散模糊，却还没被这股浪潮彻底冲垮。"
 
 [[entries]]

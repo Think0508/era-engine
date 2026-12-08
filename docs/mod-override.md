@@ -95,4 +95,4 @@ Mod 内容作者微调数据                  →   放在 mods/[mod]/definition
 两个插件不小心写了同名的数据           →   引擎报错，检查冲突
 Mod 想改某特性的行为逻辑               →   写 mod 专属插件（extends 或独立）
 口上命名样式（styles）                 →   mods/[mod]/definitions/talk/styles.toml，同名键整体覆盖插件默认基座
-任务步骤类型（9 种）                   →   见 AGENTS.md §31（dialogue/combat/objective/reward/spawn/condition/goto/scene/script）
+任务步骤类型（9 种）                   →   见 docs/quest-system.md（dialogue/combat/objective/reward/spawn/condition/goto/scene/script）

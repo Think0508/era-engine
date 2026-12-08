@@ -421,7 +421,7 @@ export function onEnable(ctx: PluginContext): void {
         return
       }
       const parts = Object.keys(last.parts ?? {}).map(k => `${k}=${Math.round(last.parts[k] * 100) / 100}`).join('  ')
-      narrativeLog.write(`${head}\n最近一次：${last.hook} = ${Math.round(last.value * 100) / 100}${parts ? `\n　${parts}` : ''}`, 'combat', 'combat-wuxia')
+      narrativeLog.write(`${head}\n最近一次：${last.hook} = ${Math.round(last.value * 100) / 100}${parts ? `\n\u3000${parts}` : ''}`, 'combat', 'combat-wuxia')
     },
   }
   ctx.commands.register(formulaCmd)

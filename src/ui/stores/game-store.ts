@@ -131,10 +131,14 @@ export const useGameStore = defineStore('game', () => {
     time.value = { ...DEFAULT_TIME }
     modeStack.value = ['exploration']
     executionState.value = 'IDLE'
+    timeStopActive.value = false
     charactersAtLocation.value = []
     narrativeLogEntries.value = []
     historyLog.value = []
     weather.value = { ...DEFAULT_WEATHER }
+    // 模组级配置随会话清空（新游戏/读档会重新注入）
+    calendar.value = null
+    equipmentSlots.value = []
   }
 
   return {

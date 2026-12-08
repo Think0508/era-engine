@@ -33,7 +33,7 @@ describe('h-bondage', () => {
 
   it('bondage_tick 欲情系数读 ability 欲望（非欲情键）：lv5 → floor(30×(1.8+0.5))=69', () => {
     const ch = makeChar('t_bond', {
-      h_state: { bondage: 1 },  // 双手缚 level 1 → adjust = 0.5
+      h_state: { bondage_type: 1 },  // 双手缚 level 1 → adjust = 0.5
       base: { 欲情: 0, 羞耻: 0, 苦痛: 0 },
       abilities: { 欲望: { level: 5, xp: 0 } },
     })
@@ -46,7 +46,7 @@ describe('h-bondage', () => {
   })
 
   it('绑定中（bondage>0）才结算；未绑定跳过', () => {
-    const ch = makeChar('t_free', { h_state: { bondage: 0 }, base: { 欲情: 0 } })
+    const ch = makeChar('t_free', { h_state: { bondage_type: 0 }, base: { 欲情: 0 } })
     runBondageTick('t_free', 10)
     expect(ch.base['欲情']).toBe(0)
   })

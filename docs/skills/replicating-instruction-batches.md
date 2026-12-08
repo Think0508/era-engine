@@ -88,7 +88,7 @@ description: Use when continuing erArk instruction replication across batches �
 
 - 单条测试必须含：效果链全 ID 数值断言（最终值）、前提矩阵、口上触发、无世界观残留、无 error。
 - 口上文件必须通过 `talk-common-data.test.ts` 全量校验（解析/前提注册/表达式校验）。
-- 批末（用户宣布）：`npm run typecheck` + `npm run test` 全绿；`npm run check:catalog` 通过；更新 master-todo L1.6 与 `docs/skills/erark-replication.md` 进度。
+- 批末（用户宣布）：`npm run typecheck` + `npm run test` 全绿；`npm run check:catalog` 通过；更新 master-todo 对应条目与 `completed-instructions.md`。
 
 ## 8. 常见坑
 
@@ -108,5 +108,5 @@ description: Use when continuing erArk instruction replication across batches �
 - `docs/skills/replicating-an-instruction.md` — 单条复刻完整验证清单
 - `docs/instruction-replication/migration-workflow.md` — SOP
 - `docs/instruction-replication/filter-quick-reference.md` / `completed-instructions.md` — 双速查表
-- `docs/instruction-replication/instruction-master-list.md` / `instruction-keep-list.md` — 批次数据源
+- `docs/instruction-replication/instruction-master-list.md`（全量筛选表；旧 keep-list 已归档到 `docs/archive/`）
 - `docs/instruction-replication/location-tags.md` — 位置 tag 总表

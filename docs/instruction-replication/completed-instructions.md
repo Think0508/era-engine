@@ -11,10 +11,11 @@
 | B1 | 11 | 0 | 13（延后 13） |
 | B2 | 5 | 0 | 12（催眠，延后待 grill） |
 | B3 | 12 | 0 | 25 |
-| B4-B7 | 128 | 0 | 14 |
+| B4-B7 | 126 | 0 | 14 |
 | 核对项（SYSTEM） | 5 | 0 | 2 |
 
 > 说明：B1 候选池原 24 条，chat / stroke / rest / take_shower / sleep / ask_target_sleep / follow / end_follow / listen_complaint / apologize / ask_target_rest 已确认；剩余 13 条全部为延后。
+> 2026-12-08：发交（6605）、腋交（6606）用户定案删除，B4-B7 已确认 128 → 126。
 
 ---
 
@@ -152,8 +153,6 @@
 | B4-B7 | sex/wait_upon | 6602 | blowjob | 口交 | 数据：native-instructions；口上：talk-common-system | 有：behavior/sex/blowjob.toml | instruction-wait-upon.test.ts | 口交 450；舌技P；初口 | ✅ 已确认 |
 | B4-B7 | sex/wait_upon | 6603 | paizuri | 乳交 | 数据：native-instructions；口上：talk-common-system | 有：behavior/sex/paizuri.toml | instruction-wait-upon.test.ts | 无 judge；胸技P | ✅ 已确认 |
 | B4-B7 | sex/wait_upon | 6604 | footjob | 足交 | 数据：native-instructions；口上：talk-common-system | 有：behavior/sex/footjob.toml | instruction-wait-upon.test.ts | 无 judge；足技P；目标技巧≥3 | ✅ 已确认 |
-| B4-B7 | sex/wait_upon | 6605 | hairjob | 发交 | 数据：native-instructions；口上：talk-common-system | 有：behavior/sex/hairjob.toml | instruction-wait-upon.test.ts | 无 judge；指技P；目标技巧≥3 | ✅ 已确认 |
-| B4-B7 | sex/wait_upon | 6606 | axillajob | 腋交 | 数据：native-instructions；口上：talk-common-system | 有：behavior/sex/axillajob.toml | instruction-wait-upon.test.ts | 无 judge；P调整无技；目标技巧≥5 | ✅ 已确认 |
 | B4-B7 | sex/wait_upon | 6607 | rub_buttock | 素股 | 数据：native-instructions；口上：talk-common-system | 有：behavior/sex/rub_buttock.toml | instruction-wait-upon.test.ts | 无 judge；足技P；阴蒂/润滑 | ✅ 已确认 |
 | B4-B7 | sex/wait_upon | 6608 | hand_blowjob | 手交口交 | 数据：native-instructions；口上：talk-common-system | 有：behavior/sex/hand_blowjob.toml | instruction-wait-upon.test.ts | 口交 450；舌技P；需口或手位 | ✅ 已确认 |
 | B4-B7 | sex/wait_upon | 6609 | tits_blowjob | 乳交口交 | 数据：native-instructions；口上：talk-common-system | 有：behavior/sex/tits_blowjob.toml | instruction-wait-upon.test.ts | 口交 450；舌技P；需口或胸位 | ✅ 已确认 |

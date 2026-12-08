@@ -9,6 +9,8 @@
 import { entitySystem } from '../../core/entity-system'
 import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
 import { eventBus } from '../../core/event-bus'
+import { apiSystem } from '../../core/api'
+import { errorReporter } from '../../core/error-reporter'
 import { ATTR } from '../../core/entity-utils'
 
 // 注释：H 冻结行为块（h_wait）——duration 取 12 小时，H 中不刷新（冻结块不被结算，
@@ -93,38 +95,19 @@ export function getNpcActiveH(char: any): boolean {
 
 export function setNpcActiveH(char: any, on: boolean): void {
   if (!char) return
-  // 注释：无 h_state 时自动创建（API/GM 在 H 外调用逆推开关的场景；H 中必有完整 h_state）。
-  // 字段对齐 h-core createHState（不跨插件 import——手写完整结构，含二段结算字段，
-  // 防止残旧 h_state 被 orgasm 结算读到 undefined 静默出错）
-  if (!char.h_state) {
-    char.h_state = {
-      target_character_id: undefined,
-      insert_position: -1,
-      current_sex_position: -1,
-      current_womb_sex_position: 0,
-      orgasm_count: {},
-      orgasm_level: {},
-      orgasm_edge: 0,
-      endure_not_shoot_count: 0,
-      shoot_semen_amount: 0,
-      just_shoot: 0,
-      used_semen_energy_agent: false,
-      thick_semen: false,
-      bondage_type: 0,
-      condom_count: [0, 0],
-      sex_toy_level: 0,
-      is_h: false,
-      turn_count: 0,
-      extra_orgasm_feel: {},
-      extra_orgasm_count: 0,
-      orgasm_edge_count: {},
-      time_stop_orgasm_count: {},
-      plural_orgasm_set: [],
-      shoot_position_body: -1,
-      pending_orgasm_feel: {},
-    }
+  // 注释：无 h_state 时经 h-core API 创建（h_state 的生命周期归 h-core，禁止手写结构）。
+  // h-npc-ai 的 data_dependencies 保证 h-core 已启用。
+  try {
+    apiSystem.callSync('h-core', 'ensureHState', char.id, { npc_active_h: on })
+  } catch (err) {
+    // 不静默：API 缺失说明依赖/schema 被破坏
+    errorReporter.report({
+      source: 'h-npc-ai',
+      severity: 'warning',
+      message: `setNpcActiveH 失败（h-core API 不可用）：${err instanceof Error ? err.message : String(err)}`,
+      suggestion: '检查 h-core 是否已启用/是否仍注册 ensureHState',
+    })
   }
-  char.h_state.npc_active_h = on
 }
 
 // 注释：时停中（erArk/h-time-stop：sp_flag.unconscious_h == 3）

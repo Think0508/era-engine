@@ -91,5 +91,5 @@ export function resolveDataDependencies(
 }
 
 // 注释：去重上报集合（每次 resolveDataDependencies 调用重置——插件集可能变化）
-let reportedMissingDeps = new Set<string>()
-let reportedCycles = new Set<string>()
+const reportedMissingDeps = new Set<string>()
+const reportedCycles = new Set<string>()

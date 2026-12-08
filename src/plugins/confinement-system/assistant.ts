@@ -55,32 +55,21 @@ export async function onHStart(payload: any): Promise<void> {
   // 写法）——原只写 {is_h, target_character_id, sex_assist}，h-core execution_end 的
   // orgasmJudge 遍历 is_h 角色读 orgasm_count[part] 会 undefined → 静默 NaN；且监狱长在
   // h:start 之后才 is_h，未走 enterHBlocksForAllInH，需手动补 h_wait 块（冻结日常 AI）
-  warden.h_state = {
-    target_character_id: payload?.ally ?? null,
-    insert_position: -1,
-    current_sex_position: -1,
-    current_womb_sex_position: 0,
-    orgasm_count: {},
-    orgasm_level: {},
-    orgasm_edge: 0,
-    endure_not_shoot_count: 0,
-    shoot_semen_amount: 0,
-    just_shoot: 0,
-    used_semen_energy_agent: false,
-    thick_semen: false,
-    bondage_type: 0,
-    condom_count: [0, 0],
-    sex_toy_level: 0,
-    is_h: true,
-    turn_count: 0,
-    extra_orgasm_feel: {},
-    extra_orgasm_count: 0,
-    orgasm_edge_count: {},
-    time_stop_orgasm_count: {},
-    plural_orgasm_set: [],
-    shoot_position_body: -1,
-    pending_orgasm_feel: {},
-    sex_assist: true,
+  // h_state 生命周期归 h-core：经 API 创建并写本插件负责的字段（不再手写完整结构）
+  try {
+    apiSystem.callSync('h-core', 'ensureHState', wardenId, {
+      target_character_id: payload?.ally ?? undefined,
+      is_h: true,
+      sex_assist: true,
+    })
+  } catch (err) {
+    errorReporter.report({
+      source: 'confinement-system',
+      severity: 'error',
+      message: `调教助手：h_state 初始化失败：${err instanceof Error ? err.message : String(err)}`,
+      suggestion: '检查 h-core 是否已启用/是否仍注册 ensureHState',
+    })
+    return
   }
   try {
     await apiSystem.call('h-npc-ai', 'enterHBlock', wardenId)

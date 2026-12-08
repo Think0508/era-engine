@@ -225,9 +225,7 @@ export function onLoad(_ctx: PluginContext): void {
   conditionEngine.registerPremise('self_time_stop_orgasm_relase', (ctx: GameContext) => {
     return releaseOf(ctx.sourceId ?? ctx.player?.id)
   })
-  conditionEngine.registerPremise('target_time_stop_orgasm_relase', (ctx: GameContext) => {
-    return releaseOf(ctx.selectedCharacterId)
-  })
+  // target_time_stop_orgasm_relase（错拼别名）在 onEnable 统一注册一次，见 reg('TARGET_TIME_STOP_ORGASM_RELASE')
 
   // 注释：time_stop_on——开启时停（对齐 erArk 效果 1241）
   effectTypeRegistry.register('time_stop_on', (params: any, _execCtx: any) => {
@@ -344,8 +342,8 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
   registerBodySettleFreezeRule((entity: any) => entity?.sp_flag?.unconscious_h === 3)
 
   let premiseRegWarned = false
-  const reg = async (id: string, fn: (c: any) => boolean) => {
-    try { await ctx.api.call('engine', 'premises.register', id, fn) } catch (err) {
+  const reg = async (id: string, fn: (c: any) => boolean, opts?: { intentional?: boolean }) => {
+    try { await ctx.api.call('engine', 'premises.register', id, fn, opts) } catch (err) {
       if (!premiseRegWarned) {
         premiseRegWarned = true
         errorReporter.report({
@@ -358,14 +356,10 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
     }
   }
 
-  // 时停状态前提
-  reg('TIME_STOP_ON', () => timeStopActive)
-  reg('TIME_STOP_OFF', () => !timeStopActive)
+  // 时停状态前提（TIME_STOP_ON/OFF 已在 onLoad 注册；T_UNCONSCIOUS_FLAG_3 由 h-core 的无意识系列注册）
+
   reg('UNCONSCIOUS_FLAG_3', (ctx2: any) => {
     const charId = getSelfId(ctx2); return charId ? getUnconsciousH(charId) === 3 : false
-  })
-  reg('T_UNCONSCIOUS_FLAG_3', (ctx2: any) => {
-    const charId = getTargetId(ctx2); return charId ? getUnconsciousH(charId) === 3 : false
   })
 
   // 注释：能力等级前提（2026-08-16 修订——HEAD 版恒 true 全开放（ADR-0015"无门槛"）→
@@ -391,11 +385,13 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
   // 装袋搬运任何人，读玩家实体 sp_flag.bagging_chara_id 为空；无 ctx 依赖），
   // 避免指令数据依赖 confinement 插件注册的前提（插件未启用 → 指令被严格校验注销）；
   // 后注册覆盖（boot 全家桶）时行为不变
+  // 注释：有意镜像（intentional）——语义 owner 是 confinement-system，但 h-time-stop 的搬运
+  // 指令不应因未启用 confinement 而被严格校验注销，故声明为有意的跨插件镜像。
   reg('PL_NOT_BAGGING_CHARA', () => {
     const playerId = getPlayerId()
     if (!playerId) return true
     return !((entitySystem.get('character', playerId) as any)?.sp_flag?.bagging_chara_id)
-  })
+  }, { intentional: true })
 
   // 搬运前提
   reg('NOT_CARRY_ANYBODY_IN_TIME_STOP', (ctx2: any) => {
@@ -674,28 +670,5 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
       prevUnconscious = new Map(Object.entries(data?.prevUnconscious ?? {}))
       timeStopDuration = Number(data?.timeStopDuration ?? 0)
     },
-  })
-
-  // 注释：读档后一致性校验（防御深度）——存档没有时停开关记录（旧存档/异常路径）
-  // 但实体带冻结标记（unconscious_h=3）→ 解冻降级（清 0）+ warning，不静默
-  ctx.events.on('game:load', () => {
-    if (timeStopActive) return
-    let frozenCount = 0
-    for (const ch of entitySystem.getAll('character')) {
-      const c = ch as any
-      if (c?.sp_flag?.unconscious_h === 3) {
-        c.sp_flag.unconscious_h = 0
-        recalcUnnormalAfterRestore(c, 0)
-        frozenCount++
-      }
-    }
-    if (frozenCount > 0) {
-      errorReporter.report({
-        source: 'h-time-stop',
-        severity: 'warning',
-        message: `读档检测到 ${frozenCount} 个角色带时停冻结标记但无时停开关记录——已解冻（旧存档降级恢复）`,
-        suggestion: '时停中创建的存档缺少开关快照；解冻避免角色永久冻结',
-      })
-    }
   })
 }

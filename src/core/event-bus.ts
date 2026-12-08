@@ -90,12 +90,15 @@ class EventBus {
     const wildcardMatches: (ListenerEntry & { matchedEvent: string })[] = []
 
     for (const [pattern, entries] of this.listeners) {
-      if (pattern.endsWith(':*')) {
-        const prefix = pattern.slice(0, -1)
-        if (event.startsWith(prefix)) {
-          for (const entry of entries) {
-            wildcardMatches.push({ ...entry, matchedEvent: pattern })
-          }
+      // 通配符：'*' 匹配全部；'领域:*' 匹配该领域前缀
+      const matches = pattern === '*'
+        ? true
+        : pattern.endsWith(':*')
+          ? event.startsWith(pattern.slice(0, -1))
+          : false
+      if (matches) {
+        for (const entry of entries) {
+          wildcardMatches.push({ ...entry, matchedEvent: pattern })
         }
       }
     }

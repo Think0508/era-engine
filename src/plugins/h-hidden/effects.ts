@@ -49,9 +49,8 @@ export function registerHiddenSexEffects(): void {
       // 注释：设置不正常 flag 3
       if (!ch.sp_flag.abnormal_flags) ch.sp_flag.abnormal_flags = {}
       ch.sp_flag.abnormal_flags['3'] = true
-      // 注释：初始化发现度（存于 h_state）
-      if (!ch.h_state) ch.h_state = {}
-      ch.h_state.hidden_sex_discovery_dregree = 0
+      // 注释：初始化发现度（存于 h_state；生命周期归 h-core）
+      apiSystem.callSync('h-core', 'ensureHState', ch.id, { hidden_sex_discovery_dregree: 0 })
       // 注释：初始化成就记录——rec[1]=模式、rec[2]=场景在场人数（Find 3 修复（第五轮）：
       // 同地点——原全图计数在 500 NPC mod 下恒为全图人数，"在场"语义失真）
       if (!ch.achievement) ch.achievement = {}

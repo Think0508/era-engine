@@ -36,6 +36,8 @@ location_commands = [
 ]
 ```
 
+其他可选字段：`[optional_ability_tags]`（能力标签，缺失只 warning）、`[[commands]]`（控制台 GM 指令，`{ name, description, handler }`）。
+
 ## index.ts 最小模板
 
 ```typescript
@@ -132,9 +134,9 @@ extends = "combat-base"   # 最多继承一个父插件
 | `getSaveMemory(modId?)` | `(string?)` | 读取存档界面记忆 `{ lastSavePage, lastSaveId }`（localStorage 设备级，按 mod 隔离） |
 | `setSaveMemory(mem, modId?)` | `(object, string?)` | 写入存档界面记忆（数字槽保存后由面板调用，对齐 erArk save_info.json） |
 | `uiText.get(key)` | `(string)` | 世界观文案查询（mod `[ui_text]` 覆盖 → 引擎默认 → 原 key） |
-| `abilities.getByTag(charId, tag)` | `(string, string)` | 角色带指定 tag 的能力列表 `[{id, level, xp}]`（mod 无此 tag → `[]`；AGENTS §35 标准 API，2026-08-14 补） |
+| `abilities.getByTag(charId, tag)` | `(string, string)` | 角色带指定 tag 的能力列表 `[{id, level, xp}]`（mod 无此 tag → `[]`；docs/combat-system.md 标准 API，2026-08-14 补） |
 | `abilities.hasTag(charId, tag)` | `(string, string)` | 角色是否有带指定 tag 的能力（boolean） |
-| `premises.register(id, handler)` | `(string, fn)` | 注册命名前提（mod 插件自定义前提，不依赖 h-core） |
+| `premises.register(id, handler, opts?)` | `(string, fn, { intentional?: boolean }?)` | 注册命名前提（mod 插件自定义前提，不依赖 h-core）。同一前提被重复注册会报 `premise-dup` 警告；有意覆盖/镜像传 `{ intentional: true }` |
 | `premises.evaluate(ids, ctx)` | `(string[], ctx)` | 前提数组求值（全部 truthy 才 true） |
 
 ## 插件 API 速查
@@ -222,6 +224,23 @@ ctx.api.call('character', 'spawnCharacter', templateId, atLocation, overrides?) 
 
 - 离线生命周期契约：`character:offline` 是统一清理信号——各"在场活动状态"属主监听它清自己的领域（follow-system 已接入：解除跟随 reason=offline）。只清位置，不动身份持久数据（属性/关系/物品/经验）
 
+#### body-shape — 身体特征（2026-11）
+
+```typescript
+ctx.api.call('body-shape', 'getPenisMetrics', charId)          // → 全部字段（成年基准/当前/硬度/档名/阶段…）| null
+ctx.api.call('body-shape', 'resolvePenis', charId, s?)          // → 纯查询、零写入，可传假想 S
+ctx.api.call('body-shape', 'getPenisSizeRank', charId)          // → 当前正常最大档 0–3（jj_/pain-adjust 用）| null
+ctx.api.call('body-shape', 'getBodyAtAge', charId, age)         // → 任意年龄只读快照（各维度完整 metrics）| null
+ctx.api.call('body-shape', 'setPenisBase', charId, patch)       // → 写五个初始量；发 character:changed
+ctx.api.call('body-shape', 'getVaginaMetrics', charId, state?)  // → 静息/兴奋/当前 | null
+ctx.api.call('body-shape', 'getHeight' | 'getWeight' | 'getBodyFat' | 'getShoulder' | 'getLegLength' | 'getCircumferenceMetrics', charId)
+ctx.api.call('body-shape', 'adjust', charId, field, delta)      // → 改成年基准；发 body-shape:adjusted
+ctx.api.call('body-shape', 'getExcitement' | 'setExcitement', ...)
+```
+
+- 儿童只存**成年基准**：当前值 = 成年基准 × 年龄因子（读时派生）。`set*Base` 写基准，`set*Current` 把孩子当前值反算成基准。
+- 条件走代理域 `body_shape.*`；完整方法表（数十个）见 `docs/body-shape-system.md` §API。
+
 #### dialogue — 口上/对话
 
 ```typescript
@@ -280,6 +299,22 @@ ctx.api.call('status', 'getRemaining', charId, statusId)      // → number（�
 ctx.api.call('status', 'apply', charId, statusId)             // → void
 ctx.api.call('status', 'remove', charId, statusId)            // → void
 ```
+
+#### counter-system — 计数器/统计视图
+
+```typescript
+ctx.api.call('counter-system', 'get', charId, key, ...rest)           // → 计数/视图读数
+ctx.api.call('counter-system', 'real', charId, key, ...rest)          // → 真实值（减初始）
+ctx.api.call('counter-system', 'list', charId, counterId)             // → { initial, named, list } | null
+ctx.api.call('counter-system', 'listGroup', charId, counterId, dim1?) // → 分组表节点（UI 渲染用）
+ctx.api.call('counter-system', 'relationList', charId, type)          // → 关系视图名单
+ctx.api.call('counter-system', 'defs')                                 // → 当前作用域计数器定义
+ctx.api.call('counter-system', 'views')                                // → 当前作用域视图定义
+```
+
+- 计数器在 `counters.toml` 声明（scope/type/event/add/初始）；只读视图包装已有数据源，不搬家、不双写。
+- 效果 `counter_add`：目标可为 number / group_table / list（参数见手册）。
+- 完整说明见 `docs/counter-system.md`。
 
 #### abilities — 能力
 
@@ -390,6 +425,23 @@ ctx.api.call('combat', 'getLastFormula')                      // → {hook,parts
 ctx.api.call('combat', 'getFormulaHistory', n?)                // → FormulaRecord[]（最近 50 条）
 ctx.api.call('combat', 'clearFormulaHistory')
 ctx.api.call('combat', 'setFormulaDetail', on)                // 明细写入叙事日志
+ctx.api.call('combat', 'getFormulaDetail')                    // → boolean
+// 战斗动作 / 施加器扩展（子插件）
+ctx.api.call('combat', 'registerAction', name, handler)        // → void（自定义战斗动作，重复注册覆盖）
+ctx.api.call('combat', 'getBattleActionNames')                 // → string[]
+ctx.api.call('combat', 'registerApply', name, handler)         // → void（zone 条目的施加器）
+ctx.api.call('combat', 'getApplyNames')                        // → string[]
+// 效果条目解析 / 挂载
+ctx.api.call('combat', 'resolveEffect', raw)                   // → { ok, entry } | { ok:false, error }
+ctx.api.call('combat', 'addResolvedEffect', entityId, entry, opts?)  // → void（被动/天赋常驻编译）
+ctx.api.call('combat', 'mountResolved', entityId, entry, opts?)      // → Promise（保留层数/合并/时长）
+ctx.api.call('combat', 'mountEffect', entityId, effectId, opts?)     // → Promise（按库条目 id 挂载）
+ctx.api.call('combat', 'applyDamage', entityId, amount, opts?)       // → Promise<void>（走死亡/复活相位）
+// 效果库 / 随机源
+ctx.api.call('combat', 'recordFormula', rec)                   // → void（自定义公式阶段写入明细）
+ctx.api.call('combat', 'getParamVocab')                        // → 参数白名单（中文标签/类型/说明）
+ctx.api.call('combat', 'getEffectCatalog')                     // → 效果库目录（UI 表单数据源）
+ctx.api.call('combat', 'setRng', rng)                          // → void（注入 RNG，测试确定性）
 ```
 
 #### combat-wuxia — 武侠战斗（extends combat-base）
@@ -495,6 +547,15 @@ ctx.api.call('h-core', 'settleState', charId, state, baseValue, timeCost, opts?)
 //   externalAbilityLevel：快感状态的外部能力等级 → 系数 = sqrt(目标部位感度 × 外部等级)
 //   （erArk chara_feel_state_adjust:296-299，如 pain_to_h 心理快感 = sqrt(心理感度 × 发起者.技巧)）
 //   例：隐奸持续快感 —— settleState(npcId, '羞耻', 0, timeCost*5, { abilityLevel: 露出等级, extraAdjust: 3.1, tenthsAdd: false })
+// 喜好 / 体位面板
+ctx.api.call('h-core', 'getFavoriteList', charId, kind)        // → { id, name, score }[]（kind: 'positions' | 'parts'）
+ctx.api.call('h-core', 'describeFavorites', charId)             // → string（喜好的可读描述）
+ctx.api.call('h-core', 'getAvailableSexPositions', sexType?)   // → 可用体位（h-config + 腰技 + 家具等级）
+// h_state 生命周期（唯一 owner = h-core；其他插件禁止整体赋值/清空，字段写入须先在 H_STATE 声明）
+ctx.api.call('h-core', 'getHState', charId)                    // → H_STATE | null（只读，不创建）
+ctx.api.call('h-core', 'ensureHState', charId, init?)           // → H_STATE | null（缺失时创建并合并 init）
+ctx.api.call('h-core', 'patchHState', charId, patch)            // → boolean（仅已存在时合并字段）
+ctx.api.call('h-core', 'clearHState', charId)                   // → boolean（清除单个角色的 H 状态）
 ```
 
 前提注册/求值统一走 engine 命名空间（不依赖 h-core，见下文「条件与前提」）。

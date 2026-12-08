@@ -1,0 +1,88 @@
+# era-engine 文档索引
+
+> **唯一入口。** 一个主题只保留一份权威文档；历史计划与一次性报告已删除（git 历史可查）。
+> `docs/adr/` 是决策记录（为什么），`docs/skills/` 是操作技能，`docs/instruction-replication/` 是指令复刻工作区。
+> 待办事项只看 `docs/master-todo.md`。
+
+| 主题 | 权威文档 |
+|------|----------|
+| **总览与开发流程** | |
+| 开发者交接手册 | [developer-handbook.md](developer-handbook.md) |
+| era-engine 汇总 TODO | [master-todo.md](master-todo.md) |
+| 插件作者指南 | [plugin-author-guide.md](plugin-author-guide.md) |
+| Mod 作者指南 | [mod-author-guide.md](mod-author-guide.md) |
+| Mod 文件字段字典（mod-file-guide） | [mod-file-guide.md](mod-file-guide.md) |
+| Mod Override 规范 | [mod-override.md](mod-override.md) |
+| Mod 开发工作流 | [mod-workflow.md](mod-workflow.md) |
+| 设计新指令手册（含实行判定链管线） | [designing-new-instructions.md](designing-new-instructions.md) |
+| 指令→文字端到端路线图 | [instruction-to-narrative.md](instruction-to-narrative.md) |
+| 原生词条速查表（Native Default Entries Catalog） | [native-entries-catalog.md](native-entries-catalog.md) |
+| 兼容层清理登记 | [compatibility-cleanup.md](compatibility-cleanup.md) |
+| **角色、属性与关系** | |
+| 属性系统全链路 | [attributes-system.md](attributes-system.md) |
+| 绑定系统 — bindings | [bindings.md](bindings.md) |
+| 标准角色契约（Character Schema） | [character-schema.md](character-schema.md) |
+| 实体命名空间 — entity-namespaces.md | [entity-namespaces.md](entity-namespaces.md) |
+| 天赋系统 — talent-system | [talent-system.md](talent-system.md) |
+| 身体特征系统 body-shape-system（2026-11 ACG 双模式 + 数值区间判定） | [body-shape-system.md](body-shape-system.md) |
+| 关系系统（relation-system v2） | [relation-system.md](relation-system.md) |
+| 跟随系统（follow-system）使用手册 | [follow-system.md](follow-system.md) |
+| npc-ai-system — NPC 行为系统使用手册 | [npc-ai-system.md](npc-ai-system.md) |
+| **世界与玩法系统** | |
+| 地图系统（map-system） | [map-system.md](map-system.md) |
+| 口上/叙事格式规范 — dialogue-format.md | [dialogue-format.md](dialogue-format.md) |
+| talk-common-system — 条件文本片断生成插件 | [talk-common-system.md](talk-common-system.md) |
+| 战斗系统（combat-base + combat-wuxia） | [combat-system.md](combat-system.md) |
+| 状态效果系统（status-system） | [status-system.md](status-system.md) |
+| 任务系统（quest-system） | [quest-system.md](quest-system.md) |
+| Scene 系统 — 事件/任务统一管理 | [scene-system.md](scene-system.md) |
+| random-event-system — 行为期随机事件系统使用手册 | [random-event-system.md](random-event-system.md) |
+| 套装系统（set-system） | [set-system.md](set-system.md) |
+| counter-system（计数器系统）使用手册 | [counter-system.md](counter-system.md) |
+| 效果系统（effect-system） | [effect-system.md](effect-system.md) |
+| 前提系统 — premises.md | [premises.md](premises.md) |
+| 条件获得规则系统 — gain-rule-system | [gain-rule-system.md](gain-rule-system.md) |
+| 监禁调教系统（confinement-system）使用手册 | [confinement-system.md](confinement-system.md) |
+| sleep-system —— 睡眠系统 | [sleep-system.md](sleep-system.md) |
+| 饥饿系统手册（hunger-system） | [hunger-system.md](hunger-system.md) |
+| 存档系统使用手册 | [save-system.md](save-system.md) |
+| 能力升级系统（ability-progression） | [ability-progression.md](ability-progression.md) |
+| 秘籍-技能系统（manual-system） | [manual-system.md](manual-system.md) |
+| **物品与装备** | |
+| 道具系统手册（P1.3） | [item-system.md](item-system.md) |
+| 背包系统（inventory-system） | [inventory-system.md](inventory-system.md) |
+| 服装系统手册 | [clothing-system.md](clothing-system.md) |
+| **H 系统** | |
+| H 核心系统（h-core） | [h-core.md](h-core.md) |
+| H 射精系统（h-ejaculation） | [h-ejaculation.md](h-ejaculation.md) |
+| H 妊娠系统（h-pregnancy） | [h-pregnancy.md](h-pregnancy.md) |
+| H 初次系统（h-first-time） | [h-first-time.md](h-first-time.md) |
+| H 刻印系统（h-mark） | [h-mark.md](h-mark.md) |
+| H 露出系统（h-exposure） | [h-exposure.md](h-exposure.md) |
+| h-time-stop — 时停系统 | [h-time-stop.md](h-time-stop.md) |
+| h-npc-ai —— H 内 NPC AI 系统 | [h-npc-ai.md](h-npc-ai.md) |
+| 紧缚系统手册（h-bondage） | [bondage-system.md](bondage-system.md) |
+| 人设三属性（坚定度 / 道德感 / 贞操观）· 设计裁决与记录 | [persona-attributes.md](persona-attributes.md) |
+
+## 子目录
+
+| 目录 | 用途 |
+|------|------|
+| `adr/` | 架构决策记录（ADR），索引见 `adr/README.md` |
+| `skills/` | 可复用操作技能（含指令复刻检查清单） |
+| `instruction-replication/` | 指令复刻的规划、状态与 SOP |
+| `agents/` | 代理配置说明（issue tracker / triage labels / domain docs） |
+| `tools/` | 工具设计文档 |
+| `reference/` | 外部参考资料 |
+| `superpowers/specs/` | 设计规格存档（仍被 ADR/代码引用的保留） |
+| `archive/` | **非权威**：历史/派生/未引用文档，不要作为开发依据（见 `archive/README.md`） |
+
+## 项目根目录文档
+
+| 文件 | 用途 |
+|------|------|
+| [`../AGENTS.md`](../AGENTS.md) | 架构铁律、跨系统契约、开发约定（代理必读） |
+| [`../CONTEXT.md`](../CONTEXT.md) | 领域术语表（ubiquitous language） |
+| [`../README.md`](../README.md) | 项目简介与快速开始 |
+| [`../开发检查清单.md`](../开发检查清单.md) | 长期约束 + 提交前一致性验证 |
+| [`../对UI的要求.md`](../对UI的要求.md) | UI 需求原文（era 经典 / 现代两套设计） |

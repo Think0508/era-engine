@@ -2,6 +2,10 @@
 
 > 天赋的定义、效果声明、自动习得、mod override 全链路。
 
+> **约定（设计理念）**：天赋默认 `max = 1`（存在性）。需要等级的放技术（ability），
+> 天赋进阶用 `replace`：失去旧天赋、获得更强天赋。天赋只放独特的、塑造人设的、有专属加成的东西，
+> 不放通用机制（详见 `docs/developer-handbook.md`「设计理念」）。
+
 ---
 
 ## 一、定义格式
@@ -13,15 +17,15 @@
 
 [talents."剑骨"]
 name = "剑骨"
-description = "天生适合练剑，剑法伤害+5%/级"
-max = 10                     # 最大等级，0=无等级
+description = "天生适合练剑，剑法伤害+5%"
+max = 1                      # 约定：天赋无等级（引擎兼容旧等级值）
 tags = ["combat"]            # 可选：分类标签
 
 # 数值效果（modifier）
 [[talents."剑骨".modifiers]]
 formula = "combat_damage"    # 影响的公式点
 when_tag = "sword"           # 过滤条件：当技能标签含 "sword"
-multiply = 0.05              # 每级乘 0.05（5%）
+multiply = 0.05              # 数值效果（5%）
 
 # 自动习得条件
 [talents."初出茅庐"]
@@ -32,8 +36,8 @@ gain = { condition = "player.技巧 >= 10" }
 # 替换类天赋（升级）
 [talents."剑术大师"]
 name = "剑术大师"
-max = 5
-gain = { condition = "player.talents.剑术精通 >= 5", replace = "剑术精通" }
+max = 1
+gain = { condition = "player.talents.剑术精通 >= 1", replace = "剑术精通" }
 # 满足条件时，剑术精通升级为剑术大师（移除剑术精通）
 ```
 
@@ -134,17 +138,17 @@ gain = { condition = "player.talents.剑术精通 >= 5", replace = "剑术精通
 
 ## 五、条件引用
 
-天赋等级可在条件和口上中引用：
+天赋是存在性标记，可在条件和口上中引用：
 
 ```toml
 # 指令 condition
-condition = "player.talents.剑骨 >= 3"
+condition = "player.talents.剑骨 >= 1"
 
 # 口上 condition
 condition = "premise(HAVE_TALENT_剑骨)"
 
 # 口上 condition 直接引用（如果注册了路径）
-condition = "player.talents.剑骨 >= 1"
+condition = "player.talents.剑骨 == 1"
 ```
 
 ## 六、与 attributes.toml 的关系

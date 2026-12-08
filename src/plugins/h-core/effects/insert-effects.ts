@@ -20,11 +20,9 @@ const INSERT_POSITION_MAP: Record<string, number> = {
   womb: 3,
   urethral: 2,
   mouth: 4,
-  // wait_upon 侍奉位（erArk insert_position 0/1/2/3/4/5/10/11/15 → 引擎码 5-12）
-  hair: 5,
+  // wait_upon 侍奉位（erArk insert_position 0/1/2/3/4/5/10/11/15 → 引擎码 5-12；发/腋已删）
   face: 6,
   breast: 7,
-  axilla: 8,
   hand: 9,
   leg: 10,
   foot: 11,

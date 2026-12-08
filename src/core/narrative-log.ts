@@ -7,7 +7,7 @@ import type { EventBus } from './event-bus'
 import type { TalkDisplayFields } from './talk-display'
 
 /** 叙事日志条目的展示参数（渲染语义字段，来自 core 唯一源 TalkDisplayFields，2026-08-23 收敛） */
-export interface LogDisplay extends TalkDisplayFields {}
+export type LogDisplay = TalkDisplayFields
 
 export interface LogEntry {
   id: string

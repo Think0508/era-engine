@@ -4,7 +4,7 @@
 
 角色之间**有向关系**的建模与查询：种类（什么关系）× 档位（正面/中立/负面）双维度。引擎提供数据模型、三档转换、称呼生成（面板名/口上称呼）、跨种类聚合条件路径、修改 API/effect、变更事件——**行为推导**（帮/害/牺牲判定等）由 mod 指令 condition 用聚合路径实现。
 
-2026-08-10 grill 定稿。权威规范：AGENTS.md §23；契约：`docs/character-schema.md` §3.5；范例：`mods/example-mod/definitions/relations.toml` + roster（段誉两父示范）。
+2026-08-10 grill 定稿。权威规范：本文；契约：`docs/character-schema.md` §3.5。
 
 ## 关键概念
 
@@ -113,7 +113,7 @@ ctx.api.call('character', 'getRelationAddress', charId, targetId, type)   → st
 
 ## 事件
 
-标准事件（`docs/AGENTS.md` §6 事件域表）：
+标准事件（`AGENTS.md` §6 事件域表）：
 
 ```
 relation:added    { character, target, type, sentiment, panel, address }
@@ -145,8 +145,8 @@ relation:removed  { character, target, type, panel, address }
 
 ## 参考
 
-- 权威规范：AGENTS.md §23（含事件/条件/校验全文）
+- 权威规范：本文 + `docs/character-schema.md` §3.5（含事件/条件/校验全文）
 - 契约：`docs/character-schema.md` §3.5
 - 字段字典：`docs/mod-file-guide.md` §7 / §11
-- 范例：`mods/example-mod/definitions/relations.toml`（三段 + 三档写法变体）+ roster（段誉两父/夫妻单边）
+- 范例：`docs/character-schema.md` §3.5（三段定义 + 三档写法变体）
 - 测试：`src/core/relation-system.test.ts`（转换/组展开/称呼/聚合/API/事件/复杂组合）

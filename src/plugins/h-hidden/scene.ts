@@ -107,11 +107,9 @@ export async function settleHiddenValue(
     delta = Math.trunc(duration * adjust)
   }
 
-  // 注释：更新发现度，限制在 0-100
-  if (!ch.h_state) ch.h_state = {}
-  ch.h_state.hidden_sex_discovery_dregree = Math.max(0, Math.min(100,
-    (ch.h_state.hidden_sex_discovery_dregree ?? 0) + delta
-  ))
+  // 注释：更新发现度（0-100）；h_state 生命周期归 h-core
+  const nextDegree = Math.max(0, Math.min(100, (ch.h_state?.hidden_sex_discovery_dregree ?? 0) + delta))
+  apiSystem.callSync('h-core', 'ensureHState', ch.id, { hidden_sex_discovery_dregree: nextDegree })
 }
 
 // 注释：checkAndSettleDiscovery — 检查是否被发现

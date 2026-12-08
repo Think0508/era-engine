@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useGameStore } from '../stores/game-store'
 import { narrativeLog } from '../../core/narrative-log'
 import { apiSystem } from '../../core/api'
@@ -10,7 +10,9 @@ const layoutData = ref<any>(null)
 const error = ref('')
 const currentZoom = ref(1)
 
-onMounted(async () => {
+async function loadLayout(): Promise<void> {
+  error.value = ''
+  layoutData.value = null
   try {
     const loc = gameStore.location
     if (!loc) { error.value = '当前位置未知'; return }
@@ -20,7 +22,11 @@ onMounted(async () => {
   } catch (e) {
     error.value = `地图加载失败: ${e}`
   }
-})
+}
+
+onMounted(loadLayout)
+// 注释：移动后 gameStore.location 变化 → 重新拉取当前区域地图（原只在挂载时拉一次，显示旧区域）
+watch(() => gameStore.location?.id, () => { void loadLayout() })
 
 const visibleNodes = computed(() => {
   if (!layoutData.value) return []

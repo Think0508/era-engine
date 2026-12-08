@@ -84,13 +84,6 @@ export function registerHPremises(registry: any): void {
     return tired <= 118
   })
 
-  // 注释：NOT_SHOW_NON_H_IN_HIDDEN_SEX——隐奸中是否显示非 H 指令（erArk 全局开关
-  // cache.show_non_h_in_hidden_sex 取反，handle_premise_other.py:1675-1687）
-  // 2026-08-08 新增（erArk 指令 h_mode_show_type=1 自动注入）：
-  // 我们引擎无该全局开关（隐奸 UI 设置未实装）→ 恒 true = erArk 默认值（show=False → NOT_SHOW=True）
-  // TODO 隐奸设置面板实装后接全局开关
-  registry.registerPremise('NOT_SHOW_NON_H_IN_HIDDEN_SEX', () => true)
-
   // 注释：DRUNK_LEVEL_NOT_3——醉酒等级≠3（erArk handle_premise_base_value.py:1197，
   // drunk_sex_common.get_drunk_level 判定）
   // 2026-08-08 新增（erArk 指令 tired_type 自动注入）：醉酒等级系统未实装 → 角色永不醉酒 3 级，
@@ -257,15 +250,11 @@ export function registerHPremises(registry: any): void {
   })
   registry.registerPremise('TARGET_NOT_ORGASM_EDGE', (ctx: any) => {
     const target = getTargetChar(ctx)
-    return !!target?.h_state ? (target.h_state.orgasm_edge ?? 0) === 0 : false
+    return target?.h_state ? (target.h_state.orgasm_edge ?? 0) === 0 : false
   })
   // TODO(daughter-system)：女儿关系未实装，TARGET_IS_PLAYER_DAUGHTER 恒 false → NOT 恒 true
   registry.registerPremise('TARGET_NOT_PLAYER_DAUGHTER', (_ctx: any) => true)
-// B4 SEX/base 剩余前提
-  registry.registerPremise('DR_HAVE_SEX_POSITION_OR_PENIS_IN_T_ANYPART', (ctx: any) => {
-    const target = getTargetChar(ctx)
-    return !!target?.h_state && (target.h_state.current_sex_position !== undefined || (target.h_state.insert_position ?? -1) >= 0)
-  })
+// B4 SEX/base 剩余前提（DR_HAVE_SEX_POSITION_OR_PENIS_IN_T_ANYPART 由 premise-instruct 注册，勿重复）
   registry.registerPremise('PL_ENDURE_ORGASM_COUNT_GE_1', (ctx: any) => {
     const self = getSelfChar(ctx)
     return (self?.h_state?.endure_not_shoot_count ?? 0) >= 1

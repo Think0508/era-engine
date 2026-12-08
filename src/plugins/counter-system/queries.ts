@@ -87,7 +87,7 @@ function evalView(view: CounterViewDef, char: any, rest: string[], real: boolean
     return typeof v === 'number' ? v : 0
   }
   if (view.source) {
-    let v = getByPath(char, view.source.path)
+    const v = getByPath(char, view.source.path)
     if (real && view.source.initial_from) {
       const init = getByPath(char, view.source.initial_from)
       if (typeof v === 'number' && typeof init === 'number') return v - init

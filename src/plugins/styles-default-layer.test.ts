@@ -9,7 +9,7 @@ const API_STYLES = `[styles]\nnarrator = { color = "#666666", font = "楷体" }\
 describe('collectPluginDefaultStyles', () => {
   it('无默认层样式 → 空表', () => {
     const raw: Record<string, string> = {
-      '/mods/example-mod/definitions/talk/styles.toml': `[styles]\nemphasis = { color = "#FF0000" }\n`,
+      '/mods/some-mod/definitions/talk/styles.toml': `[styles]\nemphasis = { color = "#FF0000" }\n`,
     }
     expect(collectPluginDefaultStyles(raw as never)).toEqual({})
   })

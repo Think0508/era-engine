@@ -1053,7 +1053,6 @@ describe('mod-loader integration', () => {
           'template = "base-human"',
           'name = "按需示范"',
           'abilities = { "华山剑法" = 3 }',
-          'marks = { "快乐刻印" = 1 }',
         ].join('\n'),
       }))
       const char = mod.entities.get('character')!.get('on_demand_demo') as any
@@ -1063,9 +1062,6 @@ describe('mod-loader integration', () => {
       expect(char.abilities['采药']).toBeUndefined()
       // condition 模式能力 → 全量注入 0 级（checkUpgrade 升级遍历入口，经验→升级联动依赖）
       expect(char.abilities['房中术']).toEqual({ level: 0, xp: 0 })
-      // 刻印（category=mark 角色卡）→ attributes 落位 + marks 归一化
-      expect(char.abilities['快乐刻印']).toEqual({ level: 1, xp: 0 })
-      expect(char.marks['快乐刻印']).toBe(1)
     })
 
     it('经验→能力升级联动：condition 能力有经验门槛时无条目也能被 checkUpgrade 遍历', () => {

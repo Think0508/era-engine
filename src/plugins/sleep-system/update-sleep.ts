@@ -170,8 +170,8 @@ export async function updateSleepAll(minutes: number): Promise<void> {
       if (settings.npc_sleep) {
         await settleAbilityUpgrade(c.id)
       }
-      // H 状态完全重置（:95 get_h_state_reset——h_state 置空为无 H 状态规范表示）
-      c.h_state = undefined
+      // H 状态完全重置（:95 get_h_state_reset）——h_state 生命周期归 h-core
+      apiSystem.callSync('h-core', 'clearHState', c.id)
       // sleep_h_awake = False（:97——睡奸醒来标记清除）
       if (!c.sp_flag) c.sp_flag = {}
       c.sp_flag.sleep_h_awake = false

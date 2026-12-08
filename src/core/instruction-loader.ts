@@ -202,20 +202,15 @@ function registerInstruction(raw: HInstruction, blocks: Record<string, Effect>):
   const baseEffects = resolveEffects(raw, blocks)
   const effects = injectJudgeCheck(raw, baseEffects)
 
-  const categoryMap: Record<string, string> = {
-    daily: 'daily', obscenity: 'obscenity', sex: 'sex',
-    arts: 'arts', play: 'play', work: 'work', system: 'system', social: 'social',
-  }
-  // 注释：category（spec §3 规范名）优先，type（旧别名）兜底
-  const category = raw.category ?? categoryMap[raw.type ?? ''] ?? 'custom'
+  const category = raw.category ?? 'custom'
 
   let modes: string[]
-  const typeKey = raw.category ?? raw.type ?? ''
+  const typeKey = raw.category ?? ''
   if (typeKey === 'sex') modes = ['h_scene']
   else if (typeKey === 'obscenity') modes = ['exploration']
   else modes = raw.modes ?? ['exploration']
 
-  const subCategory = raw.sub_category ?? (raw.sub_type && raw.sub_type !== '0' ? raw.sub_type : undefined)
+  const subCategory = raw.sub_category
 
   if (raw.judge_class && !raw.judge_base) {
     errorReporter.report({

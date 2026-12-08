@@ -15,7 +15,7 @@ const ctx: GameContext = {
         base: { hp: 80, attack: 15 },
         id: 'npc1',
         body_semen: { '0': [0, 5, 1, 10], '6': [0, 3, 1, 5] },
-        talents: { '幼女': 1, '贫乳': 1 },
+        talents: { '幼女': 1, '人妻': 0 },
         abilities: { '舌技': { level: 3, xp: 0 } },
         status_effects: [
           { id: '醉意', remaining_duration: 120, stack: 2, last_tick_game_time: 1 },
@@ -138,8 +138,8 @@ describe('conditionEngine.evaluate', () => {
 
   it('should evaluate selected talents (L2.12 style)', () => {
     expect(conditionEngine.evaluate('selected.talents.幼女 == 1', ctx)).toBe(true)
-    expect(conditionEngine.evaluate('selected.talents.贫乳 == 1', ctx)).toBe(true)
-    expect(conditionEngine.evaluate('selected.talents.巨乳 == 1', ctx)).toBe(false)
+    expect(conditionEngine.evaluate('selected.talents.幼女 == 1', ctx)).toBe(true)
+    expect(conditionEngine.evaluate('selected.talents.人妻 == 1', ctx)).toBe(false)
   })
 
   it('should evaluate selected abilities', () => {
@@ -162,7 +162,7 @@ describe('conditionEngine.evaluate', () => {
   it('target 根路径与 selected 同解（judge adjustments 用）', () => {
     expect(conditionEngine.evaluate('target.base.hp > 50', ctx)).toBe(true)
     expect(conditionEngine.evaluate('target.first_times.virgin_KISS != true', ctx)).toBe(true)
-    expect(conditionEngine.evaluate('target.talents.巨乳 == 1', ctx)).toBe(false)
+    expect(conditionEngine.evaluate('target.talents.人妻 == 1', ctx)).toBe(false)
     const ctxNoTarget = { ...ctx, selectedCharacterId: undefined }
     expect(conditionEngine.evaluate('target.base.hp > 10', ctxNoTarget)).toBe(false)
   })
@@ -444,3 +444,5 @@ describe('conditionEngine 前提注册表', () => {
     expect(conditionEngine.evaluate('quest.find_master.status == "active"', ctx)).toBe(false)
   })
 })
+
+

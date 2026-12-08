@@ -93,7 +93,9 @@ function variableOfRel(rel: string): string {
 }
 
 const defaultIndex = buildDefaultIndex()
-let modIndex = buildModIndex()
+// 注释：模块求值时 mod 尚未加载（loadMod 在插件 onEnable 之前、但晚于静态 import 求值），
+// 此处不能建索引——onEnable 时重建；运行期重载由 game:mod_loaded 监听重建。
+let modIndex = new Map<string, string>()
 
 /** 惰性装载：把涉及的名字补齐（不存在的名字跳过并记账） */
 async function ensureVariables(names: string[]): Promise<void> {
@@ -186,6 +188,9 @@ export function onLoad(_ctx: PluginContext): void {
 }
 
 export async function onEnable(ctx: PluginContext): Promise<void> {
+  // 注释：此刻 mod 已加载（main.ts：loadMod → 插件发现 → onEnable）——重建 mod 索引，
+  // 否则 mod 的 definitions/talk-common 覆盖层在正常启动时永远不会生效。
+  modIndex = buildModIndex()
   // 惰性模式：只登记变量名（默认层 + 当前 mod 层），不解析任何文件
   commonTextsEngine.markKnown(defaultIndex.keys())
   commonTextsEngine.markKnown(modIndex.keys())

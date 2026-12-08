@@ -9,7 +9,7 @@
 
 import { effectTypeRegistry } from '../../../core/effect-type-registry'
 import { entitySystem } from '../../../core/entity-system'
-import { gameContext } from '../../../core/game-context'
+import { gameContext, isPlayerChar } from '../../../core/game-context'
 import { modLoader } from '../../../core/mod-loader'
 import { apiSystem } from '../../../core/api'
 import { getContinuousAdjust } from '../../../core/command-executor'
@@ -76,10 +76,10 @@ export function registerOrgasmEffects(): void {
       const ch = entitySystem.get('character', id) as any
       if (!ch?.h_state) continue
       // 注释：extra 累积走 pending_orgasm_feel（settle_state/tech_adjust 已写入）；statusDelta 兼容参数已弃用
-      const result = await orgasmJudge(id, undefined, opts)
+      const result = await orgasmJudge(id, opts)
       await handleOrgasmResults(id, ch, result)
       // 注释：玩家射精触发（与 execution_end 一致）
-      if (result.shouldEjaculate && (id === '0' || id === 'player')) {
+      if (result.shouldEjaculate && isPlayerChar(id)) {
         if (effectTypeRegistry.has('eja_climax')) {
           void apiSystem.call('effect-system', 'execute', [
             { type: 'eja_climax', params: { positionId: insertPositionToBodyCid(ch.h_state?.insert_position ?? -1) }, target: 'self' },

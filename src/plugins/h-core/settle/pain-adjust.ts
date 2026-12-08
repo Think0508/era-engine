@@ -60,6 +60,23 @@ function getAbilityLv(ch: any, name: string): number {
   return ch?.abilities?.[name]?.level ?? 0
 }
 
+/** 发起者阴茎尺寸档（0-3）——唯一来源 body-shape API；插件未启用/女性/异常时回退 1（普通）。 */
+function getPenisSizeRank(ch: any): number {
+  const id = ch?.id
+  if (!id || !apiSystem.has('body-shape', 'getPenisSizeRank')) return 1
+  try {
+    const rank = apiSystem.callSync('body-shape', 'getPenisSizeRank', id)
+    return typeof rank === 'number' && Number.isFinite(rank) ? rank : 1
+  } catch (err) {
+    errorReporter.report({
+      source: 'h-core',
+      severity: 'warning',
+      message: `读取阴茎尺寸档失败：${err instanceof Error ? err.message : String(err)}；按默认档 1 处理`,
+    })
+    return 1
+  }
+}
+
 /** 退缩门控（与 settle_favorability/state 一致：judge_check 判定退缩 → 整链跳过） */
 function retreated(execCtx: any): boolean {
   return !!(execCtx as any)?._judgeResult?.retreated
@@ -118,8 +135,8 @@ export async function runPainByPart(execCtx: any, part: string): Promise<boolean
   const hc = (modLoader.getMod()?.hConfig as any) ?? {}
   const tbl = hc.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
   const initiator = execCtx.sourceId ? entitySystem.get('character', execCtx.sourceId) as any : null
-  // 发起者阴茎大小（erArk pl_ability.jj_size，默认 1）
-  const jjSize = getEntityAttr(initiator, ATTR.PENIS_SIZE) || 1
+  // 发起者阴茎大小（erArk pl_ability.jj_size，默认 1；走 body-shape API）
+  const jjSize = getPenisSizeRank(initiator)
   const waistLv = getAbilityLv(initiator, '腰技')
   const waistAdjust = getAdj(tbl, waistLv) - 1
   const wombSex = initiator?.h_state?.current_womb_sex_position === 2
@@ -160,7 +177,7 @@ export async function runFeelBySex(execCtx: any, part: string): Promise<boolean>
   const hc = (modLoader.getMod()?.hConfig as any) ?? {}
   const tbl = hc.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
   const initiator = execCtx.sourceId ? entitySystem.get('character', execCtx.sourceId) as any : null
-  const jjSize = getEntityAttr(initiator, ATTR.PENIS_SIZE) || 1
+  const jjSize = getPenisSizeRank(initiator)
   const sizeAdjust = getAdj(tbl, jjSize) / 2
   const waistAdjust = getAdj(tbl, getAbilityLv(initiator, '腰技')) / 2
   const extraAdjust = sizeAdjust + waistAdjust

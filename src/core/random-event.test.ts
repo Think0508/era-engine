@@ -167,7 +167,7 @@ describe('interpolateEventText', () => {
     expect(text).toBe('玩家对令狐冲说')
   })
 
-  it('B5：中文属性名插值——{self.好感度} 输出属性值（原 \w+ 正则不匹配中文）', () => {
+  it('B5：中文属性名插值——{self.好感度} 输出属性值（原 \\w+ 正则不匹配中文）', () => {
     const linghu = entitySystem.get('character', 'linghu') as any
     linghu['好感度'] = 72
     const text = interpolateEventText('令狐冲的好感度是{target.好感度}，{self.name}很开心', 'player', 'linghu')

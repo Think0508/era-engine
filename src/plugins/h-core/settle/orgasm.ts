@@ -45,11 +45,9 @@ export function insertPositionToBodyCid(insertPosition: number): number {
     2: 10, // U → 尿道
     3: 7,  // W → 子宫
     4: 2,  // M → 口
-    // wait_upon 侍奉位（BodyPart.csv cid）
-    5: 0,  // 发 → 头发
+    // wait_upon 侍奉位（BodyPart.csv cid；发/腋已删）
     6: 1,  // 脸 → 脸部
     7: 3,  // 胸 → 胸部
-    8: 4,  // 腋 → 腋部
     9: 5,  // 手 → 手部
     10: 10, // 腿 → 腿部
     11: 11, // 足 → 脚部
@@ -357,7 +355,6 @@ export function settleOrgasm(
   // 2026-08-08 审查修正：原逐部位判定——后续部位的 candidate 含前部位刚写入的计数，
   //   与 erArk 快照不一致（超限边界的失败概率偏差）
   const inTimeStop = char.sp_flag?.unconscious_h === 3
-  let edgeSuccessFlag = true
   if (hs.orgasm_edge === 1 && crossedPartCount > 0 && !inTimeStop) {
     const player = entitySystem.get('character', gameContext.getContext().player?.id ?? (entitySystem.get('character', '0') ? '0' : 'player')) as any
     // 注释：技巧等级按名读 abilities（存 {level, xp} 对象）——2026-08-08 审查修复：
@@ -370,7 +367,7 @@ export function settleOrgasm(
     for (const wp of workingParts) {
       candidate[wp] = (candidate[wp] ?? 0) + (normalOrgasm[wp] ?? 0) + (unCountOrgasm[wp] ?? 0)
     }
-    edgeSuccessFlag = judgeOrgasmEdgeSuccess(candidate, skillLv, crossedPartCount)
+    const edgeSuccessFlag = judgeOrgasmEdgeSuccess(candidate, skillLv, crossedPartCount)
     if (!edgeSuccessFlag) {
       // 寸止失败 → 置解放过渡态，返回部分结果，由 orgasmJudge 重结算（对齐 erArk：
       // 历史累计 + 本次 un_count 转解放；本次 normal 丢弃（orgasm_level 未更新，下次补算））
@@ -389,7 +386,7 @@ export function settleOrgasm(
     const extraData = extraOrgasm[orgasm] ?? 0
     const unCountData = unCountOrgasm[orgasm] ?? 0
 
-    let nowData = preData
+    let nowData: number
     if (extraData > 0) {
       nowData = preData + extraData
     } else {
@@ -441,7 +438,7 @@ export function settleOrgasm(
         char.experience[String(partExpId)] = (char.experience[String(partExpId)] ?? 0) + 1
       }
       char.experience['20'] = (char.experience['20'] ?? 0) + 1
-      if (unconscious && char.id !== '0' && char.id !== 'player') {
+      if (unconscious && !isPlayerChar(char.id)) {
         char.experience['78'] = (char.experience['78'] ?? 0) + 1
       }
     }
@@ -566,10 +563,9 @@ export function releaseTimeStopOrgasm(charId: string, opts?: OrgasmSettleOptions
  * 检测角色各部位快感等级变化 → 计算普通/额外/不计数高潮 → 调用 settleOrgasm
  *
  * @param charId 角色 ID
- * @param statusDelta 兼容参数（已弃用：extra 累积改读 hs.pending_orgasm_feel，由 settle_state/tech_adjust 写入）
  * @returns 结算结果
  */
-export async function orgasmJudge(charId: string, _statusDelta?: Record<number, number>, opts?: OrgasmSettleOptions): Promise<SecondSettleResult> {
+export async function orgasmJudge(charId: string, opts?: OrgasmSettleOptions): Promise<SecondSettleResult> {
   const char = entitySystem.get('character', charId) as any
   const empty: SecondSettleResult = { orgasms: [], pluralCount: 0, released: false, shouldEjaculate: false }
   if (!char) return empty
@@ -594,7 +590,7 @@ export async function orgasmJudge(charId: string, _statusDelta?: Record<number, 
   // 注：忍耐射精面板交互未实现（erArk 弹窗），强度由 eja_climax 的 level 参数决定
   // 2026-08-08 修复：精液量+额外 ≤ 2ml → 无精液高潮（p_no_semen_climax）——
   // 绝顶但不射精：射精欲归零、忍耐计数清零（erArk orgasm_settle.py:52-59）
-  if (charId === '0' || charId === 'player') {
+  if (isPlayerChar(charId)) {
     const ejaPoint = await getEja(charId)
     const ejaMax = char.base?.[ATTR.EJA_GAUGE_MAX] ?? 1000
     if (ejaPoint >= ejaMax) {
@@ -619,7 +615,6 @@ export async function orgasmJudge(charId: string, _statusDelta?: Record<number, 
 
     const nowLevel = getStatusLevel(getEntityAttr(char, attrName))
     const preData = hs.orgasm_level[partId] ?? 0
-    let extraAdd = 0
 
     normalOrgasm[partId] = 0
     extraOrgasm[partId] = 0
@@ -645,7 +640,7 @@ export async function orgasmJudge(charId: string, _statusDelta?: Record<number, 
       const extraCount = preData - 10
       let nowThreshold = 20000 * Math.pow(0.9, extraCount)
       nowThreshold = Math.max(1000, nowThreshold)
-      extraAdd = Math.floor((hs.extra_orgasm_feel[partId] ?? 0) / nowThreshold)
+      const extraAdd = Math.floor((hs.extra_orgasm_feel[partId] ?? 0) / nowThreshold)
       hs.extra_orgasm_feel[partId] -= extraAdd * nowThreshold
       hs.extra_orgasm_count = (hs.extra_orgasm_count ?? 0) + extraAdd
       extraOrgasm[partId] = extraAdd

@@ -18,8 +18,8 @@ mp = { type = "number", description = "内力/能量值，技能消耗" }
 hp_max = { type = "number", description = "生命值上限（吸内/治疗钳制用）" }
 mp_max = { type = "number", description = "内力上限（吸上限/永久吸收回写用）" }
 
-[condition_fields]
-"combat.turn_count" = { type = "number", description = "当前战斗回合数" }
+# 注释：原 combat.turn_count 条件字段没有取值源（condition 根域无 combat），已删除；
+# 战斗状态请用 game.mode == 'combat'。
 
 [[events.listen]]
 name = "combat:request"

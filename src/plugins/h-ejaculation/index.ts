@@ -26,6 +26,12 @@ const BODY_PART_MAX_VOLUME: Record<number, number> = {
   15: 500,  // 胃/体内
 }
 
+/** 玩家实体——玩家 id 由 meta.toml player_character 决定，禁止硬编码 '0'/'player' */
+function getPlayerEntity(): any {
+  const playerId = gameContext.getContext().player?.id
+  return playerId ? entitySystem.get('character', playerId) : null
+}
+
 export interface AbsorbResult {
   absorbed: number
   remaining: number
@@ -251,7 +257,7 @@ export function onLoad(_ctx: PluginContext): void {
 
   // 注释：clean_penis_semen——清洗玩家阴茎精液（erArk default.py:4174）
   effectTypeRegistry.register('clean_penis_semen', (_p: any, _execCtx: any) => {
-    const player = entitySystem.get('character', '0') as any
+    const player = getPlayerEntity()
     if (player?.dirty?.penis_dirty_dict) {
       player.dirty.penis_dirty_dict.semen = false
     }
@@ -349,26 +355,8 @@ export function onEnable(ctx: PluginContext): void {
     return !pctx.player?.dirty?.penis_dirty_dict?.semen
   })
 
-  // 注释：阴茎大小前提（jj_0~3）——查 actor（行为发起者）的 base.阴茎大小。
-  // base.阴茎大小 自 2026-08（body-shape-system 引入）起是【派生镜像】：真理 = body_shape.阴茎长度(cm)，
-  // 由 body-shape-system 在 reconcile/set 时同步为档 rank（0-3）；本前提读取语义不变。
-  // erArk handle_premise_other.py:1912-1966
-  // actor = 行为发起者：handler ctx 的 sourceId（talk-common 传 actorId 映射；默认玩家）
-  for (let size = 0; size <= 3; size++) {
-    const targetSize = size
-    conditionEngine.registerPremise(`jj_${size}`, (pctx: GameContext) => {
-      const actorId = pctx.sourceId ?? pctx.player?.id ?? null
-      const actor = actorId ? entitySystem.get('character', actorId) as any : null
-      return (actor?.base?.[ATTR.PENIS_SIZE] ?? 1) === targetSize
-    })
-  }
-
-  // 注释：base.阴茎大小 的唯一权威写者 = body-shape-system（2026-08 架构复盘，删除旧写者）。
-  // 此前本插件曾在 character:registered 按分布掷档初始化，但 attributes.toml default=1 的
-  // 预填使其在真实加载中恒被跳过（惰性死链），且单测环境叠加 body-shape 首触掷档产生
-  // 分布偏斜（双写者）。现收敛为单写者：body-shape-system reconcile/set 按
-  // body_shape.阴茎长度 推导档位并同步本字段（派生镜像）；未消费角色保持 default=1（普通）。
-  // 本插件只读镜像：上方 jj_0~3 前提 + h-core pain-adjust 结算。
+  // 注：jj_0~3 阴茎尺寸前提由 body-shape-system 注册（读 canonical body_shape 数据），
+  // 本插件不再持有尺寸档或镜像字段。
 
   // 注：射精欲自然消退只有一条路径——core realtime-settle.settleEjaDecay（行动级，
   // 仅玩家、非 H、距上次射精 >30 分钟、-10/分钟）。曾经的 game:hour_changed 监听
@@ -435,7 +423,7 @@ export function onEnable(ctx: PluginContext): void {
       }
     },
     resetPenisDirty: () => {
-      const player = entitySystem.get('character', '0') as any
+      const player = getPlayerEntity()
       if (player?.dirty?.penis_dirty_dict) player.dirty.penis_dirty_dict.semen = false
     },
   })
@@ -478,7 +466,7 @@ function calcSemenAmount(char: any, level: string): SemenResult {
   }
 
   // 3. 目标榨精调整（erArk ability[77]；目标无榨精能力 → ×1）
-  const targetId = char.target_character_id
+  const targetId = char.h_state?.target_character_id
   if (targetId) {
     const target = entitySystem.get('character', targetId) as any
     const squeezeLv = target?.abilities?.['榨精']?.level ?? 0
@@ -503,8 +491,8 @@ function calcSemenAmount(char: any, level: string): SemenResult {
     amount *= 2
   }
 
-  // 7. 浓厚精液 ×2（erArk talent[33] 浓厚精液：睡眠累积满额外精液获得；h_state.thick_semen 兼容旧标记）
-  if (char.talents?.['浓厚精液'] || char.h_state?.thick_semen) {
+  // 7. 浓厚精液 ×2（erArk talent[33] 浓厚精液：睡眠累积满额外精液获得）
+  if (char.talents?.['浓厚精液']) {
     amount *= 2
   }
 

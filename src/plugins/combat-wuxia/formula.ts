@@ -121,9 +121,6 @@ export interface CharStyleValues {
   毒功?: number
 }
 
-/** 通道 v1.1 向后兼容别名（技能侧） */
-export type StyleValues = SkillStyleValues | undefined
-
 // ── 公式常量（常量即不注册通道；要变成可被天赋改，注册通道再读即可）────────
 
 export const BASE_HIT_RATE = 90      // 基础命中率（%）

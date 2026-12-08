@@ -438,12 +438,12 @@ describe('Phase H 集成测试', () => {
 
     // judge_check 注入纯函数：有 judge_base → 置顶注入；无 → 原样
     const injected = injectJudgeCheck(
-      { id: 'x', label: 'x', type: 'sex', judge_base: 500, judge_class: '性交' },
+      { id: 'x', label: 'x', category: 'sex', judge_base: 500, judge_class: '性交' },
       [{ type: 'settle_state', params: { state: '快乐', baseValue: 30 } }],
     )
     expect(injected[0]).toEqual({ type: 'judge_check', params: { base: 500, judge_class: '性交' } })
     expect(injected[1].type).toBe('settle_state')
-    const noJudge = injectJudgeCheck({ id: 'y', label: 'y', type: 'sex' }, [])
+    const noJudge = injectJudgeCheck({ id: 'y', label: 'y', category: 'sex' }, [])
     expect(noJudge).toEqual([])
 
     // 端到端：spec schema 字段（category/judge_base/judge_class）+ judge_check 注入
@@ -485,9 +485,13 @@ describe('Phase H 集成测试', () => {
     const { registerInstructPremises } = await import('../plugins/h-core/premise/premise-instruct')
     // 2026-08-11 补 sleep-system 前提 + 时停前提（sleep 指令跨天——plugin defaults 已并入 instructions）
     const { registerSleepPremises } = await import('../plugins/sleep-system/premise/sleep')
+    // 注释：隐奸前提的 owner 是 h-hidden（rest/time_stop_h 等指令引用 NOT_SHOW_NON_H_IN_HIDDEN_SEX）
+    const { apiSystem } = await import('../core/api')
+    const { registerHiddenSexPremises } = await import('../plugins/h-hidden/premises')
     registerHPremises(conditionEngine)
     registerInstructPremises(conditionEngine)
     registerSleepPremises(conditionEngine)
+    registerHiddenSexPremises({ api: apiSystem } as any)
     conditionEngine.registerPremise('TIME_STOP_ON', () => false)
     conditionEngine.registerPremise('TIME_STOP_OFF', () => true)
     commandRegistry.clear()

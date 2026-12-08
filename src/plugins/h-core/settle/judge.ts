@@ -174,7 +174,7 @@ export function calcJudge(
 
       // 5. 心情修正
       const anger = (char.base?.[ATTR.ANGER] ?? 0) as number
-      let angryLevel = 0
+      let angryLevel: number
       if (anger <= 5) angryLevel = 1
       else if (anger <= 30) angryLevel = 0
       else if (anger <= 50) angryLevel = -1

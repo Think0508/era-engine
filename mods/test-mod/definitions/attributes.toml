@@ -90,13 +90,6 @@ speed = { type = "number", default = 5, category = "base", display = true, displ
 # MARK — 刻印（永久，不分级时为 0/1，分级时 0-3）
 # 对齐 erark ability[13..19]
 # ════════════════════════════════════════
-"快乐刻印" = { type = "number", default = 0, category = "mark", display = true, display_group = "刻印" }
-"屈服刻印" = { type = "number", default = 0, category = "mark", display = true, display_group = "刻印" }
-"苦痛刻印" = { type = "number", default = 0, category = "mark", display = true, display_group = "刻印" }
-"恐怖刻印" = { type = "number", default = 0, category = "mark", display = true, display_group = "刻印" }
-"反发刻印" = { type = "number", default = 0, category = "mark", display = true, display_group = "刻印" }
-"时姦刻印" = { type = "number", default = 0, category = "mark", display = true, display_group = "刻印" }
-"无觉刻印" = { type = "number", default = 0, category = "mark", display = true, display_group = "刻印" }
 
 # ════════════════════════════════════════
 # ABL — 能力（由 ability-progression 插件管理）
@@ -141,8 +134,8 @@ speed = { type = "number", default = 5, category = "base", display = true, displ
 "气血" = { type = "number", default = 100, category = "base", display = true, display_group = "status", description = "武侠概念属性（test-mod 示范：mod 自定义属性）" }
 "内力" = { type = "number", default = 50, category = "base", display = true, display_group = "status", description = "武侠概念属性（test-mod 示范：mod 自定义属性）" }
 
-# 阴茎大小（jj_0~3 前提数据源——h-ejaculation 角色注册时按分布初始化，默认 1 档）
-"阴茎大小" = { type = "number", default = 1, category = "body", display = false, description = "阴茎大小档位（0-3），jj_0~3 前提判定" }
+# 年龄（儿童/成人成长驱动；body-shape-system 读 base.年龄，16+ 视为成人）
+"年龄" = { type = "number", default = 18, category = "base", display = false, description = "角色年龄（岁）；1-15 按成长因子缩放，16+ 成人" }
 
 # ════════════════════════════════════════
 # 属性有效值层 E2E 夹具（2026-09-22）

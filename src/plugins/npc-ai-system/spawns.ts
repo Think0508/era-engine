@@ -44,7 +44,7 @@ export function handleNpcSpawns(locationId: string): void {
       npcData.current_location = locationId
       // 注释：先克隆 finalize 会触及的命名空间——template 是共享对象，浅拷贝下
       // applyAttributeDefaults 会污染模板（base 被加默认键）；克隆后各自独立
-      for (const ns of ['base', 'params', 'marks', 'abilities', 'talents']) {
+      for (const ns of ['base', 'params', 'abilities', 'talents']) {
         if (npcData[ns] && typeof npcData[ns] === 'object') {
           npcData[ns] = { ...npcData[ns] }
         }

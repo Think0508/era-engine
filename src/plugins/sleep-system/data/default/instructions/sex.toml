@@ -4,7 +4,7 @@
 [[instructions]]
 id = "unconscious_h_end"
 label = "结束无意识奸"
-type = "sex"
+category = "sex"
 sub_category = "base"
 time_cost = 5
 priority = 50
@@ -24,7 +24,7 @@ effects = [
 [[instructions]]
 id = "sleeping_pills"
 label = "安眠药"
-type = "sex"
+category = "sex"
 sub_category = "drug"
 time_cost = 10
 priority = 50

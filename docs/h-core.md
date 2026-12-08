@@ -9,7 +9,7 @@ H 系统的总控。提供 H 指令的结算公式（判断/好感/信赖/状态
 ## 关键概念
 
 - **结算公式**：`calcJudge(judgeBase, favorability, trust, charId?, judgeClass?) → JudgeResult`——综合好感度、信赖、当前状态、绝顶值判定成功/失败程度；`judge_class` 查 hConfig `[judge.adjustments]` 表叠加修正
-- **H 状态（h_state）**：角色运行时字段，含 h_mode、体位（position）、绝顶值、体势（posture），由 h-core 统一管理
+- **H 状态（h_state）**：角色运行时字段（`H_STATE`，定义在 `h-core/types.ts`），含插入位/体位、绝顶相关、射精与二段结算字段，以及少量跨插件扩展字段（群交模板、隐奸发现度、装睡、逆推、调教助手——每个字段的 owner 见类型注释）。**生命周期（创建/整体替换/清除）唯一归 h-core**：其他插件禁止 `ch.h_state = ...`，只能经 API `getHState/ensureHState/patchHState/clearHState`；单字段写入必须先在 `H_STATE` 声明。契约测试：`h-core/h-state-contract.test.ts`
 - **effect 类型**：h-core 在 onLoad 注册全部 H 结算 effect（judge_check / settle_favorability / settle_trust / settle_state / settle_hp_mp / tech_adjust / pain_* / feel_by_sex / pl_p_adjust / h_start_h / h_end_h / h_orgasm_check / orgasm_edge_on/off / cloth_* / body_item_* / vibrator_* / apply_lubricant / apply_aphrodisiac / apply_instant_toy / give_gift / chat_settle / talk_add_adjust / h_experience / release_time_stop_orgasm 等）——注册集中在 `src/plugins/h-core/effects/` 各域模块（2026-08-15 E2 拆分）
 - **射精欲读写**：h-core 不直接碰 `base['射精欲']`，读写全部走 h-ejaculation 公共 API（注册于其 `src/plugins/h-ejaculation/index.ts` 的 `getEja / setEja / addEja`，未启用时静默降级）——见 `docs/h-ejaculation.md`
 
@@ -29,7 +29,13 @@ ctx.api.call('h-core', 'calcJudge', judgeBase, fav, trust, charId?, judgeClass?)
 ctx.api.call('h-core', 'getFavorabilityLevel', value)               → { level, judgeAdd }
 ctx.api.call('h-core', 'getTrustLevel', value)                      → { level, judgeAdd }
 ctx.api.call('h-core', 'settleState', charId, state, baseValue, timeCost, opts?) → 状态值结算（settleOneState 管线）
+ctx.api.call('h-core', 'getHState', charId)                    → H_STATE | null（只读，不创建）
+ctx.api.call('h-core', 'ensureHState', charId, init?)           → H_STATE | null（缺失时创建并合并 init）
+ctx.api.call('h-core', 'patchHState', charId, patch)            → boolean（仅已存在时合并字段）
+ctx.api.call('h-core', 'clearHState', charId)                   → boolean（清除单个角色的 H 状态）
 ```
+
+前提所有权：一个前提只有一个语义 owner。已实装系统的前提由该系统注册；h-core 的 `pendingFalse` 只允许保留“owner 尚未实装”的占位。完整启动后不得有 `premise-dup` 警告（契约测试：`premise-ownership.test.ts`）。
 
 前提注册/求值：`ctx.api.call('engine', 'premises.register/evaluate', ...)`（`docs/premises.md`）。
 

@@ -59,7 +59,7 @@ effects = [{ type = "grant_talent", params = { talent = "思慕" } }]
 - **once 状态**：达成记录按 scope 存——player/角色存 `char.rule_state[规则ID]`，global 存存档全局表（L3 引擎独占字段，存档持久）。**效果执行成功后才标记**（失败可重试，不静默丢弃）
 - **`once = false` 的规则**持续检查（配合 lose_condition 实现"可失去"语义）
 - ⚠️ **once=true 与 lose_condition 互斥**：达成后规则被跳过，失去条件永不检查（加载期 warning 校验）——可失去的规则必须 `once = false`
-- **premise(X) 前提可用**：求值上下文注入 `sourceId` = 当前检查角色（auto）或 role_mapping 映射的 source（事件）——前提 handler 按 AGENTS §8 读触发者
+- **premise(X) 前提可用**：求值上下文注入 `sourceId` = 当前检查角色（auto）或 role_mapping 映射的 source（事件）——前提 handler 按 docs/premises.md 读触发者
 - **scope 校验**：scope 必须是 player/all/global/已定义角色 ID，否则加载期 warning（永不触发）
 
 ### 2.2 失去（lose_condition）
@@ -157,7 +157,7 @@ gain = { needs = [{ type = "experience", id = 124, value = 50 }] }  # 编译为 
 
 | 类型 | 说明 |
 |------|------|
-| `grant_talent` | 让目标获得天赋（等级+1，写日志，处理 `replace` 升级链）——`params.talent` |
+| `grant_talent` | 让目标获得天赋（存在=1，写日志，处理 `replace` 升级链）——`params.talent` |
 | `remove_talent` | 让目标失去天赋（删除条目 + 日志）——`params.talent` |
 | `record_achievement` | 记录成就达成（按成就定义 scope 记入）——`params.id` |
 

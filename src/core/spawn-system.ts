@@ -8,7 +8,7 @@ import { conditionEngine } from './condition-engine'
 import { errorReporter } from './error-reporter'
 import { modLoader, finalizeCharacterData, type PendingSpawn } from './mod-loader'
 
-let processedIds = new Set<string>()
+const processedIds = new Set<string>()
 // 注释：audit-i——上次处理时 pending 条目的 id 签名（跨 loadMod 残留检测用；
 // 用 id 集合而非长度——长度相同但内容不同（如 test-mod 的 test_spawn vs 测试注入）会漏检）
 let lastPendingIds: string | null = null

@@ -79,14 +79,14 @@ function resetChars(judgePass = false): void {
 }
 
 const WAIT_IDS = [
-  'handjob', 'blowjob', 'paizuri', 'footjob', 'hairjob', 'axillajob', 'rub_buttock',
+  'handjob', 'blowjob', 'paizuri', 'footjob', 'rub_buttock',
   'hand_blowjob', 'tits_blowjob', 'focus_blowjob', 'deep_throat', 'clean_blowjob',
   'sixty_nine', 'legjob', 'face_rub',
 ]
 
 // [id, insertCode, judged]
 const INSERT_CODE: Record<string, number> = {
-  handjob: 9, blowjob: 4, paizuri: 7, footjob: 11, hairjob: 5, axillajob: 8,
+  handjob: 9, blowjob: 4, paizuri: 7, footjob: 11,
   rub_buttock: 10, hand_blowjob: 4, tits_blowjob: 4, focus_blowjob: 4,
   deep_throat: 12, clean_blowjob: 4, sixty_nine: 4, legjob: 10, face_rub: 6,
 }

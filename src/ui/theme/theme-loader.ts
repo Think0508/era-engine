@@ -53,7 +53,7 @@ export function parseTheme(rawToml: string): ThemeConfig {
     }
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err)
-    throw new Error(`theme.toml 解析失败：${reason}`)
+    throw new Error(`theme.toml 解析失败：${reason}`, { cause: err })
   }
 }
 

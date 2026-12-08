@@ -8,6 +8,5 @@ description = "指令管道/前提系统/结算公式/实行判定/h_state/绝�
 provides = ["h:ready"]
 depends_on = ["effects:ready", "status:ready", "dialogue:ready", "characters:initialized"]
 
-[condition_fields]
-"h.in_progress" = { type = "boolean", description = "是否在 H 中" }
-"h.turn_count" = { type = "number", description = "当前 H 内行为次数" }
+# 注释：原 h.in_progress / h.turn_count 条件字段没有任何取值源（条件恒为 0），
+# 已删除；H 中判定请用 game.mode == 'h_scene' 或 player.h_state.is_h。

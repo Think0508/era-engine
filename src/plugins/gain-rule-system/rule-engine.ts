@@ -513,9 +513,8 @@ export function grantTalentToChar(char: any, talentId: string): boolean {
   if (char.talents?.[talentId]) return false
   if (!char.talents) char.talents = {}
   const def = modLoader.getMod()?.talentDefs?.[talentId]
-  const newLevel = (char.talents[talentId] ?? 0) + 1
-  char.talents[talentId] = newLevel
-  narrativeLog.write(`习得天赋：${def?.name ?? talentId}（Lv.${newLevel}）`, 'system', 'gain-rule-system')
+  char.talents[talentId] = 1
+  narrativeLog.write(`习得天赋：${def?.name ?? talentId}`, 'system', 'gain-rule-system')
 
   const replace = def?.gain?.replace
   if (replace) {

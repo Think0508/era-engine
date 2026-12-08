@@ -58,7 +58,6 @@
 |----------|---------|------|
 | `base` | `entity.base.*` | 不重置，存档保存 |
 | `parameter` | `entity.params.*` | `daily_reset=true`，每天重置 |
-| `mark` | `entity.marks.*` | 永久刻印，不重置 |
 | `ability` | `entity.abilities.*` | 能力等级，由 ability-progression 管理 |
 | `social` | `entity.social.*` | 好感度/信赖度等社交值 |
 | `economy` | `entity.economy.*` | 金钱等经济值 |
@@ -168,7 +167,7 @@ level_thresholds = [0, 100, 500, 1000, 2500, 6000, 12000, 30000, 50000, 75000, 1
      读裸值后再折算进**基础**射精欲（`h-ejaculation` 的 `addEja` 写 `base[射精欲]`，每次行动重复）。
      `base 阴茎 240 + 临时「阴茎 +240」`：增量仍是 `floor(55 + 240/8) = 85`（修复前按有效值 480/8 → 115）。
      回归：`src/core/settle-fidelity.test.ts`「射精欲增量按**裸值**阴茎取」。
-  纯系数型（`settle/favorability.ts:19` 状态等级→好感倍率、`settle/pain-adjust.ts` 润滑/阴茎大小→苦痛）
+  纯系数型（`settle/favorability.ts:19` 状态等级→好感倍率、`settle/pain-adjust.ts` 润滑/阴茎尺寸档（body-shape API）→苦痛）
   **无回路、安全**，未改。
   - ✅ **已关闭（2026-09-23 末轮）**：
     · 原残留 1「`realtime-settle` 五处按有效上限写回」—— 唯一的裸值截断通道 `settleEjaDecay`（射精欲消退是
@@ -212,7 +211,7 @@ level_thresholds = [0, 100, 500, 1000, 2500, 6000, 12000, 30000, 50000, 75000, 1
     |---|---|---|
     | 装备/服装 | `char.equipment[槽位]` → `items.toml` 的该物品定义 | 无（写 `per_level` 是**加载期报错**，不静默当 1 级） |
     | 被动技能 | `char.abilities[技能ID].level` → `abilities.toml` | `per_level × (等级−1)` 追加到 `flat`/`percent` |
-    | 天赋 | `char.talents[天赋ID]`（数字等级） → `talents.toml` | 同上（与被动技能同规则） |
+    | 天赋 | `char.talents[天赋ID]`（存在值 1/0） → `talents.toml` | 无等级缩放（天赋只有存在性） |
 
     写法 —— `attribute_mods` 内联在各来源**自己的定义**里：
 
@@ -723,6 +722,10 @@ name = "令狐冲"
 [bindings.combat-wuxia]
 attack = "攻击力"
 ```
+
+### 如果插件声明了 optional_attributes
+
+`optional_attributes` 缺失或类型不匹配只发 warning，不阻止加载；插件必须自己处理「未绑定」的情况。绑定类型必须与插件声明一致，否则按 required/optional 分别 error/warning。
 
 ---
 

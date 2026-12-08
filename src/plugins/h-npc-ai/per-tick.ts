@@ -157,7 +157,8 @@ export async function checkNpcFatigueExit(npcId: string): Promise<void> {
 
   // 注释：群交退出（erArk group_sex_npc_hp_0_end——效果链含 403 清 H 状态）
   narrativeLog.write(`${npc.name ?? npcId} 体力不支，退出了群交。`, 'system', 'h-npc-ai')
-  npc.h_state = undefined
+  // h_state 生命周期归 h-core（禁止外部整体清空）
+  await apiSystem.call('h-core', 'clearHState', npcId)
   exitHBlock(npc)
   await removeFromTemplate(playerId, npcId)
   const remaining = await countTemplateMembers(playerId)
@@ -252,7 +253,8 @@ export async function judgeCharacterHStateTick(minutes = 0): Promise<void> {
     // 时停 NPC 跳过（时停搬运/时停奸中位置变化是时停机制本身，不结束 H）
     if (isInH(c) && !isTimeStopped(c) && playerLoc && c.current_location !== playerLoc) {
       narrativeLog.write(`${c.name ?? c.id} 离开了。`, 'system', 'h-npc-ai')
-      c.h_state = undefined
+      // h_state 生命周期归 h-core（禁止外部整体清空）
+      await apiSystem.call('h-core', 'clearHState', c.id)
       exitHBlock(c)
       await removeFromTemplate(playerId, c.id)
       // 注释：群交中 → 与疲劳退出同款分流（剩余 1 转单人 / 剩余 0 结束群交+结束 H）；

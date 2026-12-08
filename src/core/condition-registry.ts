@@ -260,6 +260,7 @@ function extractFieldPaths(expr: string): string[] {
     if (!token.includes('.')) continue
     // 注释：首字符须为字母（数字/负号字面量如 0.5、-5 不是字段路径）
     if (!/[A-Za-z]/.test(token[0])) continue
+    // eslint-disable-next-line no-control-regex -- \u0001 是上面的占位符定界符，有意匹配控制字符
     const restored = token.replace(/\u0001(\d+)\u0001/g, (_m, i) => placeholders[Number(i)] ?? '')
     if (!paths.includes(restored)) paths.push(restored)
   }

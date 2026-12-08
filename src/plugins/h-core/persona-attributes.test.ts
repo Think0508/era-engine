@@ -24,7 +24,7 @@ const stubCtx: any = {
   ui: { registerSlot: () => {} },
 }
 
-const PERSONA = ['坚强度', '道德感', '贞操观']
+const PERSONA = ['坚定度', '道德感', '贞操观']
 
 function npc(id = 'npc_1'): any {
   return entitySystem.get('character', id) as any
@@ -61,10 +61,10 @@ describe('人设三属性·声明即注册', () => {
       expect(attrs?.[name]?.default).toBe(50)
     }
     // 条件字典：character.{id}.{属性} 路径已注册（validateField/validateExpression 通过）
-    expect(conditionRegistry.validateField('character.npc_1.坚强度')).toBe(true)
+    expect(conditionRegistry.validateField('character.npc_1.坚定度')).toBe(true)
     expect(conditionRegistry.validateField('character.npc_1.道德感')).toBe(true)
     expect(conditionRegistry.validateField('character.npc_1.贞操观')).toBe(true)
-    const v = conditionRegistry.validateExpression('character.npc_1.坚强度 >= 50')
+    const v = conditionRegistry.validateExpression('character.npc_1.坚定度 >= 50')
     expect(v.ok).toBe(true)
   })
 
@@ -76,15 +76,15 @@ describe('人设三属性·声明即注册', () => {
     }
     const ctx: any = { ...gameContext.getContext(), selectedCharacterId: 'player' }
     // 默认 50 → 中性判定：">= 50" 为真、"< 50" 为假
-    expect(conditionEngine.evaluate('character.player.坚强度 >= 50', ctx)).toBe(true)
-    expect(conditionEngine.evaluate('character.player.坚强度 < 50', ctx)).toBe(false)
+    expect(conditionEngine.evaluate('character.player.坚定度 >= 50', ctx)).toBe(true)
+    expect(conditionEngine.evaluate('character.player.坚定度 < 50', ctx)).toBe(false)
   })
 
   it('P3：角色卡 base 写值（正值）→ 条件阈值两侧翻转', () => {
-    npc('npc_1').base['坚强度'] = 80
+    npc('npc_1').base['坚定度'] = 80
     const ctx: any = { ...gameContext.getContext(), selectedCharacterId: 'npc_1' }
-    expect(conditionEngine.evaluate('character.npc_1.坚强度 >= 50', ctx)).toBe(true)
-    expect(conditionEngine.evaluate('character.npc_1.坚强度 >= 90', ctx)).toBe(false)
+    expect(conditionEngine.evaluate('character.npc_1.坚定度 >= 50', ctx)).toBe(true)
+    expect(conditionEngine.evaluate('character.npc_1.坚定度 >= 90', ctx)).toBe(false)
   })
 
   it('P4：角色卡 base 写值（负值——夸张反向人设）→ 负数字面量可直接比较（2026-08-25 起支持）', () => {

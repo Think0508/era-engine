@@ -92,7 +92,7 @@ describe('condition-registry', () => {
     expect(conditionRegistry.validateExpression('location.tags.has_bedroom == true').ok).toBe(true)
     expect(conditionRegistry.validateExpression('location.tags.has_bedroom == true && player.气血 < 30').ok).toBe(true)
     // selected/target 归一化为 character.{id}.
-    expect(conditionRegistry.validateExpression('selected.talents.巨乳 == 1').ok).toBe(true)
+    expect(conditionRegistry.validateExpression('selected.talents.幼女 == 1').ok).toBe(true)
     expect(conditionRegistry.validateExpression('target.first_times.virgin_V != true && target.talents.性无知 != 1').ok).toBe(true)
     expect(conditionRegistry.validateExpression('character.令狐冲.relations.岳灵珊.好感度 > 60').ok).toBe(true)
     expect(conditionRegistry.validateExpression('character.令狐冲.status.醉意 == true').ok).toBe(true)
@@ -161,3 +161,5 @@ describe('condition-registry', () => {
     ).ok).toBe(true)
   })
 })
+
+

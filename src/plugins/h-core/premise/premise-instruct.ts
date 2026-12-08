@@ -135,10 +135,8 @@ export function registerInstructPremises(registry: any): void {
     womb: [3],
     urethral: [2],
     mouth: [4],
-    hair: [5],
     face: [6],
     breast: [7],
-    axilla: [8],
     hand: [9],
     leg: [10],
     foot: [11],
@@ -147,7 +145,7 @@ export function registerInstructPremises(registry: any): void {
     mouth_or_hand: [4, 9],
     mouth_or_breast: [4, 7],
     mouth_or_deep_throat: [4, 12],
-    any: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    any: [0, 1, 2, 3, 4, 6, 7, 9, 10, 11, 12],
   }
   function insertionIn(part: string) {
     return (ctx: any) => {
@@ -166,11 +164,9 @@ export function registerInstructPremises(registry: any): void {
   registry.registerPremise('PENIS_NOT_IN_TARGET_ANAL', (ctx: any) => !insertionIn('anal')(ctx))
   registry.registerPremise('PENIS_NOT_IN_TARGET_VAGINA_OR_WOMB', (ctx: any) => !insertionIn('vagina_or_womb')(ctx))
   registry.registerPremise('PENIS_NOT_IN_TARGET_WOMB', (ctx: any) => !insertionIn('womb')(ctx))
-  // wait_upon 侍奉位（erArk insert_position 0/1/2/3/4/5/10/11/15 的引擎码 5-12）
-  registry.registerPremise('PENIS_IN_TARGET_HAIR', insertionIn('hair'))
+  // wait_upon 侍奉位（erArk insert_position 0/1/2/3/4/5/10/11/15 的引擎码 5-12；发/腋已删）
   registry.registerPremise('PENIS_IN_TARGET_FACE', insertionIn('face'))
   registry.registerPremise('PENIS_IN_TARGET_BREAST', insertionIn('breast'))
-  registry.registerPremise('PENIS_IN_TARGET_AXILLA', insertionIn('axilla'))
   registry.registerPremise('PENIS_IN_TARGET_HAND', insertionIn('hand'))
   registry.registerPremise('PENIS_IN_TARGET_LEG', insertionIn('leg'))
   registry.registerPremise('PENIS_IN_TARGET_FOOT', insertionIn('foot'))
@@ -185,10 +181,8 @@ export function registerInstructPremises(registry: any): void {
   registry.registerPremise('PENIS_IN_T_URETHRAL', insertionIn('urethral'))
   registry.registerPremise('PENIS_IN_T_MOUSE', insertionIn('mouth'))
   registry.registerPremise('PENIS_NOT_IN_T_MOUSE', (ctx: any) => !insertionIn('mouth')(ctx))
-  registry.registerPremise('PENIS_IN_T_HAIR', insertionIn('hair'))
   registry.registerPremise('PENIS_IN_T_FACE', insertionIn('face'))
   registry.registerPremise('PENIS_IN_T_BREAST', insertionIn('breast'))
-  registry.registerPremise('PENIS_IN_T_AXILLA', insertionIn('axilla'))
   registry.registerPremise('PENIS_IN_T_HAND', insertionIn('hand'))
   registry.registerPremise('PENIS_IN_T_LEG', insertionIn('leg'))
   registry.registerPremise('PENIS_IN_T_FOOT', insertionIn('foot'))
@@ -300,7 +294,7 @@ export function registerInstructPremises(registry: any): void {
     }
   }
 
-  registry.registerPremise('HAVE_BONDAGE', hasItem('绳子'))
+  // HAVE_BONDAGE 由 h-bondage 注册（语义所有者）——此处不得重复注册
   registry.registerPremise('HAVE_VIBRATOR', hasAnyItem(['震动棒', 'V震动棒', 'A震动棒']))
   registry.registerPremise('HAVE_PHILTER', hasItem('媚药'))
   registry.registerPremise('HAVE_CONDOM', hasItem('避孕套'))
@@ -356,13 +350,13 @@ export function registerInstructPremises(registry: any): void {
   registry.registerPremise('NOW_CONDOM', (ctx: any) => {
     const ch = getSelf(ctx)
     if (!ch) return false
-    // erArk body_item[13][1]；h_state.condom 仅兼容镜像
-    return ch?.h_state?.condom === true || ch?.body_items?.['13']?.active === true
+    // erArk body_item[13][1]
+    return ch?.body_items?.['13']?.active === true
   })
   registry.registerPremise('NOW_NOT_CONDOM', (ctx: any) => {
     const ch = getSelf(ctx)
     if (!ch) return false
-    return ch?.h_state?.condom !== true && ch?.body_items?.['13']?.active !== true
+    return ch?.body_items?.['13']?.active !== true
   })
   function sexToyLevelGe(minLevel: number) {
     return (ctx: any) => {
@@ -510,11 +504,8 @@ export function registerInstructPremises(registry: any): void {
     return tags.includes('has_love_hotel')
   })
 
-  // ── 宝珠等级（宝珠系统未实装 → 无宝珠 = 等级 0）──
-  registry.registerPremise('JJ_0', () => true)
-  for (let n = 1; n <= 3; n++) {
-    registry.registerPremise(`JJ_${n}`, () => false)  // TODO 宝珠系统未实装
-  }
+  // 注释：JJ_0~3（阴茎尺寸档）由 body-shape-system 注册（读 canonical body_shape）——
+  // 此处不得重复注册占位（会按加载顺序覆盖真语义）。
 
   // ── 玩家射精/精液前提（射精系统已实装：射精欲/精液量/额外精液量 属性 + dirty 污染）──
   // erArk handle_premise_H.py:1448-1664（查玩家 character_data[0]）
@@ -546,14 +537,8 @@ export function registerInstructPremises(registry: any): void {
   registry.registerPremise('PL_SEMEN_G_2', () => plSemenTotal() > 2)
   registry.registerPremise('PL_SEMEN_L_100', () => plSemenTotal() < 100)
   registry.registerPremise('PL_SEMEN_GE_100', () => plSemenTotal() >= 100)
-  registry.registerPremise('PL_PENIS_NOT_SEMEN_DIRTY', () => {
-    const p = getPlayerChar()
-    return !p?.dirty?.penis_dirty_dict?.semen
-  })
-  registry.registerPremise('PL_PENIS_SEMEN_DIRTY', () => {
-    const p = getPlayerChar()
-    return !!p?.dirty?.penis_dirty_dict?.semen
-  })
+  // 注释：PL_PENIS_SEMEN_DIRTY / PL_PENIS_NOT_SEMEN_DIRTY 由 h-ejaculation 注册
+  // （阴茎精液污浊的所有者）——此处不得重复注册。
 
   // ── 逆推前提（erArk handle_premise_H.py:2031-2044）──
   // 2026-08-11：从恒 false 占位升级为真语义（h-npc-ai 插件消费；npc_active_h 属 h_state
@@ -578,30 +563,15 @@ export function registerInstructPremises(registry: any): void {
   })
 
   // ── 依赖未实装系统 → 恒 false（情境不存在，地文不可达）──
-  // TODO 各系统落地时补语义（校验测试会盯防新未注册前提）：
-  //   子宫体位（B3）/ 隐奸 / 群交 / 逆推 / 催眠逆推·木头人 / 精液·射精（h-ejaculation 对接）
-  //   今日首次（h-first-time）/ 时停解放 / 助手 / 监狱 / 女儿 / 访客 / 睡眠装睡（L1.7）
-  // ★1 修复（confinement 落地 2026-08-14）：T_IMPRISONMENT_1 **已从 placeholder 列表移除**——
-  //   真语义由 confinement-system 在 onLoad 注册（语义所有者），本列表在 onEnable 注册会
-  //   最后覆盖它（生命周期：全部 onLoad 先行、全部 onEnable 后行）——与
-  //   TARGET_SLEEP_H_AWAKE_BUT_PRETEND_SLEEP 同款处理（第七轮修复）
-  // 2026-08-15：EXHIBITIONISM_SEX_MODE_1~4 已从列表移除——露出系统落地，
-  //   真语义由 h-exposure 注册（语义所有者；同 T_IMPRISONMENT_1 先例）
+  // 规则：只有「语义所有者尚未实装」的前提才允许留在这里。任何已实装的所有者
+  // （h-group-sex / h-hidden / h-hypnosis / h-first-time / h-time-stop / h-bondage /
+  // h-exposure / confinement-system / sleep-system …）都由它自己注册；本列表重复注册
+  // 会覆盖真语义（生命周期：全部 onLoad 先行、全部 onEnable 后行），并被
+  // condition-engine 报 premise-dup。历史事故见 git 记录与 docs/h-core.md。
   const pendingFalse = [
+    // 子宫体位（B3）、助手、女儿、访客、精液 CVP：对应系统未实装
     'DR_WOMB_POSITION_INSERT', 'DR_WOMB_POSITION_SEX',
-    'GROUP_SEX_MODE_ON',
-    'HIDDEN_SEX_MODE_1', 'HIDDEN_SEX_MODE_2', 'HIDDEN_SEX_MODE_3', 'HIDDEN_SEX_MODE_4',
-    'T_HIDDEN_SEX_MODE_1_OR_3', 'T_HIDDEN_SEX_MODE_2_OR_4',
-    'T_HYPNOSIS_ACTIVE_H', 'T_HYPNOSIS_BLOCKHEAD',
-    'T_FIRST_A_SEX_IN_TODAY', 'T_FIRST_SEX_IN_TODAY', 'T_FIRST_U_SEX_IN_TODAY',
-    'TARGET_TIME_STOP_ORGASM_RELASE',
     'T_IS_ASSISTANT', 'TARGET_IS_PLAYER_DAUGHTER', 'TARGET_VISITOR_FLAG_1',
-    // 注释：★1 修复（2026-08-11 第七轮）：TARGET_SLEEP_H_AWAKE_BUT_PRETEND_SLEEP 两条
-    // **已从 placeholder 列表移除**——真语义由 sleep-system 在 onLoad 注册（语义所有者），
-    // 本列表在 onEnable 注册会最后覆盖它（生命周期：全部 onLoad 先行、全部 onEnable 后行）→
-    // 装睡/醒来地文 7700+ 条静默死亡（第六轮修复因此无效，第七轮确认并移除）
-    'PLACE_SOMEONE_NOT_IN_HIDDEN_AND_CONSCIOUS',
-    // 注释：目标精液污染 > 1（erArk Dirty 类型 CVP，hair 地文用）——依赖精液系统（h-ejaculation）落地
     'CVP_A2_DIRTY|B0_G_1',
   ]
   for (const id of pendingFalse) {

@@ -1,6 +1,6 @@
 // 注释：h-bondage 插件——紧缚系统
 // 绳艺捆绑，完全对齐 erArk bondage 系统
-// - h_state.bondage: int（0=未捆绑, 1-15=捆绑类型ID）
+// - h_state.bondage_type: int（0=未捆绑, 1-15=捆绑类型ID）
 // - 前提：HAVE_BONDAGE / SELF_NOW_BONDAGE / TARGET_NOW_BONDAGE 等
 // - 效果：bind / unbind / bondage_tick
 // - 每行动后 tick：欲情/羞耻/苦痛 += time×3 × getAdj × level×0.5
@@ -106,7 +106,7 @@ export function onLoad(_ctx: PluginContext): void {
       const ch = entitySystem.get('character', id) as any
       if (!ch) continue
       if (!ch.h_state) continue
-      ch.h_state.bondage = bondageId
+      ch.h_state.bondage_type = bondageId
       const cfg = bondageTypes.find(b => b.id === bondageId)
       const name = cfg?.name ?? bondageId.toString()
       narrativeLog.write(`${ch.name ?? id} 被捆成了${name}`, 'system', 'h-bondage')
@@ -130,7 +130,7 @@ export function onLoad(_ctx: PluginContext): void {
     for (const id of execCtx._targetIds as string[]) {
       const ch = entitySystem.get('character', id) as any
       if (!ch?.h_state) continue
-      ch.h_state.bondage = 0
+      ch.h_state.bondage_type = 0
       narrativeLog.write(`${ch.name ?? id} 的绳子被解开了`, 'system', 'h-bondage')
       if (!ch.base) ch.base = {}
       ch.base[ATTR.OBEDIENCE] = Math.min(99999, (ch.base[ATTR.OBEDIENCE] ?? 0) + Math.floor(addTime * 1.5))
@@ -157,7 +157,7 @@ export function onLoad(_ctx: PluginContext): void {
     for (const id of execCtx._targetIds as string[]) {
       const ch = entitySystem.get('character', id) as any
       if (!ch?.h_state) continue
-      const bId = ch.h_state.bondage ?? 0
+      const bId = ch.h_state.bondage_type ?? 0
       if (bId <= 0) continue
       const cfg = bondageTypes.find(b => b.id === bId)
       if (!cfg) continue
@@ -211,28 +211,28 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
     const charId = getSelfId(ctx2)
     if (!charId) return false
     const ch = entitySystem.get('character', charId) as any
-    return (ch?.h_state?.bondage ?? 0) > 0
+    return (ch?.h_state?.bondage_type ?? 0) > 0
   })
 
   reg('SELF_NOT_BONDAGE', (ctx2: any) => {
     const charId = getSelfId(ctx2)
     if (!charId) return true
     const ch = entitySystem.get('character', charId) as any
-    return (ch?.h_state?.bondage ?? 0) <= 0
+    return (ch?.h_state?.bondage_type ?? 0) <= 0
   })
 
   reg('TARGET_NOW_BONDAGE', (ctx2: any) => {
     const charId = getTargetId(ctx2)
     if (!charId) return false
     const ch = entitySystem.get('character', charId) as any
-    return (ch?.h_state?.bondage ?? 0) > 0
+    return (ch?.h_state?.bondage_type ?? 0) > 0
   })
 
   reg('TARGET_NOT_BONDAGE', (ctx2: any) => {
     const charId = getTargetId(ctx2)
     if (!charId) return true
     const ch = entitySystem.get('character', charId) as any
-    return (ch?.h_state?.bondage ?? 0) <= 0
+    return (ch?.h_state?.bondage_type ?? 0) <= 0
   })
 
   // 注释：每次 H 行动后 bondage_tick
@@ -241,7 +241,7 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
     const bound: string[] = []
     for (const ch of entitySystem.getAll('character')) {
       const c = ch as any
-      if ((c.h_state?.bondage ?? 0) > 0) bound.push(c.id)
+      if ((c.h_state?.bondage_type ?? 0) > 0) bound.push(c.id)
     }
     if (bound.length === 0) return
     await apiSystem.call('effect-system', 'execute', [{ type: 'bondage_tick', params: { target: 'self' } }], {
@@ -255,7 +255,7 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
   eventBus.on('h:end', () => {
     for (const ch of entitySystem.getAll('character')) {
       const c = ch as any
-      if (c.h_state?.bondage) c.h_state.bondage = 0
+      if (c.h_state?.bondage_type) c.h_state.bondage_type = 0
     }
   })
 
@@ -263,11 +263,11 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
   ctx.api.register('h-bondage', {
     getBondage: (charId: string): number => {
       const ch = entitySystem.get('character', charId) as any
-      return ch?.h_state?.bondage ?? 0
+      return ch?.h_state?.bondage_type ?? 0
     },
     getBondageName: (charId: string): string => {
       const ch = entitySystem.get('character', charId) as any
-      const bId = ch?.h_state?.bondage ?? 0
+      const bId = ch?.h_state?.bondage_type ?? 0
       const cfg = bondageTypes.find(b => b.id === bId)
       return cfg?.name ?? ''
     },

@@ -10,6 +10,7 @@ import { apiSystem } from '../../core/api'
 import { entitySystem } from '../../core/entity-system'
 import { gameContext } from '../../core/game-context'
 import { createCommandEvaluators } from '../utils/command-eval'
+import { assignCommandNumbers } from '../utils/command-numbering'
 import { useGameStore } from '../stores/game-store'
 import { useUIStore } from '../stores/ui-store'
 import { useKeyInput } from '../composables/useKeyInput'
@@ -73,15 +74,19 @@ const exCommands = computed<CommandDef[]>(() => {
   return uiStore.cheatCommands ? cmds : cmds.filter(c => !c.id.startsWith('@'))
 })
 
-// 注释：编号
-const numberedActCommands = computed(() => actCommands.value.map((c, i) => ({ ...c, number: i + 1 })))
-const numberedFavoriteCommands = computed(() => favoriteCommands.value.map((c, i) => ({ ...c, number: i + 1 })))
-const numberedExCommands = computed(() => exCommands.value.map((c, i) => ({ ...c, number: i + 200 })))
+// 注释：编号——单一映射同时驱动显示与数字键（收藏夹与 Act 重复展示同一指令时共享编号）
+const commandNumbers = computed(() => assignCommandNumbers(
+  favoriteCommands.value.map(c => c.id),
+  actCommands.value.map(c => c.id),
+  exCommands.value.map(c => c.id),
+))
+const numberedActCommands = computed(() => actCommands.value.map(c => ({ ...c, number: commandNumbers.value.get(c.id) ?? 0 })))
+const numberedFavoriteCommands = computed(() => favoriteCommands.value.map(c => ({ ...c, number: commandNumbers.value.get(c.id) ?? 0 })))
+const numberedExCommands = computed(() => exCommands.value.map(c => ({ ...c, number: commandNumbers.value.get(c.id) ?? 0 })))
 
 const numberToCommand = computed<Map<number, string>>(() => {
   const map = new Map<number, string>()
-  numberedActCommands.value.forEach(c => map.set(c.number, c.id))
-  numberedExCommands.value.forEach(c => map.set(c.number, c.id))
+  for (const [id, number] of commandNumbers.value) map.set(number, id)
   return map
 })
 

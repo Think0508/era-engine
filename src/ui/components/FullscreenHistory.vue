@@ -1,13 +1,15 @@
 // 注释：FullscreenHistory — 全屏历史日志（从 gameStore 读取所有 entry）
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useGameStore } from '../stores/game-store'
 import FormattedText from './FormattedText.vue'
 
 const gameStore = useGameStore()
 const emit = defineEmits<{ (e: 'done'): void }>()
 
-const entries = gameStore.historyLog
+// 注释：historyLog 在超过上限时会被整体重新赋值——必须用 computed 保持响应式引用
+const entries = computed(() => gameStore.historyLog)
 
 function entryClass(entry: any): string {
   return `hist-entry hist-type-${entry.type}`

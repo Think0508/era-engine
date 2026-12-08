@@ -39,7 +39,7 @@ export async function runSexAssist(wardenId: string, nowMinutes?: number): Promi
     if (nowMinutes - lastAssistAtMinutes < SEX_ASSIST_MIN_INTERVAL_MINUTES) return
     lastAssistAtMinutes = nowMinutes
   }
-  let cmdId: string | null = null
+  let cmdId: string | null
   try {
     cmdId = await sexAssistSource(wardenId)
   } catch (err) {

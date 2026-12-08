@@ -23,7 +23,7 @@ export function validateCharacterContract(mod: LoadedMod, modName: string): void
 
   // category 命名空间（social/economy/combat…）动态纳入分层已知集
   const categoryNamespaces = new Set<string>()
-  const attrNsMap: Record<string, string> = { parameter: 'params', mark: 'marks', ability: 'abilities' }
+  const attrNsMap: Record<string, string> = { parameter: 'params', ability: 'abilities' }
   for (const def of Object.values(mod.attributes)) {
     categoryNamespaces.add(attrNsMap[def.category] ?? def.category)
   }
@@ -32,7 +32,6 @@ export function validateCharacterContract(mod: LoadedMod, modName: string): void
   const attributeNamespaces: Array<[string, Set<string>]> = [
     ['base', knownAttrs],
     ['params', knownAttrs],
-    ['marks', knownAttrs],
     ['abilities', new Set([...knownAbilities, ...knownAttrs])],
     ['talents', knownTalents],
   ]
@@ -415,35 +414,6 @@ export function validateRelations(mod: LoadedMod, modName: string): void {
   }
 }
 
-// 注释：inventory 归一化（2026-08-09 example-mod 验证暴露的真问题）——
-// 运行时 API（inventory-system add/remove/use、hunger、set-system、h-bondage）全部用
-// 数组形式 [{itemId, count}]；角色数据/旧文档的对象写法 { 物品ID: count } 加载时不转换
-// → addItem/removeItem/饥饿/套装检查对对象调用 .find/.some 抛 TypeError（崩溃链），
-// 且条件路径 inventory.{item}.count 恒 false。加载时统一转为数组（幂等）。
-export function normalizeMarksToAbilities(char: any, mod?: LoadedMod): void {
-  if (!char) return
-  if (!char.abilities) char.abilities = {}
-  const attributes = mod?.attributes
-  if (attributes) {
-    for (const [attrName, def] of Object.entries(attributes)) {
-      if (def.category !== 'mark') continue
-      if (char.abilities[attrName] === undefined) {
-        char.abilities[attrName] = { level: 0, xp: 0 }
-      }
-    }
-  }
-  const rawMarks = char.marks
-  if (!rawMarks || typeof rawMarks !== 'object') return
-  for (const [markName, value] of Object.entries(rawMarks) as [string, any][]) {
-    if (typeof value !== 'number' || value <= 0) continue
-    const existing = char.abilities[markName]
-    if (existing && typeof existing === 'object' && (existing.level ?? 0) > 0) continue
-    // 注释：⚠️ 2026-08-14 第七轮审计——覆盖 0 级条目时保留已有 xp（原实现
-    // {level: value, xp: 0} 会把 0 级但已有经验的条目 xp 静默清零）
-    char.abilities[markName] = { level: value, xp: existing && typeof existing === 'object' ? (existing.xp ?? 0) : 0 }
-  }
-}
-
 // 注释：校验 location parent 和 graph edge 引用存在
 export function validateLocations(mod: LoadedMod, modName: string): void {
   // Validate parent exists
@@ -695,7 +665,7 @@ export function validateManualDefs(mod: LoadedMod): void {
       if (!def?.category) {
         errorReporter.report({
           source: 'mod-loader', severity: 'error',
-          message: `${owner} 是技能秘籍（kind 缺省/\"skill\"）但没有 category（武功类别）——每层系数成长无法决定落到哪个属性`,
+          message: `${owner} 是技能秘籍（kind 缺省/"skill"）但没有 category（武功类别）——每层系数成长无法决定落到哪个属性`,
           suggestion: `补 category = "拳掌" 之类，或显式写 kind = "internal"/"passive"（那两类不做自动系数成长）`,
         })
       } else if (!categoryAttrs[def.category]) {

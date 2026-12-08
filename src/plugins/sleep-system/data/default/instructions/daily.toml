@@ -5,7 +5,7 @@
 [[instructions]]
 id = "sleep"
 label = "睡觉"
-type = "daily"
+category = "daily"
 time_cost = -1
 advance_to_hour = 6
 settle_mode = "sleep"
@@ -51,7 +51,7 @@ effects = [
 [[instructions]]
 id = "ask_target_sleep"
 label = "让对方去睡觉"
-type = "daily"
+category = "daily"
 time_cost = 10
 priority = 50
 # erArk behavior: （InstructConfig 1022）

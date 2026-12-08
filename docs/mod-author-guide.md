@@ -567,7 +567,7 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 | | `baseValue` | 基础固定值，默认 50 |
 | `pain_by_lubrication` | — | 121：目标苦痛 = base(30)×(苦痛刻印系数 + 润滑苦痛系数)，润滑越少苦痛系数越高（erArk default.py:8255） |
 | `pain_by_part` | `part` | 122-125：V/A/U/W 性交苦痛 = base(V/A=30/U=1000/W=100)×(苦痛刻印系数 + max(润滑系数−腰技系数,0)×扩张尺寸系数)；W 子宫奸 ×3（erArk default.py:8287-8468） |
-| `feel_by_sex` | `part` | 131-134：性交快感/欲情：快感 = base(50)×sqrt(目标感度×发起者.技巧) + (阴茎大小/2+腰技/2)，欲情额外修正同；后穴(A)欲情只加阴茎大小项（erArk :8552 源码原样）（erArk default.py:8471-8636） |
+| `feel_by_sex` | `part` | 131-134：性交快感/欲情：快感 = base(50)×sqrt(目标感度×发起者.技巧) + (阴茎尺寸档/2+腰技/2)，欲情额外修正同；后穴(A)欲情只加阴茎尺寸档项（erArk :8552 源码原样）（erArk default.py:8471-8636） |
 | `pain_to_h` | — | 135：心理快感 = base(50)×sqrt(心理感度×发起者.技巧) + 受虐系数；欲情 + 技巧+受虐；苦痛 + 技巧+受虐（erArk default.py:8639-8680） |
 
 > 以上 5 个效果全走 settleOneState 通用管线（tenths_add/连续减值/素质修正/无意识门控自动生效），
@@ -650,17 +650,17 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 - **warning**：`use` 值未注册（useRegistry）；`consume` 非 boolean；`price`/`level`/`time_cost` 非 number
 - **不校验**：tags 内容、attack_bonus/defense_bonus、槽位冲突
 
-## 人设属性（坚强度/道德感/贞操观）
+## 人设属性（坚定度/道德感/贞操观）
 
 角色固有属性（2026-08-25 裁决，`docs/persona-attributes.md`）：**纯静态人设数据**——写角色时定初始值，不接任何指令来源/挂钩/钳制/换算。
 
-- **三属性**：`坚强度`（抗威胁）/ `道德感`（抗哄骗·道义）/ `贞操观`（抗淫猥·性胁迫），h-core 默认层声明（category=social，default=50，display 分组「人设」）
+- **三属性**：`坚定度`（抗威胁）/ `道德感`（抗哄骗·道义）/ `贞操观`（抗淫猥·性胁迫），h-core 默认层声明（category=social，default=50，display 分组「人设」）
 - **刻度约定**（作者约定，引擎不钳制）：`50` = 常人中性（**不写即 50**）；`0` = 完全无此特质；`100` = 极强；**负值** = 夸张反向人设（比"完全无"更夸张的软弱/无道德感/放荡，为特殊人设预留）
 - **写法**（与其他属性同表同机制）：named `characters/named/令狐冲/base.toml`、批量 `characters/roster.toml`、模板 `templates/character/*.toml`、路人 `npc.toml` overrides：
   ```toml
-  base = { "坚强度" = 80, "道德感" = 90, "贞操观" = 85 }
+  base = { "坚定度" = 80, "道德感" = 90, "贞操观" = 85 }
   ```
-- **条件引用**（声明即注册）：`character.令狐冲.坚强度 >= 70`、`character.某女.贞操观 < 30`、`character.某女.道德感 == -30`
+- **条件引用**（声明即注册）：`character.令狐冲.坚定度 >= 70`、`character.某女.贞操观 < 30`、`character.某女.道德感 == -30`
 - ⚠️ 条件引擎**支持负数字面量**（`-` 后紧跟数字即负数，如 `道德感 >= -50`）；**二元算术仍禁**（`a - b` 报错，复杂逻辑走 condition_script/专用 effect）
 - ⚠️ 稀有事件若需改人设：用 `set_attribute`（不钳制、可写负）；`modify_attribute` 会把负值钳到 0
 - 边界：`talents.toml` 的「坚强/脆弱」天赋（结算系数微调）保留原样，不并入属性
@@ -671,16 +671,15 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 > 写角色数据（roster/named/base.toml）前必读。速查要点：
 
 - **定义权威**：`definitions/attributes.toml`（h-core 提供全套默认，mod 可覆写/新增）——角色数据禁止裸字段，未定义键 → 加载 warning
-- **命名空间映射**：`category=base` → 写 `base = {}`；`parameter` → `params = {}`；`mark` → `marks = {}`；`ability` → `abilities = {}`（简写数字，加载展开为 `{level, xp}`）
+- **命名空间映射**：`category=base` → 写 `base = {}`；`parameter` → `params = {}`；`ability` → `abilities = {}`（简写数字，加载展开为 `{level, xp}`）
 - **最小必需集**（角色必须有的字段，缺了结算/判定静默失效）：
   - base：体力/气力/体力上限/气力上限/好感度/信赖度/欲望值/射精欲/射精欲上限/精液量/精液量上限
   - params：皮肤/胸部/阴蒂/阴茎/阴道/后穴/子宫/口喉/心理 + 润滑/习得/恭顺/好意/欲情/快乐/先导/屈服/羞耻/苦痛/恐怖/抑郁/反感
-  - marks：快乐/屈服/苦痛/恐怖/反发刻印
-  - abilities：技巧/顺从/亲密/欲望/露出/施虐/受虐
+  - abilities：技巧/顺从/亲密/欲望/露出/施虐/受虐；刻印：快乐/屈服/苦痛/恐怖/反发
   - 其余（疲劳度/饥饿值/感度组/扩张/话术/隐蔽/性技/排卵周期/精神…）缺失 = 对应功能静默关闭
 - **默认值**：全部在 `docs/character-schema.md` §2 属性表（mod 不写 → 用 default；读档缺字段自动补齐 + warning）
 - **字段分层（ADR-0007，schema §11）——写角色数据前先对号入座**：
-  - ✅ **L1 能写**：`base`（气力/好感度/自定义属性）、`abilities`（含刻印：`快乐刻印 = 2`）、`marks`（自动归一化到 abilities）、`talents`、`experience`、`first_times`（`virgin_V = true` = 非处女）、`status_effects`（初始）、`relations`、`inventory`、`equipment`、`assets`、`behavior`、`current_location`（初始）、`dead`、`pregnancy`（孕妇初始设定）
+  - ✅ **L1 能写**：`base`（气力/好感度/自定义属性）、`abilities`（含刻印：`快乐刻印 = 2`）、`talents`、`experience`、`first_times`（`virgin_V = true` = 非处女）、`status_effects`（初始）、`relations`、`inventory`、`equipment`、`assets`、`behavior`、`current_location`（初始）、`dead`、`pregnancy`（孕妇初始设定）
   - ⚠️ **L2 罕见**：`params`（daily_reset 每日清零，写了仅首日意义）、`sp_flag`（需插件声明）——写了有 warning，正常不写
   - 🚫 **L3 别碰**：`h_state` / `body_items` / `first_records` / `dirty` / `hypnosis` / `action_info` / `achievement` / `equipment_off` / `equipment_visible` / `equipment_blood`——系统运行时管理，写了无效
 - **经验**：`experience = { 数值id = 次数 }`（erArk 数值直通，禁改键名）

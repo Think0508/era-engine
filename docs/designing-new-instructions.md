@@ -1,7 +1,7 @@
 # 设计新指令手册（含实行判定链管线）
 
 > 适用：在 era-engine 中新增一条玩家/NPC 可执行指令（TOML 数据），尤其是带“目标是否接受/退缩”的 H/猥亵/社交类指令。
-> 关联：`docs/mod-author-guide.md` · `docs/superpowers/plans/2026-08-25-favorite-position-part-system.md`
+> 关联：`docs/mod-author-guide.md` · `docs/instruction-replication/migration-workflow.md`
 > 经验来源：chat/stroke/rest/take_shower 复刻 + 喜欢体位/部位 + 判定链文本。
 
 ---

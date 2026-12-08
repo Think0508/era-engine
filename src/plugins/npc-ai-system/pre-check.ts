@@ -52,7 +52,7 @@ export function tiredGate(_charId: string, char: any, _now: number): PreCheckRes
 function hasAttr(char: any, name: string): boolean {
   if (!char) return false
   if (char[name] !== undefined) return true
-  for (const ns of ['base', 'params', 'marks', 'abilities', 'talents', 'flags', 'combat', 'social', 'economy']) {
+  for (const ns of ['base', 'params', 'abilities', 'talents', 'flags', 'combat', 'social', 'economy']) {
     const c = char[ns]
     if (c && typeof c === 'object' && c[name] !== undefined) return true
   }

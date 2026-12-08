@@ -229,7 +229,7 @@ function checkFertilization(char: any, shooterId?: string): void {
   // 射精方标记；h_state.thick_semen 与 talents['浓厚精液'] 等价）
   if (shooterId) {
     const shooter = entitySystem.get('character', shooterId) as any
-    if (shooter && (shooter.talents?.['浓厚精液'] || shooter.h_state?.thick_semen)) {
+    if (shooter?.talents?.['浓厚精液']) {
       rate *= 2
     }
   }
@@ -281,13 +281,22 @@ function initPregnancy(char: any): void {
   char.pregnancy = initPregnancyData()
 }
 
-// 注释：乳汁上限计算（对齐 erArk pregnancy.py:194 milk_max = 150 + (talent_id - 121) * 40）
-// 胸围天赋 → 上限：贫乳190 / 普乳230 / 巨乳270 / 爆乳310（绝壁121无对应，默认150）
+// 注释：乳汁上限——按 canonical 视觉胸围（body_shape 当前 bust）分档：
+// bust <70 → 150（原默认）/ 70–80 → 190 / 80–90 → 230 / 90–100 → 270 / >=100 → 310
+// 旧实现读 char.talents 的胸部天赋；旧天赋将删除，改为 body-shape API 的 canonical 当前胸围。
 function calcMilkMax(char: any): number {
-  const chestMap: Record<string, number> = { '贫乳': 190, '普乳': 230, '巨乳': 270, '爆乳': 310 }
-  for (const [talentName, max] of Object.entries(chestMap)) {
-    if (char.talents?.[talentName]) return max
+  let bust: number | null = null
+  try {
+    const v = apiSystem.callSync('body-shape', 'getBust', char?.id)
+    if (typeof v === 'number' && Number.isFinite(v)) bust = v
+  } catch {
+    // body-shape-system 未启用/未注册：沿用旧默认 150
   }
+  if (bust === null) return 150
+  if (bust >= 100) return 310
+  if (bust >= 90) return 270
+  if (bust >= 80) return 230
+  if (bust >= 70) return 190
   return 150
 }
 

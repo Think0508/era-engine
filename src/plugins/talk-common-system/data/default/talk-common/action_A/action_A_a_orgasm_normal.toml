@@ -1306,23 +1306,23 @@ conditions = "selected.后穴 >= 90000"
 context = "在{location.name}里，{target.name}的身体猛然绷紧，被开发到极致淫敏的{anal}以标准绝顶的力道剧烈痉挛收缩着。\n腰肢反复地高高弓起又无力落下，大腿根抽搐着痉挛，臀瓣不住地颤动，滑热的肠液顺着收缩的穴口一股股流淌出来，完整的肛肠高潮浪潮把她整个人淹没，呼吸彻底乱套，意识也被泡得晕晕乎乎地开始涣散。"
 
 [[entries]]
-conditions = "selected.talents.小臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 < 78)"
 context = "一股汹涌的快感如浪潮般从后穴深处炸开，{target.name}小巧紧致的臀部猛地绷紧，{anal}强烈而有节奏地痉挛收缩起来。\n纤细的腰肢高高弓起，双腿控制不住地颤抖，娇小的臀瓣不住抽动，肠液顺着穴口明显地流淌而出。\n她的呼吸急促失序，意识开始变得模糊，一次完完整整的肛肠绝顶将这具娇小的身体彻底淹没。"
 
 [[entries]]
-conditions = "selected.talents.小臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 < 78)"
 context = "{anal}骤然爆发出剧烈的绞缩，{target.name}那小巧玲珑的臀部剧烈战栗着，快感从菊穴深处一波接一波席卷全身。\n紧致的臀肉狠狠夹紧又无力松开，小腹反复抽搐，四肢绷紧发颤，温热的肠液从翕张的穴口涌淌出来。\n她的眼神逐渐涣散迷蒙，喉咙里溢出破碎的媚音，正正经经的肛肠绝顶让这具敏感的娇躯沉溺在灭顶的酥麻之中。"
 
 [[entries]]
-conditions = "selected.talents.小臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 < 78)"
 context = "后庭深处的快感终于积累到了顶点，{target.name}纤细紧致的小臀猛烈痉挛，{anal}一阵阵地强烈收缩蠕动，将标准而完整的绝顶高潮尽数展现。\n她的腰部明显地向上弓起，脚趾用力蜷缩，娇小的臀丘不受控制地摇晃颤动，肠液较多地渗流而下。\n潮红爬满脸颊，神志开始飘忽朦胧，铺天盖地的肛肠快感令她浑身酥软无力。"
 
 [[entries]]
-conditions = "selected.talents.小臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 < 78)"
 context = "肛肠内积攒的酥麻在这一刻轰然决堤，{target.name}那紧窄敏感的{anal}猛烈地痉挛绞紧，小小的臀部整个绷得发硬又剧烈发颤。\n海浪般的绝顶快感席卷四肢百骸，纤瘦的腰身反复弓起抽动，大腿内侧抖个不停，穴口一开一合地吐出温热的肠液。\n她急促地喘息着，意识渐渐模糊涣散，这次强度十足的后穴绝顶让娇小的身躯彻底失守。"
 
 [[entries]]
-conditions = "selected.talents.小臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 < 78)"
 context = "一声拔高的娇吟中，{target.name}迎来了一次货真价实的肛肠绝顶，{anal}疯狂地收缩痉挛，紧致小巧的臀肉随之剧烈地颤抖抽搐。\n快感的巨浪一遍遍冲刷着全身，细腰高高拱起又瘫软下去，双膝发颤几乎支撑不住，肠液沿着痉挛的穴口大股淌落。\n她的呼吸乱作一团，脑海被绝顶的白光搅得朦胧，敏感的小臀仍在余韵中止不住地轻颤。"
 
 [[entries]]
@@ -1346,43 +1346,43 @@ conditions = "premise(target_is_player_daughter)"
 context = "一场彻底而典型的绝顶猛然席卷{target.name}全身，{anal}强烈地一收一缩，将积蓄已久的快感尽数释放，肠液顺着腿根明显地滑落，濡湿一片。\n她的腰身剧烈地弓起又跌落，纤细的手指紧紧抠住身下，四肢止不住地绷紧痉挛，面颊绯红一片，唇齿间漏出破碎的喘息。\n作为女儿的羞耻与浓烈的快感交缠在一起，让她的意识渐渐迷蒙飘远，浑身仍在余韵中战栗不休。"
 
 [[entries]]
-conditions = "selected.talents.普臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 78 && body_shape.selected.围度.臀围 < 87)"
 context = "一股完整而汹涌的绝顶快感从后穴深处轰然炸开，{target.name}匀称圆润的臀肉猛地绷紧，{anal}强烈而有节奏地痉挛收缩着。\n她的腰肢明显地向上弓起，形状恰到好处的臀瓣在高潮中止不住地颤动，肠液较明显地从穴口渗流而出。\n呼吸急促失序，意识开始变得模糊，这是一次货真价实的肛门绝顶。"
 
 [[entries]]
-conditions = "selected.talents.普臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 78 && body_shape.selected.围度.臀围 < 87)"
 context = "快感如海浪般席卷全身，{target.name}那对弹性十足的臀丘剧烈地绷紧又放松，{anal}一阵接一阵地强烈痉挛，将标准绝顶该有的反应尽数展露。\n小腹反复抽搐，四肢绷紧颤抖，圆润适中的臀肉随着高潮的节拍微微晃动，温热的肠液顺着股缝缓缓淌落。\n她的眼神逐渐涣散迷蒙，整个人沉浸在这波完整的肛肠绝顶浪潮之中。"
 
 [[entries]]
-conditions = "selected.talents.普臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 78 && body_shape.selected.围度.臀围 < 87)"
 context = "{anal}骤然爆发出强烈而规律的收缩痉挛，{target.name}发出一声拔高的娇媚呻吟，匀称柔韧的臀部曲线在痉挛中绷出诱人的弧度。\n这是一次正常强度的完整绝顶，腰部高高弓起后又无力落下，大腿根部止不住地抽搐颤栗，量比先前更多的肠液从后穴涌出。\n她的神志开始飘忽模糊，却还未被这股快感彻底冲垮。"
 
 [[entries]]
-conditions = "selected.talents.普臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 78 && body_shape.selected.围度.臀围 < 87)"
 context = "后穴深处积攒的快感终于抵达顶点，{target.name}的{anal}猛烈地痉挛紧缩，富有弹性的浑圆臀肉狠狠夹紧又颤抖着松开。\n绝顶该有的一切典型反应一齐涌现，腰肢深深弓起，脚趾用力蜷缩，小腹一下下地抽动，肠液明显地自穴口溢出流淌。\n潮红爬满她的脸颊，意识渐渐被甜美的浪潮浸得模糊，身体完全交给了这场肛门高潮。"
 
 [[entries]]
-conditions = "selected.talents.普臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 78 && body_shape.selected.围度.臀围 < 87)"
 context = "一波完整的绝顶高潮在{target.name}的肠道深处轰然引爆，{anal}不受抑制地强烈收缩痉挛，自然圆润的臀部弧线随之剧烈地绷紧战栗。\n她整个人向后仰起，四肢发颤，呼吸凌乱破碎，柔软适中的臀瓣一阵阵地哆嗦抖动，温热的肠液从抽搐的后穴中渗涌而出。\n这股席卷全身的浪潮令她的思绪开始发昏发飘，淫靡又满足。"
 
 [[entries]]
-conditions = "selected.talents.巨臀 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.臀围 >= 87) && premise(high_1)"
 context = "一股强烈的绝顶快感猛然自{target.name}的后穴深处炸开，{anal}强烈而有节奏地痉挛收缩着，那对硕大丰满的巨臀随之剧烈地颤抖晃荡，饱满的臀肉掀起一层层令人目眩的肉浪。\n她的腰肢高高弓起，四肢绷紧战栗，小腹反复抽搐，{anal}里有肠液较明显地淌出，呼吸急促失序，意识开始变得朦胧模糊，完完整整地迎来了一次正常强度的肛门绝顶。"
 
 [[entries]]
-conditions = "selected.talents.巨臀 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.臀围 >= 87) && premise(high_1)"
 context = "{target.name}那对惊人丰满的巨臀猛地绷紧夹拢，{anal}爆发出一波接一波强烈的规律痉挛，累积到顶点的肛肠快感如海浪般席卷了她的全身。\n肥美厚实的臀瓣不受控制地波浪般震荡着，腰身明显向上弓起又颤颤落下，双腿抖个不停，肠液顺着痉挛的穴口悄悄流下，她的眼神逐渐涣散迷蒙，彻底沉浸在这场完整而典型的后穴高潮之中。"
 
 [[entries]]
-conditions = "selected.talents.巨臀 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.臀围 >= 87) && premise(high_1)"
 context = "后穴里积攒的淫靡快感终于冲破了临界点，{anal}猛烈地抽紧痉挛，{target.name}丰满得夸张的巨大肥臀霎时剧烈摇晃起来，两团饱胀的臀肉互相拍击出淫猥的闷响。\n她仰起脖颈发出甜腻的呻吟般气音，腰肢深深弓起，脚趾用力蜷缩，小腹一阵阵抽动，穴口渗出的肠液打湿了股缝，意识在这次不折不扣的肛门绝顶中开始飘忽模糊。"
 
 [[entries]]
-conditions = "selected.talents.巨臀 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.臀围 >= 87) && premise(high_1)"
 context = "绝顶的电流窜过尾椎，{target.name}整个人猛然痉挛，{anal}以完整绝顶该有的力度剧烈收缩吮吸着，那副肉感十足的巨臀随之颤动不止，丰腴的臀浪一波未平一波又起。\n她的双手无助地抓紧，膝盖发软打颤，泛红的脸上写满了失神的淫态，后穴深处的肠液被痉挛挤出穴口，缓缓流落，思绪被这场标准而汹涌的肛肠高潮搅得一片朦胧。"
 
 [[entries]]
-conditions = "selected.talents.巨臀 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.臀围 >= 87) && premise(high_1)"
 context = "{target.name}的肥硕巨臀骤然高高翘起又猛烈摇颤，{anal}正经历着一次完整的绝顶——强烈、规律而绵长的痉挛收缩一波波传遍全身。\n那两瓣沉甸甸的丰臀肉弹性十足地震荡着，掀起靡乱的肉波，她的腰背弓成弧线，大腿根部剧烈发颤，呼吸乱成一团，肠液从收缩的穴口滑腻地溢出，清明的意识渐渐蒙上快感的白雾。"
 
 [[entries]]

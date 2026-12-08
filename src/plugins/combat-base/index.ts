@@ -311,11 +311,11 @@ function recordFormula(rec: {
   ].filter(Boolean)
   const lines = [bits.join(' ')]
   const partsText = formatParts(record.parts)
-  if (partsText) lines.push(`　中间量：${partsText}`)
+  if (partsText) lines.push(`\u3000中间量：${partsText}`)
   const srcText = formatChannelBag(record.channels.source)
   const tgtText = formatChannelBag(record.channels.target)
-  if (srcText) lines.push(`　攻方通道：${srcText}`)
-  if (tgtText) lines.push(`　守方通道：${tgtText}`)
+  if (srcText) lines.push(`\u3000攻方通道：${srcText}`)
+  if (tgtText) lines.push(`\u3000守方通道：${tgtText}`)
   narrativeLog.write(lines.join('\n'), 'combat', 'combat-base')
 }
 
@@ -1832,7 +1832,7 @@ async function executeHit(
   const defender = combat.combatants.get(job.target)!
   const baseCtx = makePhaseCtx(combat, job, attacker, defender, { skillDef, skillLevel })
 
-  // a. 出手前　b. 出手时（相位的统计/通道修正作用于本段的命中/暴击/伤害判定）
+  // a. 出手前 b. 出手时（相位的统计/通道修正作用于本段的命中/暴击/伤害判定）
   // 起点 = action_pre 相位的叠加（本次行动全部段共享；仅归属者可享——反击/复读作业不得借用）
   const actionOverlay = combat.actionOverlayOwner === attacker.entityId ? combat.actionOverlay : zeroOverlay()
   const preOverlay = zeroOverlay()
@@ -1878,7 +1878,7 @@ async function executeHit(
     source: attacker, target: defender, skill: skillDef, hits, hitIdx, combat,
     talentMods: attacker.talentDamageMods, skillLevel, channels: baseDamageChannels,
   }, 0)
-  let base = Math.max(0, baseNorm.value * (1 + mergedStats.damage_out))
+  const base = Math.max(0, baseNorm.value * (1 + mergedStats.damage_out))
   recordFormula({
     hook: 'base_damage', sourceId: job.source, targetId: job.target, skillId: job.skillId, hitIdx,
     parts: { ...baseNorm.parts, 基础伤害: base, 伤害加成: mergedStats.damage_out },

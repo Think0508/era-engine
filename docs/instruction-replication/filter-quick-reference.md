@@ -1,7 +1,7 @@
 # 指令复刻 · 筛选速查表（Filter Quick Reference）
 
 > 维护规则：每批筛选后即时更新。**状态由本表唯一提供**，查“某指令原本有没有、筛选后剩没剩、为什么去掉”都看这里，不靠 AI 翻代码。
-> 配套：`instruction-master-list.md`（全量 404 留底）· `instruction-keep-list.md`（全局保留 228）· `completed-instructions.md`（完成表）。
+> 配套：`instruction-master-list.md`（全量 404 留底）· `completed-instructions.md`（完成表）· `docs/archive/instruction-keep-list.md`（旧的保留清单，已归档）。
 > 筛选结论列：`保留`（待逐条下令复刻）/ `延后`（依赖系统未实装或暂缓）/ `剔除`（仅方舟世界观专属等真正不做）/ `存疑`（待定）/ `已完成`。
 
 ---
@@ -142,6 +142,7 @@
 ## B4-B7 其余（SEX 125）
 
 > 2026-08-26：AI 预筛 + 用户确认。统计：原 125 → 已完成 20（drug 5 + foreplay 15）→ 已完成 95（insert 58 + wait_upon 15 + item 19 + sm 3，2026-08-26 复核通过）→ 保留 0 → 延后 10 → 剔除 0。
+> 2026-12-08：用户定案删除 wait_upon 的发交（6605）、腋交（6606）→ 已完成 93、剔除 2。
 > 2026-08-26 补充：insert 58 全部保留并已实现（待用户复核），按族分组——V 链（6301-6316）、宫颈链（6318-6330）、子宫链（6332-6344）、A 链（6345-6360）；依赖标注见各行列。
 
 | 批次 | 分类 | 所属系统 | cid | id | 名称 | 筛选结论 | 延后/剔除原因 |
@@ -260,8 +261,8 @@
 | B4-B7 | wait_upon | h-core / h-ejaculation | 6602 | blowjob | 口交 | 已完成 | 通用 |
 | B4-B7 | wait_upon | h-core / h-ejaculation | 6603 | paizuri | 乳交 | 已完成 | 通用 |
 | B4-B7 | wait_upon | h-core / h-ejaculation | 6604 | footjob | 足交 | 已完成 | 通用 |
-| B4-B7 | wait_upon | h-core / h-ejaculation | 6605 | hairjob | 发交 | 已完成 | 通用 |
-| B4-B7 | wait_upon | h-core / h-ejaculation | 6606 | axillajob | 腋交 | 已完成 | 通用 |
+| B4-B7 | wait_upon | h-core / h-ejaculation | 6605 | hairjob | 发交 | 剔除（用户） | 2026-12-08 定案删除（无消费方） |
+| B4-B7 | wait_upon | h-core / h-ejaculation | 6606 | axillajob | 腋交 | 剔除（用户） | 2026-12-08 定案删除（无消费方） |
 | B4-B7 | wait_upon | h-core / h-ejaculation | 6607 | rub_buttock | 素股 | 已完成 | 通用 |
 | B4-B7 | wait_upon | h-core / h-ejaculation | 6608 | hand_blowjob | 手交口交 | 已完成 | 通用 |
 | B4-B7 | wait_upon | h-core / h-ejaculation | 6609 | tits_blowjob | 乳交口交 | 已完成 | 通用 |
@@ -274,7 +275,7 @@
 
 ## 后续批次（占位，筛选后填充）
 
-- 核对项：SYSTEM 8（2026-08-26 已核对，5 ✅ / 2 ⚠️ 待做（能力手动面板）/ 1 用户决策不做（target_to_self），见 `docs/instruction-replication/system-check.md`）
+- 核对项：SYSTEM 8（2026-08-26 已核对，5 ✅ / 2 ⚠️ 待做（能力手动面板）/ 1 用户决策不做（target_to_self）；一次性核对表已清理）
 
 
 

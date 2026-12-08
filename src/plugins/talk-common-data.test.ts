@@ -5,28 +5,11 @@
 import { conditionEngine, extractPremiseRefs } from '../core/condition-engine'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { parse as parseTOML } from '@iarna/toml'
-import { modLoader } from '../core/mod-loader'
 import { gameContext } from '../core/game-context'
 import { conditionRegistry } from '../core/condition-registry'
 import { entitySystem } from '../core/entity-system'
 import { CommonTextsEngine } from './talk-common-system/engine'
-import { registerFallPremises } from './h-core/premise/premise-fall'
-import { registerHPremises } from './h-core/premise/premise-h'
-import { registerTargetPremises } from './h-core/premise/premise-target'
-import { registerClothingPremises } from './h-core/premise/premise-clothing'
-import { registerBodyItemPremises } from './h-core/premise/premise-body-item'
-import { registerInstructPremises } from './h-core/premise/premise-instruct'
-// ★ 修复（第七轮）：镜像 sleep-system onLoad——数据引用 target_sleep_h_awake_but_pretend_sleep
-// 等（7700+ 条），真语义在 sleep-system（h-core placeholder 已移除——onEnable 注册会覆盖
-// onLoad 真语义，见 premise-instruct.ts 注释）
-import { registerSleepPremises } from './sleep-system/premise/sleep'
-// ★ 修复（confinement 落地）：数据引用 t_imprisonment_1（监狱情境地文），真语义在
-// confinement-system onEnable 注册（h-core placeholder 已移除——onLoad 注册会被 sleep-system
-// 等后注册覆盖，见 premises.ts 注释）——镜像注册
-import { registerConfinementPremises } from './confinement-system/premises'
-// ★ 修复（2026-08-15 露出落地）：数据引用 exhibitionism_sex_mode_1~4（露出情境地文），
-// 真语义在 h-exposure 注册（h-core pendingFalse 占位已移除）——镜像注册
-import { registerExposurePremises } from './h-exposure/premises'
+import { bootTestPlugins } from '../utils/test-helpers'
 
 // 注释：与 talk-common index.ts loadTomlDir 相同的数据收集逻辑（避免跨插件耦合）
 const defaultModules = import.meta.glob<string>(
@@ -64,17 +47,9 @@ function parseTomlVariable(raw: string): Record<string, TomlVariable> {
 
 describe('T2 talk-common 全量数据校验', () => {
   beforeAll(async () => {
-    await modLoader.loadMod('test-mod')
-    // 注释：h-core 全部前提注册（镜像 h-core onEnable 顺序）
-    registerHPremises(conditionEngine)
-    registerTargetPremises(conditionEngine)
-    registerFallPremises(conditionEngine)
-    registerClothingPremises(conditionEngine)
-    registerBodyItemPremises(conditionEngine)
-    registerInstructPremises(conditionEngine)
-    registerSleepPremises(conditionEngine)
-    registerConfinementPremises(conditionEngine)
-    registerExposurePremises()
+    // 注释：真实启动一遍插件集（与 main.ts 同源）——前提/条件字段的 owner 是各插件，
+    // 手工镜像注册会随所有权迁移而漂移（本测试曾因此漏掉群交/隐奸/催眠等前提）。
+    await bootTestPlugins('test-mod')
   })
 
   it('数据文件可解析（完整 TOML 解析——description 损坏即失败）', () => {
@@ -195,26 +170,12 @@ describe('T2 talk-common 全量数据校验', () => {
 
     const conditions = collectConditions()
     const gc = gameContext.getContext()
-    const registerAll = () => {
-      registerHPremises(conditionEngine)
-      registerTargetPremises(conditionEngine)
-      registerFallPremises(conditionEngine)
-      registerClothingPremises(conditionEngine)
-      registerBodyItemPremises(conditionEngine)
-      registerInstructPremises(conditionEngine)
-      registerSleepPremises(conditionEngine)
-      registerConfinementPremises(conditionEngine)
-      registerExposurePremises()
-    }
-
+    // 注释：前提由 beforeAll 的真实插件启动注册（owner 各自注册），这里只切重排开关。
+    // 不清空注册表——clear() 会丢掉所有插件的真语义，等价性对比退化成全 false。
     conditionEngine.reorderEnabled = false
-    conditionEngine.clear()
-    registerAll()
     const before = conditions.map(c => conditionEngine.evaluate(c, gc))
 
     conditionEngine.reorderEnabled = true
-    conditionEngine.clear()
-    registerAll()
     const after = conditions.map(c => conditionEngine.evaluate(c, gc))
 
     const diffs: string[] = []

@@ -13,7 +13,7 @@ import { gameContext } from './game-context'
 import { narrativeLog } from './narrative-log'
 import { errorReporter } from './error-reporter'
 import { eventBus } from './event-bus'
-import { modLoader, fillMissingAttributes, normalizeMarksToAbilities } from './mod-loader'
+import { modLoader, fillMissingAttributes } from './mod-loader'
 import type { EntityData, MigrationStep } from './types'
 export type { MigrationStep }
 import configRaw from '../../era-engine.config.toml?raw'
@@ -281,10 +281,6 @@ export async function restoreFromSave(data: SaveData): Promise<void> {
     if (mod?.attributes) {
       filledCount += fillMissingAttributes(char, mod.attributes, `读档 ${data.modId}@${data.gameTime}`)
     }
-    // 注释：marks 归一化（ADR-0007）——旧存档（本改动前保存）的 marks 值在恢复时拷入
-    // abilities，防止刻印值静默丢失（读取方全走 abilities）；category=mark 属性同时保证
-    // abilities 0 级条目（2026-08-11 按需展开——h-mark 升级写路径需要条目存在）
-    normalizeMarksToAbilities(char as any, mod ?? undefined)
     entitySystem.register('character', char.id, char)
   }
   if (skippedDuplicate > 0) {
@@ -433,6 +429,7 @@ export function migrateSaveData(
     } catch (e) {
       throw new Error(
         `存档迁移失败（step ${step.rename ? step.rename.old : step.default?.field}）：${e instanceof Error ? e.message : String(e)}`,
+        { cause: e },
       )
     }
   }
@@ -521,7 +518,7 @@ export async function importSave(json: string): Promise<string> {
       message: `导入存档解析失败：${e instanceof Error ? e.message : String(e)}`,
       suggestion: '请选择完整的存档 JSON 文件（erark-save-*.json）',
     })
-    throw new Error('导入存档解析失败（JSON 格式不合法）')
+    throw new Error('导入存档解析失败（JSON 格式不合法）', { cause: e })
   }
   if (!data || typeof data !== 'object' || !Array.isArray(data.characters)) {
     errorReporter.report({

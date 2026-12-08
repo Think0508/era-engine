@@ -87,8 +87,7 @@ export function registerSleepPremises(registry: any): void {
     if ((ch.sp_flag?.masturebate ?? 0) > 0) return false
     return true
   })
-  // T_NORMAL_2：目标非临盆/产后/监禁（监禁系统未实装 → 恒正常，TODO(sleep-system)：监禁落地后补）
-  registry.registerPremise('T_NORMAL_2', () => true)
+  // T_NORMAL_2：目标非临盆/产后/监禁——由 confinement-system 注册（监禁语义所有者），此处勿重复
   // T_NORMAL_6：目标非深度无意识（睡眠浅睡+ / 时停 / 空气催眠——erArk :1047-1049）
   // M5 修复：补 unconscious_flag_1 分支（自然醒但 unconscious_h=1 残留 + 熟睡值≥31 → 深度无意识）
   registry.registerPremise('T_NORMAL_6', (ctx: any) => {

@@ -15,6 +15,7 @@ import TypewriterText from './TypewriterText.vue'
 import MapView from './MapView.vue'
 import { toCssColor } from '../utils/color'
 import { displaySizeToCss } from '../utils/display-style'
+import { eventBus } from '../../core/event-bus'
 
 const gameStore = useGameStore()
 const uiStore = useUIStore()
@@ -64,11 +65,11 @@ function getChoices(entry: LogEntry): { text: string; next?: string }[] {
   return entry.payload?.choices ?? []
 }
 
-// 注释：选择选项
-function selectChoice(entry: LogEntry, _choiceIndex: number) {
-  // TODO(task-5.15): bridge 接入后，选择触发对话系统继续
-  // 当前标记 consumed
+// 注释：选择选项——标记已消费并通知对话系统推进
+// （与 FullscreenOutput 同一契约；此前只标记 consumed，对话树卡死无法推进）
+async function selectChoice(entry: LogEntry, choiceIndex: number): Promise<void> {
   gameStore.markLogConsumed(entry.id)
+  await eventBus.emit('dialogue:select', { entryId: entry.id, index: choiceIndex })
 }
 
 // 注释：typewriter 完成
@@ -114,7 +115,7 @@ function handleKeydown(e: KeyboardEvent) {
     focusedChoiceIndex.value = (focusedChoiceIndex.value - 1 + choices.length) % choices.length
   } else if (e.key === 'Enter') {
     e.preventDefault()
-    selectChoice(choiceEntry, focusedChoiceIndex.value)
+    void selectChoice(choiceEntry, focusedChoiceIndex.value)
   }
 }
 </script>

@@ -30,8 +30,7 @@ entity[ns][attrName] = defaultValue
 |--------------|---------|------|
 | `"base"` | `entity.base.*` | 体力、体力上限、气力、气力上限、精力、疲劳度、饥饿值、熟睡值、尿意、愤怒、酒气、情绪、理性、射精槽、射精槽上限、精液量、精液量上限、欲望值、金钱、好感度、信赖度 | ⚠️ 属性已定义，机制待实现（钳位/恢复/积累等） |
 | `"parameter"` | `entity.params.*` | 皮肤、恭顺、欲情、屈服等 PALAM | ✅ 每日重置 + 等级阈值 |
-| `"mark"` | `entity.marks.*` | 快乐刻印、屈服刻印等 | ⚠️ 属性已定义，获取机制待做 |
-| `"ability"` | `entity.abilities.*` | 技巧、顺从等（含 level/xp） | ⚠️ 等级成长待做 |
+| `"ability"` | `entity.abilities.*` | 技巧、顺从等（含 level/xp） | ✅ 等级成长由 ability-progression 管理 |
 | `"social"` | `entity.social.*` | 如果 mod 如此定义 |
 | `"economy"` | `entity.economy.*` | 金钱等 |
 | `"experience"` | `entity.experience.*` | 如果 mod 如此定义 |
@@ -102,7 +101,7 @@ condition = "selected.my_custom.xxx == 1"        # mod 自定义命名空间
 省略命名空间时，引擎自动在所有已存在的命名空间中查找：
 
 ```toml
-condition = "selected.恭顺 >= 50"   # 自动在 base→params→flags→talents→marks→... 找到为止
+condition = "selected.恭顺 >= 50"   # 自动在 base→params→flags→talents→abilities→... 找到为止
 ```
 
 ## 在效果中引用

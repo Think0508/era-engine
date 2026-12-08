@@ -1274,23 +1274,23 @@ conditions = "selected.后穴 >= 90000"
 context = "一股浅淡的酥麻自肠道深处漾开，{target.name}的身子立刻绷成了一张弓，被开发到极限的{anal}疯狂而细碎地收缩着，将这快感的小峰值贪婪地咀嚼殆尽。\n频繁绝顶后的肛肠敏感得可怕，最轻的撩拨也会被放大成鲜明的快感，此刻她臀瓣打着颤，穴口翕动间沁出些许肠液，顺着股缝缓缓滑落。\n神志尚存的她羞耻地咬住下唇，却止不住鼻音里的甜腻呻吟，腰肢一阵阵轻颤，在{location.name}里荡漾出淫乱的气息。"
 
 [[entries]]
-conditions = "selected.talents.小臀 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.臀围 < 78) && premise(high_1)"
 context = "{target.name}小巧紧致的臀部忽然轻轻一颤，{anal}细密地抽紧了一下，随即又缓缓松开。\n一股浅浅的酥麻从后穴深处悄悄漫上腰际，纤细的臀肉不受控制地绷紧又放松，脸颊染上一层淡淡的潮红。\n这只是后穴快感的小小峰值，远没到真正绝顶的程度，她的意识依然清醒，却拦不住娇小的臀瓣微微发抖。\n窄小的股缝间，{anal}一阵阵轻柔收缩着，少量肠液悄悄渗出，濡湿了嫩红的穴口边缘，把这次轻浅的小绝顶无声地泄露了出来。"
 
 [[entries]]
-conditions = "selected.talents.小臀 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.臀围 < 78) && premise(high_1)"
 context = "一阵甜麻的轻微快感掠过{target.name}的后穴深处，{anal}随之发出细腻的轻颤，紧窄的肠壁一波波地收拢，牵动小腹里绵软的痒意。\n她那小巧玲珑的臀部敏感得厉害，只是这点浅薄的快感便让紧致的臀肉止不住地瑟瑟发抖，纤细的腰肢轻轻弓起又无力落下。\n意识尚未被冲垮，神志仍是清明的，可身体却诚实得过分，脚趾微微蜷缩，呼吸细碎急促，{anal}的褶皱间沁出一点点肠液，宣告着这次轻浅却真实的肛肠小高潮。"
 
 [[entries]]
-conditions = "selected.talents.小臀 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.臀围 < 78) && premise(high_1)"
 context = "{anal}蓦地一阵细密痉挛，{target.name}紧致小巧的翘臀骤然绷紧，浅浅的快感峰值从肠道深处悄然炸开，酥酥麻麻地向四肢蔓延。\n娇小的臀瓣因为高敏感而剧烈地轻颤着，窄窄的股沟不住地收拢又松开，细细的眉头皱起，眼里浮出几分慌乱的迷离。\n这不过是后穴的小小绝顶，烈度有限，意识依旧清醒，可那股难以压制的甜麻还是让她管不住自己。\n紧绷的括约肌一下下地吸缩着，少许温热的肠液自穴口悄悄溢出，顺着嫩肉缓缓滑落。"
 
 [[entries]]
-conditions = "selected.talents.小臀 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.臀围 < 78) && premise(high_1)"
 context = "快感的小峰值悄然袭来，{target.name}那对小得可怜的臀肉猛地一缩，{anal}轻柔而绵密地连续颤动，把浅薄的酥麻一圈圈描摹进肠道深处。\n紧致纤细的臀部本就格外敏感，此刻更是毫无招架之力，腰肢情不自禁地轻轻扭动，双腿下意识地并拢夹紧。\n她的神志还算清明，没有被这次轻微的肛肠小绝顶完全淹没，却仍旧压不下身体的悸动。\n小巧的臀尖微微翘起又颤颤落下，{anal}的入口处渗出些许晶亮肠液，将这份羞人的快感悄悄出卖。"
 
 [[entries]]
-conditions = "selected.talents.小臀 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.臀围 < 78) && premise(high_1)"
 context = "一股浅淡却清晰的甜麻自后穴涌起，{target.name}紧窄的{anal}霎时间细细收缩起来，娇小紧致的臀部整个绷成了敏感的弧线，微微发着抖。\n这只是肛肠快感的轻度峰值，距离真正的绝顶还差得远，可高敏感的小臀早已把这点酥麻放大了数倍。\n纤瘦的腰肢轻轻一弓，紧致的臀肉一阵阵轻颤，脸上泛起薄薄红晕，唇间逸出细微的颤息。\n意识清醒的她只能任由{anal}一下下地轻吸慢缩，任由少量肠液润湿了紧闭的穴口，泄露出这场羞涩的小高潮。"
 
 [[entries]]
@@ -1314,43 +1314,43 @@ conditions = "selected.talents.処女 == 1 && premise(high_1)"
 context = "酥痒的快感毫无预兆地从{target.name}体内某处炸开，{anal}随即密集地颤缩起来，一下又一下地收紧，尚未达到真正绝顶的强度，却也让少女整个人瞬间僵住了片刻。\n她眼睫微微低垂，唇边逸出几不可闻的轻吟般喘息，脑海依旧清晰，只是身体的战栗根本无法抑制。\n纤瘦的腰肢忽而绷紧忽而放松，十指也在不自觉间轻轻蜷握，{anal}间些许肠液悄然溢出，少女红着脸任由这阵浅浅的余韵慢慢淌过全身。"
 
 [[entries]]
-conditions = "selected.talents.普臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 78 && body_shape.selected.围度.臀围 < 87)"
 context = "一股浅淡的酥麻从后穴深处悄悄漾开，{target.name}匀称圆润的臀部骤然微微绷紧，{anal}轻柔地收缩了几下，将这次快感的小峰值细细描出。\n这只是轻浅的小绝顶，远够不上真正高潮的烈度，她的意识依旧清醒，可弹性十足的臀肉却已诚实地轻轻颤动起来。\n腰肢不由自主地微微一弓，形状漂亮的臀瓣悄悄夹紧又松开，{anal}的入口处渗出了少许滑腻的肠液，脸颊上浮起一层压不住的绯红。"
 
 [[entries]]
-conditions = "selected.talents.普臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 78 && body_shape.selected.围度.臀围 < 87)"
 context = "{target.name}那对大小适中的臀丘忽然轻轻一颤，{anal}随之泛起细密而绵软的痉挛，一波浅薄的甜麻沿着尾椎向上窜去，叫她圆润的臀肉控制不住地微微发抖。\n这不过是后穴快感的小小峰值，神志仍旧清明，却挡不住身体的本能反应。\n柔韧的腰线情不自禁地轻轻扭动，富有弹性的臀瓣一下下地收拢，把那阵轻微的绝顶感衬得愈发淫靡，急促的鼻息里混进了几声压抑不住的轻哼。"
 
 [[entries]]
-conditions = "selected.talents.普臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 78 && body_shape.selected.围度.臀围 < 87)"
 context = "一阵轻浅的快感自肠道深处掠过，{target.name}只觉后穴猛地一酥，{anal}便自顾自地轻轻抽搐起来，匀称饱满的臀肉跟着细细震颤，在空气中划出淫糜的软颤弧度。\n她的意识还清醒着，明白这只是差一步到绝顶的小高潮，可那股从菊穴里泛出的麻痒依旧让她无从抵抗。\n圆翘的臀部下意识地向后轻抬，双腿根部悄悄夹紧，{anal}的褶皱间溢出了一点温热的肠液，羞得她眉尖轻轻蹙起。"
 
 [[entries]]
-conditions = "selected.talents.普臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 78 && body_shape.selected.围度.臀围 < 87)"
 context = "{anal}冷不丁地轻柔痉挛了一阵，浅淡却真切的快感峰值在{target.name}的肠道深处悄然炸开，她那形状匀称的臀部霎时绷出紧致的弧线，弹性十足的臀肉止不住地微微哆嗦。\n这只是后庭的轻度小绝顶，尚未冲垮她清醒的神志，却足以让这具身体乖乖俯首。\n腰背轻轻拱起又缓缓塌下，圆润的臀瓣一收一放地轻颤着，细碎的喘息从唇边漏出，迷蒙的眼底浮起一丝自己都没料到的慌乱。"
 
 [[entries]]
-conditions = "selected.talents.普臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 78 && body_shape.selected.围度.臀围 < 87)"
 context = "后穴深处翻起一股绵密的浅淡酥麻，{target.name}浑身轻轻一震，{anal}软软地缩紧了几下，柔嫩的肠壁细细蠕动着，将这次小小的绝顶峰值悄悄咀嚼。\n她大小适中的臀部难耐地左右轻摆，柔软又富有弹性的臀肉在颤栗中泛起细浪，虽然意识依然清楚，这具身子却早已管不住自己。\n脚趾微微蜷起，圆润的臀缝不自觉地夹拢，少量滑腻的肠液顺着{anal}的边缘缓缓渗出，衬得那阵轻浅的快感格外淫靡。"
 
 [[entries]]
-conditions = "selected.talents.巨臀 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.臀围 >= 87) && premise(high_1)"
 context = "一股浅浅的酥麻从后穴深处悄然漫开，{target.name}那对惊人丰满的巨臀骤然绷紧，{anal}轻柔而绵密地一阵阵收缩起来。\n这只是快感的小峰值，还远远够不上真正的绝顶，她的意识依然清醒，可那两瓣肥硕的臀肉却诚实地剧烈颤动，掀起令人目眩的肉浪。\n浑圆的臀丘不受控制地轻轻摇晃，饱满的臀肉波浪般震荡着，{anal}悄悄渗出少量肠液，腰肢微微弓起，脸颊染上一层克制不住的潮红。"
 
 [[entries]]
-conditions = "selected.talents.巨臀 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.臀围 >= 87) && premise(high_1)"
 context = "{target.name}肥美硕大的臀部猛地一颤，{anal}随之发出细密的轻微痉挛，一波浅淡却真切的甜麻在肠道深处悄悄炸开。\n这不过是一次轻浅的菊穴小高潮，神志未被冲垮，但那对沉甸甸的巨臀已经管不住自己，丰腴的臀浪一圈圈荡漾开来，臀缝间的媚肉羞耻地翕张着。\n她的腰不由自主地轻轻扭动，肉感十足的臀瓣相互夹紧又缓缓松开，{anal}口溢出一丝滑腻的肠液，呼吸细碎地急促起来。"
 
 [[entries]]
-conditions = "selected.talents.巨臀 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.臀围 >= 87) && premise(high_1)"
 context = "浅薄的快感峰值掠过肠壁，{target.name}那具以巨臀闻名的肉体霎时轻轻战栗，{anal}情不自禁地一缩一缩地蠕动着，将这份轻微的绝顶细细描摹。\n意识依旧清明，可两团肥硕浑圆的臀肉却止不住地弹跳晃荡，每一次颤抖都带起惊人的臀波，臀肉的弹性在这一刻展露无遗。\n她羞耻地绷紧了腰，脚趾微微蜷缩，{anal}深处渗出的少量肠液润湿了穴口，眼神里浮起一丝迷乱与慌张。"
 
 [[entries]]
-conditions = "selected.talents.巨臀 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.臀围 >= 87) && premise(high_1)"
 context = "一阵甜腻的轻颤自后庭深处涌起，{target.name}丰满得过分的臀部整个绷紧又软下，{anal}随着这快感的小峰值轻柔地痉挛收缩。\n虽然远未到真正绝顶的地步，她的神志仍旧清醒，可那对肥臀却已彻底出卖了她——硕大的臀瓣不受控制地颤动摇摆，柔软的臀肉层层荡起淫靡的波纹。\n浑圆的臀丘微微上翘又落下，{anal}口悄悄挤出一点温热的肠液，她咬着下唇，腿根轻轻发着抖，潮红一路爬上耳根。"
 
 [[entries]]
-conditions = "selected.talents.巨臀 == 1 && premise(high_1)"
+conditions = "(body_shape.selected.围度.臀围 >= 87) && premise(high_1)"
 context = "{anal}忽然一阵绵软的抽紧，轻浅的高潮小峰值在{target.name}的肠道里悄然绽开，她那副视觉冲击力十足的惊人巨臀立刻剧烈地哆嗦起来。\n这只是少量快感堆出的轻度绝顶，意识清清楚楚，身体却半点不听使唤，两瓣饱胀肥润的臀肉疯狂地波动震颤，肉浪一层推着一层，淫猥又壮观。\n她的腰肢难耐地轻轻塌下又挺起，肥厚的臀瓣下意识夹紧，{anal}渗出少许晶亮的肠液，细碎的喘息里满是压不住的羞乱。"
 
 [[entries]]

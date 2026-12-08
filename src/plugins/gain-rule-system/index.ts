@@ -63,7 +63,7 @@ function registerEventListeners(): void {
 
 // 注释：onLoad——注册效果类型（grant_talent / remove_talent）
 export function onLoad(_ctx: PluginContext): void {
-  // grant_talent——让目标角色获得天赋（等级+1，写日志，处理 replace 升级链）
+  // grant_talent——让目标角色获得天赋（存在=1，写日志，处理 replace 升级链）
   effectTypeRegistry.register('grant_talent', (params: any, execCtx: any) => {
     const ids = (execCtx._targetIds as string[]) ?? []
     const talentId = params?.talent as string

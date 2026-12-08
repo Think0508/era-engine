@@ -14,7 +14,7 @@
 
 ```
 conditionEngine（src/core/condition-engine.ts）
-  ├─ registerPremise(id, handler)      ← 插件 onEnable 中调用（或 engine API premises.register）
+  ├─ registerPremise(id, handler, opts?) ← 插件 onEnable 中调用（或 engine API premises.register）
   ├─ evaluate(expr, ctx)               ← 条件表达式求值（premise(X) 内联解析）
   ├─ evaluatePremises(ids, ctx)        ← premises 数组简写求值
   ├─ getPremiseValue(id, ctx)          ← 单前提原始值（权重场景取数值）
@@ -24,8 +24,8 @@ conditionEngine（src/core/condition-engine.ts）
 
 **核心原则**：
 - `conditionEngine` 是通用机制，属于 core 层
-- **前提 handler 的具体定义由插件提供**（h-core 注册所有 H/通用前提）
-- 子插件/子系统可覆盖已注册的前提（后注册覆盖前注册 = mod override 设计特性）
+- **前提 handler 的具体定义由插件提供，且一个前提只有一个语义 owner**（h-core、h-hidden、h-bondage…各注册自己的）
+- 后注册覆盖前注册仍是机制，但**重复注册会被报告**（`premise-dup` 警告）：有意覆盖（mod override、跨插件防御性镜像）必须传 `{ intentional: true }`
 - Mod 可通过 TOML 表达式定义自定义前提（见下文）
 
 ## 在 TOML 中使用
@@ -40,6 +40,16 @@ condition = "premise(high_1) && premise(sys_0)"
 # 混写（前提 + 数据条件）
 condition = "premise(high_1) && selected.body_semen.阴道.1 > 0"
 ```
+
+## 路径、数组与默认值
+
+- 数组包含用点路径：`location.tags.has_gather`（在数组中找元素）；对象数组按 `id` 匹配：
+  `character.{id}.status.中毒`、`character.{id}.status.中毒.stack`。
+- 解析不到值时**永不抛错**：数值 → `0`，字符串 → `""`，boolean → `false`，数组包含 → `false`；
+  关系不存在用该关系类型的 `default`。
+- `selected = null` 时同样返回默认值。
+- 复杂判断（算术/函数/正则）→ JS 钩子 `condition_script`，不写进 TOML。
+- 条件表达式只支持 `> < >= <= == != && || !` 和括号。
 
 ## 插件注册新前提
 
@@ -73,6 +83,11 @@ h-hidden（隐奸）: registerPremise('EXPECTED', handlerHidden)  ← 覆盖，�
 ```
 
 这允许子插件/子系统在不修改父插件源码的前提下，改变前提行为。
+
+但覆盖是**显式**的：同一前提被第二次注册时，condition-engine 会发 `premise-dup` 警告。
+有意覆盖/镜像传 `{ intentional: true }`（engine API 第三参）；同一插件内的占位与真语义、
+多个插件各自实现同一前提，都属于需要清理的冲突，而不是靠加载顺序碰巧正确。
+完整启动后应当零警告（契约测试：`src/plugins/premise-ownership.test.ts`）。
 
 ## Mod 自定义前提
 
@@ -157,7 +172,7 @@ export function onEnable(ctx: PluginContext) {
 | `TIRED_LE_84` | 疲劳度 ≤ 134 | h-core |
 | `TECHNIQUE_GE_3` | 技巧能力 ≥ Lv3 | h-core |
 | `FALL_LEVEL_GE_1` | 陷落等级 ≥ 1 | h-core |
-| `jj_0` ~ `jj_3` | 阴茎大小档位（0-3，角色注册时按分布初始化） | h-ejaculation |
+| `jj_0` ~ `jj_3` | 阴茎大小档位（0-3，按 canonical `body_shape` 当前正常最大长度实时派生） | body-shape-system |
 
 ### 服装前提
 

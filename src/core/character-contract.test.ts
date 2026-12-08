@@ -4,6 +4,7 @@
 // ⑤ 扫描脚本自测（scan-attr-refs / scan-erark-defs 退出码 + 报告内容）
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { parseModData, fillMissingAttributes, finalizeCharacterData, type LoadedMod } from './mod-loader'
 import { entitySystem } from './entity-system'
@@ -17,7 +18,7 @@ import { bootTestPlugins, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER
 import { parse as parseTOML } from '@iarna/toml'
 import {
   CONTRACT_REQUIRED_BASE, CONTRACT_REQUIRED_PARAMS,
-  CONTRACT_REQUIRED_MARKS, CONTRACT_REQUIRED_ABILITIES,
+  CONTRACT_REQUIRED_ABILITIES,
 } from '../plugins/h-core/index'
 
 const ROOT = process.cwd()
@@ -110,60 +111,6 @@ abilities = { "降龙十八掌" = 3 }
     expect(bare!.message).toContain('abilities')
   })
 
-  it('marks 归一化：角色数据写 marks → abilities.level 生效（abilities 优先，ADR-0007）', () => {
-    // 2026-08-09：刻印 canonical 存储 = abilities；角色数据写 marks（值>0）在 finalize 时拷贝进
-    // abilities.{名}.level——mod 作者按「刻印」直觉写法也生效；两者都写则 abilities 优先
-    const map = makeMinimalMod(`
-[[roster]]
-id = "npc_m1"
-name = "甲"
-marks = { "快乐刻印" = 2 }
-[[roster]]
-id = "npc_m2"
-name = "乙"
-abilities = { "快乐刻印" = 3 }
-marks = { "快乐刻印" = 1 }
-[[roster]]
-id = "npc_m3"
-name = "丙"
-marks = { "快乐刻印" = 0 }
-`, {
-      '/mods/test-mod/definitions/attributes.toml': `
-[attributes]
-"体力" = { type = "number", default = 100, category = "base" }
-"快乐刻印" = { type = "number", default = 0, category = "mark" }
-`,
-      '/mods/test-mod/definitions/abilities.toml': `
-[abilities]
-[abilities."快乐刻印"]
-name = "快乐刻印"
-type = "passive"
-max_level = 5
-`,
-    })
-    const mod = parseModData('test-mod', map) as LoadedMod
-    const chars = mod.entities.get('character') as Map<string, any>
-    // 写 marks → abilities.level 生效
-    expect(chars.get('npc_m1')!.abilities['快乐刻印']).toEqual({ level: 2, xp: 0 })
-    // 两者都写 → abilities 优先（marks 只补缺）
-    expect(chars.get('npc_m2')!.abilities['快乐刻印']).toEqual({ level: 3, xp: 0 })
-    // 值 0 不拷贝（保持默认 level 0）
-    expect(chars.get('npc_m3')!.abilities['快乐刻印']).toEqual({ level: 0, xp: 0 })
-    // marks 镜像保留原值（死存储不动，读取方全走 abilities）
-    expect(chars.get('npc_m1')!.marks['快乐刻印']).toBe(2)
-    // 全程无裸字段误报（finalize 随机补的 愤怒 未定义属既有行为，排除）
-    const bare = errorReporter.getErrors().filter(e => e.message.includes('未定义') && !e.message.includes('愤怒'))
-    expect(bare).toHaveLength(0)
-  })
-
-  it('真实 test-mod：contract_demo 的 marks 归一化到 abilities（快乐刻印 = 1）', async () => {
-    const { modLoader } = await import('./mod-loader')
-    entitySystem.clear()
-    await modLoader.loadMod('test-mod')
-    const demo = entitySystem.get('character', 'contract_demo') as any
-    expect(demo.abilities['快乐刻印']).toEqual({ level: 1, xp: 0 })
-  })
-
   it('字段分层 L3：引擎独占字段 → warning（写入无效，ADR-0007）', () => {
     const map = makeMinimalMod(`
 [[roster]]
@@ -202,7 +149,6 @@ unknown_ns = { x = 1 }
 id = "npc_l1"
 name = "甲"
 base = { "体力" = 100 }
-marks = { "快乐刻印" = 1 }
 experience = { 80 = 5 }
 status_effects = [{ id = "醉意", remaining_duration = 60 }]
 relations = { player = { "好感度" = 30 } }
@@ -212,8 +158,9 @@ current_location = "town"
 dead = false
 first_times = { virgin_V = true }
 pregnancy = { daysPregnant = 5 }
+body_shape = { "胸围" = 95, "阴茎" = { "常态勃起长度" = 15, "常态勃起围度" = 11 } }
 talents = { "剑骨" = 1 }
-abilities = { "华山剑法" = 3 }
+abilities = { "华山剑法" = 3, "快乐刻印" = 1 }
 `)
     parseModData('test-mod', map)
     const layerWarnings = errorReporter.getErrors().filter(
@@ -308,19 +255,19 @@ describe('character-contract（存档补齐）', () => {
     expect(warnings.some(w => w.message.includes("缺属性 '技巧'"))).toBe(true)
   })
 
-  it('fillMissingAttributes：契约前存档（base 写法）不重复补', () => {
+  it('fillMissingAttributes：非 canonical 命名空间的值不算已有，按 canonical 补齐并警告', () => {
     const attrs: LoadedMod['attributes'] = {
       '好感度': { type: 'number', default: 30, category: 'social' },
       '皮肤': { type: 'number', default: 0, category: 'parameter' },
     }
     const char: any = { id: 'old_save2', base: { '好感度': 55, '皮肤': 10 } }
     fillMissingAttributes(char, attrs, '读档 test')
-    // 全命名空间查重：base 已有 → 不补 social/params 副本
-    expect(char.social).toBeUndefined()
-    expect(char.params).toBeUndefined()
+    // canonical 命名空间补齐；错误位置的旧值保留，由契约校验提示
+    expect(char.social['好感度']).toBe(30)
+    expect(char.params['皮肤']).toBe(0)
     expect(char.base['好感度']).toBe(55)
     expect(char.base['皮肤']).toBe(10)
-    expect(errorReporter.getErrors().filter(e => e.severity === 'warning')).toHaveLength(0)
+    expect(errorReporter.getErrors().filter(e => e.severity === 'warning')).toHaveLength(2)
   })
 
   it('fillMissingAttributes：契约后存档（canonical 命名空间 social）不覆盖不警告', () => {
@@ -358,7 +305,7 @@ describe('character-contract（测试基座一致性）', () => {
       const keys = new Set<string>()
       for (const p of paths) {
         const abs = path.resolve(ROOT, p)
-        const data = parseTOML(require('node:fs').readFileSync(abs, 'utf8'))
+        const data = parseTOML(readFileSync(abs, 'utf8'))
         for (const k of Object.keys((data as any).attributes ?? {})) keys.add(k)
       }
       return keys
@@ -378,7 +325,7 @@ describe('character-contract（测试基座一致性）', () => {
 
   it('h-core 最小必需集校验器常量 ⊆ attributes.toml 定义（防"校验器引用未定义属性"）', () => {
     const readAttrs = (rel: string): Set<string> => {
-      const data = parseTOML(require('node:fs').readFileSync(path.resolve(ROOT, rel), 'utf8'))
+      const data = parseTOML(readFileSync(path.resolve(ROOT, rel), 'utf8'))
       return new Set(Object.keys((data as any).attributes ?? {}))
     }
     // h-core 默认层独立覆盖必需集（不依赖 test-mod 的旧定义）
@@ -388,9 +335,6 @@ describe('character-contract（测试基座一致性）', () => {
     }
     for (const k of CONTRACT_REQUIRED_PARAMS) {
       expect(hcore.has(k), `必需集 params '${k}' 未在 h-core attributes.toml 定义`).toBe(true)
-    }
-    for (const k of CONTRACT_REQUIRED_MARKS) {
-      expect(hcore.has(k), `必需集 marks '${k}' 未在 h-core attributes.toml 定义`).toBe(true)
     }
     for (const k of CONTRACT_REQUIRED_ABILITIES) {
       expect(hcore.has(k), `必需集 abilities '${k}' 未在 h-core attributes.toml 定义`).toBe(true)
@@ -406,7 +350,7 @@ describe('character-contract（测试基座一致性）', () => {
     await modLoader.loadMod('test-mod')
     const player = entitySystem.get('character', 'player') as any
     expect(player).toBeDefined()
-    for (const k of [...CONTRACT_REQUIRED_BASE, ...CONTRACT_REQUIRED_PARAMS, ...CONTRACT_REQUIRED_MARKS, ...CONTRACT_REQUIRED_ABILITIES]) {
+    for (const k of [...CONTRACT_REQUIRED_BASE, ...CONTRACT_REQUIRED_PARAMS, ...CONTRACT_REQUIRED_ABILITIES]) {
       expect(getEntityAttr(player, k), `必需键 '${k}' 加载后不可读（命名空间落位错误）`).toBeDefined()
     }
     // 具体验证 social 命名空间（此前误报的场景）
@@ -414,10 +358,9 @@ describe('character-contract（测试基座一致性）', () => {
     expect(player.social['信赖度']).toBe(0)
   })
 
-  it('resetCharacterEntity 全字段重置（含 marks）——跨测试污染防线', () => {
+  it('resetCharacterEntity 全字段重置——跨测试污染防线', () => {
     const char: any = { id: 'npc_1' }
     resetCharacterEntity(char, DEFAULT_NPC_BASE)
-    expect(char.marks).toEqual({})
     expect(char.base['好感度']).toBe(0)
     expect(char.base['射精欲上限']).toBe(1000)
     expect(char.sp_flag).toEqual({})
@@ -451,7 +394,6 @@ talents = { "剑骨" = 1 }
     expect(char.abilities['华山剑法']).toBeUndefined()
     expect(char.base['体力']).toBe(100) // attributes 默认
     expect(char.talents['剑骨']).toBe(0) // talents 初始化 0
-    expect(char.marks).toBeUndefined() // 该 mod 无 marks 定义 → 不创建（契约不强制空壳）
   })
 
   it('npc.toml 路人生成路径契约化（character-system handleNpcSpawns）', async () => {
@@ -463,9 +405,8 @@ talents = { "剑骨" = 1 }
     const npcs = entitySystem.getAll('character').filter((c: any) => c.id.startsWith('npc_town_square_'))
     expect(npcs.length).toBeGreaterThan(0)
     const npc = npcs[0] as any
-    // 契约完整：abilities 是 {level,xp} 对象（非裸数字）、marks 有默认、talents 已初始化
+    // 契约完整：abilities 是 {level,xp} 对象（非裸数字）、talents 已初始化
     expect(npc.abilities['技巧']).toEqual({ level: 0, xp: 0 })
-    expect(npc.marks['快乐刻印']).toBe(0)
     expect(npc.talents['剑骨']).toBe(0)
     expect(npc.base['体力']).toBeGreaterThan(0)
   })
@@ -479,28 +420,6 @@ talents = { "剑骨" = 1 }
     expect(testSpawn.data.abilities['基础攻击']).toEqual({ level: 1, xp: 0 })
     // 按需展开（2026-08-11）：未拥有的能力不注入（卡能力由 attributes 落位）
     expect(testSpawn.data.abilities['华山剑法']).toBeUndefined()
-  })
-
-  it('刻印读取链：getEntityAttr 命中 abilities 真实等级（marks 死存储不遮蔽）', async () => {
-    // 2026-08-09 第4轮审查：SEARCH_ORDER 中 marks 原在 abilities 前 → getEntityAttr('快乐刻印')
-    // 命中 entity.marks 恒 0（attributes category=mark 默认落位），h-mark 升级写 abilities 的
-    // 真实等级被遮蔽（静默失效地雷）→ 顺序调整后 abilities 优先命中
-    const { modLoader } = await import('./mod-loader')
-    const { getEntityAttr, setEntityAttr } = await import('./entity-utils')
-    entitySystem.clear()
-    await modLoader.loadMod('test-mod')
-    const player = entitySystem.get('character', 'player') as any
-    // h-mark 语义：升级写 abilities['快乐刻印'].level
-    player.abilities['快乐刻印'].level = 3
-    expect(player.marks['快乐刻印']).toBe(0) // 镜像存在但恒 0
-    // getEntityAttr 返回原始值（abilities 条目是 {level,xp} 对象）——命中 abilities 而非 marks(0)
-    expect(getEntityAttr(player, '快乐刻印')).toEqual({ level: 3, xp: 0 })
-    // setEntityAttr 也命中 abilities（不写 marks 死存储；注意：setEntityAttr 是整键替换语义，
-    // 对 abilities 条目赋数字会替换 {level,xp} 结构——能力写入应直接改 .level 或走 bindings，
-    // 此处仅验证命中位置）
-    setEntityAttr(player, '屈服刻印', 2)
-    expect(player.abilities['屈服刻印']).toBe(2)
-    expect(player.marks['屈服刻印']).toBe(0)
   })
 
   it('modify_attribute/set_attribute 对 ability 类属性保持 {level,xp} 结构（契约语义）', async () => {
@@ -556,41 +475,8 @@ talents = { "剑骨" = 1 }
     expect(ch.base['体力']).toBe(80) // 已有值不动
     expect(ch.social['好感度']).toBe(30) // 契约补齐（canonical 命名空间 = applyAttributeDefaults 语义）
     expect(ch.abilities['技巧']).toEqual({ level: 0, xp: 0 })
-    expect(ch.marks['快乐刻印']).toBe(0)
     const warnings = errorReporter.getErrors().filter(e => e.severity === 'warning' && e.message.includes('缺属性'))
     expect(warnings.length).toBeGreaterThan(10) // 补了多个字段，警告不静默
-  })
-
-  it('restoreFromSave：旧存档 marks 值归一化到 abilities（ADR-0007 恢复路径）', async () => {
-    // 本改动前保存的旧存档形态：marks 有值、abilities 刻印恒 0 → 恢复时不静默丢失
-    const { modLoader } = await import('./mod-loader')
-    entitySystem.clear()
-    errorReporter.clear()
-    await modLoader.loadMod('test-mod')
-    const data = {
-      modId: 'test-mod', modVersion: '1.0.0',
-      gameTime: { minute: 0, hour: 8, day: 1, month: 1, year: 1 },
-      characters: [
-        {
-          id: 'old_marks_plain', name: '旧角色甲',
-          base: { '体力': 80 },
-          marks: { '快乐刻印': 2, '屈服刻印': 0 },
-          abilities: { '快乐刻印': { level: 0, xp: 0 } },
-        },
-        {
-          id: 'old_marks_real', name: '旧角色乙',
-          base: { '体力': 80 },
-          marks: { '快乐刻印': 2 },
-          abilities: { '快乐刻印': { level: 3, xp: 0 } }, // 运行时真实值 → abilities 优先
-        },
-      ],
-      gameState: {}, uiState: { foldStates: {} },
-    }
-    await restoreFromSave(data as any)
-    const plain = entitySystem.get('character', 'old_marks_plain') as any
-    expect(plain.abilities['快乐刻印']).toEqual({ level: 2, xp: 0 })
-    const real = entitySystem.get('character', 'old_marks_real') as any
-    expect(real.abilities['快乐刻印']).toEqual({ level: 3, xp: 0 }) // 不覆盖已有真实等级
   })
 
   it('revalidateCharacterContract：插件注册校验器后补跑（main.ts 启动顺序兼容链）', async () => {
@@ -657,9 +543,8 @@ base = { "好感度" = 50 }
     if (!mod) throw new Error('模组加载失败')
     conditionRegistry.clear()
     conditionRegistry.registerFromAttributes(mod.attributes)
-    // 此前（h-core 默认层补全前）技巧/快乐刻印 只存在于 test-mod → 任意 mod 条件校验失败
+    // 此前（h-core 默认层补全前）技巧只存在于 test-mod → 任意 mod 条件校验失败
     expect(conditionRegistry.validateExpression('player.技巧 >= 1').ok).toBe(true)
-    expect(conditionRegistry.validateExpression('player.快乐刻印 == 0').ok).toBe(true)
     expect(conditionRegistry.validateExpression('player.皮肤 >= 100').ok).toBe(true)
   })
 })

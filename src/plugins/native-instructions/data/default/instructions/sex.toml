@@ -719,7 +719,6 @@ effects = [
   { type = "settle_state", params = { state = "羞耻", baseValue = 30 } },
   { type = "settle_state", params = { state = "反感", baseValue = 5 } },
   { type = "h_experience", target = "selected", params = { expId = "41", value = 1 } },
-  { type = "h_experience", target = "selected", params = { expId = "47", value = 1 } },
   { type = "trigger_dialogue", target = "selected", params = { scene = "make_masturebate" } },
 ]
 

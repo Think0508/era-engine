@@ -2,7 +2,7 @@
 
 > **权威文档**：角色数据契约（标准角色契约 spec §10.1，2026-08-09 定稿）。
 > 面向：mod 作者（写角色数据）+ 引擎开发者（读/写角色字段）。
-> 配套：`docs/instruction-replication/erark-attr-ledger.md`（迁移期对账表）、`scripts/erark-name-map.json`（改名映射）、
+> 配套：`docs/archive/erark-attr-ledger.md`（迁移期对账表，已归档）、`scripts/erark-name-map.json`（改名映射）、
 > `scripts/scan-attr-refs.cjs`（第1层扫描）、`scripts/scan-erark-defs.cjs`（第3层对账）。
 >
 > **核心铁律**：
@@ -24,8 +24,7 @@ entity
 ├── base: { 属性名: number }          # attributes.toml category=base/economy/social 的属性
 │                                     #   （体力/气力/好感度/金钱/射精欲/…）
 ├── params: { 状态名: number }        # attributes.toml category=parameter（皮肤/胸部/恭顺/…，daily_reset）
-├── marks: { 刻印名: number }         # attributes.toml category=mark（快乐刻印/…）
-├── abilities: { 能力名: {level, xp} }# attributes.toml category=ability + abilities.toml 定义
+├── abilities: { 能力名: {level, xp} }# attributes.toml category=ability + abilities.toml 定义（含刻印）
 ├── talents: { 天赋名: 0|1|n }        # talents.toml 定义
 ├── experience: { 数值id: number }    # erArk 经验 ID 直通（0-7 部位/10-17 绝顶/20-27/78/141-152/155…）
 ├── sp_flag: { … }                    # 特殊 flag（见 §4.2）
@@ -87,7 +86,7 @@ entity
 | 情绪 | 50 | UI 展示 | 显示默认 | 可删（展示） |
 | 理性 | 100 | UI 展示 | 显示默认 | 可删（展示） |
 | 性别 | 0 | sex 过滤（attributes.sex 字段） | 属性不按性别过滤 | 可删 |
-| 阴茎大小 | 1 | 前提 jj_0~3 | 角色注册时按分布初始化（h-ejaculation：0 档 5%/1 档 55%/2 档 30%/3 档 10%，幂等） | 保留（jj_ 地文可达性） |
+| 年龄 | 18 | 儿童/成人成长（body-shape-system 读 base.年龄；1-15 缩放，16+ 成人） | 视为成人（成长不缩放） | 保留（成长驱动） |
 | 排卵周期 | 0 | h-pregnancy（7 日周期 0011232） | 周期恒 0（安全期） | 可删（关妊娠） |
 | 精神 | 100 | h-hypnosis 精神力（钳制 0-100） | 精神恒满 | 可删（关催眠消耗） |
 
@@ -98,19 +97,7 @@ entity
 | 皮肤/胸部/阴蒂/阴茎/阴道/后穴/尿道/子宫/口喉/心理 | 0 | settle_state/tech_adjust/绝顶判定（10 级制） | 部位快感恒 0：绝顶/感度全失效 | 不可删（部位核心） |
 | 润滑/习得/恭顺/好意/欲情/快乐/先导/屈服/羞耻/苦痛/恐怖/抑郁/反感/优越 | 0 | settle_state + hConfig [state_ability] 能力系数 | 状态不结算：好感链/刻印链静默失效 | 不可删（结算核心） |
 
-### 2.3 marks —— 刻印（entity.marks，永久）
-
-| 属性 | 默认 | 读取方 | 缺失影响 | 可删性 |
-|------|------|--------|----------|--------|
-| 快乐刻印/屈服刻印/苦痛刻印/恐怖刻印/反发刻印/时姦刻印/无觉刻印 | 0 | calcJudge 刻印修正/h-mark 升级/mark_debuff 系数 | 刻印修正失效、升级失效 | 不可删（H 核心） |
-
-> **存储语义（2026-08-09 契约审查定稿）**：刻印的 **canonical 存储 = `entity.abilities.{刻印名}`（{level, xp}）**——
-> h-mark 升级写入、calcJudge/settle_state/favorability/trust 全部读取方都走 abilities。
-> `entity.marks` 仅是 attributes.toml category=mark 的默认落位 + 条件字典注册镜像（**零写入方/零读取方**）。
-> 引擎 `SEARCH_ORDER` 中 marks 排在 abilities **之后**（防止 marks 恒 0 遮蔽 abilities 真实刻印等级——
-> 第 4 轮审查消除的静默失效地雷）。**禁止对 marks 命名空间写入**。
-
-### 2.4 abilities —— 能力（entity.abilities.{名} = {level, xp}）
+### 2.3 abilities —— 能力（entity.abilities.{名} = {level, xp}）
 
 | 属性 | 默认 | 读取方 | 缺失影响 | 可删性 |
 |------|------|--------|----------|--------|
@@ -120,6 +107,9 @@ entity
 | 话术技能 | 0 | talk_add_adjust（501） | 话术加成恒 0 | 可删（关话术加成） |
 | 隐蔽 | 0 | h-hidden 隐奸发现度 | 隐奸无隐蔽加成 | 可删（关隐奸加成） |
 | 指技/舌技/足技/胸技/膣技/肛技/腰技/榨精 | 0 | pl_p_adjust/pain/射精量 | 技巧系数恒 0 | 不可删（性技结算） |
+
+> ⚠️ **设计方向**：`顺从/亲密/欲望/露出/施虐/受虐` 是态度倾向而非“技术”，长期应迁往个体值或关系字段
+> （技术只留可训练的技巧类）。当前仍在 abilities 供判定读取，迁移另行立项。
 
 ### 2.5 其他 category 属性
 
@@ -144,10 +134,10 @@ entity
 - 条件路径：`character.{id}.abilities.{能力}.level` / `player.abilities.{能力}.level`
 
 ### 3.2 天赋（talents.toml + 角色 talents 字段）
-- 定义：`definitions/talents.toml`（name/max/description/tags/modifiers/…）
-- 角色存储：`talents: { 天赋名: 0|1|等级 }`，加载时按定义表初始化 0
+- 定义：`definitions/talents.toml`（name/description/tags/modifiers/…；约定 `max = 1`，天赋无等级）
+- 角色存储：`talents: { 天赋名: 0|1 }`，加载时按定义表初始化 0（引擎兼容旧等级值）
 - 引用未定义天赋 → 加载报错（validateTalents）
-- 条件路径：`character.{id}.talents.{天赋}`（数值）— 对象数组/存在性检查自动处理
+- 条件路径：`character.{id}.talents.{天赋}`（存在=1 / 不存在=false）
 
 ### 3.3 状态效果（status-effects.toml + 角色 status_effects 数组）
 - 定义：`definitions/status-effects.toml`（duration/tick_interval/stackable/…）
@@ -175,7 +165,7 @@ entity
 
 ### 3.5 关系（关系系统 v2，2026-08-10 定稿）
 
-> 权威：AGENTS.md §23 关系数据格式。三段定义（types/pairs/groups）+ 有向 + 双维度（种类×档位）。
+> 权威：docs/relation-system.md 关系数据格式。三段定义（types/pairs/groups）+ 有向 + 双维度（种类×档位）。
 
 - **有向**：A→B 与 B→A 独立，不自动双向（单方面关系合法）
 - **两型**：`kind="sentiment"`（数值，好感度）/ `kind="relation"`（三档：正面/中立/负面 = 1/0/-1）
@@ -208,7 +198,6 @@ entity
 | shoot_semen_amount | number | 0 | 本次 H 射精总量 ml |
 | just_shoot | number | 0 | 0 未 1 刚射 2 已清理 |
 | used_semen_energy_agent | boolean | false | 精力剂标记（首次 ×2） |
-| thick_semen | boolean | false | 浓厚精液标记（×2） |
 | bondage_type | number | 0 | 紧缚类型 |
 | condom_count | [number, number] | [0,0] | [使用个数, 总精液 ml] |
 | sex_toy_level | number | 0 | 震动棒档位 0-3 |
@@ -300,14 +289,14 @@ base: 体力 / 气力 / 体力上限 / 气力上限 / 好感度 / 信赖度 / �
       射精欲 / 射精欲上限 / 精液量 / 精液量上限
 params: 皮肤 / 胸部 / 阴蒂 / 阴茎 / 阴道 / 后穴 / 子宫 / 口喉 / 心理（部位快感）
         润滑 / 习得 / 恭顺 / 好意 / 欲情 / 快乐 / 先导 / 屈服 / 羞耻 / 苦痛 / 恐怖 / 抑郁 / 反感
-marks: 快乐刻印 / 屈服刻印 / 苦痛刻印 / 恐怖刻印 / 反发刻印（时姦/无觉 可选）
 abilities: 技巧 / 顺从 / 亲密 / 欲望 / 露出 / 施虐 / 受虐（calcJudge 必需）
+           刻印：快乐 / 屈服 / 苦痛 / 恐怖 / 反发（时姦/无觉 可选）
 ```
 
 ### 5.2 静默失效级（缺失 = 对应功能静默关闭）
 ```
 base: 疲劳度（前提失效）/ 饥饿值（饥饿系统）/ 尿意 / 熟睡值 / 排卵周期（妊娠周期）/ 精神（催眠消耗）
-      额外精液量 / 愤怒 / 酒气 / 阴茎大小 / 消化剩余
+      额外精液量 / 愤怒 / 酒气 / 消化剩余
 abilities: 皮肤感度~心理感度（感度系数）/ 阴道扩张~子宫扩张（pain 链）/ 话术技能 / 隐蔽 / 指技~榨精
 sp_flag: unconscious_h（时停门控）/ hidden_sex_mode / exhibitionism_sex_mode
 dirty: body_semen / penis_dirty_dict / absorbed_total_semen
@@ -325,8 +314,7 @@ h_state: 全部（H 会话内由引擎创建）
 |----------|------|--------------|--------|------|
 | base | §5.1 异常级列表 | 其余 attributes.toml 定义属性 | **必须**先在 attributes.toml 定义后写入 | 裸键（未定义键 → 加载 warning） |
 | params | §5.1 | 全部 parameter 属性 | 经 attributes.toml（category=parameter） | 裸键 |
-| marks | 快乐/屈服/苦痛/恐怖/反发 | 时姦/无觉 | 经 attributes.toml（category=mark） | 裸键 |
-| abilities | 技巧/顺从/亲密/欲望/露出/施虐/受虐 | 感度组/扩张组/话术/隐蔽/性技 | 经 abilities.toml + attributes.toml | 数字键（历史死键教训）；未定义能力 |
+| abilities | 技巧/顺从/亲密/欲望/露出/施虐/受虐；刻印：快乐/屈服/苦痛/恐怖/反发 | 时姦/无觉；感度组/扩张组/话术/隐蔽/性技 | 经 abilities.toml + attributes.toml | 数字键（历史死键教训）；未定义能力 |
 | talents | 无 | 任意 talents.toml 定义 | 经 talents.toml | 未定义天赋（加载报错） |
 | experience | 无 | 数值 id（引擎写入） | 引擎结算写入 | 改键名 |
 | sp_flag | 无 | unconscious_h 等 | 插件定义 | mod 自定义 flag 需插件声明 |
@@ -343,7 +331,7 @@ h_state: 全部（H 会话内由引擎创建）
 
 | 场景 | 依赖字段 | 删除后果 |
 |------|----------|----------|
-| 实行判定（calcJudge） | 好感度/信赖度 + params(欲情/快乐/恭顺/屈服/羞耻/苦痛/恐怖/反感/抑郁) + abilities(亲密/欲望) + marks + 愤怒 + talents(思慕~奴隶/淫乱/性无知…) | 判定值按 0 计算 → 指令行为失真 |
+| 实行判定（calcJudge） | 好感度/信赖度 + params(欲情/快乐/恭顺/屈服/羞耻/苦痛/恐怖/反感/抑郁) + abilities(亲密/欲望/刻印) + 愤怒 + talents(思慕~奴隶/淫乱/性无知…) | 判定值按 0 计算 → 指令行为失真 |
 | 状态结算（settle_state） | params 全组 + hConfig [state_ability] 能力 | 数值不涨 → 刻印/好感链断 |
 | 绝顶/二段结算 | 部位快感 params + experience + h_state | 绝顶永不触发 |
 | 射精链 | 射精欲/精液量/额外精液量 + dirty + h_state(just_shoot…) | 射精静默失败 |
@@ -361,7 +349,7 @@ h_state: 全部（H 会话内由引擎创建）
 ## 8. mod 扩展规则
 
 1. **新属性必须经 `definitions/attributes.toml` 定义**（type/default/category），角色数据禁止裸字段
-   - `category=base` → entity.base / `parameter` → entity.params / `mark` → entity.marks / `ability` → entity.abilities
+   - `category=base` → entity.base / `parameter` → entity.params / `ability` → entity.abilities
    - 未定义键出现在角色数据 → 加载 warning（`角色 'X' 使用了未定义的属性 'Y'`）
 2. **新能力**：abilities.toml 定义 + attributes.toml（category=ability）登记条件字典
 3. **新天赋**：talents.toml 定义（未定义天赋 → 加载报错）
@@ -450,12 +438,12 @@ h_state: 全部（H 会话内由引擎创建）
 | `id` / `name` | 角色 ID/显示名 |
 | `base` | 属性卡（体力/气力/好感度/自定义属性…），键须在 attributes.toml 定义 |
 | `abilities` | 能力等级（简写 `{ 华山剑法 = 3 }` 或 `{level, xp}`），**刻印也写这里**（`快乐刻印 = 2`） |
-| `marks` | 刻印的直观写法，**加载时自动归一化到 abilities**（ADR-0007；两者都写则 abilities 优先） |
 | `talents` / `experience`（仅 erArk 已知 id） | 天赋；经验数值初始（键名禁改是文档约定） |
 | `first_times.virgin_*` | 非处女设定（预置 true 后引擎尊重；详见 §4.4 预置缺口） |
 | `status_effects`（初始）/ `relations` / `inventory` / `equipment` / `assets` | 初始状态/关系/背包/装备/立绘 |
 | `behavior` / `current_location`（初始，运行时权威）/ `dead` | 行为/初始位置/死亡 |
 | `pregnancy.*`（初始） | 孕妇设定有意义（审计确认：h-pregnancy 不重置初始值，只累加） |
+| `body_shape` | 身体特征初值（**统一 canonical 通用身材字段**：成年基准身高/体重/体脂率/肩宽/**成年基准腿长**/性兴奋度/阴茎五个初始量：成年基准长度/围度、两系数、最大硬度；女性阴道五个初始量：成年基准静息深度/腔径、三系数、状态；**围度**：`围度.成年基准` 的下胸围/罩杯差/腰围/臀围/大腿围/臀凸比；**ACG 额外算法特征量**：`模式`（写实/ACG）、`发育偏移`、`胸臀偏移`）。旧 `胸围/臀围` 静态数值字段、旧胸/臀档位/天赋已于 2026-11 全部删除；胸/臀唯一来源 = `围度.胸围/罩杯差/臀围` 当前值，“大/小/高/矮”由内容直接对 canonical 数值做区间比较。**2026-10 起从 L3 降为 L1**：数值是 authored 数据（角色设计/导入），作者可写；运行时系统仍独占派生字段（缺失 fallback 补齐、当前值重算；档名不写回 `base` 或天赋）。孩子当前疲软用 `setPenisFlaccid` 反算成成年基准值存储；女性孩子当前静息用 `setVaginaResting` 反算；孩子当前身高用 `setHeightCurrent` 反算成年基准身高；孩子当前体重用 `setWeightCurrent` 反算成年基准体重；孩子当前体脂率用 `setBodyFatCurrent` 反算成年基准体脂率；孩子当前肩宽用 `setShoulderCurrent` 反算成年基准肩宽；孩子当前围度用 `setCircumferenceCurrent` 反算 `围度.成年基准`；孩子当前腿长用 `setLegLengthCurrent` 反算成年基准腿长；**男性四量**（身高/体重/体脂率/肩宽）与女性共用 `成年基准身高/体重/体脂率/肩宽` 字段，数据在 `[body_shape.male.*]`，按角色 `性别` 分派；`generateMaleInitials` 组合生成四量并做 BMI/BFP 软校验；**ACG 女角色**与写实共用同一套 canonical 字段，数据在 `[body_shape.acg.*]`，按 `模式` 分派；成长读 `base.年龄`（16 岁成年），早熟用 `发育偏移`/`胸臀偏移`（只提前、不延长）；9 类人设（固有随机 30% + 8 类各 8.75%）用生成偏置区间，默认关闭；`generateAcgInitials` 联合生成，`applyAcgDesign` 反推；体重/体脂率不耦合身高/BMI（体成分/BMI 后续 feature）；肩宽不耦合身高（肩宽比派生）；腿长以身高为锚点、腿长比派生；年龄读 `base.年龄`（成长模块维护）。参考角色见 `docs/reference/acg-female-body-reference.md`；详见 `docs/body-shape-system.md` 与 ADR-0029/0030 |
 
 ### 11.2 L2 —— 非平凡字段（可写但罕见，写了给提示）
 
@@ -480,5 +468,4 @@ achievement / equipment_off / equipment_visible / equipment_blood
 
 - **不改 §2 属性类别**：category 决定命名空间落位与显示；分层只决定"角色数据里能不能写"
 - **不改 §5 最小必需集**：缺失补齐逻辑不变；分层 warning 与缺字段 warning 并存
-- **marks 归一化**：§2.3「禁止写 marks」约束引擎/插件运行时；mod 角色数据入口经 finalize 归一化（ADR-0007）
 - 校验器：`src/core/character-contract.ts`（`ENGINE_OWNED_TOP_KEYS` / `NONTRIVIAL_TOP_KEYS` / `AUTHOR_WRITABLE_TOP_KEYS`），mod-loader `validateCharacterContract` 调用

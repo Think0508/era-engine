@@ -5,7 +5,7 @@
 独立插件 `h-bondage`，实现绳艺捆绑系统。完全对齐 erArk bondage 系统。
 
 核心机制：
-- `h_state.bondage`：int，0=未捆绑，1-15=捆绑类型 ID
+- `h_state.bondage_type`：int，0=未捆绑，1-15=捆绑类型 ID（`H_STATE` 声明的规范字段名）
 - H 结束时自动清除
 - 每行动后持续产生欲情/羞耻/苦痛
 

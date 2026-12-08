@@ -50,14 +50,26 @@ void applyGroupSexCostReduction
 void applyGroupSexAudienceBonus
 void applyGroupSexRealtimeTick
 
-// 注释：获取角色的群交模板（返回默认空模板）
-function getOrCreateTemplate(charId: string): { A: GroupSexTemplate; B: GroupSexTemplate; lock: boolean; dualRun: boolean; npcAiType: number; _lastUsedB?: boolean } {
+interface GroupSexTemplateState {
+  A: GroupSexTemplate
+  B: GroupSexTemplate
+  lock: boolean
+  dualRun: boolean
+  npcAiType: number
+  _lastUsedB?: boolean
+}
+
+// 纯读取：缺失时返回默认模板，不写实体——前提/条件求值绝不能产生持久化副作用
+function readTemplate(charId: string): GroupSexTemplateState {
   const ch = entitySystem.get('character', charId) as any
-  if (!ch) return defaultTemplate()
-  if (!ch.h_state) ch.h_state = {}
-  if (!ch.h_state.group_sex_body_template) {
-    ch.h_state.group_sex_body_template = defaultTemplate()
-  }
+  return ch?.h_state?.group_sex_body_template ?? defaultTemplate()
+}
+
+// 写入路径专用：h_state 的生命周期归 h-core，这里只在它已存在时落盘
+function writableTemplate(charId: string): GroupSexTemplateState | null {
+  const ch = entitySystem.get('character', charId) as any
+  if (!ch?.h_state) return null
+  if (!ch.h_state.group_sex_body_template) ch.h_state.group_sex_body_template = defaultTemplate()
   return ch.h_state.group_sex_body_template
 }
 
@@ -73,7 +85,7 @@ function defaultTemplate() {
 }
 
 async function executeGroupSexTemplate(charId: string, useTemplateB: boolean): Promise<void> {
-  const tmpl = getOrCreateTemplate(charId)
+  const tmpl = readTemplate(charId)
 
   // 注释：模板执行前通知 h-npc-ai（type 3 抢占 AI 响应——抢占改的是模板引用，
   // 结算前触发保证本轮执行用最新分配；单向依赖：本插件只发事件，不依赖 h-npc-ai）
@@ -225,7 +237,8 @@ export function onLoad(_ctx: PluginContext): void {
   // 注释：all_group_sex_temple_on — 启用A/B轮换（erArk 1415）
   effectTypeRegistry.register('all_group_sex_temple_on', (_params: any, execCtx: any) => {
     for (const id of execCtx._targetIds as string[]) {
-      getOrCreateTemplate(id).dualRun = true
+      const t = writableTemplate(id)
+      if (t) t.dualRun = true
     }
     return true
   })
@@ -233,7 +246,8 @@ export function onLoad(_ctx: PluginContext): void {
   // 注释：all_group_sex_temple_off — 关闭A/B轮换（erArk 1416）
   effectTypeRegistry.register('all_group_sex_temple_off', (_params: any, execCtx: any) => {
     for (const id of execCtx._targetIds as string[]) {
-      getOrCreateTemplate(id).dualRun = false
+      const t = writableTemplate(id)
+      if (t) t.dualRun = false
     }
     return true
   })
@@ -305,42 +319,42 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
   // 注释：Step 3 — 模板前提
   reg('HAVE_ONE_GRUOP_SEX_TEMPLE', (ctx2: any) => {
     const id = getSelfId(ctx2); if (!id) return false
-    const tmpl = getOrCreateTemplate(id).A
+    const tmpl = readTemplate(id).A
     return [tmpl.mouth, tmpl.L_hand, tmpl.R_hand, tmpl.penis, tmpl.anal]
       .some(s => s.targetId !== null) || tmpl.worship.targetIds.length > 0
   })
   reg('HAVE_OVER_ONE_GRUOP_SEX_TEMPLE', (ctx2: any) => {
     const id = getSelfId(ctx2); if (!id) return false
-    const t = getOrCreateTemplate(id)
+    const t = readTemplate(id)
     const hasA = [t.A.mouth, t.A.L_hand, t.A.R_hand, t.A.penis, t.A.anal].some(s => s.targetId !== null) || t.A.worship.targetIds.length > 0
     const hasB = [t.B.mouth, t.B.L_hand, t.B.R_hand, t.B.penis, t.B.anal].some(s => s.targetId !== null) || t.B.worship.targetIds.length > 0
     return hasA && hasB
   })
   reg('ALL_GROUP_SEX_TEMPLE_RUN_ON', (ctx2: any) => {
     const id = getSelfId(ctx2); if (!id) return false
-    return getOrCreateTemplate(id).dualRun
+    return readTemplate(id).dualRun
   })
   reg('ALL_GROUP_SEX_TEMPLE_RUN_OFF', (ctx2: any) => {
     const id = getSelfId(ctx2); if (!id) return false
-    return !getOrCreateTemplate(id).dualRun
+    return !readTemplate(id).dualRun
   })
 
   // 注释：Step 4 — NPC AI 前提
   reg('NPC_AI_TYPE_0_IN_GROUP_SEX', (ctx2: any) => {
     const id = getSelfId(ctx2); if (!id) return false
-    return getOrCreateTemplate(id).npcAiType === 0
+    return readTemplate(id).npcAiType === 0
   })
   reg('NPC_AI_TYPE_1_IN_GROUP_SEX', (ctx2: any) => {
     const id = getSelfId(ctx2); if (!id) return false
-    return getOrCreateTemplate(id).npcAiType === 1
+    return readTemplate(id).npcAiType === 1
   })
   reg('NPC_AI_TYPE_2_IN_GROUP_SEX', (ctx2: any) => {
     const id = getSelfId(ctx2); if (!id) return false
-    return getOrCreateTemplate(id).npcAiType === 2
+    return readTemplate(id).npcAiType === 2
   })
   reg('NPC_AI_TYPE_3_IN_GROUP_SEX', (ctx2: any) => {
     const id = getSelfId(ctx2); if (!id) return false
-    return getOrCreateTemplate(id).npcAiType === 3
+    return readTemplate(id).npcAiType === 3
   })
 
   // 注释：Step 5 — 场景前提（B7 修复，audit-b I6——原全图扫描：500 NPC mod 下
@@ -377,15 +391,17 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
   // 注释：Step 8 — 注册公共 API
   ctx.api.register('h-group-sex', {
     isActive: () => groupSexMode,
-    getTemplate: (charId: string) => getOrCreateTemplate(charId),
+    // 对外 API 返回可写的已存模板（H 中调用方会就地修改）；h_state 不存在时只给临时默认值
+    getTemplate: (charId: string) => writableTemplate(charId) ?? defaultTemplate(),
     setTemplate: (charId: string, template: any) => {
       const ch = entitySystem.get('character', charId) as any
       if (ch?.h_state) ch.h_state.group_sex_body_template = template
     },
     setNpcAiType: (charId: string, type: number) => {
-      getOrCreateTemplate(charId).npcAiType = Math.max(0, Math.min(3, type))
+      const t = writableTemplate(charId)
+      if (t) t.npcAiType = Math.max(0, Math.min(3, type))
     },
-    getNpcAiType: (charId: string): number => getOrCreateTemplate(charId).npcAiType,
+    getNpcAiType: (charId: string): number => readTemplate(charId).npcAiType,
     getNpcAiName: (type: number): string => NPC_AI_NAMES[type] ?? '未知',
   })
 

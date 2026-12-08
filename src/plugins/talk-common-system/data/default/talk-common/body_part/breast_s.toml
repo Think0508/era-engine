@@ -283,137 +283,137 @@ context = "熟悉"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.绝壁 == 1"
+conditions = "(body_shape.selected.围度.胸围 < 70)"
 context = "平坦"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.绝壁 == 1"
+conditions = "(body_shape.selected.围度.胸围 < 70)"
 context = "无起伏"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "娇小"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "可爱"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "小巧"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "微隆"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "柔嫩"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "适中"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "匀称"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "完美"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "软弹"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "恰好"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "标准"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.巨乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100)"
 context = "丰满"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.巨乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100)"
 context = "大软"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.巨乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100)"
 context = "重垂"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.巨乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100)"
 context = "晃动"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.巨乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100)"
 context = "压迫"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.巨乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100)"
 context = "冲击"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.爆乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 100)"
 context = "爆乳"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.爆乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 100)"
 context = "丰满"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.爆乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 100)"
 context = "巨大"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.爆乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 100)"
 context = "夸张"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.爆乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 100)"
 context = "惊人"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.爆乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 100)"
 context = "硕大"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.爆乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 100)"
 context = "无法掌控"
 
 [[entries]]
 part = "A"
-conditions = "selected.talents.爆乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 100)"
 context = "摇晃"
 
 [[entries]]
@@ -738,90 +738,90 @@ context = "淫胸"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.绝壁 == 1"
+conditions = "(body_shape.selected.围度.胸围 < 70)"
 context = "绝壁"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.绝壁 == 1"
+conditions = "(body_shape.selected.围度.胸围 < 70)"
 context = "平胸"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.绝壁 == 1"
+conditions = "(body_shape.selected.围度.胸围 < 70)"
 context = "平乳"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "贫乳"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "贫胸"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "小乳"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "小胸"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "微乳"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "微胸"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "普乳"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "普胸"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.巨乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100)"
 context = "巨乳"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.巨乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100)"
 context = "大胸"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.巨乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100)"
 context = "丰胸"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.巨乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100)"
 context = "大乳"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.巨乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100)"
 context = "巨胸"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.爆乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 100)"
 context = "爆乳"
 
 [[entries]]
 part = "B"
-conditions = "selected.talents.爆乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 100)"
 context = "爆胸"

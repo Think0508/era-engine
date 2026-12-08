@@ -19,13 +19,9 @@ function getHungerConfig(): any {
   return (modLoader.getMod()?.hConfig as any)?.hunger ?? {}
 }
 
-// 注释：use 兼容（2026-08-12 静默审计修复）——use 已数组化（grill Q2 定案），
-// 旧 `=== 'food'` 严格比较对 use=["food"] 恒 false → 进食/自动进食静默失效
+// 注释：use 是字符串数组（grill Q2 定案）
 function getUseList(itemDef: any): string[] {
-  if (!itemDef) return []
-  if (Array.isArray(itemDef.use)) return itemDef.use
-  if (typeof itemDef.use === 'string') return [itemDef.use]
-  return []
+  return Array.isArray(itemDef?.use) ? itemDef.use : []
 }
 
 function isFood(itemDef: any): boolean {

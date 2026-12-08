@@ -5,7 +5,7 @@
 // 长按触发 longpress 事件（弹出 CommandPopover）
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, onUnmounted } from 'vue'
 import { useUIStore } from '../stores/ui-store'
 import { resolveAsset } from '../utils/asset-resolver'
 
@@ -60,6 +60,9 @@ function handleClick() {
   // 注释：点击切换焦点
   uiStore.selectCharacter(props.characterId)
 }
+
+// 注释：卸载时清理长按计时器（否则组件销毁后仍可能触发 longpress）
+onUnmounted(handleMouseUp)
 </script>
 
 <template>

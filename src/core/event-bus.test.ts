@@ -75,6 +75,14 @@ describe('event-bus', () => {
     expect(handler).toHaveBeenCalledTimes(2)
   })
 
+  it('should support global wildcard *', async () => {
+    const handler = vi.fn()
+    eventBus.on('*', handler)
+    await eventBus.emit('combat:start', {})
+    await eventBus.emit('item:added', {})
+    expect(handler).toHaveBeenCalledTimes(2)
+  })
+
   it('should detect same-tick cycle and break', async () => {
     let count = 0
     const handler = () => {

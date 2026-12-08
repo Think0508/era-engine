@@ -1,7 +1,7 @@
 import { parse as parseTOML } from '@iarna/toml'
 import type { PluginContext } from '../../core/types'
 import { entitySystem } from '../../core/entity-system'
-import { gameContext } from '../../core/game-context'
+import { isPlayerChar } from '../../core/game-context'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { narrativeLog } from '../../core/narrative-log'
 import { errorReporter } from '../../core/error-reporter'
@@ -41,7 +41,7 @@ function addHypnosisXp(charId: string, amount: number): void {
 const HYPNOSIS_TALENT_XP = [1, 10, 50, 200]  // 331, 332, 333, 334
 const HYPNOSIS_TALENT_IDS = [331, 332, 333, 334]
 function hasHypnosisTalent(talentId: number): boolean {
-  const playerId = gameContext.getContext().player?.id ?? entitySystem.getAll('character').find((c: any) => c.id === 'player' || c.id === '0')?.id ?? null
+  const playerId = entitySystem.getAll('character').find((c: any) => isPlayerChar(c.id))?.id ?? null
   if (!playerId) return false
   const xp = getHypnosisXp(playerId)
   const idx = HYPNOSIS_TALENT_IDS.indexOf(talentId)
@@ -112,7 +112,14 @@ void addHypnosisXp
 function getSelfId(ctx: any): string | null { return ctx.gameStore?.player?.id ?? ctx.sourceId ?? null }
 function getTargetId(ctx: any): string | null { return ctx.selectedCharacterId ?? ctx.uiStore?.selectedCharacterId ?? null }
 
+// 纯读取：缺失返回默认值，不写实体——前提/条件求值绝不能产生持久化副作用
 function getHypnosis(charId: string): HypnosisData {
+  const ch = entitySystem.get('character', charId) as any
+  return ch?.hypnosis ?? { ...DEFAULT_HYPNOSIS }
+}
+
+// 写入路径专用（effect/指令）：确保实体上有可写的 hypnosis 对象
+function ensureHypnosis(charId: string): HypnosisData {
   const ch = entitySystem.get('character', charId) as any
   if (!ch) return { ...DEFAULT_HYPNOSIS }
   if (!ch.hypnosis) ch.hypnosis = { ...DEFAULT_HYPNOSIS }
@@ -238,7 +245,7 @@ function applyHypnosisSexExp(charId: string): void {
       // （erark-attr-ledger，11-睡眠与无意识H.md §5.2）
       if (!target.experience) target.experience = {}
       target.experience['127'] = (target.experience['127'] ?? 0) + 1
-      const playerId = gameContext.getContext().player?.id ?? entitySystem.getAll('character').find((c: any) => c.id === 'player' || c.id === '0')?.id ?? null
+      const playerId = entitySystem.getAll('character').find((c: any) => isPlayerChar(c.id))?.id ?? null
       if (playerId && playerId !== charId) {
         const player = entitySystem.get('character', playerId) as any
         if (player) {
@@ -252,7 +259,7 @@ function applyHypnosisSexExp(charId: string): void {
 
 function registerBoolEffect(type: string, field: string, value: boolean): void {
   effectTypeRegistry.register(type, (_p: any, execCtx: any) => {
-    for (const id of execCtx._targetIds as string[]) (getHypnosis(id) as any)[field] = value
+    for (const id of execCtx._targetIds as string[]) (ensureHypnosis(id) as any)[field] = value
     return true
   })
 }
@@ -273,7 +280,7 @@ export function onLoad(_ctx: PluginContext): void {
     const ids = execCtx._targetIds as string[]
     if (ids.length === 0) return true
     const id = ids[0]
-    const h = getHypnosis(id)
+    const h = ensureHypnosis(id)
     const gain = calculateHypnosisDegree(id)
     if (gain <= 0) return true  // 已达上限
     h.hypnosis_degree = Math.min(h.hypnosis_degree + gain, getHypnosisDegreeLimit())
@@ -293,19 +300,18 @@ export function onLoad(_ctx: PluginContext): void {
   effectTypeRegistry.register('hypnosis_all', (_p: any, _execCtx: any) => {
     const allIds = entitySystem.getAllIds('character')
     for (const id of allIds) {
-      const h = getHypnosis(id)
-      if (h.hypnosis_degree === 0) {
-        const gain = calculateHypnosisDegree(id)
-        if (gain <= 0) continue
-        h.hypnosis_degree = Math.min(h.hypnosis_degree + gain, getHypnosisDegreeLimit())
-        if (h.hypnosis_degree > 0 && (getUnconsciousH(id) < 4 || getUnconsciousH(id) > 7)) {
-          const t = (_p.type as number | undefined) ?? lastHypnosisType
-          const typeVal = Math.max(1, Math.min(4, t)) + 3
-          setUnconsciousH(id, Math.max(4, Math.min(7, typeVal)))
-        }
-        checkHypnosisCompletion(id)
-        narrativeLog.write(`催眠程度 +${gain}`, 'system', 'h-hypnosis')
+      if (getHypnosis(id).hypnosis_degree !== 0) continue
+      const h = ensureHypnosis(id)
+      const gain = calculateHypnosisDegree(id)
+      if (gain <= 0) continue
+      h.hypnosis_degree = Math.min(h.hypnosis_degree + gain, getHypnosisDegreeLimit())
+      if (h.hypnosis_degree > 0 && (getUnconsciousH(id) < 4 || getUnconsciousH(id) > 7)) {
+        const t = (_p.type as number | undefined) ?? lastHypnosisType
+        const typeVal = Math.max(1, Math.min(4, t)) + 3
+        setUnconsciousH(id, Math.max(4, Math.min(7, typeVal)))
       }
+      checkHypnosisCompletion(id)
+      narrativeLog.write(`催眠程度 +${gain}`, 'system', 'h-hypnosis')
     }
     return true
   })
@@ -313,7 +319,7 @@ export function onLoad(_ctx: PluginContext): void {
   // Core: hypnosis_cancel
   effectTypeRegistry.register('hypnosis_cancel', (_p: any, execCtx: any) => {
     for (const id of execCtx._targetIds as string[]) {
-      const h = getHypnosis(id)
+      const h = ensureHypnosis(id)
       h.hypnosis_degree = 0
       h.increase_body_sensitivity = false
       h.force_ovulation = false
@@ -349,7 +355,8 @@ export function onLoad(_ctx: PluginContext): void {
   // Switch: blockhead
   effectTypeRegistry.register('hypnosis_blockhead_switch', (_p: any, execCtx: any) => {
     for (const id of execCtx._targetIds as string[]) {
-      getHypnosis(id).blockhead = !getHypnosis(id).blockhead
+      const h = ensureHypnosis(id)
+      h.blockhead = !h.blockhead
     }
     return true
   })
@@ -357,7 +364,7 @@ export function onLoad(_ctx: PluginContext): void {
   // Switch: active_h (toggle + trigger H when turning on)
   effectTypeRegistry.register('hypnosis_active_h_switch', (_p: any, execCtx: any) => {
     for (const id of execCtx._targetIds as string[]) {
-      const h = getHypnosis(id)
+      const h = ensureHypnosis(id)
       h.active_h = !h.active_h
       if (h.active_h) {
         narrativeLog.write(`逆推触发: ${id}`, 'system', 'h-hypnosis')
@@ -369,7 +376,8 @@ export function onLoad(_ctx: PluginContext): void {
   // Switch: pain_as_pleasure
   effectTypeRegistry.register('hypnosis_pain_as_pleasure_switch', (_p: any, execCtx: any) => {
     for (const id of execCtx._targetIds as string[]) {
-      getHypnosis(id).pain_as_pleasure = !getHypnosis(id).pain_as_pleasure
+      const h = ensureHypnosis(id)
+      h.pain_as_pleasure = !h.pain_as_pleasure
     }
     return true
   })
@@ -386,7 +394,7 @@ export function onLoad(_ctx: PluginContext): void {
   effectTypeRegistry.register('set_roleplay', (params: any, execCtx: any) => {
     const ids = params.roleplayIds as number[] ?? []
     for (const id of execCtx._targetIds as string[]) {
-      getHypnosis(id).roleplay = ids
+      ensureHypnosis(id).roleplay = ids
     }
     return true
   })

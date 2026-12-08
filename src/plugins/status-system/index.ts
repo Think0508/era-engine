@@ -463,31 +463,15 @@ function findEntry(char: any, statusId: string): StatusEntry | null {
 }
 
 /** 归一化（**幂等**；就地改条目，不换对象 → 不丢条目）：
- *  ① 旧档就地迁移：`remaining_duration → expiresAt`（-1 = 永久），`stack → base_stack`，
- *     `last_tick_game_time`/`last_decay_at` 从"现在"起算（迁移不触发立即 tick / 衰减爆发）；
- *  ② 字段兜底：任何来源（旧档/手改/TOML 初始数据）都保证管线拿得到数字；
- *  ③ 装配兼容视图访问器（`stack` / `remaining_duration`：真值在 base_stack/expiresAt）。
+ *  ① 字段兜底：保证管线拿得到数字（base_stack/stack_mods/last_tick/last_decay）；
+ *  ② 装配派生视图访问器（`stack` / `remaining_duration`：真值在 base_stack/expiresAt）。
  *  `char` = 该条目所属角色（透传给 installViews：视图 setter 要 `notifyAttrWrite(char)` 失效
  *  属性有效值缓存，见 installViews 注释）——所有调用方都在角色上下文里，故一律显式传入。 */
 function normalizeEntry(raw: any, char: any): StatusEntry | null {
   if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string' || raw.id.length === 0) return null
   const entry = raw as StatusEntry
   if (!(VIEW_MARK in entry)) {
-    // 注释：迁移只做一次（视图装配标记随对象；JSON 往返后标记丢失 → 重新走一遍，但那时
-    // expiresAt/base_stack 已是数字、旧字段已不存在 → 二次换算无从发生 = 幂等）
-    const legacy = typeof (entry as any).remaining_duration === 'number' ? (entry as any).remaining_duration : undefined
-    const isLegacy = legacy !== undefined && typeof entry.expiresAt !== 'number'
-    if (isLegacy) entry.expiresAt = legacy === -1 ? undefined : getCurrentGameMinutes() + legacy
-    if (typeof entry.base_stack !== 'number') {
-      entry.base_stack = typeof (entry as any).stack === 'number' ? (entry as any).stack : 1
-    }
     if (!Array.isArray(entry.stack_mods)) entry.stack_mods = []
-    // 注释：老条目（旧代码把 last_tick_game_time 初始化成 0）迁移时两个时钟都从"现在"起算
-    // ——否则迁完当帧就 tick 一次 / 衰减爆发；缺字段的新条目同样从"现在"起算
-    if (isLegacy || typeof entry.last_tick_game_time !== 'number') entry.last_tick_game_time = getCurrentGameMinutes()
-    if (isLegacy || typeof entry.last_decay_at !== 'number') entry.last_decay_at = getCurrentGameMinutes()
-    delete (entry as any).remaining_duration // 注释：旧字段退场（同名读取交给访问器）
-    delete (entry as any).stack
     // 注释：`expiresAt` 卫生（对齐 attribute-eval 对 attr_mods 的同款姿态）——非有限数字
     // （字符串/NaN/Infinity，多为手改档或旧格式）会让 `isExpired` 恒 false = **静默变成永久状态**，
     // 且 `remaining_duration` 视图给不出有意义的剩余时长。此处去重上报并**按不自动到期处理**

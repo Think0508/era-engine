@@ -27,6 +27,7 @@ import { onLoad as exposureOnLoad, onEnable as exposureOnEnable } from './h-expo
 import { onLoad as followOnLoad, onEnable as followOnEnable } from './follow-system/index'
 import { onLoad as hiddenOnLoad, onEnable as hiddenOnEnable } from './h-hidden/index'
 import { onLoad as groupSexOnLoad, onEnable as groupSexOnEnable } from './h-group-sex/index'
+import { onLoad as ejaOnLoad, onEnable as ejaOnEnable } from './h-ejaculation/index'
 import { validateInstructionData } from '../core/instruction-loader'
 import { eventBus } from '../core/event-bus'
 import { clearBehaviorHistory } from '../core/command-executor'
@@ -96,6 +97,9 @@ describe('chat（1004）复刻', () => {
     hiddenOnEnable(stubCtx)
     groupSexOnLoad(stubCtx)
     await groupSexOnEnable(stubCtx)
+    // 注释：h-ejaculation 是精液污浊前提的 owner（clean_blowjob 引用 PL_PENIS_SEMEN_DIRTY）
+    ejaOnLoad(stubCtx)
+    ejaOnEnable(stubCtx)
 
     const p = entitySystem.get('character', 'player') as any
     p.current_location = 'town_square'
@@ -396,7 +400,7 @@ describe('chat（1004）复刻', () => {
   })
 
   it('整批执行后无 error 级错误', () => {
-    const errors = errorReporter.getErrors()
-    expect(errors.some(e => e.severity === 'error')).toBe(false)
+    const errors = errorReporter.getErrors().filter(e => e.severity === 'error')
+    expect(errors.map(e => `[${e.source}] ${e.message}`)).toEqual([])
   })
 })

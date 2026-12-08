@@ -498,6 +498,14 @@ ctx.api.call('combat-wuxia', 'previewDamage', sourceId, skillId?, level?, target
 - 新效果：在 mod 的 `definitions/battle-effects.toml` 写 `[effects."XXX"]`（与插件默认层同 id 深合并）。
 - 调参：`@公式明细` + `combat-wuxia.previewDamage`；战斗测试：主菜单"战斗测试（临时）"。
 
+## 能力标签与被动类别
+
+- **主动技能**：`category` = 唯一系别（拳掌/指腿/刀剑/奇兵/暗毒/气功/异术）。
+- **被动技能**：`passive_kind` = 内功/护体/轻功/异术。
+- `tags` 只做横切分类（`combat_active`、`sword` 等），不承载系别/类别。
+- 查询：`getUsableSkills`（主动）、`getPassivesByKind`（被动）、`getAbilitiesByTag`（只查 tags）。
+- 加载期校验：`passive_kind` 非法值或主动技能写 `passive_kind` → error；被动写 `category` → warning。
+
 ## 挂账（后续轮）
 
 - 战斗 UI 面板与技能选择视觉（当前为动态指令 + 叙事日志 MVP）；**拖拽式技能编辑器**（数据侧已备：

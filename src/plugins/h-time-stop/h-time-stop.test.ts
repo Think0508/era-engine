@@ -21,6 +21,7 @@ import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './index'
 import { onEnable as mapOnEnable } from '../map-system/index'
 import { onLoad as npcAiOnLoad, onEnable as npcAiOnEnable } from '../h-npc-ai/index'
 import { onLoad as combatBaseOnLoad } from '../combat-base/index'
+import { registerHiddenSexPremises } from '../h-hidden/premises'
 import { onLoad as gainRuleOnLoad, onEnable as gainRuleOnEnable } from '../gain-rule-system/index'
 import { eventBus } from '../../core/event-bus'
 import { makeTestExecCtx } from '../../utils/test-helpers'
@@ -58,6 +59,9 @@ describe('h-time-stop 资源统一（TSP → 精力）', () => {
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
     hCoreOnEnable(stubCtx)
+    // 注释：隐奸前提的 owner 是 h-hidden（time_stop_h 指令引用 NOT_SHOW_NON_H_IN_HIDDEN_SEX）；
+    // 只注册前提，不 boot 整个 h-hidden
+    registerHiddenSexPremises(stubCtx)
     dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
     // 注释：talk-common 提供口上插值（trigger_dialogue 依赖，真实 boot 必载）

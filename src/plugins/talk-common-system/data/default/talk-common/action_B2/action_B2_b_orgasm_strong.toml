@@ -386,63 +386,63 @@ conditions = "selected.胸部 >= 90000"
 context = "{breast}疯狂地颤栗抽搐，随着一波强过一波的痉挛剧烈弹跳，乳头胀红硬挺到极限，微微抖动。\n{target.name}的脊背绷成一张满弓，胸口深深弓起后又重重塌落，全身肌肉强烈抽紧，双腿失控地颤抖乱蹬。\n她的脚趾死死蜷缩，双手攥拳，指节泛白，胸前与颈项连成一片赤红，汗珠成串滚落，呼吸急促而紊乱，胸膛一下下剧烈地耸动起伏，面容彻底失了控。"
 
 [[entries]]
-conditions = "selected.talents.绝壁 == 1"
+conditions = "(body_shape.selected.围度.胸围 < 70)"
 context = "{target.name}几乎平坦的{breast}剧烈而不受控制地连续痉挛抖动，两粒乳头充血胀硬挺立到极限并不住地颤动，紧绷的乳晕收缩发硬。\n单薄的胸膛反复深深向上弓起又骤然瘫软，纤瘦的全身肌肉强烈地抽搐绷紧，纤细的四肢失控地颤抖乱蹬。\n瘦削的皮肤大片泛起潮红，细密的汗珠成股淌落，呼吸急促紊乱，稚气的面容失控地扭曲失神。"
 
 [[entries]]
-conditions = "selected.talents.绝壁 == 1"
+conditions = "(body_shape.selected.围度.胸围 < 70)"
 context = "纤细的躯体骤然绷成一条直线，{target.name}那对近乎平坦的{breast}疯狂地颤抖抽动，尖硬的乳头胀到极致微微颤栗。\n她单薄的后背反复弓起又软落，小腹与胸口的肌肉一阵阵剧烈痉挛，纤瘦的手指死死攥紧掐进掌心，指节泛白。\n两条细腿绷直又乱蹬，脚趾用力蜷曲，锁骨间沁出的汗水顺着平坦的胸脯滑落，急促的喘息使胸膛剧烈起伏。"
 
 [[entries]]
-conditions = "selected.talents.绝壁 == 1"
+conditions = "(body_shape.selected.围度.胸围 < 70)"
 context = "{target.name}贫瘠平坦的{breast}一下下猛烈地痉挛抖动，两点乳尖充血硬挺得几乎透出微光并不停颤动，乳晕紧绷收缩。\n单薄的胸膛深深向上弓起后又失控地塌落，纤细的腰肢反复弓成弧线，全身的肌肉强烈地绷紧抽搐。\n瘦弱的四肢无力地颤抖痉挛，脸颊与脖颈迅速泛开大片潮红，汗珠密密渗出，双唇张开吐出断续而急促的喘息。"
 
 [[entries]]
-conditions = "selected.talents.绝壁 == 1"
+conditions = "(body_shape.selected.围度.胸围 < 70)"
 context = "纤薄的身子剧烈地战栗起来，{target.name}那几乎不见隆起的{breast}疯狂颤动，硬挺的乳头胀痛地一下下抽搐颤栗。\n她单薄的胸口反复深弓又瘫软，纤瘦的肩背与小腹肌肉连续痉挛绷紧，细长的手臂僵直地颤抖。\n两腿本能地绷直夹紧又乱蹬，脚趾死死蜷缩，平坦的胸脯上大片皮肤泛红，汗水成股滑落，呼吸紊乱到几近哽咽。"
 
 [[entries]]
-conditions = "selected.talents.绝壁 == 1"
+conditions = "(body_shape.selected.围度.胸围 < 70)"
 context = "{target.name}那对平坦得几乎没有起伏的{breast}剧烈而失控地连续抽搐颤动，两颗小小的乳头充血胀硬到极限并微微发抖。\n纤瘦的胸膛一次次深深弓起随即又软塌下去，全身肌肉强烈绷紧痉挛，纤细的脖颈向后仰起绷出紧张的线条。\n单薄的四肢失控地颤栗乱蹬，脚背绷直脚趾扣紧，泛红的皮肤上汗珠密布，急促紊乱的喘息令瘦削的胸口剧烈起伏不止。"
 
 [[entries]]
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "{breast}剧烈而不受控制地连续痉挛抖动，硬挺的乳头充血胀大到极限微微发颤，乳晕紧缩发硬。\n小巧的胸膛反复深深向上弓起又猛地瘫软下去，全身肌肉强烈地抽搐绷紧，纤细的四肢失控地颤抖乱蹬。\n娇小的胸口大片泛起潮红，汗水成股顺着紧致的乳沟淌落，{breast}随着抽搐一下下狂晃。\n她呼吸急促紊乱，眉头拧紧、双眼失焦，脚趾狠狠向内蜷曲，纤腰深弓成弧后又软塌下来。"
 
 [[entries]]
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "{breast}不受控制地一阵阵猛烈抽搐，乳尖挺立胀硬到发红并微微颤动，乳晕收缩得紧绷发硬。\n微隆的胸膛猛地弓起又落下，反复起伏个不停，肩背绷得笔直，纤细的双腿痉挛着乱蹬。\n娇嫩的前胸浮起大片红潮，细密的汗珠沿着小巧的胸脯滚落，{breast}随每一次痉挛剧烈晃颤。\n她五官因失控而扭作一团，双手死死攥紧，指节泛白，喉间溢出急促而破碎的喘息。"
 
 [[entries]]
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "{breast}狂乱地连续颤抖收缩，坚硬的乳头胀到极致轻轻抖动，乳晕皱缩成一圈紧硬的纹路。\n平坦敏感的胸膛一次次深弓再塌软，腰肢反复拱起，绷紧的小腹剧烈抽搐，脚背绷直向内勾扣。\n小巧的胸口红成一片，汗水淋漓地淌下，{breast}被震得上下乱跳。\n她的表情彻底失守，牙关咬紧又松开，四肢无力地颤栗痉挛，急促的呼吸乱成一团。"
 
 [[entries]]
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "{breast}剧烈痉挛个不停，充血的乳尖硬挺发烫微微颤动，乳晕紧绷发硬。\n纤薄的胸膛猛烈起伏，深深弓起后又瘫软，全身肌肉一阵阵强烈绷紧抽搐，纤腿失控地蹬动。\n娇小的前胸泛起浓重的潮红，汗珠成串滑过紧致的胸口，{breast}随抽动狂颤不止。\n她眉眼皱紧、神情涣散，手指痉挛着收拢，脚趾狠狠蜷缩，呼吸急促得几乎接不上。"
 
 [[entries]]
-conditions = "selected.talents.贫乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 70 && body_shape.selected.围度.胸围 < 80)"
 context = "{breast}一下下疯狂地抽搐跳动，胀硬的乳头挺立到极限颤动不已，乳晕收得又紧又硬。\n小小的胸膛深弓又软塌，反复剧烈起伏，脊背绷成弓形后瘫落，四肢无序地颤抖乱蹬。\n娇嫩的胸脯浮起大片绯红，汗水顺着紧实的胸口成股淌下，{breast}被震得剧烈摇晃。\n她面容失控扭曲，双唇颤抖着张合，浑身肌肉紧绷又松脱，喘息又急又乱。"
 
 [[entries]]
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "{target.name}那对匀称适中的{breast}剧烈而不受控地连续痉挛抖动，柔软的乳肉一波波弹跳晃荡，两颗乳头充血胀硬到极限并微微颤动，乳晕紧缩发硬。\n她的胸膛反复深深向上弓起又瘫软下去，全身肌肉强烈绷紧抽搐，四肢失控地颤抖乱蹬，脚趾蜷曲扣紧。\n大片肌肤迅速泛起潮红，汗水成股淌落，呼吸急促紊乱，秀气的面容失控地扭曲皱起，双手死死攥紧。"
 
 [[entries]]
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "匀称柔软的{breast}猛烈地抽搐颤动个不停，富有弹性的乳肉剧烈晃动弹跳，乳尖挺立肿胀发硬到极点，不住地微微战栗，乳晕收缩成紧硬的一圈。\n{target.name}的胸口大幅度失控起伏，脊背一次次深弓后又软塌，四肢绷得笔直剧烈颤栗，膝盖微微乱蹬。\n潮红顺着颈项一路漫过胸膛，细密的汗珠沿着泛红的皮肤滚落，呼吸又急又乱，眉眼紧皱成失控的模样，手指痉挛般收拢。"
 
 [[entries]]
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "{target.name}的{breast}剧烈地连续痉挛抽动，大小适中的乳肉在颤抖中一下下弹跳起伏，两粒乳头胀得又硬又挺微微发颤，乳晕紧紧缩硬。\n她整个胸膛深深地向上弓起随即又瘫软塌下，腰背反复弓塌，全身肌肉强烈绷紧抽搐，双腿失控地颤抖夹紧又乱蹬。\n泛红的肌肤上沁出成片汗意，胸口失控地剧烈喘动起伏，急促的呼吸紊乱不堪，脸颊涨红扭曲，十指死死掐紧掌心。"
 
 [[entries]]
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "柔软而富弹性的{breast}猛烈地颤动抽搐，匀称的乳肉剧烈晃荡弹跳个不停，乳头充血挺立胀硬到发涨，颤巍巍地立着，乳晕收紧发硬。\n{target.name}的胸口失控地大幅起伏，脊背深深弓成弧形又重重落回，四肢绷直强烈颤栗，脚尖绷紧向内勾曲。\n大片潮红迅速在胸前肌肤铺开，汗水成股顺着乳肉的曲线淌下，呼吸急乱失序，面部表情彻底失控地皱缩，双手紧紧攥拳。"
 
 [[entries]]
-conditions = "selected.talents.普乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 80 && body_shape.selected.围度.胸围 < 90)"
 context = "{target.name}形状匀称的{breast}一阵接一阵地剧烈痉挛弹动，柔软的乳肉不受控地颤抖晃荡，两颗乳尖胀硬凸起微微战栗，乳晕紧缩成硬硬的一团。\n她的胸膛反复深弓又瘫软，全身肌肉强烈地绷紧又抽搐，四肢失控地乱颤乱蹬，腰肢一次次弓起。\n肌肤大片泛起潮红，密密的汗珠顺着起伏的胸口滚落，呼吸急促而紊乱，秀气的脸孔失控地扭曲，指节因用力攥紧而泛白。"
 
 [[entries]]
@@ -466,43 +466,43 @@ conditions = "selected.talents.未成年 == 0 && selected.talents.性无知 == 1
 context = "对床笫之事懵懂无知的{target.name}骤然浑身一震，{breast}不受控制地剧烈痉挛，乳肉一下一下猛烈颤动，乳晕紧绷发硬。\n脊背一次次深深弓起又颓然落下，浑身肌肉强烈抽搐绷紧，双腿不自主地夹紧又松开，脚尖绷得笔直。\n手指死死揪紧身边可触及之物，指节泛白，急促紊乱的喘息声不断从喉间溢出，整具娇躯在失控的战栗中久久不能平息。"
 
 [[entries]]
-conditions = "selected.talents.巨乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100)"
 context = "{target.name}沉甸甸的{breast}剧烈而不受控制地连续痉挛抖动着，两颗充血的乳头胀硬挺立到了极限，微微地颤个不停。\n厚实柔软的乳肉大幅度地上下晃荡，乳晕紧缩发硬，胸膛反复深深地向上弓起又重重瘫落。\n她全身肌肉强烈地抽搐绷紧，四肢失控地颤抖乱蹬，饱满的乳峰随之甩出沉重的弧线。\n大片肌肤泛起潮红，成股的汗水顺着丰腴的乳沟淌落，呼吸急促紊乱，脸上的表情彻底失了控。"
 
 [[entries]]
-conditions = "selected.talents.巨乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100)"
 context = "沉重丰满的{breast}一波接一波地失控痉挛，柔嫩的乳肉剧烈地摇晃颤动，胀大的乳尖挺硬发亮微微战栗。\n{target.name}的胸膛猛烈地起伏，深深弓起后又软软塌下，腰肢反复地绷紧又瘫软。\n她的双腿失控地颤抖蹬动，十指痉挛着攥紧，脚趾用力蜷曲。\n泛红的皮肤上渗出细密的汗珠，饱满的乳峰随着身体的抽搐沉甸甸地晃动，急促紊乱的喘息一声接着一声。"
 
 [[entries]]
-conditions = "selected.talents.巨乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100)"
 context = "{target.name}丰盈厚重的{breast}剧烈地连续抽搐颤动，两团柔软的乳肉大幅晃荡不止，胀硬的乳头挺立到极致并不住地轻颤。\n她的胸膛反复深深挺起又瘫软下去，全身肌肉一阵阵强烈地绷紧痉挛。\n四肢失控地乱颤，腰身弓成弧形又无力垂落，脖颈向后仰起绷得笔直。\n大片潮红漫上丰腴的胸口与颈侧，汗水成股淌落，饱满的乳房随每一下抽搐沉重地弹动，呼吸紊乱得几乎破碎。"
 
 [[entries]]
-conditions = "selected.talents.巨乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100)"
 context = "沉甸甸的{breast}失控地剧烈痉挛，厚实的乳肉一下一下地深深收缩抖动，充血的乳尖胀硬发痛地高高挺起。\n{target.name}的胸膛大幅度地起伏震颤，深深弓起后又重重塌陷，乳晕收缩得紧硬。\n她的四肢强烈地绷紧又失控地颤抖，手指痉挛着掐紧，脚趾用力向内蜷曲扣拢。\n丰满的乳峰随着躯体的抽搐沉重地摇晃甩动，皮肤泛起大片红潮，密集的汗珠顺着乳肉滑落，喘息急促而凌乱。"
 
 [[entries]]
-conditions = "selected.talents.巨乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 90 && body_shape.selected.围度.胸围 < 100)"
 context = "{target.name}丰硕饱满的{breast}剧烈而连续地痉挛晃荡，柔软厚重的乳肉大幅抖颤个不停，两颗乳头充血胀硬挺立到了顶点微微颤栗。\n她的胸膛反复深深地向上弓起又瘫软，全身肌肉强烈地抽搐绷紧。\n双腿失控地颤抖蹬踢，腰肢一次次弓起又软落，十指蜷曲攥得死紧。\n沉重的乳峰随身体的震颤上下猛烈弹动，大片肌肤烧起潮红，汗水成股淌下，紊乱的呼吸一声比一声急促。"
 
 [[entries]]
-conditions = "selected.talents.爆乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 100)"
 context = "{target.name}那对惊人硕大的{breast}剧烈而不受控制地连续痉挛抖动，庞大沉重的乳肉大幅度地上下弹跳翻涌，夸张的晃动一波接一波。\n两颗乳头充血胀硬到极限，微微地颤动着，乳晕紧缩发硬。\n胸膛反复深深地向上弓起又重重瘫落，全身肌肉强烈地抽搐绷紧，四肢失控地颤抖乱蹬。\n大片肌肤迅速泛起潮红，成股的汗水顺着丰硕的乳肉沟壑淌落，呼吸急促紊乱，面容失控地扭曲颤栗着。"
 
 [[entries]]
-conditions = "selected.talents.爆乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 100)"
 context = "那双夸张丰满的{breast}失控地剧烈弹动摇晃，沉甸甸的巨大乳肉毫无节制地大幅震颤，庞大的体积随着痉挛不停地翻滚拍打。\n乳尖硬挺胀大到几乎要炸裂，一下下地颤抖，乳晕绷紧收硬。\n胸口深弓后又猛然塌陷，浑身肌肉一阵阵强烈绷紧抽搐，双腿失控地绷直乱颤。\n潮红大片地漫过胸膛与颈项，汗珠密密地沁出滑落，急促的喘息令胸膛剧烈起伏，五官皱缩失控。"
 
 [[entries]]
-conditions = "selected.talents.爆乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 100)"
 context = "{target.name}硕大惊人的{breast}疯狂地连续颤栗抽动，庞然的乳肉沉重地晃荡碰撞，夸张的幅度带得整个上身随之剧烈摇摆。\n乳头胀硬竖立到极点微微战栗，乳晕发硬紧缩。\n胸膛一次次深深弓起又软塌下去，全身筋肉强烈痉挛绷直，手指痉挛地攥紧，脚趾用力蜷曲。\n肌肤迅速涨红成片，汗水成股地淌下，呼吸紊乱急喘，面部肌肉不受控制地抽搐扭动着。"
 
 [[entries]]
-conditions = "selected.talents.爆乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 100)"
 context = "她那对膨大得夸张的{breast}剧烈地抖颤弹跳，庞大厚重的乳肉如失控的浪涛般起伏翻腾，沉重地大幅晃荡摇撼。\n两粒乳尖肿硬到发亮，不住地颤动，乳晕紧绷发硬。\n整片胸膛失控地深弓浅落反复起伏，四肢强烈地绷紧痉挛，腰背弓起后又瘫软。\n大片潮红飞快地爬满胸口，汗珠一颗颗滚落乳沟，急促而紊乱的喘息不停，表情失控地紧绷颤栗。"
 
 [[entries]]
-conditions = "selected.talents.爆乳 == 1"
+conditions = "(body_shape.selected.围度.胸围 >= 100)"
 context = "{target.name}那对惊人巨大的{breast}毫无控制地连续剧烈痉挛，沉甸甸的乳肉上下翻飞弹动，夸张的晃动几乎要甩离身躯。\n乳头充血胀硬到极限微颤，乳晕收紧变硬。\n胸口深深地反复弓起又重重落下，全身肌肉强烈抽搐绷紧，四肢失控颤抖乱蹬。\n潮红迅速染遍胸膛，汗水成股淌落乳肉之间，呼吸急促失序，脸庞失控地扭曲抽动。"
 
 [[entries]]

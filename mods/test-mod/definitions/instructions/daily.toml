@@ -6,7 +6,7 @@
 [[instructions]]
 id = "wait"
 label = "待机"
-type = "daily"
+category = "daily"
 time_cost = 30
 priority = 40
 premises = ["NOT_H"]

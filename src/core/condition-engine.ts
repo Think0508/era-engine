@@ -119,7 +119,7 @@ function tokenize(src: string): Token[] {
     while (i < text.length) {
       const c = text[i]
       if (c === '.' && text[i + 1] === '\u0001') { i++; break }
-      if (/[ \t\n\r<>=!()"'&|+\-*\/%,]/.test(c)) break
+      if (/[ \t\n\r<>=!()"'&|+\-*%,/]/.test(c)) break
       i++
     }
     if (i === start) throwAt(`unexpected character '${ch}'`, i)
@@ -383,7 +383,6 @@ function resolvePath(node: PathNode, ctx: GameContext): any {
         const sceneId = parts[i + 1]
         const field = parts[i + 2]
         if (field === 'status') {
-          i += 2
           try {
             return apiSystem.callSync('quest', 'getSceneStatus', sceneId)
           } catch {
@@ -392,7 +391,6 @@ function resolvePath(node: PathNode, ctx: GameContext): any {
         }
         if (field === 'var' && parts[i + 3] !== undefined) {
           const varKey = parts[i + 3]
-          i += 3
           try {
             const v = apiSystem.callSync('quest', 'getVar', sceneId, varKey)
             return v ?? undefined
@@ -540,6 +538,9 @@ type PremiseHandler = (ctx: GameContext) => boolean | number
 
 // 模块级注册表（weightAllToOne 等模块函数共享；ConditionEngine 提供 API 封装）
 const enginePremises = new Map<string, PremiseHandler>()
+// 同一前提的注册次数——>1 即多 owner 冲突信号（占位覆盖真语义、别名、复制实现）。
+// 只计数不记来源：调用方不传来源也能发现冲突；mod override 属有意覆盖，注册时声明 intentional。
+const premiseRegistrationCount = new Map<string, number>()
 
 // 前提返回值 → 权重数字（boolean → 1/0；number → 原值）——
 // 权重消费方（npc-ai target-search / random-event，erArk `now_weight += premise_judge`）通用规范化
@@ -593,15 +594,27 @@ class ConditionEngine {
   // 注释：A2 重排开关——等价性测试用（重排前后求值结果必须一致）
   reorderEnabled = true
 
-  // 注册（大小写不敏感；后注册覆盖——mod override 设计特性）
-  registerPremise(id: string, handler: PremiseHandler): void {
-    enginePremises.set(id.toLowerCase(), handler)
+  // 注册（大小写不敏感；后注册覆盖）。同一前提被第二次注册 = owner 冲突 →
+  // 警告（一个前提只应有一个语义所有者）；mod override 等有意覆盖传 { intentional: true }。
+  registerPremise(id: string, handler: PremiseHandler, opts?: { intentional?: boolean }): void {
+    const key = id.toLowerCase()
+    const count = (premiseRegistrationCount.get(key) ?? 0) + 1
+    premiseRegistrationCount.set(key, count)
+    if (count > 1 && !opts?.intentional) {
+      errorReporter.reportDedup(`premise-dup|${key}`, {
+        source: 'condition-engine',
+        severity: 'warning',
+        message: `前提 '${id}' 被重复注册（第 ${count} 次，后注册覆盖）`,
+        suggestion: '一个前提只应有一个 owner：检查是否有插件为别人的前提注册占位/别名/复制实现',
+      })
+    }
+    enginePremises.set(key, handler)
   }
 
   // TOML 前提：命名表达式 → AST 闭包（循环引用由求时检测兜底：未知前提抛错）
   registerPremiseFromExpression(id: string, expr: string): void {
     const parsed = this.parse(expr)
-    enginePremises.set(id.toLowerCase(), (ctx: GameContext) => this.evaluateNode(parsed, ctx))
+    this.registerPremise(id, (ctx: GameContext) => this.evaluateNode(parsed, ctx), { intentional: true })
   }
 
   getRegisteredPremiseIds(): string[] {
@@ -625,6 +638,7 @@ class ConditionEngine {
 
   clear(): void {
     enginePremises.clear()
+    premiseRegistrationCount.clear()
     this.astCache.clear()
   }
 

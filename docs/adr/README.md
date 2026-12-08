@@ -1,0 +1,42 @@
+# ADR 索引
+
+> ADR 记录的是**决策历史（为什么）**，不是使用手册。现行手册见 `docs/README.md`；一个主题的权威说明在对应系统文档。
+> 状态：accepted = 已采纳；superseded = 被后续 ADR 取代；未标注 = 旧记录，默认视为已采纳。
+
+| ADR | 标题 | 状态 |
+|-----|------|------|
+| [0001-array-merge-template-inheritance.md](0001-array-merge-template-inheritance.md) | ARRAY MERGE IN TEMPLATE INHERITANCE: replace by default, `[template_append]` for append | 未标注 |
+| [0002-body-item-slots.md](0002-body-item-slots.md) | BODY_ITEM: separate physical H-item slots alongside equipment | 未标注 |
+| [0003-mod-override-priority-layers.md](0003-mod-override-priority-layers.md) | 0003 — Mod data override: three-layer ID-based priority | 未标注 |
+| [0004-urethra-engine-support-default-off.md](0004-urethra-engine-support-default-off.md) | 尿道：引擎泛化支持，默认内容不做（方案A） | accepted |
+| [0005-oral-throat-arousal-own-sensitivity.md](0005-oral-throat-arousal-own-sensitivity.md) | 口喉欲情用自身感度（不复制 erArk 上游 bug） | accepted |
+| [0006-ejaculation-accumulation-second-settle.md](0006-ejaculation-accumulation-second-settle.md) | 射精欲积累：对齐 erArk 现行二段结算机制（per-character 泛化） | accepted |
+| [0007-character-field-authoring-layers.md](0007-character-field-authoring-layers.md) | 角色字段作者分层（L1/L2/L3）：谁有权在角色数据里写什么 | accepted |
+| [0008-random-event-system.md](0008-random-event-system.md) | 行为期随机事件系统：core 机制 + 插件挂钩，统一行为 ID 挂载 | 未标注 |
+| [0009-growth-system-replication.md](0009-growth-system-replication.md) | 成长系统完整复刻：结算点升级链 + 宝珠三通道（能力/素质/精力） | 未标注 |
+| [0010-confinement-hpmp-bindings.md](0010-confinement-hpmp-bindings.md) | 监禁系统：hp/mp 经绑定系统读取（ADR 0010） | 未标注 |
+| [0011-confinement-content-ownership.md](0011-confinement-content-ownership.md) | 监禁系统：地点/道具/数据归属（ADR 0011） | 未标注 |
+| [0012-confinement-escape-and-pursuit.md](0012-confinement-escape-and-pursuit.md) | 监禁系统：逃脱结算形式与追捕委托（ADR 0012） | 未标注 |
+| [0013-era-baseline-is-core.md](0013-era-baseline-is-core.md) | era-baseline 属于核心层（ADR 0013） | 未标注 |
+| [0014-exposure-system-replication.md](0014-exposure-system-replication.md) | 露出系统复刻与成就结构契约（ADR 0014） | 未标注 |
+| [0015-time-stop-talent-gating.md](0015-time-stop-talent-gating.md) | ADR-0015: 时停素质门槛 — 彻底无门槛（erArk 分级设计未实装） | 未标注 |
+| [0016-counter-system.md](0016-counter-system.md) | ADR-0016: 计数器系统（counter-system）— 独立插件 + 混合边界 + 声明式事件驱动 | 未标注 |
+| [0017-talk-behavior-text-dual-role.md](0017-talk-behavior-text-dual-role.md) | ADR-0017: 口上行为地文（纸娃娃）双轨定位 — 混合共存 + 空池兜底 | 未标注 |
+| [0018-behavior-talk-display-fields.md](0018-behavior-talk-display-fields.md) | ADR-0018: 行为轨口上整体修饰（style/trigger/display/speed/…） | 未标注 |
+| [0019-body-feature-state-model.md](0019-body-feature-state-model.md) | ADR-0019：身体特征状态模型（疲软/常态勃起 + 膨胀系数 + 兴奋度 S） | accepted |
+| [0020-penis-potential-and-growth.md](0020-penis-potential-and-growth.md) | ADR-0020：阴茎成年基准值 + 年龄成长投影（随机生成 / 儿童成长） | accepted |
+| [0021-female-vaginal-model.md](0021-female-vaginal-model.md) | ADR-0021：女性阴道模型（成年基准静息值 + 静息/兴奋双状态 + 三段腔径 + 女性成长） | accepted |
+| [0022-female-height-model.md](0022-female-height-model.md) | ADR-0022：女性身高模型（成年基准 + 90/5/5 随机 + 0–15 成长，15 岁成人） | accepted |
+| [0023-female-weight-model.md](0023-female-weight-model.md) | ADR-0023：女性体重模型（成年基准 + 90/5/5 随机 + 0–18 成长，18 岁成人；不耦合 BMI/体脂率） | accepted |
+| [0024-female-body-fat-model.md](0024-female-body-fat-model.md) | ADR-0024：女性体脂率模型（成年基准 + 90/5/5 随机 + 0–16 成长，16 岁成人；独立于身高/体重） | accepted |
+| [0025-female-shoulder-width-model.md](0025-female-shoulder-width-model.md) | ADR-0025：女性肩宽模型（成年基准 + 90/5/5 随机 + 0–18 成长，18 岁成人；骨架代理/肩宽比派生） | accepted |
+| [0026-female-circumference-model.md](0026-female-circumference-model.md) | ADR-0026：女性围度算法库（胸/下胸/罩杯差/腰/臀/大腿/臀凸比；独立存储；旧胸臀档位映射 TODO） | accepted（旧胸/臀档位映射 TODO 另立） |
+| [0027-female-leg-length-model.md](0027-female-leg-length-model.md) | ADR-0027：女性腿长模型（身高锚点 × 腿身比 D 因子 + 高尾；0–15 成长，15 岁成熟） | accepted |
+| [0028-male-four-body-features.md](0028-male-four-body-features.md) | ADR-0028：男性四量模型（身高/体重/肩宽/体脂率；18 岁成熟、不对称 ACG 尾部、BMI/BFP 软校验） | accepted |
+| [0029-acg-fantasy-female-body-model.md](0029-acg-fantasy-female-body-model.md) | ADR-0029：ACG 幻想女角色身材模型（双模式 + 统一 canonical 字段 + 年龄驱动成长 + 可选人设先验） | accepted |
+| [0030-acg-archetype-class-bias.md](0030-acg-archetype-class-bias.md) | ADR-0030：ACG 人设先验 = 生成偏置区间 + 数值区间判定（无档位） | accepted |
+
+## 说明
+
+- 0019-0030 是身体特征系统的实现规格系列；现行实现说明以 `docs/body-shape-system.md` 为准。
+- 新决策请新增 ADR，并在上表登记；被取代的 ADR 把状态改为 `superseded by NNNN`。

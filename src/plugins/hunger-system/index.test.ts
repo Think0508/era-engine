@@ -13,7 +13,7 @@ async function bootPlugins() {
   await loadAllTestPlugins()
 }
 
-describe('hunger-system use 数组兼容', () => {
+describe('hunger-system use 数组', () => {
   beforeAll(async () => {
     entitySystem.clear()
     errorReporter.clear()
@@ -21,10 +21,9 @@ describe('hunger-system use 数组兼容', () => {
     const mod = modLoader.getMod()!
     bindingResolver.loadBindings(mod.bindings)
     await bootPlugins()
-    // 注释：注入测试食物（数组 use + 字符串 use 各一，兼容两代 schema）
+    // 注释：注入测试食物
     const modItems = (modLoader.getMod()!.items as any)
     modItems['烧饼'] = { id: '烧饼', name: '烧饼', use: ['food'], hunger_reduction: 100, digestion_time: 60 }
-    modItems['老式烙饼'] = { id: '老式烙饼', name: '老式烙饼', use: 'food', hunger_reduction: 80, digestion_time: 60 }
   })
 
   function makeChar(id: string, hunger: number, foodId: string) {
@@ -44,15 +43,6 @@ describe('hunger-system use 数组兼容', () => {
     expect(ch.base['饥饿值']).toBe(200)               // 300 - 100
     expect(ch.inventory.find((i: any) => i.itemId === '烧饼').count).toBe(1)
     expect(ch.base['消化剩余']).toBe(60)              // 消化CD
-  })
-
-  it('eat_food 效果：use="food" 字符串（旧 schema）同样兼容', async () => {
-    makeChar('hf2', 300, '老式烙饼')
-    await apiSystem.call('effect-system', 'execute', [
-      { type: 'eat_food', params: { itemId: '老式烙饼' } },
-    ], { sourceId: 'hf2', _targetIds: ['hf2'], _timeCost: 30 })
-    const ch = entitySystem.get('character', 'hf2') as any
-    expect(ch.base['饥饿值']).toBe(220)               // 300 - 80
   })
 
   it('非食物物品：eat_food 早退（不改任何数值）', async () => {

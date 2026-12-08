@@ -8,11 +8,11 @@
 
 | 类目 | 数量 | 说明 |
 |---|---|---|
-| 天赋 talents | 165 | h-core/data/default/talents.toml · 标签分组见输出；gain 语法糖编译进 gain-rule-system；mod 可 override |
+| 天赋 talents | 157 | h-core/data/default/talents.toml · 标签分组见输出；gain 语法糖编译进 gain-rule-system；mod 可 override |
 | 关系 relations | types=1 · pairs=7 · groups=1 | h-core/data/default/relations.toml · 关系有向，端对×端；groups 引用未定义 pair/类型 → 校验报错；mod 可覆盖/新增 |
 | 能力 abilities | 36 | h-core/data/default/abilities.toml · 带等级的一切（感度/扩张/ABL/刻印/技术）；升级路径另见 ability-upgrades |
 | 能力升级表 ability-upgrades | 29 | h-core/data/default/ability-upgrades.toml（生成文件，勿手改）· 仅声明已存在能力的条件升级路径；needs 里 juel→实绩、ability→能力 会被校验 |
-| 属性 attributes | 111 | h-core + combat-wuxia 两处 attributes.toml · 定义权威：条件字段 player.{属性}/character.{ID}.{属性} 自动生成；绑定同名 |
+| 属性 attributes | 105 | h-core + combat-wuxia 两处 attributes.toml · 定义权威：条件字段 player.{属性}/character.{ID}.{属性} 自动生成；绑定同名 |
 | 状态效果 status-effects | 3 | h-core/data/default/status-effects.toml · 条件路径 character.{id}.status.{状态ID} / .stack；v1 不深挖 tick_effects 内部引用 |
 | 战斗效果 battle-effects | 31 | combat-wuxia/data/default/battle-effects.toml（mod 可覆盖/新增）· 技能引用：abilities[].battle_effects = [{ effect = "效果名", chance = 0.3 }]（只覆盖参数白名单） |
 | 物品 items | 24 | h-core/items/（药物/玩具/特种）+ h-bondage + hunger-system + confinement-system， 分散多文件、跨文件按 ID 合并 → 跨文件重名会被查重；v1 不展开 effects 内部引用 |
@@ -20,7 +20,7 @@
 | 实绩 juels | 23 | h-core/data/default/juels.toml（生成文件，勿手改）· status_attr 必须指向 attributes.toml 里存在的每日重置属性 → 校验 |
 | 装备槽 equipment | 9 | h-core/data/default/equipment.toml · 数组表（[[slots]]） |
 | 天赋获得规则 talent-gains | 8 | h-core/data/default/talent-gains.toml（生成文件，勿手改）· [talents."X"] 的 key 必须已定义于 talents.toml； needs 的 ability→能力 / talent→天赋 / juel→实绩 都会被校验 |
-| **合计** | **464** | 含关系子表 |
+| **合计** | **450** | 含关系子表 |
 
 ## 天赋 talents
 
@@ -38,9 +38,9 @@ tags = ["性素质"]   # 性素质/身体素质/精神素质/技术素质/其他
 > 归属/注意：h-core/data/default/talents.toml ·
 标签分组见输出；gain 语法糖编译进 gain-rule-system；mod 可 override
 
-**天赋 talents（165）**
+**天赋 talents（157）**
 
-分组小计：`性素质` 63　`精神素质` 30　`身体素质` 44　`其他素质` 6　`技术素质` 22
+分组小计：`性素质` 63　`精神素质` 30　`身体素质` 36　`其他素质` 6　`技术素质` 22
 
 | ID | 分组 | 关键字段 | 来源 |
 |---|---|---|---|
@@ -102,7 +102,6 @@ tags = ["性素质"]   # 性素质/身体素质/精神素质/技术素质/其他
 | 女儿 | 其他素质 | max=1 | h-core/talents.toml |
 | 项圈 | 其他素质 | max=1 | h-core/talents.toml |
 | 信物 | 其他素质 | max=1 | h-core/talents.toml |
-| 爆乳 | 身体素质 | max=1 | h-core/talents.toml |
 | 翅膀 | 身体素质 | max=1 | h-core/talents.toml |
 | 触手 | 身体素质 | max=1 | h-core/talents.toml |
 | 大姐姐 | 身体素质 | max=1 | h-core/talents.toml |
@@ -115,14 +114,8 @@ tags = ["性素质"]   # 性素质/身体素质/精神素质/技术素质/其他
 | 饿得快 | 身体素质 | max=1 | h-core/talents.toml |
 | 高温体质 | 身体素质 | max=1 | h-core/talents.toml |
 | 光环 | 身体素质 | max=1 | h-core/talents.toml |
-| 巨乳 | 身体素质 | max=1 | h-core/talents.toml |
-| 巨臀 | 身体素质 | max=1 | h-core/talents.toml |
-| 绝壁 | 身体素质 | max=1 | h-core/talents.toml |
 | 萝莉 | 身体素质 | max=1 | h-core/talents.toml |
 | 猫舌 | 身体素质 | max=1 | h-core/talents.toml |
-| 贫乳 | 身体素质 | max=1 | h-core/talents.toml |
-| 普乳 | 身体素质 | max=1 | h-core/talents.toml |
-| 普臀 | 身体素质 | max=1 | h-core/talents.toml |
 | 人格障碍 | 身体素质 | max=1 | h-core/talents.toml |
 | 人妻 | 身体素质 | max=1 | h-core/talents.toml |
 | 肉腿 | 身体素质 | max=1 | h-core/talents.toml |
@@ -137,7 +130,6 @@ tags = ["性素质"]   # 性素质/身体素质/精神素质/技术素质/其他
 | 听力障碍 | 身体素质 | max=1 | h-core/talents.toml |
 | 细腿 | 身体素质 | max=1 | h-core/talents.toml |
 | 小车 | 身体素质 | max=1 | h-core/talents.toml |
-| 小臀 | 身体素质 | max=1 | h-core/talents.toml |
 | 小足 | 身体素质 | max=1 | h-core/talents.toml |
 | 行动不便 | 身体素质 | max=1 | h-core/talents.toml |
 | 义肢 | 身体素质 | max=1 | h-core/talents.toml |
@@ -380,9 +372,9 @@ needs = [{ type = "juel", id = 0, value = 125 }, { type = "experience", id = 0, 
 > 归属/注意：h-core + combat-wuxia 两处 attributes.toml ·
 定义权威：条件字段 player.{属性}/character.{ID}.{属性} 自动生成；绑定同名
 
-**属性 attributes（111）**
+**属性 attributes（105）**
 
-分组小计：`base` 43　`combat` 2　`parameter` 24　`economy` 1　`social` 5　`ability` 29　`mark` 7
+分组小计：`base` 44　`combat` 2　`parameter` 24　`economy` 1　`social` 5　`ability` 29
 
 | ID | 分组 | 关键字段 | 来源 |
 |---|---|---|---|
@@ -425,6 +417,7 @@ needs = [{ type = "juel", id = 0, value = 125 }, { type = "experience", id = 0, 
 | 根骨 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
 | 厚重 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
 | 饥饿值 | base | type=number · def=0 · 显示[status] | h-core/attributes.toml |
+| 经验 | base | type=number · def=0 · 显示[growth] | manual-system/attributes.toml |
 | 精力 | base | type=number · def=100 · 显示[status] | h-core/attributes.toml |
 | 精力上限 | base | type=number · def=100 · 显示[status] | h-core/attributes.toml |
 | 精液量 | base | type=number · def=100 · 显示[h] | h-core/attributes.toml |
@@ -433,6 +426,7 @@ needs = [{ type = "juel", id = 0, value = 125 }, { type = "experience", id = 0, 
 | 理性 | base | type=number · def=100 · 显示[emotion] | h-core/attributes.toml |
 | 力道 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
 | 灵敏 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
+| 内功位 | base | type=number · def=1 · 显示[combat] | manual-system/attributes.toml |
 | 尿意 | base | type=number · def=0 · 显示[status] | h-core/attributes.toml |
 | 排卵周期 | base | type=number · def=0 | h-core/attributes.toml |
 | 疲劳度 | base | type=number · def=0 · 显示[status] | h-core/attributes.toml |
@@ -452,7 +446,6 @@ needs = [{ type = "juel", id = 0, value = 125 }, { type = "experience", id = 0, 
 | 悟性 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
 | 消化剩余 | base | type=number · def=0 | h-core/attributes.toml |
 | 性别 | base | type=number · def=0 | h-core/attributes.toml |
-| 阴茎大小 | base | type=number · def=1 · 显示[h] | h-core/attributes.toml |
 | 欲望值 | base | type=number · def=0 · 显示[h] | h-core/attributes.toml |
 | 指腿系数 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
 | hp | base | type=number · def=100 · 显示[status] | h-core/attributes.toml |
@@ -461,13 +454,6 @@ needs = [{ type = "juel", id = 0, value = 125 }, { type = "experience", id = 0, 
 | attack | combat | type=number · def=10 · 显示[combat] | h-core/attributes.toml |
 | defense | combat | type=number · def=5 · 显示[combat] | h-core/attributes.toml |
 | 金钱 | economy | type=number · def=0 · 显示[economy] | h-core/attributes.toml |
-| 反发刻印 | mark | type=number · def=0 · 显示[刻印] | h-core/attributes.toml |
-| 恐怖刻印 | mark | type=number · def=0 · 显示[刻印] | h-core/attributes.toml |
-| 苦痛刻印 | mark | type=number · def=0 · 显示[刻印] | h-core/attributes.toml |
-| 快乐刻印 | mark | type=number · def=0 · 显示[刻印] | h-core/attributes.toml |
-| 屈服刻印 | mark | type=number · def=0 · 显示[刻印] | h-core/attributes.toml |
-| 时姦刻印 | mark | type=number · def=0 · 显示[刻印] | h-core/attributes.toml |
-| 无觉刻印 | mark | type=number · def=0 · 显示[刻印] | h-core/attributes.toml |
 | 反感 | parameter | type=number · def=0 · 显示[行为参数] · 每日重置 | h-core/attributes.toml |
 | 恭顺 | parameter | type=number · def=0 · 显示[行为参数] · 每日重置 | h-core/attributes.toml |
 | 好意 | parameter | type=number · def=0 · 显示[行为参数] · 每日重置 | h-core/attributes.toml |
@@ -494,7 +480,7 @@ needs = [{ type = "juel", id = 0, value = 125 }, { type = "experience", id = 0, 
 | 子宫 | parameter | type=number · def=0 · 显示[身体快感] · 每日重置 | h-core/attributes.toml |
 | 道德感 | social | type=number · def=50 · 显示[人设] | h-core/attributes.toml |
 | 好感度 | social | type=number · def=30 · 显示[social] | h-core/attributes.toml |
-| 坚强度 | social | type=number · def=50 · 显示[人设] | h-core/attributes.toml |
+| 坚定度 | social | type=number · def=50 · 显示[人设] | h-core/attributes.toml |
 | 信赖度 | social | type=number · def=0 · 显示[social] | h-core/attributes.toml |
 | 贞操观 | social | type=number · def=50 · 显示[人设] | h-core/attributes.toml |
 

@@ -2,37 +2,16 @@
 
 > 面向：不写代码的 mod 作者。**逐文件查字段**：能写什么、以什么形式写、区间、默认、不写会怎样。
 > 配套：
-> - **照猫画虎范例**：`mods/example-mod/`（每个文件真实可跑 + 教学注释，复制改 id 即用）
 > - **手把手流程**：`docs/mod-workflow.md`（从 0 到 500 角色的开发路径）
+> - **数据写法参考**：`mods/test-mod/`（测试 fixture，不含真实数据、不是教程；它跟随引擎改，不反向约束引擎）
 > - **角色字段分层**：`docs/character-schema.md` §11（L1 能写 / L2 罕见 / L3 别碰）
 > - **数据层级**：低→高 = 插件默认层 → mod 定义层 → 角色模板 → 具体角色 → 存档（合并规则：同 key 覆盖 / 对象深合并 / **数组整表替换** / `= null` 删除）
 
 ## 怎么用
 
-1. 复制 `mods/example-mod/` → `mods/你的mod名/`
-2. 改 `meta.toml` 的 id/name/title，其余文件照抄结构、改数值
-3. 想查"某个字段能不能写、默认多少" → 翻本文件对应节
-4. 写完跑 `npm run validate` 校验（0 error 即数据结构合法）
-
-**example-mod 的 definitions 已示范全部可写类型**（每个都有真实示例 + 教学注释）：
-
-| definitions 文件 | 示例演示了什么 |
-|------------------|----------------|
-| attributes.toml | 改默认值、新增自定义属性（气血/内力） |
-| abilities.toml | 新增能力、技能树 unlocks（吐纳术→龟息功） |
-| talents.toml | 新增天赋（天生神力） |
-| relations.toml | 新增关系类型（师徒值） |
-| status-effects.toml | 新增状态（振奋）含 tick_effects |
-| items.toml | 新增物品（回气丹/布衣/长裤） |
-| equipment.toml | **整表替换**：默认 9 槽 + 新增披风槽 |
-| h-config.toml | 改 hunger 配置、数组整表替换写全 judge.adjustments |
-| calendar.toml | 文化月份/星期名 |
-| scene-dialogue.toml | 场景通用口上（旁白） |
-| character-dialogue.toml | 角色通用口上（500 人 fallback） |
-| talk-common/ | **默认口上/地文覆盖**：`talk-common/*.toml` 覆盖插件默认层词条（variable 同名即替换，路径任意）。chat/rest 等**原生指令的默认口上**（插件默认层 `behavior/` 目录）也在此覆盖——想覆盖 chat 就写 `talk-common/chat.toml`（`variable = "chat"`） |
-| sets.toml | 套装（布衣+长裤 组合加成） |
-| talk/styles.toml | 口上样式 |
-| instructions/*.toml | 自定义指令（打坐：属性/状态/时间/叙事闭环）；原生指令默认数据在各插件 `data/default/instructions/`，mod 同 id 覆盖胜出 |
+1. 新建 `mods/你的mod名/`，先写 `meta.toml`（id/name/version 必填）
+2. 想查"某个字段能不能写、默认多少" → 翻本文件对应节
+3. 写完跑 `npm run validate` 校验（0 error 即数据结构合法）
 
 ---
 
@@ -156,7 +135,7 @@
 内置 血亲 组（h-core）；乱伦判定等用 `any(group:血亲)`。
 
 **角色数据**：`relations = { 段延庆 = { "父母子女（为小）" = "正面" } }`（字符串或 1/0/-1 都收）。
-关系有向、可多关系多对象（段誉两个父亲）。完整语义见 AGENTS.md §23 / character-schema §3.5。
+关系有向、可多关系多对象（段誉两个父亲）。完整语义见 docs/relation-system.md / character-schema §3.5。
 
 ## 8. definitions/status-effects.toml —— 状态效果定义（新增）
 
@@ -206,7 +185,6 @@
 | `base` | 内联表 | — | 属性默认 | 基础属性（键 = attributes.toml 定义） |
 | `abilities` | 内联表 | — | 能力默认 0 | 简写数字=等级（展开为 {level,xp}） |
 | `talents` | 内联表 | — | 0 | 天赋（未定义 → 报错） |
-| `marks` | 内联表 | — | 0 | 刻印（自动归一化到 abilities） |
 | `experience` | 内联表 | — | — | erArk 数值 id 直通（键名禁改） |
 | `status_effects` | 数组 | — | — | 初始状态 `{ id, remaining_duration, stack }` |
 | `relations` | 内联表 | — | — | `{ 对方ID = { 类型 = 档位 } }`——三档写 "正面"/"中立"/"负面"（或 1/0/-1）；数值型（好感度）写数字；有向/多关系/多对象 |
@@ -258,12 +236,15 @@
 
 ## 14. characters/npc.toml —— 路人生成规则
 
+文件结构是 `[[spawns]]` 数组，每个元素：
+
 | 字段 | 必填 | 说明 |
 |------|------|------|
 | `template` | ✅ | 模板 ID（templates/character/） |
 | `at_locations` | ✅ | 生成地点（首次进入时生成） |
-| `count` | ✅ | `{ min, max }` 随机数量 |
-| `names` | — | 随机姓名池 |
+| `count` | ✅ | `{ min, max }` 随机数量（或整数） |
+| `names` | — | 随机姓名池（与 `name_generator` 二选一） |
+| `name_generator` | — | 生成姓名的 JS 脚本（当前未实装，优先用 `names`） |
 | `overrides` | — | 覆盖模板的具体值 |
 
 生成后角色存存档（存档权威，模板改动不影响已生成角色）。
@@ -293,24 +274,24 @@
 | `auto_start_condition` | — | 条件满足自动开始 |
 | `[[steps]]` | ✅ | 见下 |
 
-步骤类型（9 种，与 AGENTS §31 一致）：`dialogue`（character/conversation 引用须存在）/ `combat`（enemies/on_win/on_lose）/ `objective`（objective 子格式，事件驱动）/ `reward`（effects）/ `spawn`（template/at_location/count）/ `condition`（condition + next/else）/ `goto`（target）/ `scene`（scene_id 嵌套子场景）/ `script`（沙箱 JS 瞬间逻辑 + next/else）。
+步骤类型（9 种，与 docs/quest-system.md 一致）：`dialogue`（character/conversation 引用须存在）/ `combat`（enemies/on_win/on_lose）/ `objective`（objective 子格式，事件驱动）/ `reward`（effects）/ `spawn`（template/at_location/count）/ `condition`（condition + next/else）/ `goto`（target）/ `scene`（scene_id 嵌套子场景）/ `script`（沙箱 JS 瞬间逻辑 + next/else）。
 objective 子格式：`{ type = reach_location|kill_count|collect_items|talk_to, target, count?, item? }`。
 
 ## 18. 其他（简表）
 
 | 文件 | 用途 | 参考 |
 |------|------|------|
-| `definitions/h-config.toml` | H 公式系数（改 hunger/体位表/判定修正） | docs/h-core.md + example-mod 示例 |
-| `definitions/calendar.toml` | 日历显示 | example-mod 示例 |
-| `definitions/instructions/*.toml` | 指令定义（mod 自定义玩法指令——见 example-mod 的「打坐」示例；复刻 erArk 指令另见 erark-replication） | docs/skills/erark-replication.md |
-| `definitions/sets.toml` | 套装 | docs/set-system.md + example-mod 示例 |
-| `definitions/talk/styles.toml` | 口上命名样式——写法/可选字段/覆盖规则见 docs/mod-author-guide.md「命名样式（styles）」节 + docs/dialogue-format.md §二；同名键整体覆盖 dialogue-system 提供的插件默认基座 | example-mod 示例 |
-| `definitions/scene-dialogue.toml` / `character-dialogue.toml` | 场景旁白 / 角色通用口上 | docs/mod-workflow.md 第 1 步 + example-mod 示例 |
+| `definitions/h-config.toml` | H 公式系数（改 hunger/体位表/判定修正） | docs/h-core.md |
+| `definitions/calendar.toml` | 日历显示 | — |
+| `definitions/instructions/*.toml` | 指令定义（mod 自定义玩法指令；复刻 erArk 指令另见复刻 SOP） | docs/instruction-replication/migration-workflow.md |
+| `definitions/sets.toml` | 套装 | docs/set-system.md |
+| `definitions/talk/styles.toml` | 口上命名样式——写法/可选字段/覆盖规则见 docs/mod-author-guide.md「命名样式（styles）」节 + docs/dialogue-format.md §二；同名键整体覆盖 dialogue-system 提供的插件默认基座 | docs/dialogue-format.md |
+| `definitions/scene-dialogue.toml` / `character-dialogue.toml` | 场景旁白 / 角色通用口上 | docs/mod-workflow.md 第 1 步 |
 | `definitions/bondage/types.toml` | 紧缚类型（⚠️ **整表替换**：写了须完整复制 `src/plugins/h-core/data/default/bondage/types.toml` 的 15 种再改） | docs/bondage-system.md |
 | `definitions/manuals.toml` / `definitions/manuals/*.toml` | 秘籍定义（层表/成长/层奖励/门槛/经验） | docs/manual-system.md |
 | `definitions/manual-tiers.toml` | 秘籍品级表（经验 base / 系数成长 roll 区间 / 武常） | docs/manual-system.md §7.2 |
 | `definitions/manual-config.toml` | 秘籍系统配置（经验池/内功位/悟性 属性名与数值系数） | docs/manual-system.md §7.4 |
-| `migrations/*.toml` | 存档版本迁移 | AGENTS.md §12 |
+| `migrations/*.toml` | 存档版本迁移 | docs/save-system.md |
 | `theme.css` | 自定义样式 | — |
 | `scripts/` | mod 专属 JS（沙箱） | AGENTS.md 安全节 |
 
@@ -328,4 +309,4 @@ objective 子格式：`{ type = reach_location|kill_count|collect_items|talk_to,
 | warning「params 行为参数」 | 写了 params（daily_reset 仅首日意义） | 删除或改默认值 |
 | 加载 error「exit 目标不存在」 | exits.target 拼错/未定义 | 检查地点 ID |
 | warning「不可达」 | 顶级地点无任何边指向 | 加 graph 边 |
-| 复制 example-mod 后 validate 报错 | id 冲突/引用未改 | 按报错行号逐个修 |
+| validate 报 id 冲突/引用不存在 | 复制了别人的数据但没改 id | 按报错行号逐个改唯一 id 或删除冲突条目 |

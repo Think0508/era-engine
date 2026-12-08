@@ -1,5 +1,7 @@
 # 角色字段作者分层（L1/L2/L3）：谁有权在角色数据里写什么
 
+> **2026-12-08 更新**：`marks` 作者别名与归一化已删除——刻印直接写 `abilities`。本文保留为历史决策记录。
+
 2026-08-09 决策。标准角色契约（spec §10.1，`docs/character-schema.md`）的字段分类此前只有「属性类别（category）」「最小必需集」「可删性」三个维度，缺少「作者写入层」维度——mod 作者写角色/模板时不知道哪些字段该写、哪些是引擎内部结构（写了无效/被重写）。本决策新增第四个维度：**作者写入层**。
 
 ## 三层定义（正交于 category）
@@ -24,6 +26,16 @@
 - 分层表放 `src/core/character-contract.ts` 静态表，`validateCharacterContract` 做顶层键检查：L3 命中 → warning「引擎独占，写入无效」；L2 命中 → warning「非平凡字段，若确需请经插件声明/definitions 改默认值」
 - 权威文档：`docs/character-schema.md` §11 字段分层表；`docs/mod-author-guide.md` 速查改分层视角
 - 审计结论：pregnancy 初始值不被 h-pregnancy 重置（L1 成立）；预置 virgin=true 不自动生成 first_records（文档说明）
+
+## 2026-10 修订：body_shape 从 L3 降为 L1
+
+旧判据把 `body_shape` 归 L3 的理由是：尺寸由随机掷档/派生生成，作者写会被下次读取覆盖。2026-10 阴茎状态模型改版后，
+`body_shape.阴茎` 的五个数（常态勃起长度/围度、两膨胀系数、最大硬度）是 **authored 数据**（角色设计/批量导入），
+不再随机生成；继续归 L3 会让导入数据被 warning 阻断。故：
+
+- `body_shape` 移入 `AUTHOR_WRITABLE_TOP_KEYS`（L1，初值可写）。
+- 运行时仍独占**派生字段**：缺失字段 fallback 补齐、当前值重算；档名只作派生标签，不写回 `base` 或天赋。数值权威不变（authored 优先）。
+- `body_shape.性兴奋度`（S）是运行时状态，作者一般不必写；写了也按初值尊重。
 
 ## 权衡
 

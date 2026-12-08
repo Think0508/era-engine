@@ -14,7 +14,18 @@ export function useKeyInput(options: {
 }) {
   const numberBuffer = ref('')
 
+  // 注释：输入框/可编辑元素内的按键不归全局快捷键处理（否则面板里输入数字/回车会执行指令）
+  function isEditableTarget(target: EventTarget | null): boolean {
+    const el = target as HTMLElement | null
+    if (!el) return false
+    return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' ||
+      el.tagName === 'SELECT' || el.isContentEditable === true
+  }
+
   function handleKeydown(e: KeyboardEvent) {
+    if (isEditableTarget(e.target)) return
+    // 注释：带修饰键的组合键交给浏览器/系统（复制、粘贴、刷新等）
+    if (e.ctrlKey || e.metaKey || e.altKey) return
     // 注释：数字输入——连续输入数字到 buffer
     if (e.key >= '0' && e.key <= '9') {
       numberBuffer.value += e.key

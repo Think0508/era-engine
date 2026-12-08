@@ -1290,23 +1290,23 @@ conditions = "selected.后穴 >= 90000"
 context = "伴随一声拔高的娇吟，{target.name}的腰肢猛地弓起，{anal}爆发出一整轮强烈而规律的痉挛，穴口反复绞紧翕张，连带臀肉一阵阵痉挛紧缩。\n她敏感至极的小腹连续抽动，双膝发颤内夹，手指痉挛般抠紧，黏稠的肠液从不断开合的{anal}里明显地溢流而出，浸湿股间的嫩肉，急促的喘息完全失去了节奏。"
 
 [[entries]]
-conditions = "selected.talents.小臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 < 78)"
 context = "{target.name}小巧紧致的臀部猛地绷紧，{anal}强烈而有节奏地痉挛绞缩，紧窄的括约肌反复翕张收紧。\n纤细的腰肢明显向上弓起，两瓣紧致的臀肉不受控制地颤抖，小腹随之一阵阵向内抽搐。\n一缕温热的肠液从{anal}边缘明显地溢淌而出，顺着腿根缓缓滑落，急促失序的呼吸让娇小的身躯剧烈起伏。"
 
 [[entries]]
-conditions = "selected.talents.小臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 < 78)"
 context = "{target.name}娇小的臀部骤然向内狠狠一夹，{anal}发出一连串强烈规律的收缩痉挛，紧致的臀肉绷得发颤。\n双腿绷直抖动，脚趾用力蜷曲，腰背弯出明显的弧线又反复塌落。\n黏腻的肠液顺着翕张不止的{anal}明显渗溢出来，在紧窄的股缝间淌出一道湿痕，胸口随着紊乱急促的喘息剧烈起伏不停。"
 
 [[entries]]
-conditions = "selected.talents.小臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 < 78)"
 context = "{target.name}紧致小翘的臀部剧烈地抖动起来，{anal}一波接一波地强力绞紧收缩，纤窄的括约肌反复翕张咬合。\n细瘦的腰肢高高弓起后又颤颤落下，四肢肌肉绷紧痉挛，小腹连续抽缩。\n温热的肠液从收缩的{anal}中较为明显地流溢而出，浸湿了小巧臀瓣之间的嫩肉，呼吸完全乱了节奏，又急又碎。"
 
 [[entries]]
-conditions = "selected.talents.小臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 < 78)"
 context = "{target.name}小而紧实的臀肉猛然绷出紧张的轮廓，{anal}强烈地痉挛翕张，一下一下有节奏地反复绞缩。\n腰部明显地弓起弧度，纤细的双腿夹紧颤抖，手指用力攥紧到指节泛白。\n股间那处紧窄的{anal}边缘明显淌出温热的肠液，沿着紧致的臀缝缓慢流下，急促的喘息声中娇躯止不住地战栗。"
 
 [[entries]]
-conditions = "selected.talents.小臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 < 78)"
 context = "{target.name}紧窄小巧的臀部整个绷紧痉挛，{anal}以完整而剧烈的节奏连续收缩绞拧，括约肌一开一合地翕动。\n单薄的腰身向上挺弓，臀肉细密颤动，小腹肌肉一阵阵不受控制地抽搐痉挛。\n肠液从翕张的{anal}中明显地涌溢出来，濡湿了紧致的股沟与腿根，呼吸急促破碎，娇小的身躯随之不停颤栗起伏。"
 
 [[entries]]
@@ -1330,43 +1330,43 @@ conditions = "premise(target_is_player_daughter)"
 context = "{target.name}的身子猝然抽紧，{anal}一波接一波地剧烈收缩绞动，穴口反复翕合，绞得又紧又急。\n腰腹用力挺起又落下，小腹肌肉一阵阵抽紧，两腿绷直发颤，脚趾用力抠紧又松开。\n手指痉挛般地蜷握成拳，指甲几乎掐进掌心，肩头与后背都随之剧烈地抖动起来。\n肠液顺着{anal}汩汩流出，沿着大腿内侧一路淌下，留下一道湿滑的痕迹。\n呼吸急促得几近喘不上气，胸口大幅起伏，喉咙里溢出破碎的喘息，浑身颤抖着久久未能平息。"
 
 [[entries]]
-conditions = "selected.talents.普臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 78 && body_shape.selected.围度.臀围 < 87)"
 context = "{target.name}匀称圆润的臀瓣猛地绷紧夹拢，{anal}强烈而有节奏地痉挛绞缩，括约肌一张一合地反复翕动收紧。\n她的腰肢明显向上弓起，小腹一阵阵向内抽搐，富有弹性的臀肉随着痉挛的节奏剧烈地颤动波荡。\n四肢绷紧发颤，脚趾用力蜷曲，一缕黏滑的肠液顺着{anal}边缘明显地溢淌出来，沾湿了臀缝，呼吸急促得完全乱了节拍。"
 
 [[entries]]
-conditions = "selected.talents.普臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 78 && body_shape.selected.围度.臀围 < 87)"
 context = "{target.name}形状标致的臀肉骤然向内狠狠一夹，{anal}不受控制地发出一波接一波的强烈收缩，环状的穴口反复地绞紧又松开。\n她的背脊弯出一道明显的弧线，臀部高高翘起又剧烈打颤，弹性十足的臀丘上泛起细密的肉浪。\n大腿肌肉绷得笔直地抽搐着，小腹反复向内收缩，温热的肠液从痉挛的{anal}里被挤压出来，顺着圆润的臀线缓缓流下，胸口急促起伏喘息不止。"
 
 [[entries]]
-conditions = "selected.talents.普臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 78 && body_shape.selected.围度.臀围 < 87)"
 context = "{target.name}挺翘适中的臀部猛然一阵剧烈痉挛，{anal}以完整而规律的节奏一下下强力绞缩，褶皱都被绷得平展开来。\n匀称的两瓣臀肉互相紧紧挤压，随着每次收缩而弹动出诱人的涟漪，腰身高高拱起后又颤巍巍地塌下。\n双手无意识地攥紧，膝盖发软打颤，黏稠的肠液被一阵阵挤出{anal}，在会阴处拖出亮晶晶的湿痕，急促的鼻息里混着压不住的呻吟声。"
 
 [[entries]]
-conditions = "selected.talents.普臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 78 && body_shape.selected.围度.臀围 < 87)"
 context = "{target.name}圆润有弹性的臀肉突然绷紧成两团硬球，{anal}深处传出一阵阵强烈的痉挛蠕动，穴口的嫩肉规律地翕张吮缩。\n她的腰肢反复向上挺弓，尾椎跟着痉挛的节奏一抽一抽，柔韧的臀瓣抖出层层肉波。\n四肢的肌肉不受控制地颤抖僵直，脚踝绷直脚趾抠紧，滑腻的肠液从收缩的{anal}中明显地渗涌而出，濡湿了整条股沟，呼吸凌乱得又急又重。"
 
 [[entries]]
-conditions = "selected.talents.普臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 78 && body_shape.selected.围度.臀围 < 87)"
 context = "{target.name}丰润适中的翘臀猛地向后一挺随即剧烈发颤，{anal}整圈括约肌开始强烈而有节律地收拢绞紧，一次比一次夹得更深。\n小腹的肌肉一波波向内抽缩，匀称的臀肉被痉挛带得不停晃颤，腰背弓起又软塌反复了好几回。\n她的指尖用力抠紧，双腿绷直乱颤，温热黏滑的肠液沿着{anal}的收缩被一股股推挤出来，淌湿了大腿根，急促的喘息声完全失去了章法。"
 
 [[entries]]
-conditions = "selected.talents.巨臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 87)"
 context = "{target.name}那对硕大惊人的肥臀骤然剧烈痉挛起来，{anal}强烈而有节奏地绞缩翕张，两瓣丰满得几乎溢出视野的臀肉随着痉挛掀起一波波肉浪般的震荡。\n腰肢明显向上弓起，四肢绷紧颤抖，小腹反复抽搐，一缕温热的肠液从{anal}中较明显地溢淌而出，顺着深深的臀缝滑落，呼吸急促失序地喘个不停。"
 
 [[entries]]
-conditions = "selected.talents.巨臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 87)"
 context = "{target.name}丰硕肥美的巨臀猛地绷紧又抖散开来，{anal}不受控制地连续痉挛收缩，括约肌反复翕张绞紧，带动两团厚实臀肉波浪般晃荡拍颤。\n背脊弓成弧线，双腿绷直发颤，膝盖不住打战，肠液从抽缩的{anal}里明显地渗涌出来，沿着饱满臀丘间的沟壑淌下，胸口急促起伏喘息不止。"
 
 [[entries]]
-conditions = "selected.talents.巨臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 87)"
 context = "{target.name}那双圆润肥硕的臀丘骤然向内狠狠一夹，{anal}开始强烈而有节律地痉挛绞缩，每一次收缩都让惊人丰满的臀肉荡起目眩的肉波。\n腰身高高拱起又颤抖落下，脚趾蜷曲扣紧，小腹一阵阵向内抽缩，温热黏滑的肠液顺着翕张的{anal}溢流出来，浸湿了臀缝深处，呼吸凌乱急促。"
 
 [[entries]]
-conditions = "selected.talents.巨臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 87)"
 context = "{target.name}肥大浑圆的臀肉猛烈地颤震摇晃起来，{anal}有节奏地反复绞紧又松开，括约肌一阵阵翕动痉挛，硕大的臀瓣相互挤压出深陷的肉痕。\n纤腰绷出明显的弓形，双手无意识地攥紧，大腿内侧肌肉抽搐颤抖，一股肠液从收缩的{anal}中较明显地淌出，沿着丰腴腿根蜿蜒而下，喘息急促失序。"
 
 [[entries]]
-conditions = "selected.talents.巨臀 == 1"
+conditions = "(body_shape.selected.围度.臀围 >= 87)"
 context = "{target.name}那对沉甸甸的肥硕臀球剧烈痉挛抖动，{anal}不由自主地强烈收缩翕张，每次绞缩都牵动整片丰满臀肉掀起绵密的颤波。\n腰肢反复弓起塌落，四肢肌肉不受控制地绷紧发颤，小腹连连抽动，温热的肠液自痉挛的{anal}明显溢出，把深邃的臀沟浸得湿滑发亮，呼吸紊乱地急喘。"
 
 [[entries]]

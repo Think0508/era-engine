@@ -6,7 +6,7 @@
 [[instructions]]
 id = "sleep_obscenity"
 label = "睡眠猥亵"
-type = "obscenity"
+category = "obscenity"
 time_cost = 10
 priority = 50
 # erArk behavior: SLEEP_OBSCENITY
@@ -23,7 +23,7 @@ effects = [
 [[instructions]]
 id = "stop_sleep_obscenity"
 label = "停止睡眠猥亵"
-type = "obscenity"
+category = "obscenity"
 time_cost = 5
 priority = 50
 # erArk behavior: STOP_SLEEP_OBSCENITY
@@ -37,7 +37,7 @@ effects = [
 [[instructions]]
 id = "unconscious_h"
 label = "无意识奸"
-type = "obscenity"
+category = "obscenity"
 time_cost = 10
 priority = 50
 # erArk behavior: UNCONSCIOUS_H——对任意无意识目标（睡眠/醉酒/时停/催眠）发起无意识 H

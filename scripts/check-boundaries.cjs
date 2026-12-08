@@ -56,7 +56,7 @@ function resolveImport(fromFile, spec) {
   if (spec.startsWith('@/')) base = path.join(SRC, spec.slice(2))
   else if (spec.startsWith('.')) base = path.resolve(path.dirname(fromFile), spec)
   else return null
-  const candidates = [base, ...EXTENSIONS.map(e => base + e), ...EXTENSIONS.map(e => path.join(base, 'index' + e))]
+  const candidates = [base, ...EXTENSIONS.map((e) => base + e), ...EXTENSIONS.map((e) => path.join(base, 'index' + e))]
   for (const c of candidates) {
     if (fs.existsSync(c) && fs.statSync(c).isFile()) return c
   }
@@ -103,7 +103,7 @@ function checkFile(file, violations) {
       })
     }
     if (owner.kind === 'plugin' && targetOwner.kind === 'plugin' && targetOwner.name !== owner.name) {
-      const allowed = EXCEPTIONS.some(e => e.from === rel && targetRel === e.to)
+      const allowed = EXCEPTIONS.some((e) => e.from === rel && targetRel === e.to)
       if (!allowed) {
         violations.push({
           at,

@@ -100,7 +100,7 @@ function checkRequires(char: any, def: ManualDef, targetLayer: number, reasons: 
   if (conds.length === 0) return true
   const ctx = { ...gameContext.getContext(), selectedCharacterId: char?.id ?? undefined }
   for (const c of conds) {
-    let ok = false
+    let ok: boolean
     try {
       ok = conditionEngine.evaluate(c.cond, ctx as any)
     } catch (err) {

@@ -36,16 +36,16 @@ export function buildPluginDiscovery(
     enginePlugins.set(dir, { toml, module: pluginModules[`/src/plugins/${dir}/index.ts`] })
   }
   const engineOrphans = Object.keys(pluginModules)
-    .map(p => dirOf(p, ENGINE_DIR_RE))
+    .map((p) => dirOf(p, ENGINE_DIR_RE))
     .filter((d): d is string => !!d && !enginePlugins.has(d))
 
   const modWithToml = new Set(
     Object.keys(modPluginTomls)
-      .map(p => dirOf(p, MOD_PLUGIN_DIR_RE))
+      .map((p) => dirOf(p, MOD_PLUGIN_DIR_RE))
       .filter((d): d is string => !!d),
   )
   const modPluginOrphans = Object.keys(modIndexModules)
-    .map(p => dirOf(p, MOD_PLUGIN_DIR_RE))
+    .map((p) => dirOf(p, MOD_PLUGIN_DIR_RE))
     .filter((d): d is string => !!d && !modWithToml.has(d))
 
   return { enginePlugins, engineOrphans, modPluginOrphans }
@@ -65,10 +65,7 @@ export function discoverPlugins(): PluginDiscovery {
 
 /** 孤儿插件目录（有 index.ts 无 plugin.toml → 永远不会被加载）统一上报 */
 export function warnMissingPluginTomls(discovery: PluginDiscovery): void {
-  const orphans = [
-    ...discovery.engineOrphans,
-    ...discovery.modPluginOrphans.map(d => `${d}（mod 插件）`),
-  ]
+  const orphans = [...discovery.engineOrphans, ...discovery.modPluginOrphans.map((d) => `${d}（mod 插件）`)]
   if (orphans.length === 0) return
   errorReporter.report({
     source: 'plugin-discovery',

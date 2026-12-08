@@ -83,9 +83,17 @@ function clearSleepFlags(c: any): void {
 export function setPretendSleep(c: any): void {
   if (!c) return
   if (!c.sp_flag) c.sp_flag = {}
-  if (!c.h_state) c.h_state = {}
-  c.h_state.is_h = true
-  c.h_state.pretend_sleep = true
+  // h_state 生命周期归 h-core（禁止整体赋值/手写结构）
+  try {
+    apiSystem.callSync('h-core', 'ensureHState', c.id, { is_h: true, pretend_sleep: true })
+  } catch (err) {
+    errorReporter.report({
+      source: 'h-npc-ai',
+      severity: 'warning',
+      message: `setPretendSleep：h_state 初始化失败：${err instanceof Error ? err.message : String(err)}`,
+      suggestion: '检查 h-core 是否已启用/是否仍注册 ensureHState',
+    })
+  }
   c.sp_flag.unconscious_h = 1
   c.sp_flag.sleeping = false
   c.sp_flag.unnormal_flag = (c.sp_flag.unnormal_flag ?? 0) | 0x30
@@ -210,8 +218,16 @@ export async function recoverFromUnconsciousH(actorId: string, infoText?: string
     } else {
       // 时停模式：目标清醒配合 H（erArk :250 handle_h_flag_to_1——is_h=True，不装睡；
       // unconscious_h 已被 handleNpcInstructCondition 复位 0）
-      if (!target.h_state) target.h_state = {}
-      target.h_state.is_h = true
+      try {
+        apiSystem.callSync('h-core', 'ensureHState', target.id, { is_h: true })
+      } catch (err) {
+        errorReporter.report({
+          source: 'h-npc-ai',
+          severity: 'warning',
+          message: `时停/无意识 H：h_state 初始化失败：${err instanceof Error ? err.message : String(err)}`,
+          suggestion: '检查 h-core 是否已启用/是否仍注册 ensureHState',
+        })
+      }
       eventBus.emit('character:changed', { id: target.id })
     }
   } else {

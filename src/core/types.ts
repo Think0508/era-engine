@@ -121,9 +121,4 @@ export interface PluginContext {
     off: (event: string, handler: Function) => void
     emit: (event: string, payload: any) => Promise<void>
   }
-  gameState: {
-    currentLocation: LocationData | null
-    player: EntityData | null
-    time: GameTimeData
-  }
 }

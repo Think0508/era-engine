@@ -1,5 +1,32 @@
-# Vue 3 + TypeScript + Vite
+# era-engine
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+一个文字 MUD 游戏引擎：Vue 3 + TypeScript + Vite，数据用 TOML，存档用 Dexie/IndexedDB。
 
-Learn more about the recommended Project Setup and IDE Support in the [Vue Docs TypeScript Guide](https://vuejs.org/guide/typescript/overview.html#project-setup).
+设计原则是**三层彻底分离**：
+
+```
+src/core/      纯通用机制（条件、事件、实体、存档、插件生命周期）——不认具体玩法
+src/plugins/   通用玩法插件（战斗、对话、H、地图、任务……）——模组按需启用
+mods/[模组]/   内容与世界观（角色、口上、地图、指令数据）——一次只启用一个
+```
+
+插件之间只能通过公共 API（`ctx.api.call`）或事件总线通信；属性名通过 `bindings.toml` 映射，不硬编码。
+
+## 快速开始
+
+```bash
+npm install
+npm run dev        # 开发服务器
+npm run typecheck  # 类型检查
+npm test           # 全量测试
+npm run validate   # 独立校验模组数据
+```
+
+测试分层：`npm run test:unit`（日常内循环）、`npm run test:integration`（真实装载模组数据）、`npm run test:tiers`（查看清单）。
+
+## 文档入口
+
+- `docs/README.md`：全部文档的索引（一个主题一份权威文档）
+- `AGENTS.md`：架构铁律与开发约定
+- `docs/developer-handbook.md`：交接手册
+- `docs/master-todo.md`：当前待办

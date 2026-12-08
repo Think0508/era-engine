@@ -102,7 +102,7 @@ place = "tavern"
 period = "evening"            # morning 9-12 / afternoon 14-18 / evening 19-22（erArk judge_entertainment_time）
 ```
 
-### 3.4 角色行为数据（char.behavior，AGENTS §23 扩展）
+### 3.4 角色行为数据（char.behavior）
 
 ```toml
 behavior = {

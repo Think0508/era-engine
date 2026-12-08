@@ -13,10 +13,10 @@
 - 任务间通信走**数据**（场景变量），不靠模块级共享状态；换/删/加任务对其他部分零影响。
 - 台词不占步骤：`say()`（脚本内）、`lines`（dialogue 步骤内联旁白）、内嵌 `[[dialogues]]` 三层选择，不写死在效果链里。
 
-## 完整示例（两个李秋水任务，example-mod）
+## 完整示例（两个李秋水任务）
 
 ```toml
-# mods/example-mod/quests/events/spar_liqiushui.toml
+# quests/events/spar_liqiushui.toml
 # 示例：切磋打赢李秋水 → 得小无相功秘籍（单文件）
 id = "spar_liqiushui"
 title = "与李秋水切磋"
@@ -48,7 +48,7 @@ params = { lines = ["你落败了，李秋水摇头不语。"] }
 ```
 
 ```toml
-# mods/example-mod/quests/events/h_with_liqiushui.toml
+# quests/events/h_with_liqiushui.toml
 # 示例：聊天触发 → H → 高潮5次 → 她得天独 + 我得秘籍（单文件）
 id = "h_liqiushui"
 title = "与李秋水共度良宵"

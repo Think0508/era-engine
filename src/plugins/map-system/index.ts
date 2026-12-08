@@ -237,7 +237,7 @@ export function onEnable(ctx: PluginContext): void {
       // 注释：时停集成（可选——h-time-stop 未启用/出错 → 普通移动；h-core judge_check 同款模式）
       // 时停中/自动时停移动开关开 → 瞬移（不推进时间）；返回 teleport 时本函数直接完成移动
       // 2026-08-15 审计 M-4：错误不静默吞——上报（moveStart 内部 effect 有隔离，此处兜底）
-      let tsMode: { mode: 'teleport' | 'normal'; cost: number } | null = null
+      let tsMode: { mode: 'teleport' | 'normal'; cost: number } | null
       try {
         tsMode = await apiSystem.call('h-time-stop', 'moveStart', r.time_cost)
       } catch (err) {

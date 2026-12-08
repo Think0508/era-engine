@@ -2,7 +2,7 @@
 
 > 本文档是给 **AI 执行者** 的操作手册。逐条照做，不要跳步，不要"觉得合理就改"。
 > 每步的"来源"指向 erArk 源码/CSV，必须查证后再写，禁止凭记忆或猜测。
-> 铁律：**每个数值必须有 erArk 源码可追溯**（见 `docs/skills/erark-replication.md`）。
+> 铁律：**每个数值必须有 erArk 源码可追溯**；禁止简化、合并或猜测公式（例外只有用户明确同意）。
 
 ---
 
@@ -278,6 +278,16 @@ IN_TOILET_MAN → has_toilet
 - CVE 效果（`CVE_A{1,2}_E|{id}_G_{n}`）：映射为条件经验效果，condition 里 `experience.{id}` 是**经验值**（累计次数），不是等级
 - 最后补 `{ type = "trigger_dialogue", params = { scene = "{指令id}" } }` 触发口上
 
+### 8.1 公式映射参考（erArk → era-engine）
+
+| erArk 函数 | 我们的函数 | 文件 |
+|-----------|-----------|------|
+| `calculation_favorability()` | `calcFavorability(charId, baseValue)` | `h-core/settle/favorability.ts` |
+| `get_favorability_level(value)` | `getFavorabilityLevel(value)` | 同上 |
+| `get_trust_level(value)` | `getTrustLevel(value)` | 同上 |
+| `base_chara_state_common_settle()` | `calcStateChange(base, abilityLevel, abilityTable)` | `h-core/settle/state-settle.ts` |
+| `calculation_instuct_judege()` | `calcJudge(judgeBase, favorability, trust)` | `h-core/settle/judge.ts` |
+
 ---
 
 ## 9. 组装 TOML（最终格式）
@@ -310,7 +320,7 @@ effects = [
 ```
 
 **字段说明补充**：
-- `category` / `sub_category` 是规范字段名（spec §3）；`type` / `sub_type` 是旧别名（test-mod 等既有数据在用），loader 两者皆收、规范名优先
+- `category` / `sub_category` 是唯一字段名（spec §3）；旧别名 `type` / `sub_type` 已删除（2026-12-08，数据已迁移）
 - `judge_base > 0` 时 loader **自动**在 effects 置顶注入 `judge_check`（`{ type = "judge_check", params = { base, judge_class } }`），**不要手写** judge_check
 - judge_check 的 target 默认 = 指令目标（`selected`，即 UI 选中角色）
 - 缺 `time_cost` / 写了 `judge_class` 没写 `judge_base` → loader 会 warning（批末验收时清掉）
@@ -344,8 +354,8 @@ effects = [
 2. `npm run test` ✅ 全通过（含 calcJudge/加载器测试）
 3. `npm run dev` 启动无报错
 4. 实测：指令出现在指令栏（前提满足时）、点击执行、数值变化正确、口上触发
-5. 更新 `docs/master-todo.md` L1.6 进度
-6. 更新 `docs/skills/erark-replication.md` 的"已完成 vs TODO"表
+5. 更新 `docs/master-todo.md` 对应条目
+6. 更新 `docs/instruction-replication/completed-instructions.md`（确认后）与 `filter-quick-reference.md`（筛选后）
 
 ---
 
@@ -368,15 +378,13 @@ effects = [
 
 ## 13. 相关文档索引
 
-- `docs/skills/erark-replication.md` — 复刻铁律（必读）
 - `docs/skills/replicating-an-instruction.md` — **逐条复刻完整验证清单（防静默错误，复刻任何指令前必读）**
 - `docs/skills/add-instruction.md` — 添加新指令工作流
 - `docs/instruction-replication/instruction-master-list.md` — 全量 404 条粗筛清单
 - `docs/instruction-replication/location-tags.md` — 位置 tag 对照总表
 - `docs/instruction-replication/batch-NN-*.md` — 各批次清单
 - `docs/character-schema.md` — **标准角色契约（属性/能力/结构字段/最小必需集/校验规则/改名记录——写角色数据前必读）**
-- `docs/instruction-replication/erark-attr-ledger.md` — **erArk 字段对账表（迁移时查"这个 erArk 字段我们怎么处理的"；四类：已对齐/替代处理/有意删减/遗漏）**
-- `docs/instruction-replication/erark-attr-scan.json` — 对账表原始数据（scan-erark-defs.cjs --report 生成）
-- `docs/instruction-replication/attr-scan-report.md` — 第1层扫描报告（scan-attr-refs.cjs --report 生成）
+- `docs/archive/erark-attr-ledger.md` — **erArk 字段对账表（已归档；迁移时查"这个 erArk 字段我们怎么处理的"；四类：已对齐/替代处理/有意删减/遗漏）**
+- 属性扫描报告与原始 JSON 不落库：需要时跑 `npm run scan:attrs` / `npm run scan:erark` 现场生成（一次性产物已清理）
 - `scripts/erark-name-map.json` — 改名映射表（扫描输入）
 - `docs/mod-author-guide.md` — mod 作者指南（含指令效果参数协议 + 角色字段速查）

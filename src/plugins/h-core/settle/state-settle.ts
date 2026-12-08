@@ -241,7 +241,7 @@ export function settleOneState(
   // 作为增量写回**同一属性**的基础值（applyStateChange → applyChange/char.base），
   // 读有效值会把该属性上的临时修正按 1/10 逐次烘进 base（复利）。
   const cur = readRawAttr(ch, state)
-  let finalValue = Math.floor(adjValue + (tenthsAdd && cur > 0 ? Math.min(3 * adjValue, cur / 10) : 0))
+  const finalValue = Math.floor(adjValue + (tenthsAdd && cur > 0 ? Math.min(3 * adjValue, cur / 10) : 0))
   // 心控-苦痛快感化（erArk common_default.py:242-245）——苦痛 → 心理快感
   // （内层 ability_level = ability[36] 受虐；tenths_add=False；转化后 return 不结算苦痛）
   if (state === ATTR.PAIN && ch?.hypnosis?.pain_as_pleasure) {

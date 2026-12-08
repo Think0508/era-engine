@@ -69,7 +69,7 @@ describe('confinement-system', () => {
     })
 
     it('HAVE_BAG 按携袋 tag 判定（插件默认层物品）', () => {
-      const playerId = gameContext.getContext().player?.id!
+      const playerId = gameContext.getContext().player!.id
       const mod = modLoader.getMod()!
       expect(Object.keys(mod.items)).toContain('携袋')
       // 玩家无袋 → false
@@ -86,7 +86,7 @@ describe('confinement-system', () => {
       registerChar('bag_target_b')
       const ctx = { ...gameContext.getContext(), selectedCharacterId: 'bag_target' }
       expect(conditionEngine.evaluate('premise(PL_BAGGING_CHARA)', ctx)).toBe(false)
-      const player = entitySystem.get('character', gameContext.getContext().player?.id!) as any
+      const player = entitySystem.get('character', gameContext.getContext().player!.id) as any
       if (!player.sp_flag) player.sp_flag = {}
       player.sp_flag.bagging_chara_id = 'bag_target'
       expect(conditionEngine.evaluate('premise(PL_BAGGING_CHARA)', ctx)).toBe(true)
@@ -195,7 +195,7 @@ describe('confinement-system', () => {
   describe('集成：装袋→投牢→释放', () => {
     it('完整闭环（指令效果直接调用）', async () => {
       registerChar('victim', { current_location: 'town_square' })
-      const player = entitySystem.get('character', gameContext.getContext().player?.id!) as any
+      const player = entitySystem.get('character', gameContext.getContext().player!.id) as any
       player.inventory = [{ itemId: '携袋', count: 1 }]
 
       // 1. 装袋：目标离线 + be_bagged + 玩家记录
@@ -240,7 +240,7 @@ describe('confinement-system', () => {
 
     it('放出袋中人（release_from_bag）不成为囚犯', async () => {
       registerChar('bag_victim2', { current_location: 'town_square' })
-      const player = entitySystem.get('character', gameContext.getContext().player?.id!) as any
+      const player = entitySystem.get('character', gameContext.getContext().player!.id) as any
 
       await apiSystem.call('effect-system', 'execute', [{ type: 'confinement_bagging', params: {} }], {
         sourceId: player.id,
@@ -394,7 +394,7 @@ describe('confinement-system', () => {
       registerChar('trainee')
       const { setTrainingModes, settleTraining } = await import('./warden')
       // 任命监狱长 + 训练模式 6（心理服从：屈服刻印 +1）
-      getState().wardenId = gameContext.getContext().player?.id!
+      getState().wardenId = gameContext.getContext().player!.id
       getSettings().training = 6
       setTrainingModes([{
         id: 6, name: 't', state: '好意', stateBase: 20,
@@ -419,7 +419,7 @@ describe('confinement-system', () => {
     it('训练消耗 hp/mp 取基础值：临时修正不进 base（挂修正 → 裸值不变）', async () => {
       registerChar('trainee_mod')
       const { setTrainingModes, settleTraining } = await import('./warden')
-      getState().wardenId = gameContext.getContext().player?.id!
+      getState().wardenId = gameContext.getContext().player!.id
       getSettings().training = 6
       setTrainingModes([{ id: 6, name: 't', state: '好意', stateBase: 20, wardenAbility: '经验' }])
       getPrisoners()['trainee_mod'] = { imprisonedAt: { ...gameContext.getContext().time }, escapeProbability: 0 }

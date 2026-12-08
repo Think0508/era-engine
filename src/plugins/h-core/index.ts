@@ -8,11 +8,11 @@
 import { conditionEngine } from '../../core/condition-engine'
 import type { PluginContext } from '../../core/types'
 import { createHState } from './types'
-import type { BodyItemSlot } from './types'
+import type { BodyItemSlot, H_STATE } from './types'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
-import { gameContext } from '../../core/game-context'
+import { gameContext, isPlayerChar } from '../../core/game-context'
 import { narrativeLog } from '../../core/narrative-log'
 import type { CommandDef } from '../../core/command-registry'
 import { errorReporter } from '../../core/error-reporter'
@@ -28,7 +28,7 @@ import { calcTrust } from './settle/trust'
 import { calcJudge } from './settle/judge'
 import { settleOneState } from './settle/state-settle'
 import {
-  addFavoriteScore, INSERT_POSITION_TO_PART_KEY, migrateLegacyFavoritePosition, getFavoriteConfig,
+  addFavoriteScore, INSERT_POSITION_TO_PART_KEY, getFavoriteConfig,
   recordPartUseAndScore, getPositionDisplayName, getPartDisplayName,
   describeFavorites as describeFavoriteText,
 } from './settle/favorite'
@@ -61,7 +61,6 @@ let hCoreExecutionEndListener = false
 // 注释：expiry 到期清理监听器只注册一次（同 talk_decay 模式）
 let hCoreExpiryListener = false
 // 注释：favorite 旧数据迁移监听器只注册一次（game:load 读档后补迁移）
-let hCoreFavoriteMigrationListener = false
 
 // 注释：处理二段结算结果——输出绝顶/多重绝顶日志与事件（execution_end 与 h_orgasm_check 共用）
 // 2026-08-08 对齐 erArk orgasm_settle_flag 去重（second_behavior.py:168-195）：
@@ -180,7 +179,7 @@ async function handleExecutionEnd(): Promise<void> {
     await handleOrgasmResults(id, ch, result)
     // 注释：3. 玩家射精触发（erArk orgasm_judge 射精分支）
     // 忍耐判定（概率+手动弹窗延后）和射精量公式都在 eja_climax 内部（h-ejaculation），此处只触发
-    if (result.shouldEjaculate && (id === '0' || id === 'player')) {
+    if (result.shouldEjaculate && isPlayerChar(id)) {
       if (effectTypeRegistry.has('eja_climax')) {
         await apiSystem.call('effect-system', 'execute', [
           { type: 'eja_climax', params: { positionId: insertPositionToBodyCid(ch.h_state?.insert_position ?? -1) }, target: 'self' },
@@ -208,11 +207,6 @@ export function onEnable(ctx: PluginContext): void {
   registerClothingPremises(conditionEngine)
   registerBodyItemPremises(conditionEngine)
   registerInstructPremises(conditionEngine)
-
-  // 注释：旧 favorite_position 数据迁移（2026-08-25 定稿：废弃旧单一字段/天赋，全量迁到 favorite.positions）
-  for (const ch of entitySystem.getAll('character')) {
-    migrateLegacyFavoritePosition(ch as any, modLoader.getMod())
-  }
 
   // 注释：每次 H 行动后自动二段结算（对齐 erArk check_second_effect）
   // 流程：body_item_tick（道具 tick）→ orgasmJudge（高潮判定 + 射精欲积累）→ 玩家射精时调 eja_climax
@@ -244,17 +238,37 @@ export function onEnable(ctx: PluginContext): void {
     })
   }
 
-  // 注释：读档后补跑旧 favorite_position 迁移（幂等；只监听一次）
-  if (!hCoreFavoriteMigrationListener) {
-    hCoreFavoriteMigrationListener = true
-    ctx.events.on('game:load', () => {
-      for (const ch of entitySystem.getAll('character')) {
-        migrateLegacyFavoritePosition(ch as any, modLoader.getMod())
-      }
-    })
-  }
-
   ctx.api.register('h-core', {
+    // ── h_state 生命周期（唯一 owner = h-core）────────────────────────────
+    // 其他插件禁止 `ch.h_state = ...` / `= {}` / `= undefined`；用以下方法：
+    //   getHState    只读，缺失返回 null（不创建）
+    //   ensureHState 缺失时创建（可带初始字段），返回实例
+    //   patchHState  仅已存在时合并字段，返回是否写入
+    //   clearHState  清除（用于单个角色退出 H；完整收尾仍走 endHScene）
+    getHState: (charId: string): H_STATE | null => {
+      const ch = entitySystem.get('character', charId) as any
+      return ch?.h_state ?? null
+    },
+    ensureHState: (charId: string, init?: Partial<H_STATE>): H_STATE | null => {
+      const ch = entitySystem.get('character', charId) as any
+      if (!ch) return null
+      if (!ch.h_state) ch.h_state = createHState()
+      if (init) Object.assign(ch.h_state, init)
+      return ch.h_state
+    },
+    patchHState: (charId: string, patch: Partial<H_STATE>): boolean => {
+      const ch = entitySystem.get('character', charId) as any
+      if (!ch?.h_state) return false
+      Object.assign(ch.h_state, patch)
+      return true
+    },
+    clearHState: (charId: string): boolean => {
+      const ch = entitySystem.get('character', charId) as any
+      if (!ch?.h_state) return false
+      ch.h_state = undefined
+      void eventBus.emit('character:changed', { id: charId })
+      return true
+    },
     startHScene, endHScene, getLevel, calcFavorability, calcTrust, calcJudge,
     getFavorabilityLevel, getTrustLevel,
     // 注释：陷落等级查询（0=未陷落；爱情系 1-4；隶属系 -1~-4——erArk get_character_fall_level，
@@ -498,19 +512,17 @@ export async function endHScene(allyId: string): Promise<void> {
 // 异常级（§5.1）：缺失直接破坏核心玩法链路
 export const CONTRACT_REQUIRED_BASE = [ATTR.HP, ATTR.MP, ATTR.HP_MAX, ATTR.MP_MAX, ATTR.FAVORABILITY, ATTR.TRUST, ATTR.DESIRE, ATTR.EJA_GAUGE, ATTR.EJA_GAUGE_MAX, ATTR.SEMEN, ATTR.SEMEN_MAX]
 export const CONTRACT_REQUIRED_PARAMS = [ATTR.SKIN, ATTR.BREAST, ATTR.CLITORIS, ATTR.PENIS, ATTR.VAGINA, ATTR.ANUS, ATTR.WOMB, ATTR.THROAT, ATTR.MIND, ATTR.LUBE, ATTR.LEARN, ATTR.DEFERENCE, ATTR.FONDNESS, ATTR.AROUSAL, ATTR.PLEASURE, ATTR.ANTICIPATION, ATTR.OBEDIENCE, ATTR.SHAME, ATTR.PAIN, ATTR.FEAR, ATTR.DEPRESSION, ATTR.RESENTMENT]
-export const CONTRACT_REQUIRED_MARKS = [ATTR.MARK_PLEASURE, ATTR.MARK_OBEDIENCE, ATTR.MARK_PAIN, ATTR.MARK_FEAR, ATTR.MARK_REBEL]
 export const CONTRACT_REQUIRED_ABILITIES = [ATTR.TECHNIQUE, ATTR.SUBMISSION, ATTR.INTIMACY, ATTR.LUST, ATTR.EXPOSURE, ATTR.SADISM, ATTR.MASOCHISM]
 
 function registerCharacterContractValidator(): void {
   const REQUIRED_BASE = CONTRACT_REQUIRED_BASE
   const REQUIRED_PARAMS = CONTRACT_REQUIRED_PARAMS
-  const REQUIRED_MARKS = CONTRACT_REQUIRED_MARKS
   const REQUIRED_ABILITIES = CONTRACT_REQUIRED_ABILITIES
 
   // attributes.toml category → 实体命名空间（与 applyAttributeDefaults 一致）
   const nsOf = (def: { category?: string }): string => {
     if (!def?.category) return 'base'
-    const nsMap: Record<string, string> = { parameter: 'params', mark: 'marks', ability: 'abilities' }
+    const nsMap: Record<string, string> = { parameter: 'params', ability: 'abilities' }
     return nsMap[def.category] ?? def.category
   }
 
@@ -539,7 +551,6 @@ function registerCharacterContractValidator(): void {
       }
       check(REQUIRED_BASE, 'base')
       check(REQUIRED_PARAMS, 'params')
-      check(REQUIRED_MARKS, 'marks')
       check(REQUIRED_ABILITIES, 'abilities')
     },
   })

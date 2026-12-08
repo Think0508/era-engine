@@ -19,13 +19,6 @@ function isSlotEmpty(charId: string, slot: string): boolean {
   return !equip[slot]
 }
 
-function isSlotOff(charId: string, slot: string): boolean {
-  const char = entitySystem.get('character', charId) as any
-  if (!char) return false
-  const off = char.equipment_off ?? {}
-  return !!off[slot]
-}
-
 // 注释：从 context 取目标角色 ID
 function targetId(ctx: any): string | null {
   return ctx.selectedCharacterId ?? ctx.uiStore?.selectedCharacterId ?? null
@@ -190,26 +183,5 @@ export function registerClothingPremises(registry: any): void {
     const charId = selfId(ctx)
     if (!charId) return false
     return isSlotEmpty(charId, 'bra') || isSlotEmpty(charId, 'panties')
-  })
-
-  // ════════════════════════════════════════════════
-  // 旧版兼容（保持对外接口）
-  // ════════════════════════════════════════════════
-  registry.registerPremise('CLOTH_WEAR', (ctx: any) => {
-    const charId = targetId(ctx)
-    if (!charId) return false
-    return !isSlotEmpty(charId, ctx.premiseParam ?? 'upper')
-  })
-
-  registry.registerPremise('BRA_VISIBLE', (ctx: any) => {
-    const charId = targetId(ctx)
-    if (!charId) return false
-    return isSlotEmpty(charId, 'bra') || isSlotOff(charId, 'bra')
-  })
-
-  registry.registerPremise('PANTIES_VISIBLE', (ctx: any) => {
-    const charId = targetId(ctx)
-    if (!charId) return false
-    return isSlotEmpty(charId, 'panties') || isSlotOff(charId, 'panties')
   })
 }

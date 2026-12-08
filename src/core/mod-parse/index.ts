@@ -18,7 +18,7 @@ import type {
   MigrationStep, AITargetDef, AIBehaviorSpec, AIWorkTypeDef, AIEntertainmentTypeDef,
   SleepConfig, RandomEventDef, AbilityDef, TalentDef, EquipmentSlot, CalendarConfig,
   NpcSpawn, ReactiveLine, ConversationNode, ItemDef, SetDef, StatusEffectDef, JuelDef,
-  AttributeDefinition, ModDependency, PendingSpawn, GainRuleDef, AchievementDef,
+  AttributeDefinition, PendingSpawn, GainRuleDef, AchievementDef,
   CounterDef, CounterViewDef, BattleEffectDef,
   ManualDef, ManualTierTable, ManualConfig,
 } from '../mod-types'
@@ -36,6 +36,8 @@ import {
   normalizeRelations,
 } from '../mod-validate'
 import { loadBodyShape } from './body-shape'
+import { createEmptyMod, loadMeta } from './meta'
+import { loadAttributes, loadBindings } from './attributes'
 import { createLoadMerged, parseFile } from './shared'
 
 /**
@@ -57,19 +59,6 @@ export function collectPluginDefaultStyles(rawTomlMap: RawTomlMap): Record<strin
     }
   }
   return defaultStyles
-}
-
-// 注释：解析 meta.toml [ui_text] 段（key → 文本；空值视为未配置，回退引擎默认）
-function parseUiTexts(metaSection: Record<string, any>): Record<string, string> {
-  const raw = metaSection.ui_text
-  if (!raw || typeof raw !== 'object') return {}
-  const result: Record<string, string> = {}
-  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (typeof value === 'string' && value !== '') {
-      result[key] = value
-    }
-  }
-  return result
 }
 
 function loadEntriesByPrefix(
@@ -201,113 +190,10 @@ export function fillMissingAttributes(
  * 校验失败一律 warning+建议（errorReporter），不阻止加载
  */
 export function parseModData(modName: string, rawTomlMap: RawTomlMap): LoadedMod {
-  const metaPath = `/mods/${modName}/meta.toml`
-  if (!(metaPath in rawTomlMap)) {
-    throw new Error(
-      `模组 '${modName}' 不存在：找不到 ${metaPath}（请检查 era-engine.config.toml 中的 active_mod 是否指向有效的模组目录）`,
-    )
-  }
-
-  const meta = parseFile(metaPath, rawTomlMap[metaPath])
-  const metaSection = meta.meta
-  if (!metaSection) {
-    throw new Error(
-      `${metaPath}：缺少 [meta] 段，请添加 [meta] 并包含 id、name、version 字段`,
-    )
-  }
-
-  const mod: LoadedMod = {
-    id: (metaSection.id as string) ?? '',
-    name: (metaSection.name as string) ?? '',
-    version: (metaSection.version as string) ?? '',
-    dependencies: (metaSection.dependencies as ModDependency[]) ?? [],
-    startingLocation: (metaSection.starting_location as string) ?? undefined,
-    playerCharacter: (metaSection.player_character as string) ?? undefined,
-    title: (metaSection.title as string) ?? undefined,
-    description: (metaSection.description as string) ?? undefined,
-    titleImage: (metaSection.title_image as string) ?? undefined,
-    // 注释：counter-system 消费（counters.toml；插件默认层 + mod 层按 id 合并）
-    counterDefs: {},
-    counterViews: {},
-    loadingImage: (metaSection.loading_image as string) ?? undefined,
-    loadingVideo: (metaSection.loading_video as string) ?? undefined,
-    // 注释：升级结算开关（erArk base_setting[1]/[2] 语义）——缺省全开
-    upgradeSettings: {
-      player_sleep: (metaSection.upgrade_on_player_sleep as boolean | undefined) ?? true,
-      npc_sleep: (metaSection.upgrade_on_npc_sleep as boolean | undefined) ?? true,
-      npc_h_end: (metaSection.upgrade_on_npc_h_end as boolean | undefined) ?? true,
-    },
-    // 注释：世界观文案（顶层 [ui_text] 段，key → 文本；空值视为未配置回退默认）
-    uiTexts: parseUiTexts(meta),
-    sleepConfig: {},
-    entities: new Map(),
-    locations: new Map(),
-    graph: [],
-    layouts: new Map(),
-    bindings: {},
-    theme: {},
-    attributes: {},
-    equipmentSlots: [],
-    calendar: null,
-    npcSpawns: [],
-    sceneDialogue: [],
-    characterDialogue: [],
-    characterSpecificDialogue: new Map(),
-    conversations: {
-      character: new Map(),
-      global: new Map(),
-      quest: new Map(),
-      event: new Map(),
-      scene: new Map(),
-    },
-    // 注释：Phase 8-10 新增
-    items: {},
-    sets: [],
-    statusEffects: {},
-    battleEffects: {},
-    juelDefs: {},
-    abilities: {},
-    // 注释：秘籍-技能系统（2026-09-23）——定义桶的初值（加载在 abilities 之后）
-    manuals: {},
-    manualTiers: {},
-    manualConfig: {},
-    quests: new Map(),
-    // 注释：C3：mod 自定义脚本（parseModData 只给空 Map——脚本 glob 加载在 loadMod 副作用区）
-    scripts: new Map(),
-    talentDefs: {},
-    gainRules: {},
-    achievements: {},
-    styles: {},
-    relationTypes: {},
-    relationPairs: {},
-    relationGroups: {},
-    moveConfig: { parent_time_cost: 10, child_time_cost: 5, edge_default_time_cost: 10 },
-    // 注释：Phase H
-    hConfig: {},
-    instructions: [],
-    // 注释：NPC AI（npc-ai-system 消费）
-    aiTargets: [],
-    aiBehaviors: {},
-    aiWorkTypes: {},
-    aiEntertainmentTypes: {},
-    // 注释：随机事件（random-event-system 消费）
-    events: [],
-  }
-
-  // 注释：合并插件默认 + mod 定义的属性
-  // Layer 1: /src/plugins/*/data/default/attributes.toml
-  // Layer 3: /mods/${modName}/definitions/attributes.toml
-  for (const path of Object.keys(rawTomlMap).filter(p => p.endsWith('/attributes.toml') && (p.startsWith('/src/plugins/') || p === `/mods/${modName}/definitions/attributes.toml`))) {
-    const data = parseFile(path, rawTomlMap[path])
-    mod.attributes = deepMerge(mod.attributes, (data.attributes as Record<string, AttributeDefinition>) ?? {}) as Record<string, AttributeDefinition>
-  }
-
-  const bindPath = `/mods/${modName}/bindings.toml`
-  if (bindPath in rawTomlMap) {
-    const data = parseFile(bindPath, rawTomlMap[bindPath])
-    mod.bindings =
-      (data.bindings as Record<string, Record<string, string>>) ?? {}
-  }
+  const mod = createEmptyMod()
+  loadMeta(rawTomlMap, mod, modName)
+  loadAttributes(rawTomlMap, mod, modName)
+  loadBindings(rawTomlMap, mod, modName)
 
   const charTemplatePrefix = `/mods/${modName}/templates/character/`
   mod.entities.set(

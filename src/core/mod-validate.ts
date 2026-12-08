@@ -142,9 +142,7 @@ export function revalidateCharacterContract(): void {
 export function revalidateItemUses(): void {
   const mod = modLoader.getMod()
   if (!mod?.items) return
-  const modLayerIds = mod.modItemLayerIds
-  if (!modLayerIds) return
-  for (const itemId of modLayerIds) {
+  for (const itemId of mod.modItemLayerIds) {
     const def = mod.items[itemId]
     if (!def) continue
     const useList = Array.isArray(def.use) ? def.use : typeof def.use === 'string' ? [def.use] : []

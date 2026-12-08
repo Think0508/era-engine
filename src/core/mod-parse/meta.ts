@@ -47,12 +47,16 @@ export function createEmptyMod(): LoadedMod {
     moveConfig: { parent_time_cost: 10, child_time_cost: 5, edge_default_time_cost: 10 },
     hConfig: {},
     instructions: [],
+    effectBlocks: {},
     aiTargets: [],
     aiBehaviors: {},
     aiWorkTypes: {},
     aiEntertainmentTypes: {},
     events: [],
     sleepConfig: {},
+    bodyShape: {},
+    modItemLayerIds: new Set(),
+    migrations: [],
   }
 }
 

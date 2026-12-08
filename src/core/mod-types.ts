@@ -1406,11 +1406,11 @@ export interface LoadedMod {  id: string
     sleepConfig: SleepConfig
 
     // 注释：身材档位表（body-shape-system 消费）——插件默认层 + mod 定义层，按 维度+档 合并
-    bodyShape?: BodyShapeDef
+    bodyShape: BodyShapeDef
 
   // 注释：指令（插件默认层 + mod 定义层，按 id 去重，mod 胜出）
   instructions: HInstruction[]
-  effectBlocks?: Record<string, Effect>
+  effectBlocks: Record<string, Effect>
 
   // 注释：地图移动配置（插件默认 + mod override）
   moveConfig: MoveConfig
@@ -1420,11 +1420,11 @@ export interface LoadedMod {  id: string
 
   // 注释：mod 层文件定义的物品 id（revalidateItemUses 用）——use 未注册检查只在插件
   // 注册 use 后对 mod 层补跑（插件默认层物品的 use 由各自插件负责，不参与）
-  modItemLayerIds?: Set<string>
+  modItemLayerIds: Set<string>
 
   // 注释：存档迁移 steps（audit-f 修复，2026-08-12）——mods/[mod]/migrations/*.toml 的
   // [[migrations]] 条目平铺合并；读档时 migrateSaveData 执行（此前零生产调用=迁移从未生效）
-  migrations?: MigrationStep[]
+  migrations: MigrationStep[]
 }
 
 export interface PendingSpawn {

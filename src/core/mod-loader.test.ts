@@ -213,6 +213,14 @@ describe('parseModData', () => {
     expect(result.locations.size).toBe(0)
     expect(result.entities.get('character')!.size).toBe(0)
   })
+
+  it('LoadedMod 的默认桶始终存在（不再用可选字段表达“总是有默认值”）', () => {
+    const mod = parseModData('test-mod', rawTomlMap)
+    expect(mod.bodyShape).toBeDefined()
+    expect(mod.effectBlocks).toBeDefined()
+    expect(mod.modItemLayerIds).toBeInstanceOf(Set)
+    expect(mod.migrations).toBeDefined()
+  })
 })
 
 describe('mod-loader integration', () => {

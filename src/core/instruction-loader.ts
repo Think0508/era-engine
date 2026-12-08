@@ -61,7 +61,7 @@ export function loadInstructions(): void {
   const allInstructions = mod.instructions ?? []
   if (allInstructions.length === 0) return
 
-  const blocks = mod.effectBlocks ?? {}
+  const blocks = mod.effectBlocks
 
   for (const raw of allInstructions) {
     // 注释：幂等保护——onEnable 重跑（插件重载/热更新场景）时同 id 指令已注册则跳过，

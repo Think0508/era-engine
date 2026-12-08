@@ -58,7 +58,7 @@
 /**
  * check-boundaries.cjs —— 三层边界静态检查（工作流 E，2026-12-08）
  *
- * 规则（AGENTS.md「最高架���铁律」）：
+ * 规则（AGENTS.md「最高架构铁律」）：
  *   1. src/core 不得 import src/plugins、src/ui、mods
  *   2. src/plugins/<A> 不得 import src/plugins/<B>（例外见 EXCEPTIONS）
  *   3. src/plugins 不得 import mods

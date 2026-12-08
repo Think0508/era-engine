@@ -833,7 +833,7 @@ ctx.api.call('engine', 'premises.getRegisteredIds')            // → string[]
 
 ## 注意事项
 
-- 禁止直接 import 其他插件源文件——走事件总线 + 公共 API
+- 禁止直接 import 其他插件源文件——走事件总线 + 公共 API（`npm run check:boundaries` 会拦截；确需例外时登记到 `scripts/check-boundaries.cjs` 并写明理由）
 - 禁止硬编码属性名——用 bindings 或 `entity-utils.ts` 工具函数
 - 禁止直接 console.error——用 errorReporter（`src/core/error-reporter.ts`）
 - 插件错误降级为「禁用该插件 + 弹警告」，不死锁启动

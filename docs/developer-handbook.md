@@ -64,6 +64,7 @@ mods/     内容模组——TOML数据，一次只启用一个
 | condition-registry | core/condition-registry.ts | 条件字段动态收集+手册生成 |
 | api | core/api.ts | 公共API系统（register/call） |
 | plugin-manager | core/plugin-manager.ts | 插件发现/生命周期/extends/data_dependencies |
+| plugin-discovery | core/plugin-discovery.ts | 插件发现（唯一实现）/孤儿插件检测 |
 | command-registry | core/command-registry.ts | 指令 single source of truth |
 | command-executor | core/command-executor.ts | 指令执行（包裹EXECUTING） |
 | narrative-log | core/narrative-log.ts | 叙事日志存储+淘汰 |
@@ -151,6 +152,13 @@ mods/     内容模组——TOML数据，一次只启用一个
 > 分层不是"跳过测试"：`test:unit` + `test:integration` = 全量。分层前全量约 506s，
 > 其中测试逻辑本身仅 46s——瓶颈是重集成文件各自冷启动装载 44MB 口上数据；
 > 2026-09-11 惰性加载改造后全量约 120s（详见 `docs/talk-common-system.md` 惰性加载模型）。
+
+### 测试基座与插件发现（2026-12-08）
+
+- 全量插件 boot：`bootTestPlugins(modName?, options?)`（`src/utils/test-helpers.ts`）——与 `main.ts` 同源（loadMod → bindings/condition → player/location → 插件）。选项：`bindings`（覆盖绑定表，默认 mod.bindings）、`locationId`（`null` = 不设地点）、`selectedCharacterId`、`beforePlugins`（插件加载前的测试专属准备）。
+- 自定义 boot 流程：`loadAllTestPlugins()` 只负责「创建 PluginManager + 发现全部引擎插件 + loadPlugins」，测试自己完成 mod 加载与上下文准备。
+- 插件发现只有一份实现：`src/core/plugin-discovery.ts` 的 `discoverPlugins()`；禁止在 main/测试里再写 `import.meta.glob('/src/plugins/...')`。
+- 三层边界：`npm run check:boundaries`（`scripts/check-boundaries.cjs`）。跨插件 import 例外必须登记在脚本的 `EXCEPTIONS` 并写明理由。
 
 ## 下一步
 

@@ -16,8 +16,10 @@
 | B 日志渲染统一 | 待做 | 无 |
 | C 插槽系统决策 | 待做（需用户裁决） | 无 |
 | D parseModData 拆分 + 数据边界校验 | 待做 | 无 |
-| E 工程基线（lint/边界检查/CI/测试基座） | 待做 | 无 |
+| E 工程基线（lint/边界检查/CI/测试基座） | 已完成（2026-12-08） | 无 |
 | F body-shape 随机测试稳定化 | 待做 | 无 |
+
+> E 完成说明：`npm run build` 剩余 3 条 `INEFFECTIVE_DYNAMIC_IMPORT` 均为 TOML 数据加载所有权重叠（bondage 插件/mod、h-hypnosis roleplay），已转交工作流 D。
 
 已完成（不要再做）：H 契约收口（`h_state` 生命周期 API + 契约测试、前提唯一 owner +
 `premise-dup` 诊断 + 前提纯函数契约测试）；第一批低风险修复（talk-common mod 覆盖索引、

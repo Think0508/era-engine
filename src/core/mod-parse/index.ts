@@ -3,10 +3,6 @@
 import type { Effect } from '../effect-type-registry'
 import { deepMerge } from '../template'
 import { errorReporter } from '../error-reporter'
-import {
-  modTalkStylesPath,
-  PLUGIN_DEFAULT_STYLES_RE,
-} from '../data-paths'
 import { parseConversationRef, resolveConversation } from '../mod-types'
 import type {
   LoadedMod, RawTomlMap, Quest, Conversation, ConversationRef, HConfig, HInstruction,
@@ -32,6 +28,7 @@ import { createEmptyMod, loadMeta } from './meta'
 import { loadAttributes, loadBindings } from './attributes'
 import { createLoadMerged, loadEntriesByPrefix, parseFile } from './shared'
 import { loadDefinitions } from './definitions'
+import { loadStyles } from './styles'
 import {
   finalizeCharacterDefinitions,
   loadCharacterData,
@@ -39,27 +36,7 @@ import {
 } from './characters'
 
 export { finalizeCharacterData, fillMissingAttributes } from './characters'
-
-/**
- * 插件默认层 [styles] 收集（2026-08-23）：
- * 各插件 data/default/talk/styles.toml（随 pluginDefaultModules glob 进入 rawTomlMap，
- * Layer 1 优先级；mod 层同名键整体覆盖）。多插件同名键按 rawTomlMap 顺序后者覆盖前者。
- * 路径形态：/src/plugins/{插件}/data/default/talk/styles.toml
- */
-export function collectPluginDefaultStyles(rawTomlMap: RawTomlMap): Record<string, Record<string, any>> {
-  const defaultStyles: Record<string, Record<string, any>> = {}
-  for (const [path, raw] of Object.entries(rawTomlMap)) {
-    if (!PLUGIN_DEFAULT_STYLES_RE.test(path)) continue
-    const data = parseFile(path, raw)
-    const styles = data.styles as Record<string, Record<string, any>> | undefined
-    if (styles && typeof styles === 'object') {
-      for (const [name, fields] of Object.entries(styles)) {
-        if (fields && typeof fields === 'object') defaultStyles[name] = fields
-      }
-    }
-  }
-  return defaultStyles
-}
+export { collectPluginDefaultStyles } from './styles'
 
 /**
  * 角色契约校验（标准角色契约 spec §10.1 决策 11a，加载时执行）：
@@ -115,15 +92,9 @@ export function parseModData(modName: string, rawTomlMap: RawTomlMap): LoadedMod
   // 注释：成长曲线校验（2026-09-23）——未知 xp_curve 在运行期会被静默当 100 XP/级
   validateAbilityXpGrowth(mod)
 
-  // 注释：加载 styles.toml（命名样式注册表）
-  // 合并语义（2026-08-23 实现默认层）：插件默认层（各插件 data/default/talk/styles.toml，
-  // 同属 pluginDefaultModules glob，随 rawTomlMap Layer 1 进入）→ mod 层覆盖。
-  // 多插件同名样式键：按 rawTomlMap 顺序后者覆盖前者（glob 字典序 = 插件目录字母序）。
-  const stylesPath = modTalkStylesPath(modName)
-  const modStyles = stylesPath in rawTomlMap
-    ? ((parseFile(stylesPath, rawTomlMap[stylesPath]).styles as Record<string, Record<string, any>>) ?? {})
-    : {}
-  mod.styles = { ...collectPluginDefaultStyles(rawTomlMap), ...modStyles }
+  // 注释：加载 styles.toml（命名样式注册表）——插件默认层 → mod 层同名键整体覆盖
+  // （合并语义见 styles.ts）
+  loadStyles(rawTomlMap, mod, modName)
 
   // 注释：加载 scenes（quests/ + events/ 下所有 toml，子目录自动支持）
   // scene 是统一单位，type=main/side/event 只影响 UI 显示

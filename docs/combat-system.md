@@ -10,7 +10,8 @@
 > 删除 `apply_status`/`apply_effect`/`mode`/`k`/`merge_group` 与隐式 `×层数` 缩放（不留兼容分支）。
 >
 > 唯一权威公式实现：`src/plugins/combat-wuxia/formula.ts`；通道机制：`src/plugins/combat-base/formula-channels.ts`；
-> **效果条目解析：`src/plugins/combat-base/effect-entry.ts`**（字段语义以此文件为准）。
+> **效果条目解析：`src/plugins/combat-base/effect-entry.ts`**（字段语义以此文件为准）；
+> **运行时实例：`src/plugins/combat-base/effect-instance.ts`**（`ZoneEffect` / `SkillEffectEntry` 与 `instantiate` 工厂）。
 
 ## 做什么
 
@@ -34,6 +35,12 @@
 
 判据就是库条目的 `delivery`：**`instant` = 技能词条**（就地执行）、**`zone` = 战斗状态**（挂到身上）。
 技能 A 一下让对手出现【流血】，前者是词条、后者是状态——是两个对象。
+
+运行时对应两个类型（`effect-instance.ts`）：**战斗状态** = `ZoneEffect`（带
+`duration/remainingTurns/stack/usesLeft/displayName/origin`），**技能词条** = `SkillEffectEntry`
+（带 `chance/resolved`，现造现弃）。二者共享 `EffectParams`，由 `instantiate(entry, overrides)`
+从库条目 + 引用参数生成，禁止再手写字段映射。`getCombatState().effects[]` 仍是 `ZoneEffect`
+的快照投影（字段名不变）。
 
 效果区里的状态按 **`origin`（来源）** 分三类，`getCombatState` 会一并返回，UI 据此分组即可（不必解析 id 字符串）：
 

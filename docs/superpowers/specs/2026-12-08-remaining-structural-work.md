@@ -12,12 +12,13 @@
 
 | 工作流 | 状态 | 依赖 |
 |--------|------|------|
-| A 战斗效果实例模型 | 待做 | 无 |
+| A 战斗效果实例模型 | 已完成（2026-12-09） | 无 |
 | B 日志渲染统一 | 已完成（2026-12-08） | 无 |
 | C 插槽系统决策 | 待做（需用户裁决） | 无 |
 | D parseModData 拆分 + 数据边界校验 | 待做 | 无 |
 | E 工程基线（lint/边界检查/CI/测试基座） | 已完成（2026-12-08） | 无 |
 | F body-shape 随机测试稳定化 | 待做 | 无 |
+| G 战斗规则集下沉 mod 层 | 待做 | 需武侠 mod 可加载 |
 
 > E 完成说明：`npm run build` 剩余 3 条 `INEFFECTIVE_DYNAMIC_IMPORT` 均为 TOML 数据加载所有权重叠（bondage 插件/mod、h-hypnosis roleplay），已转交工作流 D。
 
@@ -80,9 +81,13 @@ H 静默 bug、`bondage_type` 漂移、`usedParams`、指令编号、事件总�
 - 新增针对 `instantiate` 的单元测试（所有可覆盖字段逐一断言）。
 - `docs/combat-system.md` 与 `docs/plugin-author-guide.md` 的 combat 段同步更新。
 
-### 必须先回答的开放问题
-- `ZoneEffect` 与 `SkillEffectEntry` 是否都留在 `combat-base/effect-entry.ts`，还是各自独立文件？
-- `getCombatState()` 返回的 `effects[]` 是否需要保留旧字段名（UI/条件数据兼容）？
+### 设计决议（2026-12-08 已确认）
+- **文件位置**：新建 `combat-base/effect-instance.ts` 放运行时实例类型与工厂；`effect-entry.ts` 只保留静态定义解析（`ResolvedEffect`/`resolveEffectRef`）。
+- **类型**：`EffectParams`（两类共有执行参数）+ `ZoneEffect extends EffectParams`（`kind:'zone'`，带 `duration/remainingTurns/usesLeft/displayName`）+ `SkillEffectEntry extends EffectParams`（`kind:'skill'`，带 `chance/resolved`）。不存在同时含驻留态与词条态字段的类型；`BattleEffectInst` 删除。
+- **工厂**：`instantiate(entry, overrides)` 单一字段拷贝入口，`instantiateZone`/`instantiateSkill` 为 typed 薄包装；替换 `addResolvedEffect`/`mountInstance`/`collectPhaseEffects`/`makeInst` 的手工映射。
+- **快照**：`getCombatState().effects[]` 字段名保持不变，集中到 `toSnapshot(zone)` 并用测试锁定形状。
+- **单实现**：`runPhase(..., overlay?)` 吸收 `runPhaseWithOverlay`；`performAction(actorId, choice)` 吸收玩家/NPC 行动主体。合并时统一补上 overlay 路径缺失的 `recalcStats`（唯一的行为差异，配回归测试）。
+- **测试**：`instantiate` 全字段覆盖、快照形状锁定、overlay 路径 `uses` 到期回归。
 
 ---
 
@@ -236,6 +241,25 @@ H 静默 bug、`bondage_type` 漂移、`usedParams`、指令编号、事件总�
 
 ---
 
+## G. 战斗规则集下沉 mod 层
+
+### 决议（2026-12-08）
+战斗规则集（武侠公式/六维属性/毒与元素/七系/被动天赋编译）最终从 `src/plugins/combat-wuxia` 下沉到 mod 层：
+- 引擎只保留一套通用战斗管线 `src/plugins/combat-base`（相位、效果区、钩子/动作/施加器/通道注册表）。
+- 武侠规则集作为 `mods/武侠/plugins/combat-wuxia`（或等价 mod 插件）存在；其它题材 mod 自带自己的规则集（如 combat-magic），引擎不需要为每类题材加一份战斗插件。
+- 前置条件：`mods/武侠` 目前没有 `meta.toml`/`bindings.toml`，还不是可加载 mod；需要先让它成为真正的 mod。
+- 现存违规（工作流 E 已记录）：`combat-wuxia/index.ts` 直接 import `../combat-base/effect-entry`；下沉时一并消除。
+
+### 非目标
+- 不在本工作流内改战斗公式或数据格式。
+
+### 开放问题
+- `test-mod` 与现有战斗测试如何加载武侠规则集（测试夹具指向 mod 插件，还是武侠 mod 也进入测试启动列表）？
+
+### 验收标准
+- `src/plugins/` 下只有 combat-base 一个战斗插件；`grep combat-wuxia src/plugins` 为零。
+- 武侠 mod 可加载并跑通战斗测试；其它 mod 不启用武侠规则集时不加载它。
+
 ## 推荐顺序
 
 1. **E**（先有边界和 CI，后续重构才有安全网；但 lint 格式化可以最后做）
@@ -244,3 +268,4 @@ H 静默 bug、`bondage_type` 漂移、`usedParams`、指令编号、事件总�
 4. **D**（最大件，放在测试基座与边界检查之后）
 5. **C**（等用户裁决，随时可做）
 6. **F**（小修，可随手）
+7. **G**（战斗规则集下沉；等武侠 mod 可加载后做，与 A 的战斗内部重构解耦）

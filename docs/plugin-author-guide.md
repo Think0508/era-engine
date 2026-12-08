@@ -409,6 +409,9 @@ ctx.api.call('combat', 'getCombatContext')                    // → CombatConte
 ctx.api.call('combat', 'getCombatState')                      // → 快照（含 stats/channels/effects）
 ctx.api.call('combat', 'registerHook', hookName, handler)     // → void（handler 可返回 number 或 {value, parts}）
 ctx.api.call('combat', 'addZoneEffect', entityId, partial)    // → void（modify_stat / modify_channel / …）
+// 运行时实例：src/plugins/combat-base/effect-instance.ts
+//   ZoneEffect（效果区状态） / SkillEffectEntry（相位词条）
+//   getCombatState().effects[] = toSnapshot(ZoneEffect)，字段名保持稳定
 ctx.api.call('combat', 'recalcStats', entityId)               // → void
 ctx.api.call('combat', 'start', enemies, allies?)             // → void（发出 combat:start）
 ctx.api.call('combat', 'executeAction', actorId, action, targetId) // → void（发出 combat:turn）

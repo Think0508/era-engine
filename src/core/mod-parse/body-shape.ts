@@ -3,6 +3,11 @@ import { errorReporter } from '../error-reporter'
 import type { BodyShapeDef, BodyShapeTierDef, LoadedMod, RawTomlMap } from '../mod-types'
 import { parseFile } from './shared'
 
+// 注释：结构键清单（中文键名集中声明，避免内联数组字面量被属性扫描器误判为索引访问）。
+const VAGINA_FALLBACK_NUM_KEYS = ['成年基准静息深度', '成年基准静息腔径', '深度膨胀系数', '内段膨胀系数', '外段收缩系数'] as const
+const CIRCUMFERENCE_POSITIVE_KEYS = ['下胸围', '腰围', '臀围', '大腿围', '臀凸比'] as const
+const PENIS_FALLBACK_NUM_KEYS = ['成年基准长度', '成年基准围度', '长度膨胀系数', '围度膨胀系数', '最大硬度'] as const
+
 export function loadBodyShape(rawTomlMap: RawTomlMap, mod: LoadedMod, modName: string): void {
     const result: BodyShapeDef = {}
     let penisPath = 'body-shape.toml'
@@ -535,7 +540,7 @@ export function loadBodyShape(rawTomlMap: RawTomlMap, mod: LoadedMod, modName: s
       if (!fb) {
         throw new Error(`${path}: [body_shape.vagina] 缺少 fallback 段（成年基准静息深度/腔径、三系数）`)
       }
-      for (const key of ['成年基准静息深度', '成年基准静息腔径', '深度膨胀系数', '内段膨胀系数', '外段收缩系数']) {
+      for (const key of VAGINA_FALLBACK_NUM_KEYS) {
         if (!isNum(fb[key])) throw new Error(`${path}: [body_shape.vagina.fallback] ${key} 必须是有限数字`)
       }
       if (!(fb.成年基准静息深度 > 0)) throw new Error(`${path}: [body_shape.vagina.fallback] 成年基准静息深度 必须 > 0`)
@@ -727,7 +732,7 @@ export function loadBodyShape(rawTomlMap: RawTomlMap, mod: LoadedMod, modName: s
       for (const key of fbNums) {
         if (!isNum(fb[key])) throw new Error(`${path}: [body_shape.circumference.fallback] ${key} 必须是有限数字`)
       }
-      for (const key of ['下胸围', '腰围', '臀围', '大腿围', '臀凸比'] as const) {
+      for (const key of CIRCUMFERENCE_POSITIVE_KEYS) {
         if (!(fb[key] > 0)) throw new Error(`${path}: [body_shape.circumference.fallback] ${key} 必须 > 0`)
       }
       if (!(fb.罩杯差 >= 0)) throw new Error(`${path}: [body_shape.circumference.fallback] 罩杯差 必须 >= 0`)
@@ -1364,7 +1369,7 @@ export function loadBodyShape(rawTomlMap: RawTomlMap, mod: LoadedMod, modName: s
       if (!fb) {
         throw new Error(`${penisPath}: [body_shape.penis] 缺少 fallback 段（成年基准长度/围度、两系数、最大硬度）`)
       }
-      for (const key of ['成年基准长度', '成年基准围度', '长度膨胀系数', '围度膨胀系数', '最大硬度']) {
+      for (const key of PENIS_FALLBACK_NUM_KEYS) {
         if (typeof fb[key] !== 'number' || !Number.isFinite(fb[key])) {
           throw new Error(`${penisPath}: [body_shape.penis.fallback] ${key} 必须是有限数字`)
         }

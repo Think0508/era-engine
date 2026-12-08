@@ -2,22 +2,18 @@
 // 遵循复刻验证铁律：事件走真实 eventBus（防 stub no-op 测试盲区）；状态断言到具体值
 
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
-import { modLoader } from '../core/mod-loader'
 import { gameContext } from '../core/game-context'
 import { entitySystem } from '../core/entity-system'
 import { eventBus } from '../core/event-bus'
 import { apiSystem } from '../core/api'
-import { commandRegistry } from '../core/command-registry'
 import { bindingResolver } from '../core/binding-resolver'
 import { conditionRegistry } from '../core/condition-registry'
 import { errorReporter } from '../core/error-reporter'
 import { narrativeLog } from '../core/narrative-log'
-import { PluginManager } from '../core/plugin-manager'
-import { SlotRegistry } from '../ui/slots/slot-registry'
 import { effectTypeRegistry } from '../core/effect-type-registry'
 import { conditionEngine } from '../core/condition-engine'
 import { commandExecutor } from '../core/command-executor'
-import { makeTestExecCtx } from '../utils/test-helpers'
+import { makeTestExecCtx, bootTestPlugins } from '../utils/test-helpers'
 
 const TEST_GIRL = 'test_girl'
 const GUARD = 'guard'
@@ -28,41 +24,7 @@ describe('follow-system 跟随系统', () => {
   let offlineEvents: any[] = []
 
   beforeAll(async () => {
-    // 注释：1. 清空全局状态（测试隔离）
-    entitySystem.clear()
-    commandRegistry.clear()
-    errorReporter.clear()
-    conditionEngine.clear()
-
-    // 注释：2. 加载 mod + bindings（默认无绑定 → 疲劳检查降级路径）
-    await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()
-    if (!mod) throw new Error('模组加载失败')
-    bindingResolver.loadBindings({})
-    conditionRegistry.clear()
-    conditionRegistry.registerFromAttributes(mod.attributes)
-    conditionRegistry.registerFromBindings(mod.bindings)
-
-    // 注释：3. 设置玩家与起始地点（forest 为测试注册的第三地点，供瞬移测试用）
-    entitySystem.register('location', 'forest', { id: 'forest', name: '森林', parent: 'town_square', type: 'field', tags: [] })
-    gameContext.setPlayer('player')
-    const startLoc = entitySystem.get('location', 'town_square') as any
-    if (startLoc) gameContext.setLocation(startLoc)
-
-    // 注释：4. 全量加载插件（含 follow-system/native-instructions）
-    const pluginManager = new PluginManager(apiSystem, eventBus, new SlotRegistry(), commandRegistry)
-    const pluginModules = import.meta.glob('/src/plugins/*/index.ts', { eager: true }) as Record<string, any>
-    const pluginTomls = import.meta.glob('/src/plugins/*/plugin.toml', {  import: 'default', eager: true }) as Record<string, string>
-    const enginePlugins = new Map<string, { toml: string; module?: any }>()
-    for (const [path, toml] of Object.entries(pluginTomls)) {
-      const dirName = path.match(/\/src\/plugins\/([^/]+)\//)?.[1]
-      if (!dirName) continue
-      enginePlugins.set(dirName, {
-        toml,
-        module: pluginModules[`/src/plugins/${dirName}/index.ts`] ?? undefined,
-      })
-    }
-    await pluginManager.loadPlugins(enginePlugins, new Map())
+    await bootTestPlugins('test-mod', { bindings: {}, beforePlugins: () => { entitySystem.register('location', 'forest', { id: 'forest', name: '森林', parent: 'town_square', type: 'field', tags: [] }) } })
 
     // 注释：5. 事件捕获（真实 eventBus）
     eventBus.on('follow:started', (p: any) => { startedEvents.push(p) })

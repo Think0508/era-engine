@@ -4,55 +4,14 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { modLoader } from '../core/mod-loader'
 import { gameContext } from '../core/game-context'
-import { entitySystem } from '../core/entity-system'
-import { eventBus } from '../core/event-bus'
-import { apiSystem } from '../core/api'
 import { commandRegistry } from '../core/command-registry'
-import { bindingResolver } from '../core/binding-resolver'
-import { conditionRegistry } from '../core/condition-registry'
 import { errorReporter } from '../core/error-reporter'
-import { PluginManager } from '../core/plugin-manager'
-import { discoverPlugins, warnMissingPluginTomls } from '../core/plugin-discovery'
-import { SlotRegistry } from '../ui/slots/slot-registry'
 import { conditionEngine } from '../core/condition-engine'
+import { bootTestPlugins } from '../utils/test-helpers'
 
 describe('引擎 boot 冒烟测试（全插件加载）', () => {
   beforeAll(async () => {
-    // 注释：1. 清空全局状态（测试隔离）
-    entitySystem.clear()
-    commandRegistry.clear()
-    errorReporter.clear()
-    conditionEngine.clear()
-
-    // 注释：2. 加载 mod（与 main.ts 一致——loadMod 内部已注册 characters + locations）
-    await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()
-    if (!mod) throw new Error('模组加载失败')
-    bindingResolver.loadBindings(mod.bindings)
-    conditionRegistry.clear()
-    conditionRegistry.registerFromAttributes(mod.attributes)
-    conditionRegistry.registerFromBindings(mod.bindings)
-
-    // 注释：3. 设置玩家与起始地点
-    gameContext.setPlayer('player')
-    const startLoc = entitySystem.get('location', 'town_square') as any
-    if (startLoc) gameContext.setLocation(startLoc)
-
-    // 注释：4. 全量加载插件（与 main.ts 一致）
-    warnMissingPluginTomls(discoverPlugins())
-    const pluginManager = new PluginManager(apiSystem, eventBus, new SlotRegistry(), commandRegistry)
-    const pluginModules = import.meta.glob('/src/plugins/*/index.ts', { eager: true }) as Record<string, any>
-    const pluginTomls = import.meta.glob('/src/plugins/*/plugin.toml', {  import: 'default', eager: true }) as Record<string, string>
-    const enginePlugins = new Map<string, { toml: string; module?: any }>()
-    for (const [path, toml] of Object.entries(pluginTomls)) {
-      const dirName = path.match(/\/src\/plugins\/([^/]+)\//)?.[1]
-      if (!dirName) continue
-      enginePlugins.set(dirName, {
-        toml,
-        module: pluginModules[`/src/plugins/${dirName}/index.ts`] ?? undefined,
-      })
-    }
-    await pluginManager.loadPlugins(enginePlugins, new Map())
+    await bootTestPlugins('test-mod')
   })
 
   it('无插件被禁用（onLoad/onEnable 无抛错）', () => {

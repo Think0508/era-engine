@@ -10,15 +10,10 @@ import { gameContext } from '../core/game-context'
 import { entitySystem } from '../core/entity-system'
 import { eventBus } from '../core/event-bus'
 import { apiSystem } from '../core/api'
-import { commandRegistry } from '../core/command-registry'
 import { commandExecutor } from '../core/command-executor'
 import { conditionEngine } from '../core/condition-engine'
-import { conditionRegistry } from '../core/condition-registry'
 import { errorReporter } from '../core/error-reporter'
-import { bindingResolver } from '../core/binding-resolver'
-import { PluginManager } from '../core/plugin-manager'
-import { SlotRegistry } from '../ui/slots/slot-registry'
-import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE } from '../utils/test-helpers'
+import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE, bootTestPlugins } from '../utils/test-helpers'
 import { computeModeByScene, updateExhibitionismMode, checkIndoorTagCoverage } from './h-exposure/scene'
 
 const PLAYER = 'player'
@@ -35,35 +30,7 @@ function premiseCtx(overrides: any = {}): any {
 
 describe('h-exposure 露出系统集成', () => {
   beforeAll(async () => {
-    entitySystem.clear()
-    commandRegistry.clear()
-    errorReporter.clear()
-    conditionEngine.clear()
-
-    await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()
-    if (!mod) throw new Error('模组加载失败')
-    bindingResolver.loadBindings(mod.bindings)
-    conditionRegistry.clear()
-    conditionRegistry.registerFromAttributes(mod.attributes)
-    conditionRegistry.registerFromBindings(mod.bindings)
-
-    // 注释：tavern 已带 has_indoor（mods/test-mod/maps/locations/map.toml 数据，
-    // 室内判定测试用；数据改动在插件 onEnable（卫生检查）之前生效，无 warning）
-
-    gameContext.setPlayer(PLAYER)
-    gameContext.setLocation(mod.locations.get('town_square') as any)
-
-    const pluginManager = new PluginManager(apiSystem, eventBus, new SlotRegistry(), commandRegistry)
-    const pluginModules = import.meta.glob('/src/plugins/*/index.ts', { eager: true }) as Record<string, any>
-    const pluginTomls = import.meta.glob('/src/plugins/*/plugin.toml', { import: 'default', eager: true }) as Record<string, string>
-    const enginePlugins = new Map<string, { toml: string; module?: any }>()
-    for (const [path, toml] of Object.entries(pluginTomls)) {
-      const dirName = path.match(/\/src\/plugins\/([^/]+)\//)?.[1]
-      if (!dirName) continue
-      enginePlugins.set(dirName, { toml, module: pluginModules[`/src/plugins/${dirName}/index.ts`] ?? undefined })
-    }
-    await pluginManager.loadPlugins(enginePlugins, new Map())
+    await bootTestPlugins('test-mod', { locationId: 'town_square' })
 
     const p = getChar(PLAYER)
     resetCharacterEntity(p, DEFAULT_PLAYER_BASE)

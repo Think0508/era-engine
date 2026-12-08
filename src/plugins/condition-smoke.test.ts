@@ -7,49 +7,17 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { modLoader, type LoadedMod } from '../core/mod-loader'
 import { gameContext } from '../core/game-context'
-import { entitySystem } from '../core/entity-system'
-import { eventBus } from '../core/event-bus'
-import { apiSystem } from '../core/api'
-import { commandRegistry } from '../core/command-registry'
-import { bindingResolver } from '../core/binding-resolver'
-import { conditionRegistry } from '../core/condition-registry'
-import { errorReporter } from '../core/error-reporter'
-import { PluginManager } from '../core/plugin-manager'
-import { discoverPlugins, warnMissingPluginTomls } from '../core/plugin-discovery'
-import { SlotRegistry } from '../ui/slots/slot-registry'
 import { conditionEngine } from '../core/condition-engine'
 import type { GameContext } from '../core/types'
+import { bootTestPlugins } from '../utils/test-helpers'
 
 describe('全模组条件运行时求值冒烟', () => {
   let mod: LoadedMod
   let gc: GameContext
 
   beforeAll(async () => {
-    entitySystem.clear()
-    commandRegistry.clear()
-    errorReporter.clear()
-    conditionEngine.clear()
-    await modLoader.loadMod('test-mod')
+    await bootTestPlugins('test-mod')
     mod = modLoader.getMod() as LoadedMod
-    if (!mod) throw new Error('模组加载失败')
-    bindingResolver.loadBindings(mod.bindings)
-    conditionRegistry.clear()
-    conditionRegistry.registerFromAttributes(mod.attributes)
-    conditionRegistry.registerFromBindings(mod.bindings)
-    gameContext.setPlayer('player')
-    const startLoc = entitySystem.get('location', 'town_square') as any
-    if (startLoc) gameContext.setLocation(startLoc)
-    warnMissingPluginTomls(discoverPlugins())
-    const pluginManager = new PluginManager(apiSystem, eventBus, new SlotRegistry(), commandRegistry)
-    const pluginModules = import.meta.glob('/src/plugins/*/index.ts', { eager: true }) as Record<string, any>
-    const pluginTomls = import.meta.glob('/src/plugins/*/plugin.toml', {  import: 'default', eager: true }) as Record<string, string>
-    const enginePlugins = new Map<string, { toml: string; module?: any }>()
-    for (const [path, toml] of Object.entries(pluginTomls)) {
-      const dirName = path.match(/\/src\/plugins\/([^/]+)\//)?.[1]
-      if (!dirName) continue
-      enginePlugins.set(dirName, { toml, module: pluginModules[`/src/plugins/${dirName}/index.ts`] ?? undefined })
-    }
-    await pluginManager.loadPlugins(enginePlugins, new Map())
     gc = gameContext.getContext()
     // 玩家实体存在性（resolveValue 的 player 根）
     if (!gc.player) gameContext.setPlayer('player')

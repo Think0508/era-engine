@@ -95,21 +95,23 @@ mods/     内容模组——TOML数据，一次只启用一个
 | h-exposure | exposure:ready | h-exposure | 4级露出/被发现处理 |
 | h-mark | mark:ready | h-mark | 7刻印升级/降级/修正查询 |
 
-## 日志渲染双组件
+## 日志渲染：单一 LogEntryBody + 三个外壳
 
-两条渲染管线共用同一数据源（`gameStore.narrativeLogEntries`）：
+三条渲染管线共用同一数据源（`gameStore.narrativeLogEntries` / `historyLog`）：
 
-| | NarrativeLog | FullscreenOutput |
-|--|-------------|-----------------|
-| 何时显示 | IDLE 状态，exploration/combat/dialogue 布局中 | EXECUTING 完成后进入 output 模式时 |
-| 角色 | 滚动历史日志，供翻阅 | 全屏覆盖层，逐条推进，点一下出下一条 |
-| 显示范围 | 所有条目（可回溯历史轮次） | 仅本轮 entry（cursor 控制） |
-| 生命周期 | 常驻，随游戏持续 | 执行完成后弹出，读完退出后消失 |
-| 交互 | choice 选项、spoiler 点击 | choice 选项、click 推进 |
+| 外壳 | 何时显示 | 角色 |
+|------|----------|------|
+| NarrativeLog | IDLE 状态，exploration/combat/dialogue 布局中 | 滚动历史日志，供翻阅 |
+| FullscreenOutput | EXECUTING 完成后进入 output 模式时 | 全屏覆盖层，逐条推进，点一下出下一条 |
+| FullscreenHistory | log 模式 | 只读历史列表 |
 
-**铁律**：对 `entry._display`、`entry.interactive`、`entry.payload` 等字段的任何新增或修改，**必须同步更新两个组件**。否则新增功能只在其中一个组件生效。
+**结构**：单条条目的展示（普通文本 / typewriter / choice / map / 点击提示）只有一份实现
+`LogEntryBody.vue`；推进状态机在 `composables/useLogCursor.ts`，choice 焦点/键盘在
+`composables/useChoiceFocus.ts`，type→样式映射在 `utils/log-style.ts`。外壳只负责列表、
+游标策略和键盘目标。
 
-两个组件都在 `src/ui/components/` 下：`NarrativeLog.vue` 和 `FullscreenOutput.vue`。
+**铁律**：对 `entry._display`、`entry.interactive`、`entry.payload` 等字段的新增或修改，
+只需改 `LogEntryBody`（及需要感知的 composable），不要再在三个外壳里各写一份。
 
 ## 开发流程
 

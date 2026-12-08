@@ -404,7 +404,8 @@ effects = [
 | 指令执行后（output 模式） | **FullscreenOutput** | 全屏覆盖，逐条显示，click 条目隐式等待点击推进 |
 | IDLE 状态（exploration 布局） | **NarrativeLog** | 主界面日志栏，可滚动查看历史，始终可见 |
 
-两者读同一数据源（`gameStore.narrativeLogEntries`）。新增 `_display` 等字段时需同步更新两个组件。
+两者读同一数据源（`gameStore.narrativeLogEntries`）。单条条目展示统一在 `LogEntryBody.vue`；
+新增 `_display` 等字段只改这一处。
 
 ---
 

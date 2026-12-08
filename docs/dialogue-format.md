@@ -437,7 +437,7 @@ const context: any = {
 
 1. **存储**：`narrativeLog.write(text, type, source, interactive?, payload?, display?)`（`src/core/narrative-log.ts`）——
    文本 + 可选的 `LogDisplay`（trigger/display/speed/pause/color/size/font）整体入条目，不做分段。
-2. **渲染分支**（`NarrativeLog.vue`）：
+2. **渲染分支**（`LogEntryBody.vue`，三个日志外壳共用）：
    - `_display.display === "typewriter"` → `<TypewriterText>`（**可见字符渐进**：标记不露字、样式即时生效，speed=ms/可见字）；颜色/字体取 `_display`（8 位 hex 经 `toCssColor` 转 rgba）；
    - 其余 → `<FormattedText>`（BBCode 解析渲染 + `_display` 的 color/font/size 作整体参数）；
    - `_display.trigger === "click"` → 条目末渲染 `▼ 点击继续`，点击该提示才消费条目（`dialogue:line`/`narrative:consumed` 事件流由 UI store 管理）。

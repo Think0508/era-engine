@@ -1,9 +1,8 @@
 // 模组数据解析（2026-08-15 E1 拆分——mod-loader 解析段独立）
 // 依赖方向：mod-types ← mod-validate ← mod-parse ← mod-loader（无环）
-import type { Edge, EntityData, LocationData, MapLayout, MoveConfig } from '../types'
+import type { Edge, LocationData, MapLayout, MoveConfig } from '../types'
 import type { Effect } from '../effect-type-registry'
-import { resolveTemplate, deepMerge } from '../template'
-import { ATTR } from '../entity-utils'
+import { deepMerge } from '../template'
 import { errorReporter } from '../error-reporter'
 import {
   modNamedCharactersPrefix,
@@ -17,8 +16,8 @@ import type {
   LoadedMod, RawTomlMap, Quest, Conversation, ConversationRef, HConfig, HInstruction,
   MigrationStep, AITargetDef, AIBehaviorSpec, AIWorkTypeDef, AIEntertainmentTypeDef,
   SleepConfig, RandomEventDef, AbilityDef, TalentDef, EquipmentSlot, CalendarConfig,
-  NpcSpawn, ReactiveLine, ConversationNode, ItemDef, SetDef, StatusEffectDef, JuelDef,
-  AttributeDefinition, PendingSpawn, GainRuleDef, AchievementDef,
+  ReactiveLine, ConversationNode, ItemDef, SetDef, StatusEffectDef, JuelDef,
+  GainRuleDef, AchievementDef,
   CounterDef, CounterViewDef, BattleEffectDef,
   ManualDef, ManualTierTable, ManualConfig,
 } from '../mod-types'
@@ -38,7 +37,14 @@ import {
 import { loadBodyShape } from './body-shape'
 import { createEmptyMod, loadMeta } from './meta'
 import { loadAttributes, loadBindings } from './attributes'
-import { createLoadMerged, parseFile } from './shared'
+import { createLoadMerged, loadEntriesByPrefix, parseFile } from './shared'
+import {
+  finalizeCharacterDefinitions,
+  loadCharacterData,
+  loadNpcSpawns,
+} from './characters'
+
+export { finalizeCharacterData, fillMissingAttributes } from './characters'
 
 /**
  * 插件默认层 [styles] 收集（2026-08-23）：
@@ -59,21 +65,6 @@ export function collectPluginDefaultStyles(rawTomlMap: RawTomlMap): Record<strin
     }
   }
   return defaultStyles
-}
-
-function loadEntriesByPrefix(
-  rawTomlMap: RawTomlMap,
-  prefix: string,
-): Map<string, EntityData> {
-  const result = new Map<string, EntityData>()
-  for (const [path, raw] of Object.entries(rawTomlMap)) {
-    if (path.startsWith(prefix) && path.endsWith('.toml')) {
-      const data = parseFile(path, raw) as EntityData
-      const id = (data.id as string) ?? path.slice(prefix.length, -5)
-      result.set(id, data)
-    }
-  }
-  return result
 }
 
 function loadLocations(
@@ -123,66 +114,6 @@ function loadGraph(
 }
 
 /**
- * 将 attributes.toml 中定义的默认值同步到角色实体
- * 命名空间 = category 的值：
- *   category="ability" → entity.abilities[name] = { level, xp: 0 }
- *   category="parameter" → entity.params[name] = defaultValue
- *   其他 category → entity[category][name] = defaultValue
- */
-function applyAttributeDefaults(
-  entity: EntityData,
-  attributes: Record<string, AttributeDefinition>,
-): void {
-  for (const [attrName, def] of Object.entries(attributes)) {
-    const defaultValue = def.default ?? 0
-    if (def.category === 'ability') {
-      if (!entity.abilities) entity.abilities = {}
-      if (entity.abilities[attrName] === undefined) {
-        entity.abilities[attrName] = { level: defaultValue as number, xp: 0 }
-      }
-    } else {
-      const nsMap: Record<string, string> = { parameter: 'params', ability: 'abilities' }
-      const ns = nsMap[def.category] ?? def.category
-      if (!entity[ns]) entity[ns] = {}
-      if (entity[ns][attrName] === undefined) {
-        entity[ns][attrName] = defaultValue
-      }
-    }
-  }
-}
-
-/**
- * 读档/运行时补齐缺失属性（标准角色契约 spec §10.1 决策 11b）：
- * 缺字段 → 用 attributes default 按 canonical 命名空间补齐 + warning（不静默）。
- * 供 save-system restoreFromSave 等恢复路径调用。
- * 返回补齐的属性个数（读档汇总行统计用）。
- */
-export function fillMissingAttributes(
-  char: EntityData,
-  attributes: Record<string, AttributeDefinition>,
-  source: string,
-): number {
-  if (!char || !attributes) return 0
-  const nsMap: Record<string, string> = { parameter: 'params', ability: 'abilities' }
-  let filledCount = 0
-  for (const [attrName, def] of Object.entries(attributes)) {
-    const defaultValue = def.default ?? 0
-    const ns = def.category === 'ability' ? 'abilities' : (nsMap[def.category ?? ''] ?? def.category ?? 'base')
-    if (!char[ns]) char[ns] = {}
-    if (char[ns][attrName] !== undefined) continue
-    char[ns][attrName] = def.category === 'ability' ? { level: defaultValue as number, xp: 0 } : defaultValue
-    filledCount++
-    errorReporter.report({
-      source: 'save-system',
-      severity: 'warning',
-      message: `${source}：角色 '${char.id}' 缺属性 '${attrName}'，已用默认值 ${defaultValue} 补齐（命名空间 ${ns}）`,
-      suggestion: '在角色数据或存档迁移中补该字段；补齐值来自 attributes.toml 默认',
-    })
-  }
-  return filledCount
-}
-
-/**
  * 角色契约校验（标准角色契约 spec §10.1 决策 11a，加载时执行）：
  * ① 裸字段检查（通用机制，core 不认具体名）：属性承载命名空间（base/params/abilities/talents）
  *    中的键必须在合并定义集（attributes/abilities/talents/status-effects/relations）中存在
@@ -195,84 +126,13 @@ export function parseModData(modName: string, rawTomlMap: RawTomlMap): LoadedMod
   loadAttributes(rawTomlMap, mod, modName)
   loadBindings(rawTomlMap, mod, modName)
 
-  const charTemplatePrefix = `/mods/${modName}/templates/character/`
-  mod.entities.set(
-    '__templates_character__',
-    loadEntriesByPrefix(rawTomlMap, charTemplatePrefix),
-  )
-
   const itemTemplatePrefix = `/mods/${modName}/templates/item/`
   mod.entities.set(
     '__templates_item__',
     loadEntriesByPrefix(rawTomlMap, itemTemplatePrefix),
   )
 
-  const rosterPath = `/mods/${modName}/characters/roster.toml`
-  const characters = new Map<string, EntityData>()
-  const pendingSpawns: PendingSpawn[] = []
-  if (rosterPath in rawTomlMap) {
-    const data = parseFile(rosterPath, rawTomlMap[rosterPath])
-    const roster = (data.roster as EntityData[]) ?? []
-    const templates = mod.entities.get('__templates_character__')!
-    for (const entry of roster) {
-      const spawnCondition = entry.spawn_condition as string | undefined
-      let resolved: EntityData = { ...entry }
-      if (entry.template) {
-        try {
-          const parentTemplate = resolveTemplate(
-            entry.template as string,
-            templates,
-          )
-          resolved = deepMerge(parentTemplate, entry)
-        } catch (e) {
-          throw new Error(
-            `${rosterPath}: 角色 '${entry.id}' 的模板 '${entry.template}' 解析失败: ${(e as Error).message}`,
-            { cause: e },
-          )
-        }
-      }
-      // 注释：契约最终化（默认值 + abilities 展开 + talents 初始化）——
-      // pendingSpawns 也在此完成（spawn 激活时数据已完整）
-      finalizeCharacterData(resolved, mod)
-
-      if (spawnCondition) {
-        // 注释：条件激活角色——暂不注册，等待条件满足后动态创建
-        delete resolved.spawn_condition
-        pendingSpawns.push({ id: entry.id as string, data: resolved, condition: spawnCondition })
-      } else {
-        characters.set(entry.id as string, resolved)
-      }
-    }
-  }
-  // 注释：加载 named 角色（characters/named/{charId}/base.toml）
-  // 同名 ID 覆盖 roster 条目（升级路径：roster → named）
-  const namedPrefix = modNamedCharactersPrefix(modName)
-  const templates = mod.entities.get('__templates_character__')!
-  for (const [path, raw] of Object.entries(rawTomlMap)) {
-    const rest = path.startsWith(namedPrefix) ? path.slice(namedPrefix.length) : ''
-    if (!rest.endsWith('/base.toml')) continue
-    const charId = rest.split('/')[0]
-    if (!charId) continue
-    const data = parseFile(path, raw) as EntityData
-    let resolved: EntityData = { ...data }
-    if (data.template) {
-      try {
-        const parentTemplate = resolveTemplate(data.template as string, templates)
-        resolved = deepMerge(parentTemplate, data)
-      } catch (e) {
-        throw new Error(
-          `${path}: 角色 '${charId}' 的模板 '${data.template}' 解析失败: ${(e as Error).message}`,
-          { cause: e },
-        )
-      }
-    }
-    // 注释：契约最终化（默认值 + abilities 展开 + talents 初始化）
-    finalizeCharacterData(resolved, mod)
-    characters.set(charId, resolved)
-  }
-
-  mod.entities.set('character', characters)
-  if (pendingSpawns.length > 0) mod.pendingSpawns = pendingSpawns
+  loadCharacterData(rawTomlMap, mod, modName)
 
   mod.locations = loadLocations(rawTomlMap, modName)
   mod.graph = loadGraph(rawTomlMap, modName)
@@ -322,12 +182,7 @@ export function parseModData(modName: string, rawTomlMap: RawTomlMap): LoadedMod
     }
   }
 
-  // 注释：加载 npc.toml（spawns）
-  const npcPath = `/mods/${modName}/characters/npc.toml`
-  if (npcPath in rawTomlMap) {
-    const data = parseFile(npcPath, rawTomlMap[npcPath])
-    mod.npcSpawns = (data.spawns as NpcSpawn[]) ?? []
-  }
+  loadNpcSpawns(rawTomlMap, mod, modName)
 
   // 注释：加载场景通用口上
   const sceneDialoguePath = modSceneDialoguePath(modName)
@@ -1014,17 +869,7 @@ export function parseModData(modName: string, rawTomlMap: RawTomlMap): LoadedMod
     }
   }
 
-  // 注释：展开角色 abilities 简写——数字 → { level, xp: 0 }
-  // TODO(phase-6): ability-progression 插件 onEnable 时用 max_level 做升级逻辑，不用于展开
-  expandCharacterAbilities(mod)
-  initializeTalents(mod)
-  // 注释：契约最终化补全——pendingSpawns 的 abilities 默认条目/talents 初始化
-  // （roster 循环里 finalize 时 abilities.toml 尚未加载，此处补全；幂等）
-  if (mod.pendingSpawns) {
-    for (const p of mod.pendingSpawns) {
-      finalizeCharacterData(p.data, mod)
-    }
-  }
+  finalizeCharacterDefinitions(mod)
 
   // 注释：加载 h-config.toml（插件默认 + mod 覆盖，字段级 deepMerge）
   for (const path of Object.keys(rawTomlMap).filter(p => p.endsWith('/h-config.toml'))) {
@@ -1164,89 +1009,3 @@ export function parseModData(modName: string, rawTomlMap: RawTomlMap): LoadedMod
 // 合法不报（2026-08-15：替代旧 `next = "不存在的id"` 哨兵写法——旧哨兵仍可运行但
 // 加载期会报未定义引用 error）。TOML 路径（parseModData 解析循环）与 quest-system
 // registerScene 运行时路径共用。返回上报的 error 数量（调用方据此决定是否拒绝注册）
-function expandCharacterAbilitiesForChar(char: any, abilityDefs: Record<string, AbilityDef>): void {
-  if (!char) return
-  if (!char.abilities) char.abilities = {}
-  const expanded: Record<string, { level: number; xp: number | null }> = {}
-  // 注释：只展开角色已有的（roster 简写 → {level, xp}；对象保持；attributes 落位的卡能力保留）
-  for (const [abilityId, value] of Object.entries(char.abilities)) {
-    if (typeof value === 'number') {
-      expanded[abilityId] = { level: value, xp: 0 }
-    } else if (typeof value === 'object' && value !== null) {
-      expanded[abilityId] = value as { level: number; xp: number | null }
-    }
-  }
-  // 注释：condition 模式能力全量注入（升级遍历入口；缺条目则 checkUpgrade 静默不升）
-  for (const [abilityId, def] of Object.entries(abilityDefs)) {
-    if (def.mode !== 'condition') continue
-    if (expanded[abilityId] === undefined) {
-      expanded[abilityId] = { level: 0, xp: 0 }
-    }
-  }
-  char.abilities = expanded
-}
-
-function expandCharacterAbilities(mod: LoadedMod): void {
-  const characters = mod.entities.get('character')
-  if (!characters) return
-  for (const [, char] of characters) {
-    expandCharacterAbilitiesForChar(char as any, mod.abilities)
-  }
-}
-
-/**
- * 角色数据最终化（标准角色契约：任何进入 entity-system 的角色都必须经过）：
- * ① applyAttributeDefaults（attributes.toml 默认值落位）② abilities 简写展开
- * ③ talents 初始化 0。加载（roster/named/pendingSpawns）与运行时生成
- * （npc.toml 路人/pending 激活）统一走此函数——防止"生成路径漏初始化"静默缺口。
- * G5 决策 2026-08-09：新角色愤怒初始化 rand(1,35)（erArk character.py:99）——
- * 原始数据无愤怒键 → 随机；有键（模板/roster 显式写/存档权威）→ 保留。
- */
-export function finalizeCharacterData(char: EntityData, mod: LoadedMod): void {
-  if (!char) return
-  const hasAngry = (char as any).base?.[ATTR.ANGER] !== undefined
-  applyAttributeDefaults(char, mod.attributes)
-  expandCharacterAbilitiesForChar(char as any, mod.abilities)
-  normalizeInventoryToArray(char as any)
-  normalizeRelations(char as any, mod.relationTypes)
-  initializeTalentsForChar(char as any, mod.talentDefs)
-  if (!hasAngry) {
-    if (!(char as any).base) (char as any).base = {}
-    ;(char as any).base[ATTR.ANGER] = 1 + Math.floor(Math.random() * 35)
-  }
-}
-
-// 注释：inventory 归一化（2026-08-09）——对象写法 { 物品ID: 数量 } 转为运行时数组
-// [{itemId, count}]（幂等）；运行时 API 全部按数组访问。
-function normalizeInventoryToArray(char: any): void {
-  const inv = char.inventory
-  if (!inv || Array.isArray(inv)) return
-  const arr: { itemId: string; count: number }[] = []
-  for (const [itemId, count] of Object.entries(inv)) {
-    if (typeof count === 'number' && count > 0) arr.push({ itemId, count })
-  }
-  char.inventory = arr
-}
-
-function initializeTalentsForChar(char: any, talentDefs: Record<string, TalentDef>): void {
-  if (!char) return
-  if (Object.keys(talentDefs).length === 0) return
-  if (!char.talents) char.talents = {}
-  for (const talentId of Object.keys(talentDefs)) {
-    if (char.talents[talentId] === undefined) {
-      char.talents[talentId] = 0
-    }
-  }
-}
-
-function initializeTalents(mod: LoadedMod): void {
-  const defs = mod.talentDefs
-  if (Object.keys(defs).length === 0) return
-  const characters = mod.entities.get('character')
-  if (!characters) return
-  for (const [, char] of characters) {
-    initializeTalentsForChar(char as any, defs)
-  }
-}
-
-

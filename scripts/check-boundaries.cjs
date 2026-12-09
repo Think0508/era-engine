@@ -2,29 +2,23 @@
 /**
  * check-boundaries.cjs —— 三层边界静态检查（工作流 E，2026-12-08）
  *
- * 规则（AGENTS.md「最高架构铁律」）：
+ * 规则（AGENTS.md「架构合规铁律」「依赖与通信规则」）：
  *   1. src/core 不得 import src/plugins、src/ui、mods
- *   2. src/plugins/<A> 不得 import src/plugins/<B>（例外见 EXCEPTIONS）
+ *   2. src/plugins/<A> 只能 import src/plugins/<B>（B ≠ A）当 A 在 plugin.toml
+ *      的 [meta] dependencies / extends 中声明了 B
  *   3. src/plugins 不得 import mods
+ *   4. 插件依赖不得成环
  *
  * 测试文件（*.test.ts）不在检查范围：集成测试必须能同时接线多个插件。
  * 用法：node scripts/check-boundaries.cjs
  */
 const fs = require('node:fs')
 const path = require('node:path')
+const TOML = require('@iarna/toml')
 
 const ROOT = path.resolve(__dirname, '..')
 const SRC = path.join(ROOT, 'src')
 const EXTENSIONS = ['.ts', '.tsx', '.vue']
-
-/** 已登记的跨插件 import 例外（必须写明理由；解决后删除条目） */
-const EXCEPTIONS = [
-  {
-    from: 'src/plugins/combat-wuxia/index.ts',
-    to: 'src/plugins/combat-base/effect-entry.ts',
-    reason: '战斗效果词条契约（ResolvedEffect/取值工具）由 combat-base 提供；工作流 A 拆分实例模型时复查',
-  },
-]
 
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -48,6 +42,24 @@ function toPosix(p) {
 
 function relPosix(p) {
   return toPosix(path.relative(ROOT, p))
+}
+
+const dependencyCache = new Map()
+
+/** 插件 plugin.toml 中声明的依赖： [meta] extends + dependencies */
+function declaredDependencies(pluginName) {
+  if (dependencyCache.has(pluginName)) return dependencyCache.get(pluginName)
+  const manifest = path.join(SRC, 'plugins', pluginName, 'plugin.toml')
+  const deps = new Set()
+  if (fs.existsSync(manifest)) {
+    const meta = TOML.parse(fs.readFileSync(manifest, 'utf8')).meta || {}
+    if (typeof meta.extends === 'string') deps.add(meta.extends)
+    for (const dep of meta.dependencies || []) {
+      if (dep && typeof dep.plugin === 'string') deps.add(dep.plugin)
+    }
+  }
+  dependencyCache.set(pluginName, deps)
+  return deps
 }
 
 /** 解析 import 说明符到仓库内文件；裸包名/外部资源返回 null */
@@ -103,13 +115,12 @@ function checkFile(file, violations) {
       })
     }
     if (owner.kind === 'plugin' && targetOwner.kind === 'plugin' && targetOwner.name !== owner.name) {
-      const allowed = EXCEPTIONS.some((e) => e.from === rel && targetRel === e.to)
-      if (!allowed) {
+      if (!declaredDependencies(owner.name).has(targetOwner.name)) {
         violations.push({
           at,
-          rule: `插件 ${owner.name} 不得 import 插件 ${targetOwner.name}`,
+          rule: `插件 ${owner.name} import 了未声明的插件 ${targetOwner.name}`,
           target: targetRel,
-          suggestion: '走 ctx.api.call() 或事件总线；确属共享契约则登记例外并写明理由',
+          suggestion: `在 src/plugins/${owner.name}/plugin.toml 的 [meta] dependencies 中声明，或改走 ctx.api.call()/事件总线`,
         })
       }
     }
@@ -124,11 +135,44 @@ function checkFile(file, violations) {
   })
 }
 
+/** 插件依赖成环检查（沿 [meta] extends + dependencies 走图） */
+function checkDependencyCycles(violations) {
+  const pluginsDir = path.join(SRC, 'plugins')
+  if (!fs.existsSync(pluginsDir)) return
+  const names = fs
+    .readdirSync(pluginsDir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && fs.existsSync(path.join(pluginsDir, e.name, 'plugin.toml')))
+    .map((e) => e.name)
+  const visited = new Set()
+  const stack = []
+  const visit = (name) => {
+    if (visited.has(name)) return
+    const at = stack.indexOf(name)
+    if (at !== -1) {
+      violations.push({
+        at: `src/plugins/${name}/plugin.toml`,
+        rule: '插件依赖存在环',
+        target: [...stack.slice(at), name].join(' -> '),
+        suggestion: '断开环：共用部分下沉 core，或改为运行时 API/事件通信',
+      })
+      return
+    }
+    stack.push(name)
+    for (const dep of declaredDependencies(name)) {
+      if (fs.existsSync(path.join(pluginsDir, dep, 'plugin.toml'))) visit(dep)
+    }
+    stack.pop()
+    visited.add(name)
+  }
+  for (const name of names) visit(name)
+}
+
 const violations = []
+checkDependencyCycles(violations)
 for (const file of walk(SRC)) checkFile(file, violations)
 
 if (violations.length === 0) {
-  console.log(`[check-boundaries] 通过（${EXCEPTIONS.length} 条已登记例外）`)
+  console.log('[check-boundaries] 通过')
   process.exit(0)
 }
 console.error(`[check-boundaries] 发现 ${violations.length} 处边界违规：`)

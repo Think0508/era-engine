@@ -10,7 +10,7 @@ src/plugins/   通用玩法插件（战斗、对话、H、地图、任务……�
 mods/[模组]/   内容与世界观（角色、口上、地图、指令数据）——一次只启用一个
 ```
 
-插件之间只能通过公共 API（`ctx.api.call`）或事件总线通信；属性名通过 `bindings.toml` 映射，不硬编码。
+插件之间优先通过公共 API（`ctx.api.call`）或事件总线通信，直接 import 仅限 `plugin.toml` 中声明过的依赖；属性名通过 `bindings.toml` 映射，不硬编码。
 
 ## 快速开始
 

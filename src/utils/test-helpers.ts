@@ -13,7 +13,6 @@ import { bindingResolver } from '../core/binding-resolver'
 import { errorReporter } from '../core/error-reporter'
 import { modLoader } from '../core/mod-loader'
 import { PluginManager } from '../core/plugin-manager'
-import { SlotRegistry } from '../ui/slots/slot-registry'
 import type { LoadedMod } from '../core/mod-loader'
 
 export interface BootTestPluginsOptions {
@@ -32,7 +31,7 @@ export interface BootTestPluginsOptions {
 /** 只做「发现全部引擎插件 → loadPlugins」；调用方自己完成 mod 加载与上下文准备 */
 export async function loadAllTestPlugins(): Promise<PluginManager> {
   const { discoverPlugins } = await import('../core/plugin-discovery')
-  const pluginManager = new PluginManager(apiSystem, eventBus, new SlotRegistry(), commandRegistry)
+  const pluginManager = new PluginManager(apiSystem, eventBus, commandRegistry)
   const { enginePlugins } = discoverPlugins()
   await pluginManager.loadPlugins(enginePlugins, new Map())
   return pluginManager
@@ -72,11 +71,11 @@ export async function bootTestPlugins(
   }
 
   await options.beforePlugins?.()
-  const { discoverPlugins, warnMissingPluginTomls } = await import('../core/plugin-discovery')
+  const { discoverPlugins, loadModPlugins, warnMissingPluginTomls } = await import('../core/plugin-discovery')
   const discovery = discoverPlugins()
   warnMissingPluginTomls(discovery)
-  const pluginManager = new PluginManager(apiSystem, eventBus, new SlotRegistry(), commandRegistry)
-  await pluginManager.loadPlugins(discovery.enginePlugins, new Map())
+  const pluginManager = new PluginManager(apiSystem, eventBus, commandRegistry)
+  await pluginManager.loadPlugins(discovery.enginePlugins, await loadModPlugins(modName))
   return pluginManager
 }
 

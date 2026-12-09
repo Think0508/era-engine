@@ -18,6 +18,13 @@ export interface PluginDiscovery {
 const ENGINE_DIR_RE = /\/src\/plugins\/([^/]+)\//
 const MOD_PLUGIN_DIR_RE = /\/mods\/[^/]+\/plugins\/([^/]+)\//
 
+// 注释：mod 专属插件保持 lazy——只有 active mod 的插件会被 import。
+// 与 buildPluginDiscovery 的孤儿检测共用同一份 glob，避免重复声明。
+const modIndexModules = import.meta.glob('/mods/*/plugins/*/index.ts') as Record<string, () => Promise<unknown>>
+const modPluginTomls = import.meta.glob('/mods/*/plugins/*/plugin.toml', {
+  import: 'default',
+}) as Record<string, () => Promise<unknown>>
+
 function dirOf(filePath: string, re: RegExp): string | undefined {
   return filePath.match(re)?.[1]
 }
@@ -58,9 +65,53 @@ export function discoverPlugins(): PluginDiscovery {
     import: 'default',
     eager: true,
   }) as Record<string, string>
-  const modIndexModules = import.meta.glob('/mods/*/plugins/*/index.ts') as Record<string, unknown>
-  const modPluginTomls = import.meta.glob('/mods/*/plugins/*/plugin.toml') as Record<string, unknown>
   return buildPluginDiscovery(pluginModules, pluginTomls, modIndexModules, modPluginTomls)
+}
+
+export interface ModPluginFilePair {
+  id: string
+  indexPath: string
+  tomlPath: string
+}
+
+/** 纯函数：某个 mod 的插件文件对（index.ts 与 plugin.toml 必须成对） */
+export function modPluginFilePairsOf(
+  modName: string,
+  indexPaths: string[],
+  tomlPaths: string[],
+): ModPluginFilePair[] {
+  const prefix = `/mods/${modName}/plugins/`
+  const tomlByPlugin = new Map<string, string>()
+  for (const p of tomlPaths) {
+    if (!p.startsWith(prefix) || !p.endsWith('/plugin.toml')) continue
+    const id = p.slice(prefix.length).split('/')[0]
+    if (id) tomlByPlugin.set(id, p)
+  }
+  const pairs: ModPluginFilePair[] = []
+  for (const p of indexPaths) {
+    if (!p.startsWith(prefix) || !p.endsWith('/index.ts')) continue
+    const id = p.slice(prefix.length).split('/')[0]
+    const tomlPath = id ? tomlByPlugin.get(id) : undefined
+    if (id && tomlPath) pairs.push({ id, indexPath: p, tomlPath })
+  }
+  return pairs
+}
+
+/** 真实环境：加载某个 mod 的专属插件源码（lazy import，只加载该 mod） */
+export async function loadModPlugins(modName: string): Promise<Map<string, DiscoveredPlugin>> {
+  const result = new Map<string, DiscoveredPlugin>()
+  for (const { id, indexPath, tomlPath } of modPluginFilePairsOf(
+    modName,
+    Object.keys(modIndexModules),
+    Object.keys(modPluginTomls),
+  )) {
+    const [toml, module] = await Promise.all([
+      modPluginTomls[tomlPath](),
+      modIndexModules[indexPath](),
+    ])
+    result.set(id, { toml: toml as string, module })
+  }
+  return result
 }
 
 /** 孤儿插件目录（有 index.ts 无 plugin.toml → 永远不会被加载）统一上报 */

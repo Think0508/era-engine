@@ -89,7 +89,7 @@ attributes = [ { attr = "轻灵", flat = 12 } ]     # 属性奖励（**永久写
 - 「已修炼内功」= **`passive_kind = "内功"`** 的被动技能；在角色面板单独一栏显示（不写这个字段也能用，只是不进那一栏）。
   被动四类：**内功 / 护体 / 轻功 / 异术**（角色面板对应四栏）。⚠️ 这是**字段**不是标签：
   主动技能的系别是 `category`（七系），被动类别是 `passive_kind`（四类），所以"异术"在两侧同名也不会混
-  （见 AGENTS「能力类别词表」；按类别查用 `combat-wuxia.getPassivesByKind`）。
+  （见 AGENTS「能力类别词表」；按类别查用武侠规则集的 `combat-wuxia.getPassivesByKind`）。
 
 ### 3.2 依赖关系只有一处真相
 

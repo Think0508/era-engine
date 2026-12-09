@@ -1,17 +1,17 @@
 // 注释：combat-wuxia 测试——合同 v1.1 公式（力道×3 平值威力/系数 /1000/风格 /1000/精通 /250/
 // 新命中公式/防御 0.5）+ 公式中间量通道（常驻/相位/set/天赋 combat_channel）+ 明细 + 校验
 import { describe, it, expect, beforeEach } from 'vitest'
-import { onLoad as baseOnLoad, onEnable as baseOnEnable, __resetCombatModule } from '../combat-base/index'
+import { onLoad as baseOnLoad, onEnable as baseOnEnable, __resetCombatModule } from '../../../../src/plugins/combat-base/index'
 import { onLoad, onEnable, validateBattleData } from './index'
-import { entitySystem } from '../../core/entity-system'
-import { bindingResolver } from '../../core/binding-resolver'
-import { gameContext } from '../../core/game-context'
-import { apiSystem } from '../../core/api'
-import { eventBus } from '../../core/event-bus'
-import { narrativeLog } from '../../core/narrative-log'
-import { errorReporter } from '../../core/error-reporter'
-import { modLoader } from '../../core/mod-loader'
-import { effectTypeRegistry } from '../../core/effect-type-registry'
+import { entitySystem } from '../../../../src/core/entity-system'
+import { bindingResolver } from '../../../../src/core/binding-resolver'
+import { gameContext } from '../../../../src/core/game-context'
+import { apiSystem } from '../../../../src/core/api'
+import { eventBus } from '../../../../src/core/event-bus'
+import { narrativeLog } from '../../../../src/core/narrative-log'
+import { errorReporter } from '../../../../src/core/error-reporter'
+import { modLoader } from '../../../../src/core/mod-loader'
+import { effectTypeRegistry } from '../../../../src/core/effect-type-registry'
 
 // ── 测试环境 ────────────────────────────────────────────────────────────
 
@@ -22,7 +22,6 @@ function makeMockCtx(parentCombat: any = null): any {
       call: (ns: string, method: string, ...args: any[]) => apiSystem.call(ns, method, ...args),
     },
     commands: { register: () => {}, unregister: () => {} },
-    ui: { registerSlot: () => {} },
     parent: parentCombat ? { api: { combat: parentCombat } } : null,
     events: {
       on: (e: string, h: Function) => eventBus.on(e, h as any),

@@ -1,0 +1,8 @@
+# 武侠同人 ERA 模组入口。id 与目录名一致；没有 starting_location 时由加载器取第一个地点兜底。
+[meta]
+id = "武侠"
+name = "武侠"
+version = "0.1.0"
+player_character = "player"
+title = "武侠"
+description = "武侠同人 ERA 模组"

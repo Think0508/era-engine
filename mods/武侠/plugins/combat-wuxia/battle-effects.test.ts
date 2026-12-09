@@ -1,7 +1,7 @@
 // 招式效果全集（草稿 24 条）的库条目契约与实战行为测试
 //
 // 两层验证：
-//   ① 库条目契约：**真读** plugins/combat-wuxia/data/default/battle-effects.toml（单一事实源，
+//   ① 库条目契约：**真读** mods/武侠/definitions/battle-effects.toml（单一事实源，
 //      避免测试内复制漂移）→ 每条都能解析、分类/相位/参数形态合法
 //   ② 实战行为：每条机制各打一次真战斗（引用库条目 → 命中 → 结算），断言落点数值
 //
@@ -9,26 +9,26 @@
 
 import { describe, it, expect, beforeEach } from 'vitest'
 import TOML from '@iarna/toml'
-import { entitySystem } from '../../core/entity-system'
-import { errorReporter } from '../../core/error-reporter'
-import { eventBus } from '../../core/event-bus'
-import { gameContext } from '../../core/game-context'
-import { narrativeLog } from '../../core/narrative-log'
-import { bindingResolver } from '../../core/binding-resolver'
-import { modLoader } from '../../core/mod-loader'
-import { apiSystem } from '../../core/api'
-import { effectTypeRegistry } from '../../core/effect-type-registry'
-import { __resetCombatModule } from '../combat-base/index'
-import { classifyEffect, resolveEffectRef } from '../combat-base/effect-entry'
-import type { BattleEffectDef } from '../../core/mod-types'
+import { entitySystem } from '../../../../src/core/entity-system'
+import { errorReporter } from '../../../../src/core/error-reporter'
+import { eventBus } from '../../../../src/core/event-bus'
+import { gameContext } from '../../../../src/core/game-context'
+import { narrativeLog } from '../../../../src/core/narrative-log'
+import { bindingResolver } from '../../../../src/core/binding-resolver'
+import { modLoader } from '../../../../src/core/mod-loader'
+import { apiSystem } from '../../../../src/core/api'
+import { effectTypeRegistry } from '../../../../src/core/effect-type-registry'
+import { __resetCombatModule } from '../../../../src/plugins/combat-base/index'
+import { classifyEffect, resolveEffectRef } from '../../../../src/plugins/combat-base/effect-entry'
+import type { BattleEffectDef } from '../../../../src/core/mod-types'
 import { onLoad as wuxiaOnLoad, onEnable as wuxiaOnEnable, validateBattleData } from './index'
-import { onLoad as baseOnLoad, onEnable as baseOnEnable } from '../combat-base/index'
+import { onLoad as baseOnLoad, onEnable as baseOnEnable } from '../../../../src/plugins/combat-base/index'
 
 // ── 真读插件默认库 ──────────────────────────────────────────────────────
 
-const DEFAULT_PATH = '/src/plugins/combat-wuxia/data/default/battle-effects.toml'
+const DEFAULT_PATH = '/mods/武侠/definitions/battle-effects.toml'
 const defaultRaw = import.meta.glob(
-  '/src/plugins/combat-wuxia/data/default/battle-effects.toml',
+  '/mods/武侠/definitions/battle-effects.toml',
   { query: '?raw', import: 'default', eager: true },
 )[DEFAULT_PATH] as string
 
@@ -219,7 +219,6 @@ function makeMockCtx(): any {
       call: (ns: string, method: string, ...args: any[]) => apiSystem.call(ns, method, ...args),
     },
     commands: { register: () => {}, unregister: () => {} },
-    ui: { registerSlot: () => {} },
     parent: null,
     events: {
       on: (e: string, h: Function) => eventBus.on(e, h as any),

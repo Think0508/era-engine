@@ -12,15 +12,15 @@
 | 关系 relations | types=1 · pairs=7 · groups=1 | h-core/data/default/relations.toml · 关系有向，端对×端；groups 引用未定义 pair/类型 → 校验报错；mod 可覆盖/新增 |
 | 能力 abilities | 36 | h-core/data/default/abilities.toml · 带等级的一切（感度/扩张/ABL/刻印/技术）；升级路径另见 ability-upgrades |
 | 能力升级表 ability-upgrades | 29 | h-core/data/default/ability-upgrades.toml（生成文件，勿手改）· 仅声明已存在能力的条件升级路径；needs 里 juel→实绩、ability→能力 会被校验 |
-| 属性 attributes | 105 | h-core + combat-wuxia 两处 attributes.toml · 定义权威：条件字段 player.{属性}/character.{ID}.{属性} 自动生成；绑定同名 |
+| 属性 attributes | 89 | h-core/attributes.toml · 定义权威：条件字段 player.{属性}/character.{ID}.{属性} 自动生成；绑定同名 |
 | 状态效果 status-effects | 3 | h-core/data/default/status-effects.toml · 条件路径 character.{id}.status.{状态ID} / .stack；v1 不深挖 tick_effects 内部引用 |
-| 战斗效果 battle-effects | 31 | combat-wuxia/data/default/battle-effects.toml（mod 可覆盖/新增）· 技能引用：abilities[].battle_effects = [{ effect = "效果名", chance = 0.3 }]（只覆盖参数白名单） |
+| 战斗效果 battle-effects | 0 | 战斗效果库由战斗规则集插件/模组提供（引擎默认层当前无条目；mod 可覆盖/新增）· 技能引用：abilities[].battle_effects = [{ effect = "效果名", chance = 0.3 }]（只覆盖参数白名单） |
 | 物品 items | 24 | h-core/items/（药物/玩具/特种）+ h-bondage + hunger-system + confinement-system， 分散多文件、跨文件按 ID 合并 → 跨文件重名会被查重；v1 不展开 effects 内部引用 |
 | 束缚类型 bondage | 16 | h-core/data/default/bondage/types.toml · 数组表（[[types]]），完全对齐 erArk Bondage.csv |
 | 实绩 juels | 23 | h-core/data/default/juels.toml（生成文件，勿手改）· status_attr 必须指向 attributes.toml 里存在的每日重置属性 → 校验 |
 | 装备槽 equipment | 9 | h-core/data/default/equipment.toml · 数组表（[[slots]]） |
 | 天赋获得规则 talent-gains | 8 | h-core/data/default/talent-gains.toml（生成文件，勿手改）· [talents."X"] 的 key 必须已定义于 talents.toml； needs 的 ability→能力 / talent→天赋 / juel→实绩 都会被校验 |
-| **合计** | **450** | 含关系子表 |
+| **合计** | **403** | 含关系子表 |
 
 ## 天赋 talents
 
@@ -369,12 +369,12 @@ needs = [{ type = "juel", id = 0, value = 125 }, { type = "experience", id = 0, 
 # 绑定系统：插件 required_attributes 用 bindings.toml 映射到本属性
 ```
 
-> 归属/注意：h-core + combat-wuxia 两处 attributes.toml ·
+> 归属/注意：h-core/attributes.toml ·
 定义权威：条件字段 player.{属性}/character.{ID}.{属性} 自动生成；绑定同名
 
-**属性 attributes（105）**
+**属性 attributes（89）**
 
-分组小计：`base` 44　`combat` 2　`parameter` 24　`economy` 1　`social` 5　`ability` 29
+分组小计：`base` 28　`combat` 2　`parameter` 24　`economy` 1　`social` 5　`ability` 29
 
 | ID | 分组 | 关键字段 | 来源 |
 |---|---|---|---|
@@ -407,15 +407,8 @@ needs = [{ type = "juel", id = 0, value = 125 }, { type = "experience", id = 0, 
 | 子宫感度 | ability | type=number · def=0 · 显示[感觉] | h-core/attributes.toml |
 | 子宫扩张 | ability | type=number · def=0 · 显示[感觉] | h-core/attributes.toml |
 | 足技 | ability | type=number · def=0 · 显示[性能力] | h-core/attributes.toml |
-| 暗毒系数 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
-| 刀剑系数 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
-| 定力 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
-| 毒功 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
 | 额外精液量 | base | type=number · def=0 · 显示[h] | h-core/attributes.toml |
 | 愤怒 | base | type=number · def=0 · 显示[emotion] | h-core/attributes.toml |
-| 福缘 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
-| 根骨 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
-| 厚重 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
 | 饥饿值 | base | type=number · def=0 · 显示[status] | h-core/attributes.toml |
 | 经验 | base | type=number · def=0 · 显示[growth] | manual-system/attributes.toml |
 | 精力 | base | type=number · def=100 · 显示[status] | h-core/attributes.toml |
@@ -424,30 +417,21 @@ needs = [{ type = "juel", id = 0, value = 125 }, { type = "experience", id = 0, 
 | 精液量上限 | base | type=number · def=100 · 显示[h] | h-core/attributes.toml |
 | 酒气 | base | type=number · def=0 · 显示[emotion] | h-core/attributes.toml |
 | 理性 | base | type=number · def=100 · 显示[emotion] | h-core/attributes.toml |
-| 力道 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
-| 灵敏 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
 | 内功位 | base | type=number · def=1 · 显示[combat] | manual-system/attributes.toml |
 | 尿意 | base | type=number · def=0 · 显示[status] | h-core/attributes.toml |
 | 排卵周期 | base | type=number · def=0 | h-core/attributes.toml |
 | 疲劳度 | base | type=number · def=0 · 显示[status] | h-core/attributes.toml |
-| 奇兵系数 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
 | 气力 | base | type=number · def=100 · 显示[status] | h-core/attributes.toml |
 | 气力上限 | base | type=number · def=2000 · 显示[status] | h-core/attributes.toml |
-| 巧技 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
-| 轻功系数 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
-| 轻灵 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
 | 情绪 | base | type=number · def=50 · 显示[emotion] | h-core/attributes.toml |
-| 拳掌系数 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
 | 射精欲 | base | type=number · def=0 · 显示[h] | h-core/attributes.toml |
 | 射精欲上限 | base | type=number · def=1000 · 显示[h] | h-core/attributes.toml |
 | 熟睡值 | base | type=number · def=0 · 显示[status] | h-core/attributes.toml |
 | 体力 | base | type=number · def=100 · 显示[status] | h-core/attributes.toml |
 | 体力上限 | base | type=number · def=2500 · 显示[status] | h-core/attributes.toml |
-| 悟性 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
 | 消化剩余 | base | type=number · def=0 | h-core/attributes.toml |
 | 性别 | base | type=number · def=0 | h-core/attributes.toml |
 | 欲望值 | base | type=number · def=0 · 显示[h] | h-core/attributes.toml |
-| 指腿系数 | base | type=number · def=0 · 显示[combat] | combat-wuxia/attributes.toml |
 | hp | base | type=number · def=100 · 显示[status] | h-core/attributes.toml |
 | mp | base | type=number · def=50 · 显示[status] | h-core/attributes.toml |
 | speed | base | type=number · def=5 · 显示[base] | h-core/attributes.toml |
@@ -528,46 +512,11 @@ value = { percent = 0.05 }   # 数字 = 固定数｜{flat, percent} = 比例+固
 growth = 0.5                 # 每层乘性增量：value × (1+growth×(层数−1))（可省）
 ```
 
-> 归属/注意：combat-wuxia/data/default/battle-effects.toml（mod 可覆盖/新增）·
+> 归属/注意：战斗效果库由战斗规则集插件/模组提供（引擎默认层当前无条目；mod 可覆盖/新增）·
 技能引用：abilities[].battle_effects = [{ effect = "效果名", chance = 0.3 }]（只覆盖参数白名单）
 
-**战斗效果 battle-effects（31）**
+> （无条目）
 
-分组小计：`自身状态` 5　`出手时·即时` 5　`命中后·挂状态` 13　`攻击后` 1　`命中后·即时` 7
-
-| ID | 分组 | 关键字段 | 来源 |
-|---|---|---|---|
-| 即时回内 | 出手时·即时 | instant@on_use · pct=0.05 | combat-wuxia/battle-effects.toml |
-| 即时回血 | 出手时·即时 | instant@on_use · pct=0.05 | combat-wuxia/battle-effects.toml |
-| 神照经 | 出手时·即时 | instant@death | combat-wuxia/battle-effects.toml |
-| 蓄势（示例） | 出手时·即时 | instant@attack_pre · pct=0.3 | combat-wuxia/battle-effects.toml |
-| 增加暴击几率 | 出手时·即时 | instant@attack_pre · flat=10 | combat-wuxia/battle-effects.toml |
-| 连绵 | 攻击后 | instant@action_end · chance=0.3 | combat-wuxia/battle-effects.toml |
-| 毒 | 命中后·挂状态 | zone→enemy · settle=turn_start · apply=apply_poison · pct=0.01 · growth=0.25 | combat-wuxia/battle-effects.toml |
-| 封穴 | 命中后·挂状态 | zone→enemy · settle=action_pre · chance=0.3 | combat-wuxia/battle-effects.toml |
-| 寒毒 | 命中后·挂状态 | zone→enemy · settle=turn_start · apply=apply_element · pct=0.05 · growth=0.5 | combat-wuxia/battle-effects.toml |
-| 缓慢 | 命中后·挂状态 | zone→enemy · flat=-10 · chance=0.3 | combat-wuxia/battle-effects.toml |
-| 火毒 | 命中后·挂状态 | zone→enemy · settle=turn_start · apply=apply_element · pct=0.05 · growth=0.5 | combat-wuxia/battle-effects.toml |
-| 减闪避 | 命中后·挂状态 | zone→enemy · flat=-10 | combat-wuxia/battle-effects.toml |
-| 截脉 | 命中后·挂状态 | zone→enemy · pct=-0.3 · chance=0.3 | combat-wuxia/battle-effects.toml |
-| 流血 | 命中后·挂状态 | zone→enemy · settle=turn_start · pct=0.05 · chance=0.3 | combat-wuxia/battle-effects.toml |
-| 破甲 | 命中后·挂状态 | zone→enemy · pct=-0.5 | combat-wuxia/battle-effects.toml |
-| 破绽 | 命中后·挂状态 | zone→enemy · pct=-0.5 · growth=0.5 | combat-wuxia/battle-effects.toml |
-| 失势 | 命中后·挂状态 | zone→enemy · pct=-0.5 · chance=0.3 | combat-wuxia/battle-effects.toml |
-| 战中毒 | 命中后·挂状态 | zone→enemy · settle=turn_start · flat=15 · growth=1 | combat-wuxia/battle-effects.toml |
-| 致盲 | 命中后·挂状态 | zone→enemy · pct=-0.3 · chance=0.3 | combat-wuxia/battle-effects.toml |
-| 乘势 | 命中后·即时 | instant@damage_base · pct=0.3 | combat-wuxia/battle-effects.toml |
-| 吸内 | 命中后·即时 | instant@on_hit · flat=20 | combat-wuxia/battle-effects.toml |
-| 消内 | 命中后·即时 | instant@on_hit · flat=20 | combat-wuxia/battle-effects.toml |
-| 饮血 | 命中后·即时 | instant@attack_end · pct=0.2 | combat-wuxia/battle-effects.toml |
-| 增加暴击伤害 | 命中后·即时 | instant@damage_crit · pct=0.5 | combat-wuxia/battle-effects.toml |
-| 增伤 | 命中后·即时 | instant@on_hit · pct=0.2 · chance=0.3 | combat-wuxia/battle-effects.toml |
-| 追击 | 命中后·即时 | instant@on_hit · chance=0.3 | combat-wuxia/battle-effects.toml |
-| 蛤蟆功蓄势 | 自身状态 | zone→self · settle=damage_mitigate | combat-wuxia/battle-effects.toml |
-| 护体 | 自身状态 | zone→self · pct=0.3 | combat-wuxia/battle-effects.toml |
-| 回内 | 自身状态 | zone→self · settle=turn_end · pct=0.05 | combat-wuxia/battle-effects.toml |
-| 回血 | 自身状态 | zone→self · settle=turn_end · pct=0.05 | combat-wuxia/battle-effects.toml |
-| 飘逸（示例） | 自身状态 | zone→self · pct=0.1 | combat-wuxia/battle-effects.toml |
 
 ## 物品 items
 

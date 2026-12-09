@@ -39,10 +39,15 @@ mods/武侠/
 ├── quests/main/ + side/      # 任务（递归扫描子目录）
 ├── events/                   # 事件（被动触发）
 ├── conversations/            # 全局共享对话
+├── plugins/                  # 【可选】mod 专属插件（只在加载本 mod 时启用）
 └── assets/                   # 图片素材
 ```
 
 ## 核心概念
+
+**Mod 专属插件**：代码放 `mods/[mod]/plugins/[plugin]/`（含 `plugin.toml` 与 `index.ts`），
+只在加载该 mod 时发现并启用；插件默认数据镜像到 `mods/[mod]/plugins/[plugin]/data/`，
+mod 内容层仍优先（见 `docs/mod-override.md`）。例子：武侠 mod 的 `combat-wuxia`。
 
 **属性系统**有两个文件，分工不同：
 

@@ -281,7 +281,7 @@ const isTimeStopped = computed(() => {
           <p v-else class="text-dim">（无性技术）</p>
         </CollapsibleSection>
 
-        <!-- 注释：常驻一栏的四个被动类别（manual-system/combat-wuxia）——层数随秘籍；
+        <!-- 注释：常驻一栏的四个被动类别（manual-system/战斗规则集）——层数随秘籍；
              可装配的（写了 equipped_mods，通常是内功）显示装配/卸下按钮；内功位只在「内功」栏显示 -->
         <CollapsibleSection
           v-for="sec in passiveSections"

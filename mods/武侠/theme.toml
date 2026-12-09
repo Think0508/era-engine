@@ -1,0 +1,23 @@
+[colors]
+primary = "#8B5E34"
+secondary = "#6B8E23"
+background = "#F5F0E6"
+surface = "#FFFDF7"
+text = "#2B2118"
+text_secondary = "#6B5D4F"
+border = "#D6C7B0"
+success = "#4F8A4F"
+danger = "#B0413E"
+warning = "#C08A2E"
+
+[typography]
+font_body = "serif"
+font_title = "serif"
+font_size_base = "16px"
+
+[spacing]
+radius_button = "4px"
+radius_panel = "8px"
+gap_small = "8px"
+gap_medium = "16px"
+gap_large = "32px"

@@ -119,7 +119,7 @@ entity
 | 好感度 | 30 | settle_favorability/calcFavorability/calcJudge | 好感恒 0（判定+结算全失效） | 不可删（社交核心） |
 | 信赖度 | 0 | settle_trust/calcTrust/calcJudge | 信赖恒 0 | 不可删（社交核心） |
 | hp/mp/attack/defense/speed | 100/50/10/5/5 | 战斗绑定系统 | 战斗数值按默认 | 可删（关战斗） |
-| 力道/根骨/定力/灵敏/福缘 | 0 | combat-wuxia 六维面板 | 六维恒 0 | 可删（关武侠战斗） |
+| 力道/根骨/定力/灵敏/福缘 | 0 | 武侠 mod 战斗规则集六维面板 | 六维恒 0 | 可删（关武侠战斗） |
 | 气血/内力 | 100/50 | test-mod 示范（mod 自定义属性） | — | mod 自由 |
 
 ---

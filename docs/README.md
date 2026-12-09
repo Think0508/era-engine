@@ -32,7 +32,7 @@
 | 地图系统（map-system） | [map-system.md](map-system.md) |
 | 口上/叙事格式规范 — dialogue-format.md | [dialogue-format.md](dialogue-format.md) |
 | talk-common-system — 条件文本片断生成插件 | [talk-common-system.md](talk-common-system.md) |
-| 战斗系统（combat-base + combat-wuxia） | [combat-system.md](combat-system.md) |
+| 战斗系统（combat-base + 规则集插件） | [combat-system.md](combat-system.md) |
 | 状态效果系统（status-system） | [status-system.md](status-system.md) |
 | 任务系统（quest-system） | [quest-system.md](quest-system.md) |
 | Scene 系统 — 事件/任务统一管理 | [scene-system.md](scene-system.md) |

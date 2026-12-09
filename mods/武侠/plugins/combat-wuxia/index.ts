@@ -19,17 +19,17 @@
 //   中间量通道（可被效果/天赋加值，见 ./formula.ts 的 CH）：
 //     先攻 / 命中率 / 闪避率 / 浮动系数 / 防御 / 武功威力 / 风格系数 / 其他加成
 
-import type { PluginContext } from '../../core/types'
-import { entitySystem } from '../../core/entity-system'
-import { modLoader } from '../../core/mod-loader'
-import { narrativeLog } from '../../core/narrative-log'
-import { errorReporter } from '../../core/error-reporter'
-import { apiSystem } from '../../core/api'
-import { eventBus } from '../../core/event-bus'
-import { bindingResolver } from '../../core/binding-resolver'
-import { gameContext } from '../../core/game-context'
-import { getEntityAttr } from '../../core/entity-utils'
-import type { CommandDef } from '../../core/command-registry'
+import type { PluginContext } from '../../../../src/core/types'
+import { entitySystem } from '../../../../src/core/entity-system'
+import { modLoader } from '../../../../src/core/mod-loader'
+import { narrativeLog } from '../../../../src/core/narrative-log'
+import { errorReporter } from '../../../../src/core/error-reporter'
+import { apiSystem } from '../../../../src/core/api'
+import { eventBus } from '../../../../src/core/event-bus'
+import { bindingResolver } from '../../../../src/core/binding-resolver'
+import { gameContext } from '../../../../src/core/game-context'
+import { getEntityAttr } from '../../../../src/core/entity-utils'
+import type { CommandDef } from '../../../../src/core/command-registry'
 import {
   CH, WUXIA_CHANNEL_DEFS, applyChannel, channelOf, computeHitRate, computeStandardDamage,
   computeDefaultAttack, defenseBase, powerCurve, computePoisonBase,
@@ -37,8 +37,8 @@ import {
   SKILL_STYLE_KEYS,
 } from './formula'
 import type { ChannelBag, CharStyleValues } from './formula'
-import { displayNameOf, resolveEffectRef, scaleValue, valueAmount, POINT_STATS, STAT_KEYS } from '../combat-base/effect-entry'
-import type { ResolvedEffect } from '../combat-base/effect-entry'
+import { displayNameOf, resolveEffectRef, scaleValue, valueAmount, POINT_STATS, STAT_KEYS } from '../../../../src/plugins/combat-base/effect-entry'
+import type { ResolvedEffect } from '../../../../src/plugins/combat-base/effect-entry'
 
 // ── 常量与面板 ──────────────────────────────────────────────────────────
 

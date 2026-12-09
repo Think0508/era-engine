@@ -33,8 +33,8 @@
 
 任何设计决策，优先检查：
 1. 这个逻辑属于三层中的哪一层？
-2. 跨层通信只能走 API 系统或事件总线（禁止直接 import 跨层）
-3. 下层不能依赖上层（core 不知道 plugins 存在，plugins 不知道 mods 存在）
+2. 依赖方向只能向下：core 不依赖 plugins/mods；插件只能 import core 与自己在 plugin.toml 中声明过的插件；mod 插件同理
+3. 运行时通信优先走 API 系统或事件总线；禁止共享可变模块状态（singleton）与 Pinia store 跨插件访问
 
 ## 必读参考文档
 - **文档总索引**：`docs/README.md`（一个主题一份权威文档；找文档先看这里）
@@ -86,7 +86,6 @@ src/
 │   └── api.ts               # 对外公共API注册器
 ├── plugins/                 # 通用玩法插件（多套可并存，模组按需启用；以下仅示例，完整 35 个以目录为准）
 │   ├── combat-base/         # 回合制战斗骨架（HP扣减、事件钩子；依赖 status-system）
-│   ├── combat-wuxia/        # 武侠战斗（extends combat-base，用 optional_ability_tags 适应不同武侠 mod）
 │   ├── status-system/       # 状态效果系统（独立插件：中毒/醉意/buff等，战斗内外都用）
 │   ├── ability-progression/ # 能力升级系统（XP/等级/unlocks，独立插件，战斗外副职也用）
 │   ├── map-system/          # 地图与移动系统
@@ -102,8 +101,7 @@ src/
 ├── ui/                      # UI层
 │   ├── layout/              # 响应式整体布局（PC左右分栏、手机上下堆叠）
 │   ├── components/          # 全定制游戏组件（属性条、头像、日志、按钮）
-│   ├── views/               # 核心界面（主场景、战斗、对话、地图、背包）
-│   └── slots/               # UI插槽注册系统
+│   └── views/               # 核心界面（主场景、战斗、对话、地图、背包）
 └── utils/                   # 工具库
     └── sandbox.ts           # 沙箱脚本执行环境
 
@@ -173,7 +171,7 @@ mods/武侠/
 7. 条件注册器汇总所有条件字段 → 生成 `可用条件属性手册.md`（详见 `docs/developer-handbook.md`「条件字段动态收集与手册生成」）
 8. 加载角色/地图/物品/任务等模组内容数据（加载时校验 condition 字段）
 9. 执行插件 `onEnable`（子插件在父插件之后）
-10. Vue 应用挂载 → Pinia store 初始化 → UI插槽注册 → 首场景渲染
+10. Vue 应用挂载 → Pinia store 初始化 → 首场景渲染
 
 ---
 
@@ -184,7 +182,7 @@ mods/武侠/
 - **属性**：插件只通过 `ctx.api.call('engine', 'bindings.get/set', ...)` 或 `entity-utils.ts` 的 `ATTR` 常量读写；禁止硬编码中文属性名。
 - **条件**：只支持 `> < >= <= == != && || !` 和括号；字段来自动态收集，不硬编码。
 - **错误**：一律 `errorReporter.report({ source, severity, file, line, message, suggestion })`，禁止静默失败。
-- **跨层**：core 不依赖 plugins/mods；插件之间不直接 import（走公共 API 或事件总线）。
+- **跨层**：core 不依赖 plugins/mods；插件只能 import core 与已在 `plugin.toml` 声明过的插件（运行时通信优先走公共 API 或事件总线）。
 
 标准事件（同类插件必须发出/响应）：
 
@@ -208,7 +206,7 @@ mods/武侠/
 | 角色三级 / 模组文件字段 | `docs/mod-file-guide.md`、`docs/mod-author-guide.md` |
 | 地图 | `docs/map-system.md` |
 | 插件格式 / 继承 / 公共 API | `docs/plugin-author-guide.md` |
-| 事件总线 / 模板合并 / 数据加载 / UI 插槽 / 时间 / 模式栈 / 启动流程 / 主题 / 错误接口 | `docs/developer-handbook.md` |
+| 事件总线 / 模板合并 / 数据加载 / 时间 / 模式栈 / 启动流程 / 主题 / 错误接口 | `docs/developer-handbook.md` |
 | 条件与前提 | `docs/premises.md` |
 | 存档与迁移 | `docs/save-system.md` |
 | NPC 行为与性能 | `docs/npc-ai-system.md` |
@@ -253,22 +251,23 @@ mods/武侠/
 - 禁止平行手册、变更日志、会话记录与已完成清单（见 `docs/developer-handbook.md`「文档规范」）
 
 ## 架构合规铁律（不可违反）
-- **三层绝对分离**：`src/core/` 不得出现任何具体玩法名词（**mod/世界观专属**属性名、模式名、系统名）——通用底层属性名（体力/气力/精力/精液量/射精欲…）是例外：它们以 `ATTR`/`ATTR_CAPS`（`src/core/entity-utils.ts`）为唯一来源合法留在 core（见「最高架构铁律」后的澄清）
-- **插件之间禁止直接 import**：跨插件通信只能走 `ctx.api.call()` 或事件总线
+- **三层单向依赖**：`src/core/` 不得出现任何具体玩法名词（**mod/世界观专属**属性名、模式名、系统名）——通用底层属性名（体力/气力/精力/精液量/射精欲…）是例外：它们以 `ATTR`/`ATTR_CAPS`（`src/core/entity-utils.ts`）为唯一来源合法留在 core（见「最高架构铁律」后的澄清）
+- **插件依赖必须显式声明**：插件只能 import `src/core/` 与自己在 `plugin.toml` 中声明过的插件（`dependencies` / `extends`）；未声明或循环依赖由 `npm run check:boundaries` 拦截
 - **属性名禁止硬编码**：插件代码中禁止出现中文属性名字符串（如 `'好感度'`、`'体力'`），必须走 `ctx.api.call('engine', 'bindings.get/set', ...)` 或 `entity-utils.ts` 常量
 - 每次 commit 前必须验证：
   1. `src/core/` 无具体玩法引用
-  2. 插件之间无直接 import（`import ... from '../other-plugin/'`）
+  2. 插件 import 只指向已声明依赖（`npm run check:boundaries`）
   3. API 文档与代码一致
 - 上述验证写进 `开发检查清单.md` 的"跨阶段持续检查项"
 
-## 唯一数据/通信路径铁律
-- 插件间的所有通信只有两条合法路径：
+## 依赖与通信规则
+- **依赖方向单向**：`core ← plugins ← mods`；core 不 import 上层，插件不 import 未声明的插件或 mod（`npm run check:boundaries` 强制）
+- 插件间的**运行时通信**优先走两条路径：
   1. **公共 API 系统**：`ctx.api.register()` + `ctx.api.call()` —— 适用于功能调用
   2. **事件总线**：`ctx.events.emit()` + `ctx.events.on()` —— 适用于通知/广播
-- 禁止：直接 import、共享模块变量（singleton）、Pinia store 跨插件访问
+- 可以 import 已声明依赖的公开代码（类型、函数、常量）；禁止共享可变模块变量（singleton）、Pinia store 跨插件访问
 - 引擎核心暴露的能力也走 API 系统：`ctx.api.call('engine', 'xxx', ...)`
-- 插件对外暴露的所有功能必须通过 `ctx.api.register()` 注册，无隐藏 API
+- 插件对外暴露的功能通过 `ctx.api.register()` 注册，无隐藏 API
 
 ## 样式铁律
 - 所有颜色/字体/圆角/间距必须走 CSS 主题变量，禁止在组件内写死

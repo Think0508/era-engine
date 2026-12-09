@@ -48,9 +48,9 @@ gain = { condition = "player.talents.剑术精通 >= 1", replace = "剑术精通
 | formula | 作用 | 查询模式 | 调用位置 |
 |---------|------|---------|---------|
 | `judge` | 实行值判定（所有 H 指令） | `sumTalentModifiers(char, 'judge', {type})` | h-core/judge.ts |
-| `combat_damage` | 战斗伤害（整体倍率，可按技能过滤） | `multiplyTalentModifiers(char, 'combat_damage', {tag, ability})` | combat-wuxia |
-| `combat_channel` | **战斗公式中间量通道**（+ `channel` 字段，13 个可选值见 `docs/combat-system.md` 通道表） | combat-wuxia 编译期按 `when_*` 过滤 | combat-wuxia |
-| `combat_hit` / `combat_dodge` / `combat_crit` / `combat_crit_mul` / `combat_defense` / `combat_in` | 战斗统计键（命中点/闪避点/暴击点/暴击倍率/防御倍率/减伤） | combat-wuxia 编译期 | combat-wuxia |
+| `combat_damage` | 战斗伤害（整体倍率，可按技能过滤） | `multiplyTalentModifiers(char, 'combat_damage', {tag, ability})` | 武侠 mod 的 combat-wuxia |
+| `combat_channel` | **战斗公式中间量通道**（+ `channel` 字段，13 个可选值见 `docs/combat-system.md` 通道表） | 武侠规则集编译期按 `when_*` 过滤 | 武侠 mod 的 combat-wuxia |
+| `combat_hit` / `combat_dodge` / `combat_crit` / `combat_crit_mul` / `combat_defense` / `combat_in` | 战斗统计键（命中点/闪避点/暴击点/暴击倍率/防御倍率/减伤） | 武侠规则集编译期 | 武侠 mod 的 combat-wuxia |
 | `favorability` | 好感度变化 | `multiplyTalentModifiers(char, 'favorability', {})` | h-core/favorability.ts |
 | `trust` | 信赖度变化 | `multiplyTalentModifiers(char, 'trust', {})` | h-core/trust.ts |
 

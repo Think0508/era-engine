@@ -168,7 +168,7 @@ needs = [{ type = "juel", id = 0, value = 125 }, { type = "experience", id = 0, 
     template: `"新属性" = { type = "number", default = 0, category = "base", display = true, display_group = "status" }
 # category: base/parameter/combat/...；parameter 可加 daily_reset=true
 # 绑定系统：插件 required_attributes 用 bindings.toml 映射到本属性`,
-    note: `h-core + combat-wuxia 两处 attributes.toml ·
+    note: `h-core/attributes.toml ·
 定义权威：条件字段 player.{属性}/character.{ID}.{属性} 自动生成；绑定同名`,
   },
 
@@ -198,7 +198,7 @@ max_stack = 3
 条件路径 character.{id}.status.{状态ID} / .stack；v1 不深挖 tick_effects 内部引用`,
   },
 
-  // ═══ 战斗效果 battle-effects（技能可引用的命名效果库，combat-wuxia 消费） ═══
+  // ═══ 战斗效果 battle-effects（技能可引用的命名效果库；由战斗规则集提供） ═══
   {
     id: 'battle-effects',
     title: '战斗效果 battle-effects',
@@ -238,7 +238,7 @@ action = "periodic_damage"   # zone：结算动作；instant：执行动作
 settle = "turn_start"        # zone 专用；省略 = 常驻修正（modify_stat/modify_channel）
 value = { percent = 0.05 }   # 数字 = 固定数｜{flat, percent} = 比例+固定｜{set} = 覆盖（仅通道）
 growth = 0.5                 # 每层乘性增量：value × (1+growth×(层数−1))（可省）`,
-    note: `combat-wuxia/data/default/battle-effects.toml（mod 可覆盖/新增）·
+    note: `战斗效果库由战斗规则集插件/模组提供（引擎默认层当前无条目；mod 可覆盖/新增）·
 技能引用：abilities[].battle_effects = [{ effect = "效果名", chance = 0.3 }]（只覆盖参数白名单）`,
   },
 

@@ -8,7 +8,7 @@
 
 **只有插件在 `plugin.toml` 中声明了 `required_attributes` 时才需要写 `bindings.toml`。**
 
-大多数插件（h-core、combat-wuxia……）直接引用 `ATTR` 常量中的中文属性名，**不走绑定系统**。
+大多数引擎插件（h-core 等）直接引用 `ATTR` 常量中的中文属性名，**不走绑定系统**。
 用这些插件的 mod **默认不需要写 `bindings.toml`**。
 
 ## 什么时候才写
@@ -16,19 +16,19 @@
 ### 场景 1：插件声明了 required_attributes
 
 ```toml
-# combat-wuxia/plugin.toml
+# combat-base/plugin.toml
 [required_attributes]
 hp = { type = "number", description = "生命值" }
-attack = { type = "number", description = "攻击力" }
+mp = { type = "number", description = "内力值" }
 ```
 
 你的 mod 不叫 `hp`，叫 `"气血"`：
 
 ```toml
 # bindings.toml
-[bindings.combat-wuxia]
+[bindings.combat-base]
 hp = "气血"
-attack = "攻击力"
+mp = "内力"
 ```
 
 ### 场景 2：你想统一改一批属性名

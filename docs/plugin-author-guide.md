@@ -49,7 +49,7 @@ export function onLoad(ctx: PluginContext): void {
 }
 
 export function onEnable(ctx: PluginContext): void {
-  // 开张期：mod 数据已加载，可以调用 API、注册指令、注册 UI 插槽
+  // 开张期：mod 数据已加载，可以调用 API、注册指令
 
   // 1. 注册你的 API（其他插件通过 ctx.api.call('my-plugin', 'xxx') 调用）
   ctx.api.register('my-plugin', {
@@ -76,13 +76,6 @@ export function onEnable(ctx: PluginContext): void {
     // 处理
   })
 
-  // 4. 注册 UI 插槽（自定义组件）
-  ctx.ui.registerSlot('status-extra', {
-    id: 'my-status-widget',
-    component: MyComponent,
-    priority: 10,
-    condition: (gameCtx) => gameCtx.location?.tags?.includes('has_my_feature'),
-  })
 }
 ```
 
@@ -91,7 +84,7 @@ export function onEnable(ctx: PluginContext): void {
 ``onLoad（声明期）→ mod 数据加载 → onEnable（开张期）``
 
 - onLoad：注册 effect type、监听事件、声明条件字段（mod 数据未加载）
-- onEnable：调用 API、注册指令、注册 UI 插槽、注册前提（mod 数据已加载）
+- onEnable：调用 API、注册指令、注册前提（mod 数据已加载）
 
 ## 插件继承（extends）
 
@@ -111,7 +104,6 @@ extends = "combat-base"   # 最多继承一个父插件
 | 公共 API | `ctx.api.call('namespace', 'method', ...args)` | 调其他插件的 API |
 | 注册 API | `ctx.api.register('namespace', { method: fn })` | 暴露你的能力 |
 | 指令注册 | `ctx.commands.register(cmd)` / `unregister(id)` | 动态注册指令 |
-| UI 插槽 | `ctx.ui.registerSlot('slotName', item)` | 注册自定义组件 |
 | 父插件 API | `ctx.parent.api` | extends 时可用 |
 | 游戏状态 | `ctx.gameState` | 当前地点/玩家/时间（只读快照） |
 
@@ -447,7 +439,10 @@ ctx.api.call('combat', 'getEffectCatalog')                     // → 效果库�
 ctx.api.call('combat', 'setRng', rng)                          // → void（注入 RNG，测试确定性）
 ```
 
-#### combat-wuxia — 武侠战斗（extends combat-base）
+#### combat-wuxia — 武侠战斗规则集（武侠 mod 提供，extends combat-base）
+
+> 只在加载 `武侠` mod 时启用；API 命名空间仍为 `combat-wuxia`。
+> 代码在 `mods/武侠/plugins/combat-wuxia/`，数据在 `mods/武侠/definitions/`。
 
 ```typescript
 ctx.api.call('combat-wuxia', 'getSnapshot', charId)           // → 六维/系数/风格/防御面板
@@ -836,7 +831,7 @@ ctx.api.call('engine', 'premises.getRegisteredIds')            // → string[]
 
 ## 注意事项
 
-- 禁止直接 import 其他插件源文件——走事件总线 + 公共 API（`npm run check:boundaries` 会拦截；确需例外时登记到 `scripts/check-boundaries.cjs` 并写明理由）
+- 可以 import 你在 `plugin.toml` 中声明过依赖的插件（`dependencies` / `extends`）；未声明的跨插件 import 会被 `npm run check:boundaries` 拦截。运行时通信优先走事件总线 + 公共 API
 - 禁止硬编码属性名——用 bindings 或 `entity-utils.ts` 工具函数
 - 禁止直接 console.error——用 errorReporter（`src/core/error-reporter.ts`）
 - 插件错误降级为「禁用该插件 + 弹警告」，不死锁启动

@@ -1,5 +1,5 @@
-# combat-wuxia 插件默认战斗效果库（插件默认层 Layer 1）
-# mod 可在 definitions/battle-effects.toml 覆盖/新增（同 id 深合并）
+# 武侠 mod 战斗效果库（Layer 3；由 mods/武侠/plugins/combat-wuxia 规则集消费）
+# 同 id 与插件默认层深合并；mod 内可按需覆盖/新增
 #
 # 契约 v4.0：一个效果 = **库条目**（本文件）+ **技能引用**（abilities[].battle_effects 的
 # { effect = "名", 参数… }）。技能只覆盖参数白名单（chance/value/growth/stacks/turns/merge/

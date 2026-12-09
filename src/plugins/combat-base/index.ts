@@ -4,7 +4,7 @@
 //   ② 补齐 action_pre（行动前相位：禁技/技能加成）③ 修正 attack_pre/attack_launch/damage_output/
 //   damage_on_target/damage_taken 相位的统计被静默丢弃 ④ 命中不再 clamp（>100 必中/<0 必 Miss）
 //   ⑤ 效果条目 when_skill 过滤（只在施展该技能时生效）
-// 通用战斗机制层：combat-wuxia extends 本插件，覆盖 initiative/hit_rate/base_damage/crit_rate/
+// 通用战斗机制层：上层战斗规则集插件 extends 本插件，覆盖 initiative/hit_rate/base_damage/crit_rate/
 // crit_mul/float_mul/defense_value 公式钩子 + combatant_init 编译钩子（被动/天赋→效果区）
 //
 // 回合循环：每轮重排行动序（initiative 钩子，平速 rng）→ 角色粒度回合（turn_start 相位 → 行动 → turn_end 相位）
@@ -15,7 +15,7 @@
 // 防护：递归深度上限 64 断链+上报；反击链一层（isCounter 跳过对方反击类效果）；0 血失去结算资格；死亡检查点立即生效
 // 效果区：战斗隔离容器——常驻条目（被动/天赋编译）+ 瞬态效果；复活=清空+重建；战斗结束全清不回写（permanent 统计除外）
 // 通道：常驻条目（无 trigger 的 modify_channel）聚合进 combatant.channels；相位条目写进该相位 overlay.channels；
-//   公式钩子 ctx.channels = { source: 攻方包, target: 守方包 }，由上层插件（combat-wuxia）读取
+//   公式钩子 ctx.channels = { source: 攻方包, target: 守方包 }，由上层规则集插件读取
 
 import type { PluginContext } from '../../core/types'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
@@ -149,7 +149,7 @@ export function registerBattleAction(name: string, handler: BattleActionHandler)
 
 // ── 施加器注册表（zone 型条目的"怎么挂"）────────────────────────────────
 // 缺省施加器 'mount' = 直接挂载（含 merge/层数/时长）；插件可注册专用施加器
-// （如 combat-wuxia 的 apply_poison 先算 M 再挂、apply_element 处理冰火相消）。
+// （如上层规则集的 apply_poison 先算 M 再挂、apply_element 处理冰火相消）。
 // ctx: { combat, caster, target, entry: ResolvedEffect, inst, sourceId }
 type ApplyHandler = (ctx: any) => void | Promise<void>
 const applyHandlers = new Map<string, ApplyHandler>()
@@ -266,7 +266,7 @@ function addOverlays(base: CombatStats, ...overlays: (StatOverlay | undefined)[]
 // 注释：技能蓝耗提供者（2026-09-23 秘籍-技能系统）——技能定义**没写 `cost`** 时，
 // 由外部（manual-system 按秘籍品级表）给蓝耗；技能显式写 cost → 显式值优先，提供者不参与。
 // 战斗是唯一消费 `cost` 的地方（内力校验 / 可用技列表 / 追击与复读再扣），所以解析器放在这里；
-// 其他消费方（combat-wuxia 的可用技列表与指令标签）走 `combat.getSkillCost` API，避免各写一份。
+// 其他消费方（上层规则集插件的可用技列表与指令标签）走 `combat.getSkillCost` API，避免各写一份。
 export type SkillCostProvider = (charId: string, skillId: string, def: any) => number | null
 const skillCostProviders: SkillCostProvider[] = []
 
@@ -350,7 +350,7 @@ export function onLoad(_ctx: PluginContext): void {
   })
 
   // modify_channel：公式中间量通道修正（无 trigger = 常驻；有 trigger = 该相位临时叠加）
-  // 通道名是不透明字符串（语义由注册它的插件解释，如 combat-wuxia 的 风格系数/准头/防御）
+  // 通道名是不透明字符串（语义由注册它的插件解释，如上层规则集的 风格系数/准头/防御）
   registerBattleAction('modify_channel', (actCtx: any) => {
     const inst = actCtx.effect as EffectParams
     if (!inst.channel) return

@@ -43,12 +43,12 @@ mods/     内容模组——TOML数据，一次只启用一个
 
 **铁律**：
 1. 三层绝对分离：core 不认识任何属性名/字段名/分类名
-2. 插件之间禁止直接 import——只能走 `ctx.api.call()` 或事件总线
+2. 依赖方向单向（core ← plugins ← mods）——插件只能 import `plugin.toml` 中声明过的依赖；运行时通信优先走 `ctx.api.call()` 或事件总线
 3. 属性名禁止硬编码——走绑定系统或 entity-utils.ts 常量
 4. 每个插件必须有完整的 API 文档（`docs/plugin-author-guide.md`）
 5. 每个插件系统必须有独立的使用手册（`docs/` 下对应 .md）
 
-详见 AGENTS.md「API 文档铁律」「使用手册铁律」「架构合规铁律」「唯一数据/通信路径铁律」。
+详见 AGENTS.md「API 文档铁律」「使用手册铁律」「架构合规铁律」「依赖与通信规则」。
 
 ## 已实现模块速查
 
@@ -86,7 +86,6 @@ mods/     内容模组——TOML数据，一次只启用一个
 | inventory-system | inventory:ready | inventory | addItem/removeItem/useItem/equip/unequip/item事件 |
 | set-system | sets:ready | set | 广义套装检测/动态给予移除/effects注入 |
 | combat-base | combat:ready | combat | 回合循环/钩子系统/队友接口/标准事件 |
-| combat-wuxia | combat-wuxia:ready | combat-wuxia | extends combat-base/六维公式/阴阳/暴击/闪避 |
 | quest-system | quests:ready | quest | 7step类型/objective事件驱动/auto_start |
 | h-core | h:ready | h-core | H指令管道/前提系统/15公式/实行判定/h_state/绝顶 |
 | h-ejaculation | ejaculation:ready | h-ejaculation | 射精积累/射精量/精液追踪 |
@@ -94,6 +93,9 @@ mods/     内容模组——TOML数据，一次只启用一个
 | h-first-time | first-time:ready | h-first-time | 处女/初次标记/剧痛惩罚 |
 | h-exposure | exposure:ready | h-exposure | 4级露出/被发现处理 |
 | h-mark | mark:ready | h-mark | 7刻印升级/降级/修正查询 |
+
+> 武侠 mod 的 `combat-wuxia` 是 mod 专属插件（extends combat-base，provides `combat-wuxia:ready`），
+> 只在加载该 mod 时启用，不在引擎插件表里。
 
 ## 日志渲染：单一 LogEntryBody + 三个外壳
 
@@ -160,7 +162,7 @@ mods/     内容模组——TOML数据，一次只启用一个
 - 全量插件 boot：`bootTestPlugins(modName?, options?)`（`src/utils/test-helpers.ts`）——与 `main.ts` 同源（loadMod → bindings/condition → player/location → 插件）。选项：`bindings`（覆盖绑定表，默认 mod.bindings）、`locationId`（`null` = 不设地点）、`selectedCharacterId`、`beforePlugins`（插件加载前的测试专属准备）。
 - 自定义 boot 流程：`loadAllTestPlugins()` 只负责「创建 PluginManager + 发现全部引擎插件 + loadPlugins」，测试自己完成 mod 加载与上下文准备。
 - 插件发现只有一份实现：`src/core/plugin-discovery.ts` 的 `discoverPlugins()`；禁止在 main/测试里再写 `import.meta.glob('/src/plugins/...')`。
-- 三层边界：`npm run check:boundaries`（`scripts/check-boundaries.cjs`）。跨插件 import 例外必须登记在脚本的 `EXCEPTIONS` 并写明理由。
+- 三层边界：`npm run check:boundaries`（`scripts/check-boundaries.cjs`）。跨插件 import 只允许指向 `plugin.toml` 中声明过的依赖（`dependencies`/`extends`），未声明或成环即失败。
 
 ## 下一步
 
@@ -220,7 +222,6 @@ name = "武侠世界"
 version = "1.0.0"
 
 dependencies = [
-  { plugin = "combat-wuxia", version = "^1.0.0" },
   { plugin = "map-system", version = ">=1.0.0" }
 ]
 ```
@@ -228,14 +229,16 @@ dependencies = [
 **插件 plugin.toml**：
 ```toml
 [meta]
-id = "combat-wuxia"
-name = "武侠回合制战斗"
+id = "my-combat-ruleset"
+name = "自定义战斗规则集"
 version = "1.0.0"
 extends = "combat-base"
 dependencies = [
   { plugin = "combat-base", version = "^1.0.0" }
 ]
 ```
+
+mod 专属插件也一样：放在 `mods/[mod]/plugins/[plugin]/plugin.toml`，声明 `extends` / `dependencies`。
 
 版本不匹配时：明确报错（需要哪个版本、当前是哪个版本），阻止加载。
 
@@ -282,44 +285,12 @@ body-shape / styles / scenes / runtime-data`，共享 `shared.ts`（TOML 解析�
 
 ---
 
-### UI插槽技术实现
+### 插件如何扩展 UI
 
-**机制**：使用 Vue 3 `provide/inject` + 动态组件渲染。
+`SlotRegistry` 已于 2026-12-09 删除（从未有渲染方）。插件不直接扩展 UI：
 
-**两种注册方式**：
-- **静态声明**（`plugin.toml` 的 `[ui]` 段）：适用于始终存在的UI入口（菜单项、指令按钮）。引擎在 `onEnable` 时自动挂载
-- **动态注册**（`ctx.ui.registerSlot()`）：适用于条件驱动的UI入口（如"只在有采集tag的地点显示采集按钮"）
-
-**引擎端**：
-- 主布局组件（`src/ui/layout/`）`provide` 插槽注册表（响应式数组）
-- 预定义插槽名：`location-panel`（地点信息区）、`character-list`（角色列表区）、`command-bar`（底部指令栏）、`log-panel`（日志区）、`main-menu`（主菜单侧栏）
-- 每个插槽区渲染时用 `<component :is="item.component" />` 遍历注册表
-
-**插件端**——在 `onEnable` 中注册：
-```typescript
-// 注册一个地点指令按钮
-ctx.ui.registerSlot('command-bar', {
-  id: 'gather_herbs',
-  component: GatherButton,        // Vue SFC组件
-  priority: 50,                    // 数字越小越靠前
-  condition: (gameCtx) => gameCtx.location.tags?.includes('has_gather')
-})
-```
-
-**插件 `onDisable` 时自动移除注册**。引擎确保：
-- 同名 slot + 同 id 的重复注册被拒绝
-- 条件函数实时求值，不满足时组件不渲染
-- 优先级排序渲染
-
-**UISlotItem 接口定义**：
-```typescript
-interface UISlotItem {
-  id: string                     // 唯一标识
-  component: Component           // Vue SFC 组件
-  priority: number               // 排序优先级，数字越小越靠前
-  condition?: (ctx: GameContext) => boolean  // 可选：满足条件才渲染
-}
-```
+- **行为入口**：通过 `ctx.commands.register()` 注册指令（见 CommandRegistry）。
+- **展示**：UI 组件直接读取实体状态渲染；需要新界面时在 `src/ui/` 添加组件并由引擎接线。
 
 **GameContext 接口定义**（供条件求值和插件访问的全局只读状态）：
 ```typescript

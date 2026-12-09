@@ -9,7 +9,7 @@
 > 新增 3 个通道（准头 / 力道项 / 灵敏项）· 毒合并为单条层数模型 · 火毒寒毒冰火相消 ·
 > 删除 `apply_status`/`apply_effect`/`mode`/`k`/`merge_group` 与隐式 `×层数` 缩放（不留兼容分支）。
 >
-> 唯一权威公式实现：`src/plugins/combat-wuxia/formula.ts`；通道机制：`src/plugins/combat-base/formula-channels.ts`；
+> 唯一权威公式实现：`mods/武侠/plugins/combat-wuxia/formula.ts`；通道机制：`src/plugins/combat-base/formula-channels.ts`；
 > **效果条目解析：`src/plugins/combat-base/effect-entry.ts`**（字段语义以此文件为准）；
 > **运行时实例：`src/plugins/combat-base/effect-instance.ts`**（`ZoneEffect` / `SkillEffectEntry` 与 `instantiate` 工厂）。
 
@@ -17,8 +17,8 @@
 
 回合制战斗骨架 + 武侠公式层。combat-base 提供**战斗本地管线**：战斗孤立场景（hp/mp 快照隔离、
 结束回写）、回合循环（每轮重排行动序 + 先攻碾压连动）、18 相位攻击管线、效果区、公式中间量通道、反击/递归防护、
-死亡/复活、permanent 吸收回写；combat-wuxia extends combat-base，覆盖武侠公式钩子、注册通道与施加器、
-编译被动/天赋。
+死亡/复活、permanent 吸收回写；武侠 mod 的 combat-wuxia 插件 extends combat-base，覆盖武侠公式钩子、注册通道与施加器、
+编译被动/天赋（只在加载武侠 mod 时启用）。
 
 发出标准事件 `combat:request` → `combat:start` → `combat:turn`（每行动）→ `combat:end`。
 
@@ -266,15 +266,15 @@ damage_output → damage_on_target → damage_mitigate → −防御 → damage_
 | `repeat` | action_end | 复读整招（连绵；`chance` 必须 < 1，再扣内力） |
 | `extra_attack` | 命中后 | 追击：同招再打一次（不递归、扣内力、`max_per_action` 限次） |
 | `revive` | death | 复活（`uses=1` 一场一次） |
-| `poison_dot` | turn_start | combat-wuxia 注册：毒系持续伤害（过「毒伤害」通道） |
+| `poison_dot` | turn_start | 武侠规则集注册：毒系持续伤害（过「毒伤害」通道） |
 
 ## 施加器（zone 型条目的"怎么挂"）
 
 | 施加器 | 说明 |
 |---|---|
 | `mount`（缺省） | 直接挂载：按 `merge`/`stacks`/`duration` 合并进效果区 |
-| `apply_poison`（combat-wuxia） | 先算毒功面板的 M 快照，再以 `{percent: 1%气血上限, flat: 0.1×M}` 挂载 |
-| `apply_element`（combat-wuxia） | 冰火相消：挂本元素 → 清自己身上层数 **≤ 本次层数**的对立毒 → 引爆对方对立毒（按层数结算一次并清除） |
+| `apply_poison`（武侠规则集） | 先算毒功面板的 M 快照，再以 `{percent: 1%气血上限, flat: 0.1×M}` 挂载 |
+| `apply_element`（武侠规则集） | 冰火相消：挂本元素 → 清自己身上层数 **≤ 本次层数**的对立毒 → 引爆对方对立毒（按层数结算一次并清除） |
 
 插件可用 `ctx.api.call('combat','registerApply', name, fn)` 注册自己的施加器。
 
@@ -391,12 +391,12 @@ damage_output → damage_on_target → damage_mitigate → −防御 → damage_
 不是所有中间量都开了接口。判据 = ①天赋常改 ②改属性达不到 ③改完影响本次计算；
 被**刻意剪掉**的（改属性即可表达、或已有统计键落点）：`武器项`/`武功系数`/`精通系数`/`内力项`/
 `基础命中率`/`K`/`准头比率`、以及 `基础伤害`/`受伤`/`暴击率`/`暴击倍率`（= 既有统计键）。
-**要加回来 = 通道注册表加一行 + 公式里读一行**（见 `combat-wuxia/formula.ts` 的 `WUXIA_CHANNEL_DEFS`）。
+**要加回来 = 通道注册表加一行 + 公式里读一行**（见 `mods/武侠/plugins/combat-wuxia/formula.ts` 的 `WUXIA_CHANNEL_DEFS`）。
 
 ### 天赋 modifiers 的单位（⚠️ 各 formula 不一致）
 
 `docs/talent-system.md` 把 `plus` 写作"加法值"、`multiply` 写作"乘法系数"，但**实际换算按 formula 分档**
-（`combat-wuxia/index.ts` 的 `TALENT_FORMULA_STATS` + 编译分支）：
+（`mods/武侠/plugins/combat-wuxia/index.ts` 的 `TALENT_FORMULA_STATS` + 编译分支）：
 
 | formula | `plus` 的含义 | `multiply` 的含义 |
 |---|---|---|
@@ -415,7 +415,7 @@ damage_output → damage_on_target → damage_mitigate → −防御 → damage_
 > 自己读** `ctx.source.stats` / `ctx.target.stats`，combat-base 只把**相位 overlay** 叠到钩子返回值上。
 > **B 组**（`damage_out` / `damage_in`）：常驻值由 **combat-base 自己**在其数值链位置应用，钩子不读。
 > 曾经 `crit_rate`/`crit_mul` 两组都读 → 常驻 `+50` 点实测变 `+100` 点、`crit_mul +1.0` 变 `×3.5`；
-> 现已修正为 A 组，并有回归测试（`combat-wuxia.test.ts` 的「统计键计费」describe）。
+> 现已修正为 A 组，并有回归测试（`mods/武侠/plugins/combat-wuxia/combat-wuxia.test.ts` 的「统计键计费」describe）。
 
 ## 毒 / 火毒 / 寒毒
 
@@ -448,7 +448,7 @@ float_mul / defense_value / final_damage / is_attack_skill`
 
 钩子 ctx 统一带 `channels: { source, target }`；返回值可以是 `number` 或 `{ value, parts }`。
 
-## 武侠公式（combat-wuxia/formula.ts）
+## 武侠公式（mods/武侠/plugins/combat-wuxia/formula.ts）
 
 - 命中：`准头 = 轻功系数×2 + 灵敏`；`比率 = 攻方准头 /(攻方准头 + 守方准头)`（双方全 0 → 0.5）；
   `命中率 = 90 + (比率 − 0.5)×180 + 攻方 hit_bonus − 守方 dodge_bonus + 通道 ±`，其中准头先过各自的
@@ -461,7 +461,7 @@ float_mul / defense_value / final_damage / is_attack_skill`
 - 被动技能（type=passive）与战斗天赋（`modifiers` `combat_*`/`combat_channel`、`talent.battle_effects`）
   在战斗开始时编译进效果区/通道包。
 
-## 数据校验（combat-wuxia onEnable + game:mod_loaded）
+## 数据校验（武侠规则集 onEnable + game:mod_loaded）
 
 - **库条目**：`action` 必须已注册；`trigger`/`settle`/`apply_at` 必须是合法相位；`apply` 必须已注册；
   `merge` 枚举；`value` 形态；`value.set` 仅 `modify_channel`；`modify_stat` 的 `stat` 合法且单位匹配；
@@ -490,7 +490,7 @@ ctx.api.call('combat', 'registerChannel', {id, label?, description?})
 ctx.api.call('combat', 'getChannels') / ('getParamVocab') / ('getEffectCatalog')   # 手册/UI 数据源
 ctx.api.call('combat', 'getLastFormula') / ('getFormulaHistory') / ('setFormulaDetail')
 
-# combat-wuxia
+# combat-wuxia（武侠 mod 插件）
 ctx.api.call('combat-wuxia', 'getSnapshot', charId)
 ctx.api.call('combat-wuxia', 'getUsableSkills', charId)
 ctx.api.call('combat-wuxia', 'previewDamage', sourceId, skillId?, level?, targetId?)
@@ -500,6 +500,8 @@ ctx.api.call('combat-wuxia', 'previewDamage', sourceId, skillId?, level?, target
 
 ## Mod 作者使用
 
+- 武侠规则集代码在 `mods/武侠/plugins/combat-wuxia/`；武侠属性与战斗效果库在
+  `mods/武侠/definitions/attributes.toml`、`battle-effects.toml`（只在加载武侠 mod 时启用）。
 - 给技能加效果：`battle_effects = [{ effect = "流血", chance = 0.3 }]`（效果名见
   `docs/native-entries-catalog.md` 的「战斗效果」一节，或 `combat.getEffectCatalog()`）。
 - 新效果：在 mod 的 `definitions/battle-effects.toml` 写 `[effects."XXX"]`（与插件默认层同 id 深合并）。

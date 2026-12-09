@@ -14,10 +14,9 @@ import { commandRegistry } from './core/command-registry'
 import { bindingResolver } from './core/binding-resolver'
 import { conditionRegistry } from './core/condition-registry'
 import { PluginManager } from './core/plugin-manager'
-import { discoverPlugins, warnMissingPluginTomls } from './core/plugin-discovery'
+import { discoverPlugins, loadModPlugins, warnMissingPluginTomls } from './core/plugin-discovery'
 import { EngineUIBridge } from './ui/engine-ui-bridge'
 import { themeManager } from './ui/theme/theme-manager'
-import { SlotRegistry, SLOT_REGISTRY_KEY } from './ui/slots/slot-registry'
 import { registerNativeCommands } from './ui/native-commands'
 import { useGameStore } from './ui/stores/game-store'
 import { useUIStore } from './ui/stores/ui-store'
@@ -112,10 +111,6 @@ async function main(): Promise<void> {
   registerCrashSave(uiStore)
   registerPagehideAutoSave(uiStore)
 
-  // 注释：1. 创建 SlotRegistry 并 provide（供 UI 插槽用）
-  const slotRegistry = new SlotRegistry()
-  app.provide(SLOT_REGISTRY_KEY, slotRegistry)
-
   // 注释：⚠️ 2026-08-14 审查修复——active_mod 未指定（空）时不能走完整初始化：
   // 原实现无条件 loadMod('') → parseModData 找不到 '/mods//meta.toml' → 启动失败页，
   // 模组选择界面永远到不了。空模组 = 最小挂载（只出 ModSelect 界面），
@@ -176,15 +171,16 @@ async function main(): Promise<void> {
   }
 
   // 注释：7. 创建 PluginManager 并发现引擎插件
-  const pluginManager = new PluginManager(apiSystem, eventBus, slotRegistry, commandRegistry)
+  const pluginManager = new PluginManager(apiSystem, eventBus, commandRegistry)
 
   // 注释：插件发现唯一实现（main.ts 与测试基座共用）：
   // eager glob 只此一处，避免 plugin.toml 同时 eager/lazy 触发 INEFFECTIVE_DYNAMIC_IMPORT
   const discovery = discoverPlugins()
   warnMissingPluginTomls(discovery)
+  const modPlugins = await loadModPlugins(activeModName)
 
   // 注释：8. 加载插件（onLoad → onEnable，含 data_dependencies topo-sort）
-  await pluginManager.loadPlugins(discovery.enginePlugins, new Map())
+  await pluginManager.loadPlugins(discovery.enginePlugins, modPlugins)
 
   // 注释：9. 加载主题
   try {

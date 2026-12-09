@@ -1,0 +1,23 @@
+# 引擎通用插件需要的绑定：武侠世界沿用原生 体力/气力 命名。
+[bindings.combat-base]
+hp = "体力"
+mp = "气力"
+hp_max = "体力上限"
+mp_max = "气力上限"
+
+# 监禁系统的逃脱对抗公式需要 hp/mp（ADR confinement-0002）。
+[bindings.confinement-system]
+hp = "体力"
+mp = "气力"
+hp_max = "体力上限"
+mp_max = "气力上限"
+
+[bindings.sleep-system]
+sanity = "精力"
+
+[bindings.h-time-stop]
+sanity = "精力"
+
+# 武侠战斗规则集是 mod 插件：可选属性走绑定。
+[bindings.combat-wuxia]
+weapon_base = "武器基础"

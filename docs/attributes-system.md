@@ -513,7 +513,8 @@ export const ATTR = {
 
 只有**插件在 `plugin.toml` 中声明了 `required_attributes`** 时才需要绑写 `bindings.toml`。
 
-大多数插件（h-core、combat-wuxia 等）直接引用 `ATTR` 常量中的中文属性名，**不走绑定系统**。
+大多数引擎插件（h-core 等）直接引用 `ATTR` 常量中的中文属性名，**不走绑定系统**；
+武侠规则集是 mod 插件，自己声明武侠属性名。
 这意味着用这些插件的 mod **默认不需要写 `bindings.toml`**。
 
 ### 什么时候才写
@@ -522,9 +523,9 @@ export const ATTR = {
 
 ```toml
 # bindings.toml
-[bindings.combat-wuxia]
+[bindings.combat-base]
 hp = "气血"          # 插件说 hp，mod 叫气血
-attack = "攻击力"     # 插件说 attack，mod 叫攻击力
+mp = "内力"          # 插件说 mp，mod 叫内力
 ```
 
 ### 不改名可以不写
@@ -714,13 +715,13 @@ name = "令狐冲"
 
 ### 如果插件声明了 required_attributes
 
-如果某个插件在 `plugin.toml` 里有 `required_attributes`，比如 combat-wuxia 需要 `attack`，
-且你在 `attributes.toml` 里不叫 `attack` 而叫 `"攻击力"`，
+如果某个插件在 `plugin.toml` 里有 `required_attributes`，比如 combat-base 需要 `hp`/`mp`，
+且你在 `attributes.toml` 里不叫 `hp` 而叫 `"气血"`，
 那就需要在 `bindings.toml` 里加一行：
 
 ```toml
-[bindings.combat-wuxia]
-attack = "攻击力"
+[bindings.combat-base]
+hp = "气血"
 ```
 
 ### 如果插件声明了 optional_attributes
@@ -765,8 +766,8 @@ id = "令狐冲"
 
 ```toml
 # bindings.toml——改 value
-[bindings.combat-wuxia]
-attack = "力道"          # 之前是 "攻击力"
+[bindings.combat-base]
+hp = "气血"          # 之前是 "体力"
 ```
 
 ---

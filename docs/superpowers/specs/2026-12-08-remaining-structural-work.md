@@ -14,11 +14,11 @@
 |--------|------|------|
 | A 战斗效果实例模型 | 已完成（2026-12-09） | 无 |
 | B 日志渲染统一 | 已完成（2026-12-08） | 无 |
-| C 插槽系统决策 | 待做（需用户裁决） | 无 |
+| C 插槽系统决策 | 已完成（2026-12-09，选择删除） | 无 |
 | D parseModData 拆分 + 数据边界校验 | 已完成（2026-12-09） | 无 |
 | E 工程基线（lint/边界检查/CI/测试基座） | 已完成（2026-12-08） | 无 |
-| F body-shape 随机测试稳定化 | 待做 | 无 |
-| G 战斗规则集下沉 mod 层 | 待做 | 需武侠 mod 可加载 |
+| F body-shape 随机测试稳定化 | 已完成（2026-12-09） | 无 |
+| G 战斗规则集下沉 mod 层 | 已完成（2026-12-09） | 无 |
 
 > E 完成说明：`npm run build` 剩余 3 条 `INEFFECTIVE_DYNAMIC_IMPORT` 均为 TOML 数据加载所有权重叠（bondage 插件/mod、h-hypnosis roleplay），已转交工作流 D。
 
@@ -34,7 +34,8 @@ H 静默 bug、`bondage_type` 漂移、`usedParams`、指令编号、事件总�
 
 ## 通用约束（每个工作流都适用）
 
-- 遵守 `AGENTS.md` 的三层铁律：core 不依赖 plugins/mods；插件之间不直接 import；
+- 遵守 `AGENTS.md` 的三层铁律：core 不依赖 plugins/mods；插件只 import 已声明依赖
+  （`plugin.toml` 的 `dependencies`/`extends`，未声明由 `check:boundaries` 拦截）；
   属性名不硬编码；错误必须 `errorReporter.report(...)`；每改一个系统同步更新对应唯一权威文档。
 - 工作区里有大量**未提交的既有改动**（尤其是 body-shape-system、talk-common 数据、docs）。
   不要回滚、重写或"顺手整理"不属于本工作流的改动；`git status` 先看清再动手。
@@ -203,8 +204,8 @@ H 静默 bug、`bondage_type` 漂移、`usedParams`、指令编号、事件总�
 
 ### 目标
 1. 引入 ESLint（flat config，vue + typescript 插件）+ Prettier，只对新增/修改文件强制。
-2. 一个零依赖的 `scripts/check-boundaries.cjs`：core 不得 import plugins/ui/mods；plugins 不得
-   import mods；plugins 之间不得互相 import（既有例外必须显式登记并写明理由）。
+2. `scripts/check-boundaries.cjs`：core 不得 import plugins/ui/mods；plugins 不得 import mods；
+   plugins 之间只能 import `plugin.toml` 中声明过的依赖，未声明或成环即失败。
 3. GitHub Actions CI：`typecheck + test:unit + test:integration`（或全量）+ `check:catalog` +
    `validate`。
 4. 统一插件发现：一个 `discoverEnginePlugins()`（或等价）被 main 与测试复用，消除
@@ -213,7 +214,7 @@ H 静默 bug、`bondage_type` 漂移、`usedParams`、指令编号、事件总�
 
 ### 验收标准
 - `npm run lint` 在现有代码上可运行（允许阶段性 warning 预算，但不得跳过错误）。
-- `npm run check:boundaries` 通过；故意新增一条跨插件 import 会让它失败。
+- `npm run check:boundaries` 通过；故意新增一条未声明的跨插件 import 会让它失败。
 - CI 在 PR 上运行且当前主分支为绿。
 - `npm run build` 不再出现 `INEFFECTIVE_DYNAMIC_IMPORT`。
 
@@ -248,7 +249,7 @@ H 静默 bug、`bondage_type` 漂移、`usedParams`、指令编号、事件总�
 - 引擎只保留一套通用战斗管线 `src/plugins/combat-base`（相位、效果区、钩子/动作/施加器/通道注册表）。
 - 武侠规则集作为 `mods/武侠/plugins/combat-wuxia`（或等价 mod 插件）存在；其它题材 mod 自带自己的规则集（如 combat-magic），引擎不需要为每类题材加一份战斗插件。
 - 前置条件：`mods/武侠` 目前没有 `meta.toml`/`bindings.toml`，还不是可加载 mod；需要先让它成为真正的 mod。
-- 现存违规（工作流 E 已记录）：`combat-wuxia/index.ts` 直接 import `../combat-base/effect-entry`；下沉时一并消除。
+- `combat-wuxia/index.ts` 对 `../combat-base/effect-entry` 的 import 属于已声明依赖（`plugin.toml` 声明了 combat-base），不再是违规；下沉到 mod 层后自然消失。
 
 ### 非目标
 - 不在本工作流内改战斗公式或数据格式。

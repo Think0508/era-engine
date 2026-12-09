@@ -1,13 +1,12 @@
 // 注释：formula-channels 测试——公式中间量通道机制（combat-base 通用层）
-// 覆盖：累加/合并语义（set 覆盖、flat/percent 相加）、通道注册表、钩子返回值归一化、明细格式化，
-// 并与 combat-wuxia 的本地 applyChannel 做交叉断言（两处语义必须一致）
+// 覆盖：累加/合并语义（set 覆盖、flat/percent 相加）、通道注册表、钩子返回值归一化、明细格式化。
+// 与规则集本地实现的交叉断言已迁到对应 mod 的规则集测试。
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
   accumulateChannel, applyChannel, channelOf, clearChannels, formatChannelBag, formatParts,
   getChannelDefs, getChannelIds, hasChannel, isChannelBagEmpty, mergeChannelBags,
   normalizeFormulaResult, registerChannel, zeroChannelBag,
 } from './formula-channels'
-import { applyChannel as wuxiaApplyChannel } from '../combat-wuxia/formula'
 
 // ⚠️ 通道名/中间量名属"结构数据"，不是 attributes.toml 属性——中文 key 必须经变量/helper 间接取
 // （scan-attr-refs 契约：`obj['中文']` 会被判为属性引用）
@@ -63,8 +62,8 @@ describe('公式通道：注册表', () => {
   beforeEach(() => { clearChannels() })
 
   it('注册/幂等覆盖/查询/清空', () => {
-    registerChannel({ id: '风格系数', label: '风格系数', description: 'a', source: 'combat-wuxia' })
-    registerChannel({ id: '风格系数', label: '风格系数（改）', source: 'combat-wuxia' })
+    registerChannel({ id: '风格系数', label: '风格系数', description: 'a', source: 'test-source' })
+    registerChannel({ id: '风格系数', label: '风格系数（改）', source: 'test-source' })
     registerChannel({ id: '', label: '空 id 应被忽略' } as any)
     expect(hasChannel('风格系数')).toBe(true)
     expect(getChannelIds()).toEqual(['风格系数'])
@@ -99,21 +98,5 @@ describe('公式通道：明细格式化', () => {
     expect(text).toContain('防御 set 0')
     expect(formatParts({ 力道项: 300, 精通系数: 1.44 })).toContain('力道项=300')
     expect(formatChannelBag(zeroChannelBag())).toBe('')
-  })
-})
-
-describe('公式通道：与 combat-wuxia 本地实现语义一致（不跨插件 import 的守卫）', () => {
-  it('applyChannel 在 base 与 wuxia 两处结果一致', () => {
-    const cases: { base: number; mod: any }[] = [
-      { base: 100, mod: undefined },
-      { base: 100, mod: { flat: 0, percent: 0 } },
-      { base: 0, mod: { flat: 10, percent: 0 } },
-      { base: 1.7785347, mod: { flat: 0, percent: 0.1 } },
-      { base: 55, mod: { flat: 5, percent: 0.2, set: 40 } },
-      { base: -3, mod: { flat: 3, percent: 1 } },
-    ]
-    for (const c of cases) {
-      expect(wuxiaApplyChannel(c.base, c.mod)).toBe(applyChannel(c.base, c.mod))
-    }
   })
 })

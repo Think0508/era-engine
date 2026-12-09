@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildPluginDiscovery } from './plugin-discovery'
+import { buildPluginDiscovery, modPluginFilePairsOf } from './plugin-discovery'
 
 describe('buildPluginDiscovery', () => {
   it('按目录聚合 plugin.toml 与 index 模块', () => {
@@ -30,5 +30,29 @@ describe('buildPluginDiscovery', () => {
       { '/mods/m/plugins/x/plugin.toml': 'id="x"' },
     )
     expect(d.modPluginOrphans).toEqual(['y'])
+  })
+})
+
+describe('modPluginFilePairsOf', () => {
+  it('只返回指定 mod 的 index/plugin.toml 成对文件', () => {
+    const pairs = modPluginFilePairsOf(
+      'm',
+      [
+        '/mods/m/plugins/x/index.ts',
+        '/mods/other/plugins/x/index.ts',
+        '/mods/m/plugins/orphan/index.ts',
+      ],
+      [
+        '/mods/m/plugins/x/plugin.toml',
+        '/mods/other/plugins/x/plugin.toml',
+      ],
+    )
+    expect(pairs).toEqual([
+      {
+        id: 'x',
+        indexPath: '/mods/m/plugins/x/index.ts',
+        tomlPath: '/mods/m/plugins/x/plugin.toml',
+      },
+    ])
   })
 })

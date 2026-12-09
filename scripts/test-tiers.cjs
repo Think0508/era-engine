@@ -22,7 +22,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '..')
-const SCAN_DIRS = ['src', 'tools']
+const SCAN_DIRS = ['src', 'tools', 'mods']
 const HEAVY_RE = /loadMod\(|parseModData\(|talkCommonOnEnable/
 
 /** 递归收集 *.test.ts（跳过 node_modules / dist） */

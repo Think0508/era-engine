@@ -34,8 +34,6 @@ export const ATTR = {
   LUST: '欲望', EXPOSURE: '露出', SADISM: '施虐', MASOCHISM: '受虐',
   // 战斗（走绑定系统的通用名）
   ATTACK: 'attack', DEFENSE: 'defense', SPEED: 'speed',
-  // 武侠战斗（combat-wuxia 独有，不走绑定）
-  STR: '力道', CON: '根骨', WILL: '定力', AGI: '灵敏', FORT: '福缘',
 } as const
 
 // 命名空间搜索顺序

@@ -26,7 +26,7 @@ export function loadDefinitions(rawTomlMap: RawTomlMap, mod: LoadedMod, modName:
   const statusData = loadMerged<Record<string, StatusEffectDef>>('status-effects.toml', 'status-effects')
   if (statusData) mod.statusEffects = statusData
 
-  // 注释：加载 battle-effects.toml（战斗效果定义库，combat-wuxia 消费）——
+  // 注释：加载 battle-effects.toml（战斗效果定义库，战斗规则集插件消费）——
   // 插件默认 + mod 定义 deepMerge（与 status-effects 同构的通用数据桶）
   const battleEffectData = loadMerged<Record<string, BattleEffectDef>>('battle-effects.toml', 'effects')
   if (battleEffectData) mod.battleEffects = battleEffectData

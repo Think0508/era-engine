@@ -1,6 +1,6 @@
 // 注释：战斗效果库条目校验（combat-base 自有动作的契约）
 //
-// 分工：通用契约（delivery/相位/施加器/merge/统计键/通道…）由消费方 combat-wuxia 的
+// 分工：通用契约（delivery/相位/施加器/merge/统计键/通道…）由消费方规则集插件的
 // validateBattleData 负责（它需要动作表已注册）；本文件只校验 **combat-base 自有动作**
 // 额外要求的字段——目前是 modify_attribute 的 attr。
 //
@@ -9,14 +9,14 @@
 // 属性定义存在（readEffective：definitions[name]），未定义的属性只会拿到裸值，
 // 效果静默无效（作者以为加了 20 点，实际一点没加）。故在加载期拦下。
 //
-// 上报姿态沿用本项目战斗校验既有写法（errorReporter.report + 条目名 + 建议，见 combat-wuxia/index.ts）。
+// 上报姿态沿用本项目战斗校验既有写法（errorReporter.report + 条目名 + 建议，见上层规则集插件）。
 
 import { errorReporter } from '../../core/error-reporter'
 import { modLoader } from '../../core/mod-loader'
 
 /**
  * 校验 `definitions/battle-effects.toml` 里 combat-base 自有动作的库条目契约，上报 error。
- * 调用点：onEnable（加载期）+ `game:mod_loaded`（热重载后重跑），与 combat-wuxia 的 validateBattleData 对齐。
+ * 调用点：onEnable（加载期）+ `game:mod_loaded`（热重载后重跑），与上层规则集插件的 validateBattleData 对齐。
  * @returns 本次上报的错误条数（0 = 无问题；测试/调用方可直接断言）
  */
 export function validateBattleEffectDefs(): number {

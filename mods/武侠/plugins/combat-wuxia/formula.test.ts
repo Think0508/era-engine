@@ -2,10 +2,11 @@
 // 威力曲线/防御基准/伤害公式（力道×3、暗毒灵敏×3、系数 /1000、多段、平A）与通道应用
 import { describe, it, expect } from 'vitest'
 import {
-  BASE_HIT_RATE, HIT_K, aimValue, computeDefaultAttack, computeHitRate, computePoisonBase,
+  BASE_HIT_RATE, HIT_K, aimValue, applyChannel, computeDefaultAttack, computeHitRate, computePoisonBase,
   computePoisonDot, computeStandardDamage, defenseBase, masteryCoefficient, powerCurve,
   styleCoefficient, styleScores, SKILL_STYLE_KEYS,
 } from './formula'
+import { applyChannel as baseApplyChannel } from '../../../../src/plugins/combat-base/formula-channels'
 
 // 面板（与 combat-wuxia.test.ts 同源）
 const CHAR_STYLE = { 轻灵: 40, 厚重: 40, 巧技: 30 }
@@ -220,5 +221,19 @@ describe('formula：毒（v1.2）', () => {
     })
     expect(r.value).toBe(Math.round(0.5 * 1.5 * (200 + 21.026304)))
     expect(part(r.parts, 'M快照')).toBeCloseTo(210.26304, 5)
+  })
+})
+
+describe('formula：与 combat-base 通用通道实现语义一致', () => {
+  it('applyChannel 两处结果一致（规则集不得漂移）', () => {
+    const cases: { base: number; mod: any }[] = [
+      { base: 100, mod: undefined },
+      { base: 100, mod: { flat: 0, percent: 0 } },
+      { base: 0, mod: { flat: 10, percent: 0 } },
+      { base: 1.7785347, mod: { flat: 0, percent: 0.1 } },
+      { base: 55, mod: { flat: 5, percent: 0.2, set: 40 } },
+      { base: -3, mod: { flat: 3, percent: 1 } },
+    ]
+    for (const c of cases) expect(applyChannel(c.base, c.mod)).toBe(baseApplyChannel(c.base, c.mod))
   })
 })

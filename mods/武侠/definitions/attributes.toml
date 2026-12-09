@@ -1,6 +1,5 @@
-# combat-wuxia 插件默认属性定义（插件默认层 Layer 1）
-# 武侠六维 + 武学系数 + 风格三值：mod 可 override（武侠 mod 在 definitions/attributes.toml 中覆盖默认值）
-# 六维（悟性不参与战斗公式，供战斗外成长系统用）
+# 武侠 mod 属性定义（Layer 3）：武侠六维 + 武学系数 + 风格三值 + 武器基础。
+# 由 mods/武侠/plugins/combat-wuxia 规则集消费；mod 内其它系统可自由引用。
 [attributes]
 "力道" = { type = "number", default = 0, category = "base", display = true, display_group = "combat", description = "武侠六维：攻击力基础（combat-wuxia）" }
 "根骨" = { type = "number", default = 0, category = "base", display = true, display_group = "combat", description = "武侠六维：防御/体力上限基础（combat-wuxia）" }
@@ -25,3 +24,6 @@
 
 # 人物毒功（风格第四维——与轻灵/厚重/巧技同档的永久积累值；只走毒线，不进风格系数/精通系数）
 "毒功" = { type = "number", default = 0, category = "base", display = true, display_group = "combat", description = "人物毒功：毒伤害的积累加成（毒功系数 (1+技能毒性/1000)×(1+毒功/50)、毒功精通 1+毒功/200）（combat-wuxia）" }
+
+# 武器基础伤害（装备系统接入前恒 0；combat-wuxia 通过 bindings 的 weapon_base 读取）
+"武器基础" = { type = "number", default = 0, category = "base", display = true, display_group = "combat", description = "武器基础伤害（装备系统接入前 = 0）" }

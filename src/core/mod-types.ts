@@ -870,7 +870,7 @@ export function hasStackLevelConcept(
   return isStackable(def) || def?.stack_decay !== undefined
 }
 
-// ── 战斗效果定义库（combat-wuxia 战斗系统消费；core 仅作通用数据桶）──
+// ── 战斗效果定义库（战斗规则集插件消费；core 仅作通用数据桶）──
 // definitions/battle-effects.toml 的 [effects.xxx] 条目；插件默认层 + mod 层 deepMerge。
 // 战斗本地管线（combat-base 相位）消费；语义（delivery/settle/action/stat…）由战斗插件校验。
 //
@@ -947,10 +947,10 @@ export interface AbilityDef {
   condition?: string
   xp_curve?: string     // linear/exponential/custom/geometric
   xp_per_level?: number | number[] | { base: number; ratio?: number }  // geometric: 对象（base/ratio）
-  // 注释：能力类别（combat-wuxia 的七系：拳掌/指腿/刀剑/奇兵/暗毒/气功/异术；实战唯一系别）
+  // 注释：能力类别（七系：拳掌/指腿/刀剑/奇兵/暗毒/气功/异术；实战唯一系别，取值由战斗规则集插件校验）
   // **只用于主动技能**（type="active"）：伤害公式/可用技筛选读它；被动技能写它 = 惰性字段（加载期 warning）
   category?: string
-  // 注释：**被动技能类别**（2026-09-23）——只用于 type="passive"，取值由 combat-wuxia 校验：
+  // 注释：**被动技能类别**（2026-09-23）——只用于 type="passive"，取值由战斗规则集插件校验：
   // 内功 / 护体 / 轻功 / 异术（与主动的 category 是两个字段，故"异术"同名不冲突）。
   // UI 的「已修炼内功/护体/轻功/异术」四栏与"按类别的加成/条件"都读它；tags 只做横切分类。
   passive_kind?: string
@@ -1358,7 +1358,7 @@ export interface LoadedMod {  id: string
   items: Record<string, ItemDef>
   sets: SetDef[]
   statusEffects: Record<string, StatusEffectDef>
-  // 注释：战斗效果定义库（combat-wuxia 消费；core 仅作通用数据桶，不认知语义）
+  // 注释：战斗效果定义库（战斗规则集插件消费；core 仅作通用数据桶，不认知语义）
   battleEffects: Record<string, BattleEffectDef>
   abilities: Record<string, AbilityDef>
   // 注释：秘籍定义（2026-09-23 秘籍-技能系统；core 仅作通用数据桶，语义由 manual-system 解释）

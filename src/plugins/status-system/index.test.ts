@@ -23,7 +23,6 @@ import { onLoad, onEnable, applyStatus, removeStatus, effectiveStack } from './i
 const stubCtx: any = {
   api: apiSystem,
   events: eventBus,
-  ui: { registerSlot: () => {} },
   commands: { register: () => {} },
 }
 

@@ -14,7 +14,7 @@ import { modLoader } from '../core/mod-loader'
 import { conditionEngine } from '../core/condition-engine'
 import { onLoad as bsOnLoad, onEnable as bsOnEnable } from './body-shape-system/index'
 
-const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry, ui: { registerSlot: () => {} } }
+const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry }
 
 let booted = false
 async function ensureBoot(): Promise<void> {

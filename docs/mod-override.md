@@ -69,7 +69,6 @@ Layer 3（`definitions/`）不使用路径匹配，文件直接按声明的 ID �
 | 前提（Premise） | `registerPremise(id, handler)` 同名 ID 覆盖 | 插件注册了 `EXPECTED`，mod 插件重注册覆盖 |
 | 效果类型（Effect type） | `effectTypeRegistry.register(type, handler)` 同名覆盖 | 同上 |
 | 指令 | `commandRegistry.register(cmd)` 同名 `id` 覆盖 | 同上 |
-| UI 插槽 | `ctx.ui.registerSlot(slotName, item)` 同名 `id` 覆盖 | 同上 |
 
 运行时 override 按**加载顺序**决定（不报错）：
 

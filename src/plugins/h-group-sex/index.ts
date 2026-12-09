@@ -449,17 +449,6 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
   // TODO: 注册 run_all_group_sex_template 指令（A/B 轮流）
   // TODO: 注册 edit_group_sex_template 指令（打开模板编辑器面板）
 
-  // 注释：Step 11 — 注册 UI 插槽 — 群交状态标签
-  try {
-    ctx.ui.registerSlot('character-tag', {
-      id: 'group-sex-tag',
-      component: 'GroupSexTag' as any,
-      priority: 45,
-      condition: () => groupSexMode,
-    })
-  } catch { /* UI 未就绪 */ }
-
-  // 注释：注册 UI 插槽 — 模板编辑器面板
   // TODO: 编辑群交模板面板（槽位分配 + NPC 邀请 + AI 类型选择）
 
   // 注释：读档后清理群交模式开关（2026-08-14 存档复刻）——groupSexMode 为模块级瞬态，

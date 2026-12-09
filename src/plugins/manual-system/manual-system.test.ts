@@ -45,7 +45,6 @@ function makeMockCtx(): any {
       call: (ns: string, method: string, ...args: any[]) => apiSystem.call(ns, method, ...args),
     },
     commands: { register: () => {}, unregister: () => {} },
-    ui: { registerSlot: () => {} },
     parent: null,
     events: {
       on: (e: string, h: Function) => eventBus.on(e, h as any),

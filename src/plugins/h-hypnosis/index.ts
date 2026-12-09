@@ -461,16 +461,6 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
     getTypeName: (charId: string) => HYPNOSIS_TYPE_NAMES[getUnconsciousH(charId) >= 4 && getUnconsciousH(charId) <= 7 ? getUnconsciousH(charId) - 3 : 0] ?? '无',
   })
 
-  // 注册 UI 插槽 — 催眠状态标签
-  try {
-    ctx.ui.registerSlot('character-tag', {
-      id: 'hypnosis-tag',
-      component: 'HypnosisTag' as any,
-      priority: 40,
-      condition: (gc: any) => gc?.selectedCharacterId ? (getUnconsciousH(gc.selectedCharacterId) >= 4 && getUnconsciousH(gc.selectedCharacterId) <= 7) : false,
-    })
-  } catch { /* UI 未就绪 */ }
-
   // 注释：读档后重置上次催眠类型（2026-08-14 存档复刻）——瞬态 UI/指令默认值
   ctx.events.on('game:load', () => {
     lastHypnosisType = 1

@@ -21,7 +21,6 @@ const stubCtx: any = {
   api: apiSystem,
   events: eventBus,
   commands: commandRegistry,
-  ui: { registerSlot: () => {} },
 }
 
 const PERSONA = ['坚定度', '道德感', '贞操观']

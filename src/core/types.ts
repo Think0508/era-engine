@@ -1,4 +1,3 @@
-import type { Component } from 'vue'
 import type { CommandDef } from './command-registry'
 
 export interface GameTimeData {
@@ -93,13 +92,6 @@ export interface GameContext {
   eventPayload?: any
 }
 
-export interface UISlotItem {
-  id: string
-  component: Component
-  priority: number
-  condition?: (ctx: GameContext) => boolean
-}
-
 export interface PluginContext {
   api: {
     register: (namespace: string, methods: Record<string, Function>) => void
@@ -109,9 +101,6 @@ export interface PluginContext {
   commands: {
     register: (cmd: CommandDef) => void
     unregister: (id: string) => void
-  }
-  ui: {
-    registerSlot: (slotName: string, item: UISlotItem) => void
   }
   parent: {
     api: Record<string, any>

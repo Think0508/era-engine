@@ -8,7 +8,6 @@ import { gameContext } from '../core/game-context'
 import { modLoader } from '../core/mod-loader'
 import { apiSystem } from '../core/api'
 import { PluginManager } from '../core/plugin-manager'
-import { SlotRegistry } from '../ui/slots/slot-registry'
 
 // 注释：Phase 6 集成测试——map-system + character-system 协同工作
 
@@ -53,7 +52,6 @@ const pluginModules = {
 
 describe('Phase 6 集成测试', () => {
   let pluginManager: PluginManager
-  let slotRegistry: SlotRegistry
 
   beforeEach(async () => {
     entitySystem.clear()
@@ -73,8 +71,7 @@ describe('Phase 6 集成测试', () => {
     if (startLoc) gameContext.setLocation(startLoc)
 
     // 注释：创建 plugin-manager 并加载插件
-    slotRegistry = new SlotRegistry()
-    pluginManager = new PluginManager(apiSystem, eventBus, slotRegistry, commandRegistry)
+    pluginManager = new PluginManager(apiSystem, eventBus, commandRegistry)
 
     const enginePlugins = new Map<string, { toml: string; module?: any }>()
     // 注释：读取插件 plugin.toml

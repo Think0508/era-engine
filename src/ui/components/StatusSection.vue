@@ -113,8 +113,6 @@ const emotionBars = computed(() => {
         />
       </div>
 
-      <!-- 注释：status-extra 插槽（插件扩展） -->
-      <!-- TODO(phase-6+): 插件通过 SlotRegistry 注册 status-extra -->
     </div>
   </CollapsibleSection>
 </template>

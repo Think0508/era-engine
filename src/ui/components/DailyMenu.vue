@@ -85,8 +85,6 @@ async function executeCommand(commandId: string) {
       </div>
     </div>
 
-    <!-- 注释：daily-menu 插槽（插件可注册更多菜单项） -->
-    <!-- TODO(phase-6+): 插件通过 SlotRegistry 注册 daily-menu 插槽 -->
   </div>
 </template>
 

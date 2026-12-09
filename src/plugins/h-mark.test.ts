@@ -23,7 +23,6 @@ const stubCtx: any = {
   api: apiSystem,
   events: eventBus,
   commands: commandRegistry,
-  ui: { registerSlot: () => {} },
 }
 
 describe('h-mark 刻印存储（按名键统一）', () => {

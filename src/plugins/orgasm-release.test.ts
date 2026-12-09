@@ -25,7 +25,6 @@ const stubCtx: any = {
   api: apiSystem,
   events: eventBus,
   commands: commandRegistry,
-  ui: { registerSlot: () => {} },
 }
 
 function registerOrgasmChar(id: string, hState: any, params: Record<string, number>, abilities: any = {}): any {

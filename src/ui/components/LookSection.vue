@@ -66,8 +66,6 @@ const allCharactersAtLocation = computed(() => gameStore.charactersAtLocation)
       </div>
     </CollapsibleSection>
 
-    <!-- 注释：look-extra 插槽（插件扩展） -->
-    <!-- TODO(phase-6+): 插件通过 SlotRegistry 注册 look-extra -->
   </CollapsibleSection>
 </template>
 

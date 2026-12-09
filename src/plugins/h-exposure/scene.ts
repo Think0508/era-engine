@@ -254,18 +254,4 @@ export function registerExposureSceneLogic(ctx: PluginContext): void {
   ctx.events.on('game:load', () => {
     lastActionTimeCost = 10
   })
-
-  // 注释：注册 UI 插槽 — 露出状态标签 `<露>`
-  // TODO: 创建 Vue 组件（与 h-hidden HiddenSexTag 同为半成品占位，H UI 完整版落地）
-  try {
-    ctx.ui.registerSlot('character-tag', {
-      id: 'exposure-tag',
-      component: 'ExposureTag' as any,
-      priority: 60,
-      condition: (gameCtx: any) => {
-        if (!gameCtx?.selectedCharacterId) return false
-        return getMode(gameCtx.selectedCharacterId) >= 1
-      },
-    })
-  } catch { /* UI 未就绪 */ }
 }

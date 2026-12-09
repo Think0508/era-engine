@@ -552,7 +552,7 @@ describe('Phase H 集成测试', () => {
     await modLoader.loadMod('test-mod')
 
     // 注释：镜像 boot——effect-system/h-core 的 effect type 注册进全局 registry + apiSystem
-    const stubCtx: any = { api: apiSystem, events: { on: () => {}, off: () => {} }, commands: { register: () => {} }, ui: { registerSlot: () => {} } }
+    const stubCtx: any = { api: apiSystem, events: { on: () => {}, off: () => {} }, commands: { register: () => {} } }
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)

@@ -19,7 +19,6 @@ const stubCtx: any = {
   api: apiSystem,
   events: eventBus,
   commands: commandRegistry,
-  ui: { registerSlot: () => {} },
 }
 
 describe('T1 口上权重系统', () => {

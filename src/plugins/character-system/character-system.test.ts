@@ -21,7 +21,6 @@ describe('character-system 离线生命周期', () => {
     },
     events: { on: () => {}, off: () => {}, emit: async () => {} },
     commands: { register: () => {}, unregister: () => {} },
-    ui: { registerSlot: () => {} },
     parent: null,
     gameState: { currentLocation: null, player: null, time: { minute: 0, hour: 8, day: 1, month: 1, year: 1 } },
   }

@@ -311,7 +311,6 @@ describe('confinement-system', () => {
         api: apiSystem,
         events: eventBus,
         commands: commandRegistry,
-        ui: { registerSlot: () => {} },
       }
       await confinementOnEnable(stubCtx2).catch(() => {})
       await confinementOnEnable(stubCtx2).catch(() => {})

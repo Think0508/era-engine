@@ -4,14 +4,6 @@ import type { ApiSystem } from './api'
 import type { EventBus } from './event-bus'
 import { conditionRegistry } from './condition-registry'
 import type { CommandRegistry, CommandDef } from './command-registry'
-import type { UISlotItem } from './types'
-
-// 注释：SlotRegistry 最小结构接口——core 不依赖 ui 层实现，只声明所需方法
-// 真实 SlotRegistry 类（src/ui/slots/slot-registry.ts）结构兼容此接口
-export interface SlotRegistryLike {
-  register(slotName: string, item: UISlotItem): void
-  unregister(slotName: string, id: string): void
-}
 import { resolveDataDependencies, type DataDependencyInfo } from './data-dependencies'
 import { errorReporter } from './error-reporter'
 
@@ -38,7 +30,6 @@ interface PluginDef {
 class PluginManager {
   private apiSystem: ApiSystem
   private eventBus: EventBus
-  private slotRegistry: SlotRegistryLike | null
   private commandRegistry: CommandRegistry | null
   private plugins = new Map<string, PluginDef>()
   private activeParentApis = new Map<string, Record<string, any>>()
@@ -47,12 +38,10 @@ class PluginManager {
   constructor(
     apiSystem: ApiSystem,
     eventBus: EventBus,
-    slotRegistry: SlotRegistryLike | null = null,
     commandRegistry: CommandRegistry | null = null,
   ) {
     this.apiSystem = apiSystem
     this.eventBus = eventBus
-    this.slotRegistry = slotRegistry
     this.commandRegistry = commandRegistry
   }
 
@@ -288,14 +277,6 @@ class PluginManager {
         unregister: (id: string) => {
           if (this.commandRegistry) {
             this.commandRegistry.unregister(id)
-          }
-        },
-      },
-      ui: {
-        // 注释：registerSlot——真正注册到 SlotRegistry（当前空实现→真实注入）
-        registerSlot: (slotName: string, item: any) => {
-          if (this.slotRegistry) {
-            this.slotRegistry.register(slotName, item)
           }
         },
       },

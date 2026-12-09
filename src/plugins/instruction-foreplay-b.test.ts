@@ -31,7 +31,6 @@ const stubCtx: any = {
   api: apiSystem,
   events: eventBus,
   commands: commandRegistry,
-  ui: { registerSlot: () => {} },
 }
 
 const execCtx = makeTestExecCtx

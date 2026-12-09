@@ -372,17 +372,4 @@ export function registerHiddenSexSceneLogic(ctx: PluginContext): void {
   ctx.events.on('game:load', () => {
     lastActionTimeCost = 10
   })
-
-  // 注释：注册 UI 插槽 — 隐奸状态标签
-  try {
-    ctx.ui.registerSlot('character-tag', {
-      id: 'hidden-sex-tag',
-      component: 'HiddenSexTag' as any,   // 注释：TODO — 创建 Vue 组件
-      priority: 50,
-      condition: (gameCtx: any) => {
-        if (!gameCtx?.selectedCharacterId) return false
-        return getMode(gameCtx.selectedCharacterId) >= 1
-      },
-    })
-  } catch { /* UI 未就绪 */ }
 }

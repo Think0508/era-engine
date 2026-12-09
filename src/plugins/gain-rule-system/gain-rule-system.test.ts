@@ -24,7 +24,6 @@ const stubCtx: any = {
   api: apiSystem,
   events: { on: () => {}, off: () => {}, emit: () => {} },
   commands: { register: () => {}, unregister: () => {} },
-  ui: { registerSlot: () => {} },
 }
 
 function getChar(id: string): any {

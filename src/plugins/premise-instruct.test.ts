@@ -18,7 +18,6 @@ const stubCtx: any = {
   api: apiSystem,
   events: eventBus,
   commands: commandRegistry,
-  ui: { registerSlot: () => {} },
 }
 
 describe('premise-instruct 前提语义矩阵', () => {

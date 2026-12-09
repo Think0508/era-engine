@@ -26,7 +26,6 @@ const stubCtx: any = {
   api: apiSystem,
   events: eventBus,
   commands: commandRegistry,
-  ui: { registerSlot: () => {} },
 }
 
 describe('T3 行为地文（talk_common 组合 + 混合率）', () => {

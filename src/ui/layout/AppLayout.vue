@@ -1,10 +1,9 @@
 // 注释：AppLayout 根布局——按 (executionState × mode × theme) 选子布局
 
 <script setup lang="ts">
-import { computed, inject, provide } from 'vue'
+import { computed } from 'vue'
 import { useGameStore } from '../stores/game-store'
 import { useUIStore } from '../stores/ui-store'
-import { SlotRegistry, SLOT_REGISTRY_KEY } from '../slots/slot-registry'
 import ExplorationLayout from './ExplorationLayout.vue'
 import ModernLayout from './ModernLayout.vue'
 import FullScreenTextLayout from './FullScreenTextLayout.vue'
@@ -14,10 +13,6 @@ import MapLayout from './MapLayout.vue'
 import FullscreenOutput from '../components/FullscreenOutput.vue'
 import FullscreenHistory from '../components/FullscreenHistory.vue'
 import SystemPanel from '../components/SystemPanel.vue'
-
-// 注释：使用 main.ts 提供的 SlotRegistry（不存在时自己创建兜底）
-const slotRegistry = inject<SlotRegistry>(SLOT_REGISTRY_KEY) ?? new SlotRegistry()
-provide(SLOT_REGISTRY_KEY, slotRegistry)
 
 const gameStore = useGameStore()
 const uiStore = useUIStore()

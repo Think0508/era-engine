@@ -27,7 +27,6 @@ const stubCtx: any = {
   api: apiSystem,
   events: eventBus,
   commands: commandRegistry,
-  ui: { registerSlot: () => {} },
 }
 
 describe('原生通用口上（characterDialogue 插件默认层兜底）', () => {

@@ -84,10 +84,6 @@ _Avoid_: Referring to commands only by display number in scripts, unstable numer
 A temporary number displayed next to a command label in the command bar (e.g. `交谈 [12]`), assigned dynamically at render time based on the currently visible commands. Numeric shortcuts enable keyboard and on-screen numpad input. They are not guaranteed to be stable across mode switches, filter changes, or plugin updates; automation uses Command IDs instead.
 _Avoid_: Treating numeric shortcuts as persistent identifiers, expecting the same command to keep the same number in all contexts
 
-**UI slot**:
-A named extension point in the UI where plugins and mods register custom components. Managed by the SlotRegistry (ui layer) for non-command visual extensions (e.g. `location-panel` for custom location info, `status-extra` for extra status rows, `look-extra` for custom look content, `daily-menu` for daily menu items, `system-panel` for system panel tabs, `character-panel-tab` for character panel tabs). Commands do NOT use SlotRegistry — they use CommandRegistry. Slot items have id, component, priority, and optional condition; items are sorted by priority (ascending) and filtered by condition at render time.
-_Avoid_: Using slots for commands, single global slot, slot without condition support
-
 **Display group**:
 A grouping key on attribute definitions (`display_group` field in `attributes.toml`) that clusters related attributes in the UI. Used by Status, Parameter, and Look sections. Groups can be folded (nested CollapsibleSection with `foldKey='{section}-{group}'`). Group titles can be toggled on/off in options (default off — flat display, but folding still works by group). Groups are ordered by first appearance in attributes.toml.
 _Avoid_: Hardcoded groups, group ordering by separate config, display_group as UI-only concept without data backing

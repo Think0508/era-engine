@@ -3,7 +3,7 @@
 // 在主显示区弹出大框架（覆盖主界面）
 // 选项卡切换 + 折叠项
 // 关闭：点击面板外/ESC/手机返回键 → setActivePanel(null)
-// 面板内容通过 slot registry 注册（system-panel-{id} 插槽）
+// 面板内容按 uiStore.activePanel 渲染
 
 <script setup lang="ts">
 import { onMounted, onUnmounted } from 'vue'

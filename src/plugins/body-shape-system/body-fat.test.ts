@@ -12,7 +12,7 @@ import { onLoad as bsOnLoad, onEnable as bsOnEnable } from './index'
 import { clearBodyFatWarnings } from './body-fat'
 import { sampleBodyFat } from './generate'
 
-const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry, ui: { registerSlot: () => {} } }
+const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry }
 
 let booted = false
 async function ensureBoot(): Promise<void> {
@@ -161,8 +161,9 @@ describe('body-shape-system 女性体脂率', () => {
   it('generateBodyFat / applyGeneratedBodyFat（age 10 当前按因子）', async () => {
     makeChar('bg', { base: { 性别: 2, 年龄: 10 } })
     const g = await call('body-shape', 'generateBodyFat', { age: 10 })
+    // 模型性质：成年基准的生成范围是 [10,45]（主体 [17,35]、低尾 [10,17]、高尾 [35,45]）。
     expect(g.成年基准体脂率).toBeGreaterThanOrEqual(10)
-    expect(g.成年基准体脂率).toBeLessThanOrEqual(43)
+    expect(g.成年基准体脂率).toBeLessThanOrEqual(45)
     expect(g.阶段).toBe('儿童')
     expect(g.当前体脂率).toBeCloseTo(g.成年基准体脂率 * 0.83, 6)
     const m = await call('body-shape', 'applyGeneratedBodyFat', 'bg', { age: 10 })

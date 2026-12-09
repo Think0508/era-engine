@@ -12,7 +12,7 @@ import { onLoad as bsOnLoad, onEnable as bsOnEnable } from './index'
 import { clearWeightWarnings } from './weight'
 import { sampleWeight } from './generate'
 
-const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry, ui: { registerSlot: () => {} } }
+const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry }
 
 let booted = false
 async function ensureBoot(): Promise<void> {

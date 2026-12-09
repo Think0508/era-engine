@@ -9,7 +9,7 @@ import { conditionEngine } from '../../core/condition-engine'
 import { onLoad as bsOnLoad, onEnable as bsOnEnable } from './index'
 import * as acgModel from './acg'
 
-const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry, ui: { registerSlot: () => {} } }
+const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry }
 
 let booted = false
 async function ensureBoot(): Promise<void> {
@@ -39,6 +39,15 @@ const BIAO_ZHUN = '标准'
 const GU_YOU = '固有随机'
 const YUN_DONG = '运动健康'
 const names = () => Object.keys(def().archetypes)
+
+// 注释：固定种子的线性同余随机流——统计断言必须可复现；同一条流贯穿一个测试组。
+function lcg(seed: number): () => number {
+  let s = seed >>> 0
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0
+    return s / 4294967296
+  }
+}
 
 function ctx(id: string): any {
   return { player: null, location: null, time: { minute: 0, hour: 8, day: 1, month: 1, year: 1 }, selectedCharacterId: id, getEntity: () => null }
@@ -211,13 +220,15 @@ describe('body-shape-system ACG 幻想女角色', () => {
   })
 
   it('连续基线 5000：均值/罩杯细类/尾部在容差内', () => {
+    // 模型性质（ADR-0029 §3）：固定随机流下，连续分布的中心值/尾部比例落在文档实测容差内。
+    const rng = lcg(12345)
     const n = 5000
     const acc = { h: 0, w: 0, b: 0, under: 0, cup: 0, bust: 0, waist: 0, hip: 0, thigh: 0, proj: 0 }
     let zero = 0, hipHigh = 0, projHigh = 0
     const bustCounts: Record<string, number> = {}
     const cupCounts: Record<string, number> = {}
     for (let i = 0; i < n; i++) {
-      const g = acgModel.generateAcgInitials(def(), {})!
+      const g = acgModel.generateAcgInitials(def(), { rng })!
       const bust = g.围度.下胸围 + g.围度.罩杯差
       acc.h += g.成年基准身高; acc.w += g.成年基准体重; acc.b += g.成年基准体脂率
       acc.under += g.围度.下胸围; acc.cup += g.围度.罩杯差; acc.bust += bust
@@ -231,6 +242,8 @@ describe('body-shape-system ACG 幻想女角色', () => {
       if (g.围度.臀凸比 >= 3.0) projHigh++
     }
     const m = (k: keyof typeof acc) => acc[k] / n
+    // 均值锚点：身高中心 156.5、体重≈43、体脂≈20.2、下胸≈70.2、罩杯差≈11.6、
+    // 胸围≈81.9、腰≈56.9、臀≈82.6、大腿≈46.3、臀凸≈2.13（ADR-0029 §3 实测）。
     expect(m('h')).toBeGreaterThan(155.5); expect(m('h')).toBeLessThan(157.5)
     expect(m('w')).toBeGreaterThan(41.5); expect(m('w')).toBeLessThan(44.5)
     expect(m('b')).toBeGreaterThan(19); expect(m('b')).toBeLessThan(21)
@@ -241,37 +254,45 @@ describe('body-shape-system ACG 幻想女角色', () => {
     expect(m('hip')).toBeGreaterThan(81); expect(m('hip')).toBeLessThan(83.5)
     expect(m('thigh')).toBeGreaterThan(45); expect(m('thigh')).toBeLessThan(47)
     expect(m('proj')).toBeGreaterThan(2.0); expect(m('proj')).toBeLessThan(2.2)
+    // 尾部/点质量比例：零罩杯≈3%、臀围≥96（高尾）≈5%、臀凸≥3.0（高尾）≈8–10%。
     expect(zero / n).toBeGreaterThan(0.02); expect(zero / n).toBeLessThan(0.04)
     expect(hipHigh / n).toBeGreaterThan(0.04); expect(hipHigh / n).toBeLessThan(0.09)
     expect(projHigh / n).toBeGreaterThan(0.08); expect(projHigh / n).toBeLessThan(0.12)
+    // 分类完备：每个样本恰好落进一个胸围细类、一个罩杯细类。
     expect(Object.values(bustCounts).reduce((a, b) => a + b, 0)).toBe(n)
     expect(Object.values(cupCounts).reduce((a, b) => a + b, 0)).toBe(n)
+    // 分布形状：中间区间仍占多数（“中间最大、两端厚尾”，不是强双峰）。
     expect(bustCounts[BIAN_XIAO] + bustCounts[BIAO_ZHUN]).toBeGreaterThan(n * 0.3)
     expect(cupCounts[BIAN_XIAO] + cupCounts[BIAO_ZHUN]).toBeGreaterThan(n * 0.4)
   })
 
   it('9 类权重：固有随机≈30%，8 类各≈8.75%', () => {
+    // 模型性质（ADR-0030 §3）：人设权重 0.30 + 8×0.0875；固定流下固有随机落在 30%±4%。
+    const rng = lcg(23456)
     const raw = def()
     const d = { ...raw, archetypes_enabled: true }
     const ns = names()
     const counts: Record<string, number> = {}
     const n = 3000
     for (let i = 0; i < n; i++) {
-      const g = acgModel.generateAcgInitials(d, {})!
+      const g = acgModel.generateAcgInitials(d, { rng })!
       counts[g.人设 ?? '?'] = (counts[g.人设 ?? '?'] ?? 0) + 1
     }
-    expect(counts[GU_YOU] ?? 0).toBeGreaterThan(n * 0.26)
-    expect(counts[GU_YOU] ?? 0).toBeLessThan(n * 0.34)
+    expect(counts[GU_YOU] ?? 0).toBeGreaterThan(n * 0.26) // 固有随机不低于 26%
+    expect(counts[GU_YOU] ?? 0).toBeLessThan(n * 0.34) // 且不高于 34%
     for (const name of ns.slice(1)) {
-      expect(counts[name] ?? 0).toBeGreaterThan(n * 0.05)
+      expect(counts[name] ?? 0).toBeGreaterThan(n * 0.05) // 其余 8 类各占约 8.75%
     }
   })
 
   it('8 类强制：对应细类比例显著高于基线', () => {
+    // 模型性质（ADR-0030 §2–3）：显式人设只提高对应区间的抽样权重，
+    // 因此同一随机流下该类比例应显著高于无偏基线（固有随机）。
+    const rng = lcg(34567)
     const d = def()
-    const forced = (name: string, n = 400) => Array.from({ length: n }, () => acgModel.generateAcgInitials(d, { 人设: name })!)
+    const forced = (name: string, n = 2000) => Array.from({ length: n }, () => acgModel.generateAcgInitials(d, { 人设: name, rng })!)
     const pc = (arr: any[], fn: (g: any) => boolean) => arr.filter(fn).length / arr.length
-    const base = forced('固有随机', 400)
+    const base = forced('固有随机')
     const baseBfpSlender = pc(base, g => g.成年基准体脂率 < 18.5)
     const baseProjHigh = pc(base, g => g.围度.臀凸比 >= 2.3)
     const baseThighFlesh = pc(base, g => g.围度.大腿围 / g.成年基准身高 > 0.315)
@@ -279,43 +300,53 @@ describe('body-shape-system ACG 幻想女角色', () => {
     const basePetite = pc(base, g => g.成年基准身高 < 155)
 
     const standard = forced('标准均衡')
+    // 标准均衡先验把视觉胸围压在“标准”细类（82–87）附近。
     expect(pc(standard, g => acgModel.bustFineClassOf(g.围度.下胸围 + g.围度.罩杯差) === '标准')).toBeGreaterThan(0.25)
 
     const curvy = forced('凹凸有致')
+    // 凹凸有致同时抬升大胸围与大臀凸比例。
     expect(pc(curvy, g => g.围度.下胸围 + g.围度.罩杯差 >= 87)).toBeGreaterThan(baseBustBig + 0.1)
     expect(pc(curvy, g => g.围度.臀凸比 >= 2.3)).toBeGreaterThan(baseProjHigh + 0.1)
 
     const flat = forced('纤细贫乳')
+    // 纤细贫乳抬升低体脂、小胸围与大臀凸（臀凸是独立轴，不被压平）。
     expect(pc(flat, g => g.成年基准体脂率 < 18.5)).toBeGreaterThan(baseBfpSlender + 0.1)
     expect(pc(flat, g => g.围度.下胸围 + g.围度.罩杯差 <= 82)).toBeGreaterThan(0.5)
     expect(pc(flat, g => g.围度.臀凸比 >= 2.3)).toBeGreaterThan(baseProjHigh + 0.1)
 
     const fleshy = forced('肉感巨乳')
+    // 肉感巨乳抬升体脂与大胸围两个维度。
     expect(pc(fleshy, g => g.成年基准体脂率 >= 25.5)).toBeGreaterThan(0.2)
     expect(pc(fleshy, g => g.围度.下胸围 + g.围度.罩杯差 >= 87)).toBeGreaterThan(baseBustBig + 0.1)
 
     const petiteFlesh = forced('娇小肉感')
+    // 娇小肉感显著提高矮身高比例。
     expect(pc(petiteFlesh, g => g.成年基准身高 < 155)).toBeGreaterThan(basePetite + 0.2)
 
     const loli = forced('贫乳萝莉')
+    // 贫乳萝莉：矮身高、翘臀、细腿三项同时高于基线。
     expect(pc(loli, g => g.成年基准身高 < 155)).toBeGreaterThan(basePetite + 0.1)
     expect(pc(loli, g => g.围度.臀凸比 >= 2.3)).toBeGreaterThan(baseProjHigh + 0.1)
     expect(pc(loli, g => g.围度.大腿围 / g.成年基准身高 < 0.285)).toBeGreaterThan(0.4)
 
     const healthy = forced('健康少女')
+    // 健康少女提高“肉腿”比例。
     expect(pc(healthy, g => g.围度.大腿围 / g.成年基准身高 > 0.315)).toBeGreaterThan(baseThighFlesh + 0.08)
 
     const sporty = forced('运动健康')
+    // 运动健康同时提高肉腿与大胸围比例。
     expect(pc(sporty, g => g.围度.大腿围 / g.成年基准身高 > 0.315)).toBeGreaterThan(baseThighFlesh + 0.08)
     expect(pc(sporty, g => g.围度.下胸围 + g.围度.罩杯差 >= 87)).toBeGreaterThan(baseBustBig + 0.1)
   })
 
   it('标准均衡的 30% 修饰独立可叠加', () => {
+    // 模型性质（ADR-0030 §3）：三个 optional 修饰各自 30% 独立触发，因此两两同时命中≈9%。
+    const rng = lcg(45678)
     const d = def()
     const n = 2000
     let meat = 0, flat = 0, slender = 0, all = 0
     for (let i = 0; i < n; i++) {
-      const g = acgModel.generateAcgInitials(d, { 人设: '标准均衡' })!
+      const g = acgModel.generateAcgInitials(d, { 人设: '标准均衡', rng })!
       const hasMeat = g.修饰.includes('肉腿')
       const hasFlat = g.修饰.includes('贫乳')
       const hasSlender = g.修饰.includes('纤细')
@@ -324,35 +355,39 @@ describe('body-shape-system ACG 幻想女角色', () => {
       if (hasSlender) slender++
       if (hasMeat && hasFlat && hasSlender) all++
     }
-    expect(meat / n).toBeGreaterThan(0.26); expect(meat / n).toBeLessThan(0.34)
-    expect(flat / n).toBeGreaterThan(0.26); expect(flat / n).toBeLessThan(0.34)
-    expect(slender / n).toBeGreaterThan(0.26); expect(slender / n).toBeLessThan(0.34)
-    expect(all / n).toBeGreaterThan(0.015); expect(all / n).toBeLessThan(0.04)
+    expect(meat / n).toBeGreaterThan(0.26); expect(meat / n).toBeLessThan(0.34) // 肉腿≈30%
+    expect(flat / n).toBeGreaterThan(0.26); expect(flat / n).toBeLessThan(0.34) // 贫乳≈30%
+    expect(slender / n).toBeGreaterThan(0.26); expect(slender / n).toBeLessThan(0.34) // 纤细≈30%
+    expect(all / n).toBeGreaterThan(0.015); expect(all / n).toBeLessThan(0.04) // 三者独立叠加≈2.7%
   })
 
   it('extraBias 与 archetypeWeights 扩展点', () => {
+    // 模型性质（ADR-0030 §3）：extraBias 抬升指定区间权重但不产生人设/修饰；
+    // archetypeWeights 只调整随机抽人设时的相对权重。
+    const rng = lcg(56789)
     const d = def()
     const n = 600
     let flesh = 0
     for (let i = 0; i < n; i++) {
-      const g = acgModel.generateAcgInitials(d, { extraBias: { thigh: { 肉腿: 4 }, bust: { 偏大: 3 } } })!
+      const g = acgModel.generateAcgInitials(d, { extraBias: { thigh: { 肉腿: 4 }, bust: { 偏大: 3 } }, rng })!
       expect(g.人设).toBeNull()
       expect(g.修饰).toEqual([])
       if (g.围度.大腿围 / g.成年基准身高 > 0.315) flesh++
     }
-    expect(flesh / n).toBeGreaterThan(0.4)
+    expect(flesh / n).toBeGreaterThan(0.4) // 肉腿权重 4 → 肉腿比例显著超过基线
     const d2 = { ...d, archetypes_enabled: true }
     const counts: Record<string, number> = {}
     for (let i = 0; i < 400; i++) {
-      const g = acgModel.generateAcgInitials(d2, { archetypeWeights: { 固有随机: 0, 运动健康: 10 } })!
+      const g = acgModel.generateAcgInitials(d2, { archetypeWeights: { 固有随机: 0, 运动健康: 10 }, rng })!
       counts[g.人设 ?? '?'] = (counts[g.人设 ?? '?'] ?? 0) + 1
     }
-    expect(counts[YUN_DONG] ?? 0).toBeGreaterThan(200)
+    expect(counts[YUN_DONG] ?? 0).toBeGreaterThan(200) // 权重 10 且固有随机为 0 → 运动健康占多数
   })
 
   it('canonical 别名：setBust/setHip 写当前→反算基准；数值条件一致', async () => {
     makeChar('acg6', { base: { 性别: 2, 年龄: 16 } })
-    await call('body-shape', 'generateAcgInitials', 'acg6')
+    // 固定下胸围/罩杯差：若随机下胸围 > 目标胸围，setBust 只能把罩杯差压到 0，回读不等于目标值。
+    await call('body-shape', 'setCircumferenceBase', 'acg6', { 下胸围: 70, 罩杯差: 8, 腰围: 56, 臀围: 84 })
     await call('body-shape', 'setBust', 'acg6', 82)
     await call('body-shape', 'setHip', 'acg6', 84)
     expect(await call('body-shape', 'getBust', 'acg6')).toBeCloseTo(82, 6)

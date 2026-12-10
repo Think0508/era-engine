@@ -1,0 +1,12 @@
+[meta]
+id = "narrative-system"
+name = "叙事文本系统"
+version = "1.0.0"
+description = "叙事事件注册表、条件文本池、短语库与叙事输出"
+
+[data_dependencies]
+provides = ["narrative:ready"]
+
+[[events.listen]]
+name = "game:plugins_loaded"
+description = "加载期校验叙事数据"

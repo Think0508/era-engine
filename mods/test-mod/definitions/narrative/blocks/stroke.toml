@@ -1,0 +1,12 @@
+# 身体接触（instruction:stroke）——迁移期间与指令默认口上并存；旧口上在 Task 8 删除。
+# speaker = "target"：日志带「测试NPC：」前缀（旧测试的角色轨断言语义）。
+
+[[events]]
+id = "instruction:stroke"
+owner = "test-mod"
+description = "身体接触"
+roles = ["target"]
+
+[[blocks]]
+event = "instruction:stroke"
+lines = [{ speaker = "target", text = "你轻轻抚过{target.name}的手臂。" }]

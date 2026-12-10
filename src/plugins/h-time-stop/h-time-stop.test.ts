@@ -3,7 +3,7 @@
 // boot 模式参照 chain-flow.test.ts：effectTypeRegistry 重复注册抛错 → onLoad 只能一次 → 全部放 beforeAll
 
 import { conditionEngine } from '../../core/condition-engine'
-import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest'
 import { modLoader } from '../../core/mod-loader'
 import { gameContext } from '../../core/game-context'
 import { entitySystem } from '../../core/entity-system'
@@ -15,6 +15,7 @@ import { errorReporter } from '../../core/error-reporter'
 import { onLoad as effectOnLoad, onEnable as effectOnEnable } from '../effect-system/index'
 import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from '../h-core/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from '../dialogue-system/index'
+import { onLoad as narrativeOnLoad, onEnable as narrativeOnEnable } from '../narrative-system/index'
 import { onEnable as talkCommonOnEnable } from '../talk-common-system/index'
 import { onLoad as sleepOnLoad } from '../sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './index'
@@ -84,9 +85,12 @@ describe('h-time-stop 资源统一（TSP → 精力）', () => {
     // 注释：gain-rule-system 接管天赋自动获得（checkTalentGain 迁移后的统一调度点）
     abilityOnLoad(stubCtx)
     gainRuleOnLoad(stubCtx)
+    // 注释：narrative-system 注册 narrative_emit effect 与叙事定义 loader
+    narrativeOnLoad(stubCtx)
     // 注释：定义 loader 在 onLoad 注册，boot 在两阶段之间运行（测试手动补跑）
     modLoader.applyDefinitionLoaders()
     await gainRuleOnEnable(stubCtx)
+    await narrativeOnEnable(stubCtx)
 
     // 玩家（test-mod roster 已注册）——NPC 手动注册
     player().current_location = 'town_square'
@@ -313,7 +317,7 @@ describe('h-time-stop 资源统一（TSP → 精力）', () => {
     // SANITY_POINT_G_0/TIRED_LE_84），指令应完整执行：time_stop_on 效果 + 场景口上
     await commandExecutor.execute('time_stop_on', execCtx())
     expect(await apiSystem.call('h-time-stop', 'isActive')).toBe(true)
-    // 场景口上输出（time_stop_on 场景行存在——scene-dialogue.toml 追加）
+    // 场景口上输出（instruction:time_stop_on 叙事块）
     expect(narrativeLog.getEntries().some((e: any) => String(e.text).includes('世界凝固在眼前'))).toBe(true)
     // 完成后清理：执行 time_stop_off effect 恢复（时停状态是模块级，避免污染后续测试）
     await apiSystem.call('effect-system', 'execute', [
@@ -553,14 +557,14 @@ describe('h-time-stop 门槛与恢复链（2026-08-16）', () => {
       { type: 'eja_shoot', params: { positionId: 6 } },
     ], { sourceId: 'player', _targetIds: ['player'] })
     expect(girl.dirty?.body_semen_in_unconscious ?? []).toContain(6)
-    // 关闭时停 → 536 醒来 → settle_unconscious_semen_and_cloth 触发口上（talk-common 数据）
+    // 关闭时停 → 536 醒来 → settle_unconscious_semen_and_cloth 发 h:unconscious_cum_on_body 叙事事件
     await apiSystem.call('effect-system', 'execute', [
       { type: 'time_stop_on', params: { quiet: true } },
     ], { sourceId: 'player', _targetIds: ['player'] })
     await apiSystem.call('effect-system', 'execute', [
       { type: 'time_stop_off', params: { quiet: true } },
     ], { sourceId: 'player', _targetIds: ['player'] })
-    // 列表清空 + 醒来口上输出（in_unconscious_cum_on_body_6 = 阴道，talk-common 默认层）
+    // 列表清空 + 醒来叙事输出（part 6 = 阴道，level 0 → 低档块）
     expect(girl.dirty?.body_semen_in_unconscious ?? []).toEqual([])
     expect(narrativeLog.getEntries().some((e: any) => String(e.text).includes('感到下体'))).toBe(true)
     player().h_state = undefined
@@ -569,10 +573,10 @@ describe('h-time-stop 门槛与恢复链（2026-08-16）', () => {
     girl.dirty = {}
   })
 
-  it('精液口上档位：精液量分级条件正确选文（100ml → 阴道 50-100/100-200 档，非最小档）', async () => {
-    // 背景（2026-08-16 审查补测）：口上条件用 selected.body_semen.{部位}.1（数组索引路径），
-    // 原测试只覆盖 <10 最小档；本测试钉死中高档位选文（避免"条件引擎不支持数组索引 →
-    // 恒命中最小档"的静默退化）
+  it('精液叙事档位：params.level 分级选文（level 5 → 高档，非最低档）', async () => {
+    // 背景（2026-08-16 审查补测；2026-12-11 迁移）：旧口上用 selected.body_semen.{部位}.1 分级；
+    // 新事件 params.level = body_semen[部位][2]（erArk get_semen_now_level，h-ejaculation 维护）。
+    // 本测试钉死高档位选文（避免"params.level 未传/恒 0 → 恒命中最低档"的静默退化）
     const girl = entitySystem.get('character', 'npc_1') as any
     girl.base['好感度'] = 0
     girl.base['信赖度'] = 0
@@ -580,17 +584,18 @@ describe('h-time-stop 门槛与恢复链（2026-08-16）', () => {
     girl.talents = {}
     girl.sp_flag = { unconscious_h: 3 }
     girl.dirty = { body_semen_in_unconscious: [6] }
-    girl.body_semen = { 6: [0, 100, 0, 100] }
-    girl.body_semen['阴道'] = girl.body_semen[6]  // 模拟 trackSemen 的中文别名注册（条件表达式用别名路径）
+    girl.body_semen = { 6: [0, 100, 5, 100] }
+    girl.body_semen['阴道'] = girl.body_semen[6]  // 模拟 trackSemen 的中文别名注册
     player().h_state = { is_h: true, target_character_id: 'npc_1' }
     girl.h_state = { is_h: true, target_character_id: 'player' }
+    narrativeLog.clear() // 仅断言本次事件的选文（上一用例可能已写入低档文本）
     await apiSystem.call('effect-system', 'execute', [
       { type: 'time_stop_on', params: { quiet: true } },
     ], { sourceId: 'player', _targetIds: ['player'] })
     await apiSystem.call('effect-system', 'execute', [
       { type: 'time_stop_off', params: { quiet: true } },
     ], { sourceId: 'player', _targetIds: ['player'] })
-    // 100ml 命中 "GE_100 & L_200" 档（"失控的消防栓"级文本），而非 <10 最小档
+    // level 5 命中高档块（"失控的消防栓"级文本），而非低档块
     expect(narrativeLog.getEntries().some((e: any) => String(e.text).includes('消防栓'))).toBe(true)
     expect(narrativeLog.getEntries().some((e: any) => String(e.text).includes('感到下体有一丝微妙的湿润'))).toBe(false)
     player().h_state = undefined
@@ -619,22 +624,21 @@ describe('时停 5 指令级补测（口上触发 + 生效断言）', () => {
 
     it('time_stop_off 指令：时停中执行 → 解除时停 + 口上 time_stop_off', async () => {
       await enableTimeStop()
-      const callSpy = vi.spyOn(apiSystem, 'call')
+      narrativeLog.clear()
       await commandExecutor.execute('time_stop_off', execCtx())
       expect(await apiSystem.call('h-time-stop', 'isActive')).toBe(false)
-      const queries = callSpy.mock.calls.filter(args => args[0] === 'talk-common' && args[1] === 'getTextEntry' && args[2] === 'time_stop_off')
-      expect(queries.length).toBeGreaterThan(0)
+      // 叙事块 instruction:time_stop_off 输出（narrative_emit 由 effect 直接调用，不经过 apiSystem.call）
+      expect(narrativeLog.getEntries().some((e: any) => String(e.text).includes('时间重新流动'))).toBe(true)
       expect(errorReporter.getErrors().some(e => e.severity === 'error')).toBe(false)
     })
 
     it('time_stop_off_in_h 指令：H 中时停 → 解除 + 口上 time_stop_off_in_h', async () => {
       await enableTimeStop()
       player().h_state = { is_h: true }
-      const callSpy = vi.spyOn(apiSystem, 'call')
+      narrativeLog.clear()
       await commandExecutor.execute('time_stop_off_in_h', execCtx())
       expect(await apiSystem.call('h-time-stop', 'isActive')).toBe(false)
-      const queries = callSpy.mock.calls.filter(args => args[0] === 'talk-common' && args[1] === 'getTextEntry' && args[2] === 'time_stop_off_in_h')
-      expect(queries.length).toBeGreaterThan(0)
+      expect(narrativeLog.getEntries().some((e: any) => String(e.text).includes('时间恢复流动'))).toBe(true)
       expect(errorReporter.getErrors().some(e => e.severity === 'error')).toBe(false)
       player().h_state = undefined
     })

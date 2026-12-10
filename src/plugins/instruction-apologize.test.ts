@@ -19,6 +19,7 @@ import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './h-core/index
 import { onLoad as sleepOnLoad } from './sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './h-time-stop/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
+import { onLoad as narrativeOnLoad, onEnable as narrativeOnEnable } from './narrative-system/index'
 import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
 import { onEnable as confinementOnEnable } from './confinement-system/index'
 import { onLoad as exposureOnLoad, onEnable as exposureOnEnable } from './h-exposure/index'
@@ -77,6 +78,7 @@ describe('apologize（1023）复刻', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    narrativeOnLoad(stubCtx)
     modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     sleepOnLoad(stubCtx)
@@ -84,6 +86,7 @@ describe('apologize（1023）复刻', () => {
     await timeStopOnEnable(stubCtx)
     dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
+    await narrativeOnEnable(stubCtx)
     await talkCommonOnEnable(stubCtx)
     await confinementOnEnable(stubCtx)
     exposureOnLoad(stubCtx)
@@ -131,7 +134,6 @@ describe('apologize（1023）复刻', () => {
     n.sp_flag = { angry_with_player: true }
     const p = player()
     const before = gameContext.getContext().time
-    const callSpy = vi.spyOn(apiSystem, 'call')
 
     await commandExecutor.execute('apologize', execCtx())
 
@@ -146,13 +148,15 @@ describe('apologize（1023）复刻', () => {
     // 1511/1512：体力 -60、气力 -180（degree0）
     expect(p.base['体力']).toBe(140)
     expect(p.base['气力']).toBe(20)
-    const queries = callSpy.mock.calls.filter(args => args[0] === 'talk-common' && args[1] === 'getTextEntry' && args[2] === 'apologize')
-    expect(queries.length).toBeGreaterThan(0)
+    // 叙事事件 instruction:apologize 输出（test-mod 叙事块）
+    const logs = narrativeLog.getEntries().map((e: any) => String(e.text))
+    expect(logs.some(t => t.includes('接受了你的道歉'))).toBe(true)
     expect(errorReporter.getErrors().some(e => e.severity === 'error')).toBe(false)
   })
 
   it('失败分支：愤怒 100-20=80 >30 → 好感下降 + 好意 + 自己HP/MP + 经验 + 口上 apologize_failed', async () => {
     resetChars(0)
+    narrativeLog.clear()
     const n = npc()
     n.base['愤怒'] = 100
     n.base['好感度'] = 100
@@ -160,7 +164,6 @@ describe('apologize（1023）复刻', () => {
     n.sp_flag = { angry_with_player: true }
     const p = player()
     const before = gameContext.getContext().time
-    const callSpy = vi.spyOn(apiSystem, 'call')
 
     await commandExecutor.execute('apologize', execCtx())
 
@@ -173,8 +176,10 @@ describe('apologize（1023）复刻', () => {
     // 53：好意 +（60+30）=90
     expect(n.base['好意']).toBe(90)
     expect(p.experience['80']).toBe(1)
-    const queries = callSpy.mock.calls.filter(args => args[0] === 'talk-common' && args[1] === 'getTextEntry' && args[2] === 'apologize_failed')
-    expect(queries.length).toBeGreaterThan(0)
+    // 叙事事件 instruction:apologize_failed 输出（test-mod 叙事块）
+    const logs = narrativeLog.getEntries().map((e: any) => String(e.text))
+    expect(logs.some(t => t.includes('怒气仍未消'))).toBe(true)
+    expect(logs.some(t => t.includes('接受了你的道歉'))).toBe(false)
     expect(errorReporter.getErrors().some(e => e.severity === 'error')).toBe(false)
   })
 

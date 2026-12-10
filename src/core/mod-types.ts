@@ -48,10 +48,14 @@ export interface ReactiveLine extends StyledTalkDisplay {
   version?: number
 }
 
+// 注释：对话行 = 纯文本或带展示字段的叙事行（结构同 narrative-system 的 NarrativeLine；
+// core 不依赖插件类型，用 StyledTalkDisplay 组合出等价结构）
+export type ConversationLine = string | (StyledTalkDisplay & { speaker?: string; text: string })
+
 // 注释：交互式对话
 export interface ConversationNode {
   id: string
-  lines: string[]
+  lines: ConversationLine[]
   choices?: { text: string; next: string; condition?: string; effects?: any[] }[]
   effects?: any[]
   next?: string

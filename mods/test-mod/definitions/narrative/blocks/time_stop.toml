@@ -1,0 +1,49 @@
+# 时停指令口上（instruction:time_stop_* / carry_target）——迁移期间与 scene-dialogue.toml 并存；
+# 旧文件在 Task 8 删除。文本保留旧场景行的语义标记（h-time-stop 测试断言用）。
+
+[[events]]
+id = "instruction:time_stop_on"
+owner = "test-mod"
+description = "发动时停"
+
+[[blocks]]
+event = "instruction:time_stop_on"
+lines = ["你握紧了时间，世界凝固在眼前。"]
+
+[[events]]
+id = "instruction:time_stop_off"
+owner = "test-mod"
+description = "解除时停"
+
+[[blocks]]
+event = "instruction:time_stop_off"
+lines = ["时间重新流动，世界恢复了喧闹。"]
+
+[[events]]
+id = "instruction:time_stop_off_in_h"
+owner = "test-mod"
+description = "H 中解除时停"
+
+[[blocks]]
+event = "instruction:time_stop_off_in_h"
+lines = ["时间恢复流动。"]
+
+[[events]]
+id = "instruction:carry_target"
+owner = "test-mod"
+description = "搬运时停目标"
+roles = ["target"]
+
+[[blocks]]
+event = "instruction:carry_target"
+lines = ["你将{target.name}扛了起来。"]
+
+[[events]]
+id = "instruction:stop_carry_target"
+owner = "test-mod"
+description = "放下搬运目标"
+roles = ["target"]
+
+[[blocks]]
+event = "instruction:stop_carry_target"
+lines = ["你将{target.name}轻轻放下。"]

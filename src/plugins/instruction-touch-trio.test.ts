@@ -17,6 +17,7 @@ import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './h-core/index
 import { onLoad as sleepOnLoad } from './sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './h-time-stop/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
+import { onLoad as narrativeOnLoad, onEnable as narrativeOnEnable } from './narrative-system/index'
 import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
 import { onEnable as confinementOnEnable } from './confinement-system/index'
 import { onLoad as exposureOnLoad, onEnable as exposureOnEnable } from './h-exposure/index'
@@ -84,6 +85,7 @@ describe('B3 基础触摸试点（5002/5003/5004）', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    narrativeOnLoad(stubCtx)
     modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     sleepOnLoad(stubCtx)
@@ -91,6 +93,7 @@ describe('B3 基础触摸试点（5002/5003/5004）', () => {
     await timeStopOnEnable(stubCtx)
     dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
+    await narrativeOnEnable(stubCtx)
     await talkCommonOnEnable(stubCtx)
     await confinementOnEnable(stubCtx)
     exposureOnLoad(stubCtx)
@@ -137,7 +140,6 @@ describe('B3 基础触摸试点（5002/5003/5004）', () => {
     const n = npc()
     const p = player()
     const before = gameContext.getContext().time
-    const callSpy = vi.spyOn(apiSystem, 'call')
 
     await commandExecutor.execute('touch_head', execCtx())
 
@@ -153,8 +155,8 @@ describe('B3 基础触摸试点（5002/5003/5004）', () => {
     expect(p.base['气力']).toBe(170)
     expect(n.base['体力']).toBe(190)
     expect(n.base['气力']).toBe(170)
-    const queries = callSpy.mock.calls.filter(args => args[0] === 'talk-common' && args[1] === 'getTextEntry' && args[2] === 'touch_head')
-    expect(queries.length).toBeGreaterThan(0)
+    const logs = narrativeLog.getEntries().map((e: any) => String(e.text))
+    expect(logs.some(t => t.includes('摸了摸'))).toBe(true)
     expect(errorReporter.getErrors().some(e => e.severity === 'error')).toBe(false)
   })
 

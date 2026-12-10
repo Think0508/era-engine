@@ -314,17 +314,18 @@ describe('follow-system 跟随系统', () => {
   })
 
   it('口上抑制：跟随者到达不打招呼（greet 过滤器）', async () => {
-    const writeSpy = vi.spyOn(narrativeLog, 'write')
-    // 注释：未跟随 → 有 greet 口上输出（专属行或通用行，池非空必有其一）
-    await apiSystem.call('dialogue', 'triggerScene', 'greet', TEST_GIRL)
-    expect(writeSpy.mock.calls.some(c => String(c[0]).includes('招呼') || String(c[0]).includes('哦，是你啊'))).toBe(true)
+    const girl = entitySystem.get('character', TEST_GIRL) as any
+    girl.base.好感度 = 0
+    // 注释：未跟随 → character:greet 正常输出（test-mod 叙事块：好感度 <30 → "你是何人？"）
+    narrativeLog.clear()
+    await apiSystem.call('narrative', 'emit', 'character:greet', { target: TEST_GIRL })
+    expect(narrativeLog.getEntries().some(e => String(e.text).includes('你是何人'))).toBe(true)
 
-    // 注释：跟随中 → greet 被过滤器整段抑制（无任何输出）
-    writeSpy.mockClear()
+    // 注释：跟随中 → 叙事事件过滤器整段抑制（无任何输出）
     await apiSystem.call('follow', 'invite', TEST_GIRL)
-    await apiSystem.call('dialogue', 'triggerScene', 'greet', TEST_GIRL)
-    expect(writeSpy.mock.calls.some(c => String(c[0]).includes('招呼') || String(c[0]).includes('哦，是你啊'))).toBe(false)
-    writeSpy.mockRestore()
+    narrativeLog.clear()
+    await apiSystem.call('narrative', 'emit', 'character:greet', { target: TEST_GIRL })
+    expect(narrativeLog.getEntries().some(e => String(e.text).includes('你是何人'))).toBe(false)
   })
 
   it('location:enter payload 带 from（跟随系统消费方依赖）', async () => {

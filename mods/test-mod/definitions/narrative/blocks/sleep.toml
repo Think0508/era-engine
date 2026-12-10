@@ -1,0 +1,11 @@
+# 睡觉（instruction:sleep）——迁移期间与指令默认口上并存；旧口上在 Task 8 删除。
+
+[[events]]
+id = "instruction:sleep"
+owner = "test-mod"
+description = "睡觉"
+roles = ["target"]
+
+[[blocks]]
+event = "instruction:sleep"
+lines = ["你躺下睡着了。"]

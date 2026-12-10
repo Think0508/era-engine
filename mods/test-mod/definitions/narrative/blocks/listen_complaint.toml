@@ -1,0 +1,11 @@
+# 听牢骚（instruction:listen_complaint）——迁移期间与指令默认口上并存；旧口上在 Task 8 删除。
+
+[[events]]
+id = "instruction:listen_complaint"
+owner = "test-mod"
+description = "听牢骚"
+roles = ["target"]
+
+[[blocks]]
+event = "instruction:listen_complaint"
+lines = ["{target.name}向你倾诉了一番。"]

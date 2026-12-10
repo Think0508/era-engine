@@ -342,16 +342,18 @@ export async function handleNpcInstructCondition(actorId: string, _mode?: Recove
 }
 
 // 无意识期间的部位精液与服装偷窃二段结算（erArk :352-387 settle_unconscious_semen_and_cloth）
-// 二段行为机制（second_behavior）引擎未实装——erArk 的"触发二段行为"落点 = 逐部位触发
-// talk-common 长文本口上（in_unconscious_cum_on_body_{引擎部位编号}，醒来发现精液的旁白，
-// 数据在 talk-common-system 默认层，mod 可覆盖）：getText 条件选文 → {Name} 替换 → 叙事输出。
+// 二段行为机制（second_behavior）引擎未实装——erArk 的"触发二段行为"落点 = 逐部位发
+// h:unconscious_cum_on_body 叙事事件（醒来发现精液的旁白，mod 数据按 {params.part} /
+// {params.level} 条件选文，narrative-system 选块后直接写入日志）。
 // TODO(h-npc-ai)：in_unconscious_cum_on_cloth_*/stolen_panty/socks（服装精液/失窃）依赖
 // 服装精液槽与偷窃系统（未实装），保持字段清零不假装结算
 async function settleUnconsciousSemenAndCloth(c: any): Promise<void> {
   if (c?.dirty && Array.isArray(c.dirty.body_semen_in_unconscious)) {
     for (const partId of [...new Set(c.dirty.body_semen_in_unconscious)]) {
-      const text = await getUnconsciousSemenTalk(c, String(partId))
-      if (text) narrativeLog.write(text, 'dialogue', 'h-npc-ai')
+      const part = Number(partId)
+      // 精液等级 = body_semen 索引 [2]（erArk get_semen_now_level，h-ejaculation 写入）
+      const level = Number(c?.body_semen?.[part]?.[2] ?? 0)
+      await getUnconsciousSemenText(c?.id ?? '', part, level)
     }
     // 数据清零（erArk :404）
     c.dirty.body_semen_in_unconscious = []
@@ -365,27 +367,24 @@ async function settleUnconsciousSemenAndCloth(c: any): Promise<void> {
   }
 }
 
-// 无意识精液口上查询（talk-common 默认层数据；缺失/插件未加载 → null，数据内容缺省不报错）
-let unconsciousTalkApiWarned = false
-async function getUnconsciousSemenTalk(c: any, enginePartId: string): Promise<string | null> {
-  const variable = `in_unconscious_cum_on_body_${enginePartId}`
+// 无意识精液叙事（h:unconscious_cum_on_body）：narrative-system 选块并直接写入日志，
+// 本函数返回 null（调用方不再二次输出）。narrative-system 是可选集成（本插件未声明依赖）：
+// API 缺失时静默降级，其他错误去重上报，不阻断恢复流程。
+async function getUnconsciousSemenText(charId: string, part: number, level: number): Promise<string | null> {
   try {
-    const text = await apiSystem.call('talk-common', 'getText', variable, c?.id ?? null)
-    if (typeof text !== 'string' || text.length === 0) return null
-    // 注释：先经 talk-common replace 做 {variable} 插值（mod 覆盖数据可用 talk-common 变量），
-    // 再替换 {Name} 占位（talk-common index 无此变量，原样保留）
-    const interpolated = await apiSystem.call('talk-common', 'replace', text, c?.id ?? null)
-    const finalText = typeof interpolated === 'string' ? interpolated : text
-    return finalText.replace(/\{Name\}/g, c?.name ?? c?.id ?? '她')
+    await apiSystem.call('narrative', 'emit', 'h:unconscious_cum_on_body', {
+      target: charId,
+      params: { part, level },
+    })
+    return null // 已直接写入日志
   } catch (err) {
-    // talk-common 插件未加载（可选内容源）——去重上报一次，不阻断恢复流程
-    if (!unconsciousTalkApiWarned) {
-      unconsciousTalkApiWarned = true
-      errorReporter.report({
+    const message = err instanceof Error ? err.message : String(err)
+    if (!/namespace 'narrative' does not exist/.test(message)) {
+      errorReporter.reportDedup('h-npc-ai|unconscious-semen|narrative', {
         source: 'h-npc-ai',
         severity: 'warning',
-        message: `无意识精液口上查询失败（talk-common 未加载？）：${err instanceof Error ? err.message : String(err)}`,
-        suggestion: '启用 talk-common-system 插件以支持无意识醒来精液口上',
+        message: `无意识精液叙事事件发送失败：${message}`,
+        suggestion: '检查 narrative-system 是否启用、h:unconscious_cum_on_body 事件数据是否正确',
       })
     }
     return null

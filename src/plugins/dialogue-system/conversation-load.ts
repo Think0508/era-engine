@@ -7,6 +7,30 @@ import { errorReporter } from '../../core/error-reporter'
 import { parseFile } from '../../core/mod-parse/shared'
 import { parseConversationRef, resolveConversation } from '../../core/mod-types'
 import type { Conversation, ConversationNode, ConversationRef, RawTomlMap } from '../../core/mod-types'
+import type { NarrativeLine } from '../narrative-system/types'
+
+/**
+ * 对话行归一化：纯文本 → narrator 行；对象行保留展示字段并补 speaker/text。
+ * 供加载期（parseConversation）与运行期（conversation-runtime 防御性兜底）共用。
+ */
+export function normalizeConversationLine(raw: unknown): NarrativeLine {
+  if (typeof raw === 'string') return { speaker: 'narrator', text: raw }
+  if (!raw || typeof raw !== 'object') return { speaker: 'narrator', text: String(raw ?? '') }
+  const obj = raw as Record<string, any>
+  return { ...obj, speaker: obj.speaker ?? 'narrator', text: String(obj.text ?? '') }
+}
+
+/** 加载期归一化节点行（非数组 lines 保留原样，运行期仍按原逻辑告警/兜底）。 */
+function normalizeNodes(rawNodes: unknown): ConversationNode[] {
+  if (!Array.isArray(rawNodes)) return []
+  return rawNodes.map((node: any) => {
+    if (!node || typeof node !== 'object') return node
+    return {
+      ...node,
+      lines: Array.isArray(node.lines) ? node.lines.map(normalizeConversationLine) : node.lines,
+    }
+  })
+}
 
 export interface ConversationDefinitions {
   /** characterId → name → Conversation */
@@ -38,7 +62,7 @@ export function loadConversations(
     return {
       id: (data.id as string) ?? name.replace(/\.toml$/, ''),
       condition: data.condition as string | undefined,
-      nodes: (data.nodes as ConversationNode[]) ?? [],
+      nodes: normalizeNodes(data.nodes),
     }
   }
 

@@ -1,6 +1,6 @@
 # 叙事需求目录（生成物，勿手改）
 
-> 由 `npm run catalog:narrative` 生成。事件 5 个（145 个未声明·待补）。
+> 由 `npm run catalog:narrative` 生成。事件 22 个（131 个未声明·待补）。
 
 ## character:follow_tired ✓
 
@@ -24,6 +24,52 @@
   - 「你是何人？」 × 1
   - 「哦，是你啊。」 × 1
 
+## h:unconscious_cum_on_body ✓
+
+- owner: test-mod
+- 说明: 无意识醒来发现身体上有精液
+- 上下文角色: target
+- 参数: part, level
+- 文本组: 4；块: 4（默认 0 / 通用 4 / 角色 0）
+- 块文件: mod: mods/test-mod/definitions/narrative/blocks/unconscious_semen.toml
+- 覆盖状态: 单层（无覆盖）
+- 条件维度: params.part(3), params.level(2)
+  - 「{target.name}醒来时感到身体有些异样。」 × 1
+  - 「{target.name}感到身上某处黏腻。」 × 1
+  - 「{target.name}感到下体有一丝微妙的湿润。」 × 1
+  - 「{target.name}感到下体一阵强烈的压力，仿佛失控的消防栓。」 × 1
+
+## instruction:apologize ✓
+
+- owner: test-mod
+- 说明: 道歉成功
+- 上下文角色: target
+- 文本组: 1；块: 1（默认 0 / 通用 1 / 角色 0）
+- 块文件: mod: mods/test-mod/definitions/narrative/blocks/apologize.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「{target.name}接受了你的道歉。」 × 1
+
+## instruction:apologize_failed ✓
+
+- owner: test-mod
+- 说明: 道歉失败
+- 上下文角色: target
+- 文本组: 1；块: 1（默认 0 / 通用 1 / 角色 0）
+- 块文件: mod: mods/test-mod/definitions/narrative/blocks/apologize.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「{target.name}的怒气仍未消。」 × 1
+
+## instruction:carry_target ✓
+
+- owner: test-mod
+- 说明: 搬运时停目标
+- 触发来源: instruction:carry_target (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)
+- 上下文角色: target
+- 文本组: 1；块: 1（默认 0 / 通用 1 / 角色 0）
+- 块文件: mod: mods/test-mod/definitions/narrative/blocks/time_stop.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「你将{target.name}扛了起来。」 × 1
+
 ## instruction:chat ✓
 
 - owner: test-mod
@@ -44,6 +90,39 @@
 - 覆盖状态: 单层（无覆盖）
   - 「{target.name}似乎不太想理你。」 × 1
 
+## instruction:end_follow ✓
+
+- owner: test-mod
+- 说明: 结束同行
+- 触发来源: instruction:end_follow (src/plugins/native-instructions/data/default/instructions/daily.toml)
+- 上下文角色: target
+- 文本组: 1；块: 1（默认 0 / 通用 1 / 角色 0）
+- 块文件: mod: mods/test-mod/definitions/narrative/blocks/follow.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「{target.name}离开了你的队伍。」 × 1
+
+## instruction:follow ✓
+
+- owner: test-mod
+- 说明: 邀请同行
+- 触发来源: instruction:follow (src/plugins/native-instructions/data/default/instructions/daily.toml)
+- 上下文角色: target
+- 文本组: 1；块: 1（默认 0 / 通用 1 / 角色 0）
+- 块文件: mod: mods/test-mod/definitions/narrative/blocks/follow.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「{target.name}加入了你的队伍。」 × 1
+
+## instruction:listen_complaint ✓
+
+- owner: test-mod
+- 说明: 听牢骚
+- 触发来源: instruction:listen_complaint (src/plugins/native-instructions/data/default/instructions/daily.toml)
+- 上下文角色: target
+- 文本组: 1；块: 1（默认 0 / 通用 1 / 角色 0）
+- 块文件: mod: mods/test-mod/definitions/narrative/blocks/listen_complaint.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「{target.name}向你倾诉了一番。」 × 1
+
 ## instruction:rest ✓
 
 - owner: test-mod
@@ -53,6 +132,113 @@
 - 块文件: mod: mods/test-mod/definitions/narrative/blocks/rest.toml
 - 覆盖状态: 单层（无覆盖）
   - 「你坐下来调息。」 × 1
+
+## instruction:sleep ✓
+
+- owner: test-mod
+- 说明: 睡觉
+- 触发来源: instruction:sleep (src/plugins/sleep-system/data/default/instructions/daily.toml)
+- 上下文角色: target
+- 文本组: 1；块: 1（默认 0 / 通用 1 / 角色 0）
+- 块文件: mod: mods/test-mod/definitions/narrative/blocks/sleep.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「你躺下睡着了。」 × 1
+
+## instruction:stop_carry_target ✓
+
+- owner: test-mod
+- 说明: 放下搬运目标
+- 触发来源: instruction:stop_carry_target (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)
+- 上下文角色: target
+- 文本组: 1；块: 1（默认 0 / 通用 1 / 角色 0）
+- 块文件: mod: mods/test-mod/definitions/narrative/blocks/time_stop.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「你将{target.name}轻轻放下。」 × 1
+
+## instruction:stroke ✓
+
+- owner: test-mod
+- 说明: 身体接触
+- 触发来源: instruction:stroke (src/plugins/native-instructions/data/default/instructions/daily.toml)
+- 上下文角色: target
+- 文本组: 1；块: 1（默认 0 / 通用 1 / 角色 0）
+- 块文件: mod: mods/test-mod/definitions/narrative/blocks/stroke.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「你轻轻抚过{target.name}的手臂。」 × 1
+
+## instruction:take_shower ✓
+
+- owner: test-mod
+- 说明: 淋浴
+- 触发来源: instruction:take_shower (src/plugins/native-instructions/data/default/instructions/daily.toml)
+- 上下文角色: target
+- 文本组: 1；块: 1（默认 0 / 通用 1 / 角色 0）
+- 块文件: mod: mods/test-mod/definitions/narrative/blocks/take_shower.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「你打开淋浴头，热水冲刷在身上。」 × 1
+
+## instruction:time_stop_off ✓
+
+- owner: test-mod
+- 说明: 解除时停
+- 触发来源: instruction:time_stop_off (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)
+- 文本组: 1；块: 1（默认 0 / 通用 1 / 角色 0）
+- 块文件: mod: mods/test-mod/definitions/narrative/blocks/time_stop.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「时间重新流动，世界恢复了喧闹。」 × 1
+
+## instruction:time_stop_off_in_h ✓
+
+- owner: test-mod
+- 说明: H 中解除时停
+- 触发来源: instruction:time_stop_off_in_h (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)
+- 文本组: 1；块: 1（默认 0 / 通用 1 / 角色 0）
+- 块文件: mod: mods/test-mod/definitions/narrative/blocks/time_stop.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「时间恢复流动。」 × 1
+
+## instruction:time_stop_on ✓
+
+- owner: test-mod
+- 说明: 发动时停
+- 触发来源: instruction:time_stop_on (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)
+- 文本组: 1；块: 1（默认 0 / 通用 1 / 角色 0）
+- 块文件: mod: mods/test-mod/definitions/narrative/blocks/time_stop.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「你握紧了时间，世界凝固在眼前。」 × 1
+
+## instruction:touch_breast ✓
+
+- owner: test-mod
+- 说明: 摸胸
+- 触发来源: instruction:touch_breast (src/plugins/native-instructions/data/default/instructions/obscenity.toml)
+- 上下文角色: target
+- 文本组: 1；块: 1（默认 0 / 通用 1 / 角色 0）
+- 块文件: mod: mods/test-mod/definitions/narrative/blocks/touch.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「你揉了揉{target.name}的胸口。」 × 1
+
+## instruction:touch_buttocks ✓
+
+- owner: test-mod
+- 说明: 摸臀
+- 触发来源: instruction:touch_buttocks (src/plugins/native-instructions/data/default/instructions/obscenity.toml)
+- 上下文角色: target
+- 文本组: 1；块: 1（默认 0 / 通用 1 / 角色 0）
+- 块文件: mod: mods/test-mod/definitions/narrative/blocks/touch.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「你拍了拍{target.name}的屁股。」 × 1
+
+## instruction:touch_head ✓
+
+- owner: test-mod
+- 说明: 摸头
+- 触发来源: instruction:touch_head (src/plugins/native-instructions/data/default/instructions/obscenity.toml)
+- 上下文角色: target
+- 文本组: 1；块: 1（默认 0 / 通用 1 / 角色 0）
+- 块文件: mod: mods/test-mod/definitions/narrative/blocks/touch.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「你摸了摸{target.name}的头。」 × 1
 
 ## h:anal_beads ⚠ 未声明（被 1 处引用）
 
@@ -669,25 +855,10 @@
 - 状态: 未声明（待补）
 - 触发来源: instruction:ask_target_sleep (src/plugins/sleep-system/data/default/instructions/daily.toml)
 
-## instruction:carry_target ⚠ 未声明（被 1 处引用）
-
-- 状态: 未声明（待补）
-- 触发来源: instruction:carry_target (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)
-
 ## instruction:embrace ⚠ 未声明（被 1 处引用）
 
 - 状态: 未声明（待补）
 - 触发来源: instruction:embrace (src/plugins/native-instructions/data/default/instructions/obscenity.toml)
-
-## instruction:end_follow ⚠ 未声明（被 1 处引用）
-
-- 状态: 未声明（待补）
-- 触发来源: instruction:end_follow (src/plugins/native-instructions/data/default/instructions/daily.toml)
-
-## instruction:follow ⚠ 未声明（被 1 处引用）
-
-- 状态: 未声明（待补）
-- 触发来源: instruction:follow (src/plugins/native-instructions/data/default/instructions/daily.toml)
 
 ## instruction:hand_in_hand ⚠ 未声明（被 1 处引用）
 
@@ -704,75 +875,20 @@
 - 状态: 未声明（待补）
 - 触发来源: instruction:lap_pillow (src/plugins/native-instructions/data/default/instructions/obscenity.toml)
 
-## instruction:listen_complaint ⚠ 未声明（被 1 处引用）
-
-- 状态: 未声明（待补）
-- 触发来源: instruction:listen_complaint (src/plugins/native-instructions/data/default/instructions/daily.toml)
-
 ## instruction:raise_skirt ⚠ 未声明（被 1 处引用）
 
 - 状态: 未声明（待补）
 - 触发来源: instruction:raise_skirt (src/plugins/native-instructions/data/default/instructions/obscenity.toml)
-
-## instruction:sleep ⚠ 未声明（被 1 处引用）
-
-- 状态: 未声明（待补）
-- 触发来源: instruction:sleep (src/plugins/sleep-system/data/default/instructions/daily.toml)
-
-## instruction:stop_carry_target ⚠ 未声明（被 1 处引用）
-
-- 状态: 未声明（待补）
-- 触发来源: instruction:stop_carry_target (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)
-
-## instruction:stroke ⚠ 未声明（被 1 处引用）
-
-- 状态: 未声明（待补）
-- 触发来源: instruction:stroke (src/plugins/native-instructions/data/default/instructions/daily.toml)
-
-## instruction:take_shower ⚠ 未声明（被 1 处引用）
-
-- 状态: 未声明（待补）
-- 触发来源: instruction:take_shower (src/plugins/native-instructions/data/default/instructions/daily.toml)
-
-## instruction:time_stop_off ⚠ 未声明（被 1 处引用）
-
-- 状态: 未声明（待补）
-- 触发来源: instruction:time_stop_off (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)
-
-## instruction:time_stop_off_in_h ⚠ 未声明（被 1 处引用）
-
-- 状态: 未声明（待补）
-- 触发来源: instruction:time_stop_off_in_h (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)
-
-## instruction:time_stop_on ⚠ 未声明（被 1 处引用）
-
-- 状态: 未声明（待补）
-- 触发来源: instruction:time_stop_on (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)
 
 ## instruction:touch_anus ⚠ 未声明（被 1 处引用）
 
 - 状态: 未声明（待补）
 - 触发来源: instruction:touch_anus (src/plugins/native-instructions/data/default/instructions/obscenity.toml)
 
-## instruction:touch_breast ⚠ 未声明（被 1 处引用）
-
-- 状态: 未声明（待补）
-- 触发来源: instruction:touch_breast (src/plugins/native-instructions/data/default/instructions/obscenity.toml)
-
-## instruction:touch_buttocks ⚠ 未声明（被 1 处引用）
-
-- 状态: 未声明（待补）
-- 触发来源: instruction:touch_buttocks (src/plugins/native-instructions/data/default/instructions/obscenity.toml)
-
 ## instruction:touch_clitoris ⚠ 未声明（被 1 处引用）
 
 - 状态: 未声明（待补）
 - 触发来源: instruction:touch_clitoris (src/plugins/native-instructions/data/default/instructions/obscenity.toml)
-
-## instruction:touch_head ⚠ 未声明（被 1 处引用）
-
-- 状态: 未声明（待补）
-- 触发来源: instruction:touch_head (src/plugins/native-instructions/data/default/instructions/obscenity.toml)
 
 ## instruction:touch_vagina ⚠ 未声明（被 1 处引用）
 

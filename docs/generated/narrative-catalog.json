@@ -921,6 +921,22 @@
       ]
     },
     {
+      "id": "h:unconscious_cum_on_body",
+      "owner": "test-mod",
+      "description": "无意识醒来发现身体上有精液",
+      "roles": [
+        "target"
+      ],
+      "params": [
+        "part",
+        "level"
+      ],
+      "file": "mods/test-mod/definitions/narrative/blocks/unconscious_semen.toml",
+      "layers": [
+        "mod"
+      ]
+    },
+    {
       "id": "h:unconscious_h",
       "undeclared": true,
       "sourceCount": 1,
@@ -993,6 +1009,30 @@
       ]
     },
     {
+      "id": "instruction:apologize",
+      "owner": "test-mod",
+      "description": "道歉成功",
+      "roles": [
+        "target"
+      ],
+      "file": "mods/test-mod/definitions/narrative/blocks/apologize.toml",
+      "layers": [
+        "mod"
+      ]
+    },
+    {
+      "id": "instruction:apologize_failed",
+      "owner": "test-mod",
+      "description": "道歉失败",
+      "roles": [
+        "target"
+      ],
+      "file": "mods/test-mod/definitions/narrative/blocks/apologize.toml",
+      "layers": [
+        "mod"
+      ]
+    },
+    {
       "id": "instruction:ask_exhibitionism_sex",
       "undeclared": true,
       "sourceCount": 1,
@@ -1010,10 +1050,14 @@
     },
     {
       "id": "instruction:carry_target",
-      "undeclared": true,
-      "sourceCount": 1,
-      "sources": [
-        "instruction:carry_target (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)"
+      "owner": "test-mod",
+      "description": "搬运时停目标",
+      "roles": [
+        "target"
+      ],
+      "file": "mods/test-mod/definitions/narrative/blocks/time_stop.toml",
+      "layers": [
+        "mod"
       ]
     },
     {
@@ -1050,18 +1094,26 @@
     },
     {
       "id": "instruction:end_follow",
-      "undeclared": true,
-      "sourceCount": 1,
-      "sources": [
-        "instruction:end_follow (src/plugins/native-instructions/data/default/instructions/daily.toml)"
+      "owner": "test-mod",
+      "description": "结束同行",
+      "roles": [
+        "target"
+      ],
+      "file": "mods/test-mod/definitions/narrative/blocks/follow.toml",
+      "layers": [
+        "mod"
       ]
     },
     {
       "id": "instruction:follow",
-      "undeclared": true,
-      "sourceCount": 1,
-      "sources": [
-        "instruction:follow (src/plugins/native-instructions/data/default/instructions/daily.toml)"
+      "owner": "test-mod",
+      "description": "邀请同行",
+      "roles": [
+        "target"
+      ],
+      "file": "mods/test-mod/definitions/narrative/blocks/follow.toml",
+      "layers": [
+        "mod"
       ]
     },
     {
@@ -1090,10 +1142,14 @@
     },
     {
       "id": "instruction:listen_complaint",
-      "undeclared": true,
-      "sourceCount": 1,
-      "sources": [
-        "instruction:listen_complaint (src/plugins/native-instructions/data/default/instructions/daily.toml)"
+      "owner": "test-mod",
+      "description": "听牢骚",
+      "roles": [
+        "target"
+      ],
+      "file": "mods/test-mod/definitions/narrative/blocks/listen_complaint.toml",
+      "layers": [
+        "mod"
       ]
     },
     {
@@ -1115,58 +1171,77 @@
     },
     {
       "id": "instruction:sleep",
-      "undeclared": true,
-      "sourceCount": 1,
-      "sources": [
-        "instruction:sleep (src/plugins/sleep-system/data/default/instructions/daily.toml)"
+      "owner": "test-mod",
+      "description": "睡觉",
+      "roles": [
+        "target"
+      ],
+      "file": "mods/test-mod/definitions/narrative/blocks/sleep.toml",
+      "layers": [
+        "mod"
       ]
     },
     {
       "id": "instruction:stop_carry_target",
-      "undeclared": true,
-      "sourceCount": 1,
-      "sources": [
-        "instruction:stop_carry_target (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)"
+      "owner": "test-mod",
+      "description": "放下搬运目标",
+      "roles": [
+        "target"
+      ],
+      "file": "mods/test-mod/definitions/narrative/blocks/time_stop.toml",
+      "layers": [
+        "mod"
       ]
     },
     {
       "id": "instruction:stroke",
-      "undeclared": true,
-      "sourceCount": 1,
-      "sources": [
-        "instruction:stroke (src/plugins/native-instructions/data/default/instructions/daily.toml)"
+      "owner": "test-mod",
+      "description": "身体接触",
+      "roles": [
+        "target"
+      ],
+      "file": "mods/test-mod/definitions/narrative/blocks/stroke.toml",
+      "layers": [
+        "mod"
       ]
     },
     {
       "id": "instruction:take_shower",
-      "undeclared": true,
-      "sourceCount": 1,
-      "sources": [
-        "instruction:take_shower (src/plugins/native-instructions/data/default/instructions/daily.toml)"
+      "owner": "test-mod",
+      "description": "淋浴",
+      "roles": [
+        "target"
+      ],
+      "file": "mods/test-mod/definitions/narrative/blocks/take_shower.toml",
+      "layers": [
+        "mod"
       ]
     },
     {
       "id": "instruction:time_stop_off",
-      "undeclared": true,
-      "sourceCount": 1,
-      "sources": [
-        "instruction:time_stop_off (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)"
+      "owner": "test-mod",
+      "description": "解除时停",
+      "file": "mods/test-mod/definitions/narrative/blocks/time_stop.toml",
+      "layers": [
+        "mod"
       ]
     },
     {
       "id": "instruction:time_stop_off_in_h",
-      "undeclared": true,
-      "sourceCount": 1,
-      "sources": [
-        "instruction:time_stop_off_in_h (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)"
+      "owner": "test-mod",
+      "description": "H 中解除时停",
+      "file": "mods/test-mod/definitions/narrative/blocks/time_stop.toml",
+      "layers": [
+        "mod"
       ]
     },
     {
       "id": "instruction:time_stop_on",
-      "undeclared": true,
-      "sourceCount": 1,
-      "sources": [
-        "instruction:time_stop_on (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)"
+      "owner": "test-mod",
+      "description": "发动时停",
+      "file": "mods/test-mod/definitions/narrative/blocks/time_stop.toml",
+      "layers": [
+        "mod"
       ]
     },
     {
@@ -1179,18 +1254,26 @@
     },
     {
       "id": "instruction:touch_breast",
-      "undeclared": true,
-      "sourceCount": 1,
-      "sources": [
-        "instruction:touch_breast (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      "owner": "test-mod",
+      "description": "摸胸",
+      "roles": [
+        "target"
+      ],
+      "file": "mods/test-mod/definitions/narrative/blocks/touch.toml",
+      "layers": [
+        "mod"
       ]
     },
     {
       "id": "instruction:touch_buttocks",
-      "undeclared": true,
-      "sourceCount": 1,
-      "sources": [
-        "instruction:touch_buttocks (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      "owner": "test-mod",
+      "description": "摸臀",
+      "roles": [
+        "target"
+      ],
+      "file": "mods/test-mod/definitions/narrative/blocks/touch.toml",
+      "layers": [
+        "mod"
       ]
     },
     {
@@ -1203,10 +1286,14 @@
     },
     {
       "id": "instruction:touch_head",
-      "undeclared": true,
-      "sourceCount": 1,
-      "sources": [
-        "instruction:touch_head (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      "owner": "test-mod",
+      "description": "摸头",
+      "roles": [
+        "target"
+      ],
+      "file": "mods/test-mod/definitions/narrative/blocks/touch.toml",
+      "layers": [
+        "mod"
       ]
     },
     {
@@ -1256,6 +1343,89 @@
       ]
     },
     {
+      "event": "h:unconscious_cum_on_body",
+      "blocks": [
+        {
+          "event": "h:unconscious_cum_on_body",
+          "priority": 0,
+          "lines": [
+            "{target.name}醒来时感到身体有些异样。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/unconscious_semen.toml",
+          "layer": "mod"
+        },
+        {
+          "event": "h:unconscious_cum_on_body",
+          "when": "params.part != 6",
+          "priority": 5,
+          "lines": [
+            "{target.name}感到身上某处黏腻。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/unconscious_semen.toml",
+          "layer": "mod"
+        },
+        {
+          "event": "h:unconscious_cum_on_body",
+          "when": "params.part == 6 && params.level < 4",
+          "priority": 10,
+          "lines": [
+            "{target.name}感到下体有一丝微妙的湿润。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/unconscious_semen.toml",
+          "layer": "mod"
+        },
+        {
+          "event": "h:unconscious_cum_on_body",
+          "when": "params.part == 6 && params.level >= 4",
+          "priority": 20,
+          "lines": [
+            "{target.name}感到下体一阵强烈的压力，仿佛失控的消防栓。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/unconscious_semen.toml",
+          "layer": "mod"
+        }
+      ]
+    },
+    {
+      "event": "instruction:apologize",
+      "blocks": [
+        {
+          "event": "instruction:apologize",
+          "lines": [
+            "{target.name}接受了你的道歉。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/apologize.toml",
+          "layer": "mod"
+        }
+      ]
+    },
+    {
+      "event": "instruction:apologize_failed",
+      "blocks": [
+        {
+          "event": "instruction:apologize_failed",
+          "lines": [
+            "{target.name}的怒气仍未消。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/apologize.toml",
+          "layer": "mod"
+        }
+      ]
+    },
+    {
+      "event": "instruction:carry_target",
+      "blocks": [
+        {
+          "event": "instruction:carry_target",
+          "lines": [
+            "你将{target.name}扛了起来。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/time_stop.toml",
+          "layer": "mod"
+        }
+      ]
+    },
+    {
       "event": "instruction:chat",
       "blocks": [
         {
@@ -1284,6 +1454,45 @@
       ]
     },
     {
+      "event": "instruction:end_follow",
+      "blocks": [
+        {
+          "event": "instruction:end_follow",
+          "lines": [
+            "{target.name}离开了你的队伍。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/follow.toml",
+          "layer": "mod"
+        }
+      ]
+    },
+    {
+      "event": "instruction:follow",
+      "blocks": [
+        {
+          "event": "instruction:follow",
+          "lines": [
+            "{target.name}加入了你的队伍。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/follow.toml",
+          "layer": "mod"
+        }
+      ]
+    },
+    {
+      "event": "instruction:listen_complaint",
+      "blocks": [
+        {
+          "event": "instruction:listen_complaint",
+          "lines": [
+            "{target.name}向你倾诉了一番。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/listen_complaint.toml",
+          "layer": "mod"
+        }
+      ]
+    },
+    {
       "event": "instruction:rest",
       "blocks": [
         {
@@ -1292,6 +1501,139 @@
             "你坐下来调息。"
           ],
           "file": "mods/test-mod/definitions/narrative/blocks/rest.toml",
+          "layer": "mod"
+        }
+      ]
+    },
+    {
+      "event": "instruction:sleep",
+      "blocks": [
+        {
+          "event": "instruction:sleep",
+          "lines": [
+            "你躺下睡着了。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/sleep.toml",
+          "layer": "mod"
+        }
+      ]
+    },
+    {
+      "event": "instruction:stop_carry_target",
+      "blocks": [
+        {
+          "event": "instruction:stop_carry_target",
+          "lines": [
+            "你将{target.name}轻轻放下。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/time_stop.toml",
+          "layer": "mod"
+        }
+      ]
+    },
+    {
+      "event": "instruction:stroke",
+      "blocks": [
+        {
+          "event": "instruction:stroke",
+          "lines": [
+            {
+              "speaker": "target",
+              "text": "你轻轻抚过{target.name}的手臂。"
+            }
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/stroke.toml",
+          "layer": "mod"
+        }
+      ]
+    },
+    {
+      "event": "instruction:take_shower",
+      "blocks": [
+        {
+          "event": "instruction:take_shower",
+          "lines": [
+            "你打开淋浴头，热水冲刷在身上。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/take_shower.toml",
+          "layer": "mod"
+        }
+      ]
+    },
+    {
+      "event": "instruction:time_stop_off",
+      "blocks": [
+        {
+          "event": "instruction:time_stop_off",
+          "lines": [
+            "时间重新流动，世界恢复了喧闹。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/time_stop.toml",
+          "layer": "mod"
+        }
+      ]
+    },
+    {
+      "event": "instruction:time_stop_off_in_h",
+      "blocks": [
+        {
+          "event": "instruction:time_stop_off_in_h",
+          "lines": [
+            "时间恢复流动。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/time_stop.toml",
+          "layer": "mod"
+        }
+      ]
+    },
+    {
+      "event": "instruction:time_stop_on",
+      "blocks": [
+        {
+          "event": "instruction:time_stop_on",
+          "lines": [
+            "你握紧了时间，世界凝固在眼前。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/time_stop.toml",
+          "layer": "mod"
+        }
+      ]
+    },
+    {
+      "event": "instruction:touch_breast",
+      "blocks": [
+        {
+          "event": "instruction:touch_breast",
+          "lines": [
+            "你揉了揉{target.name}的胸口。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/touch.toml",
+          "layer": "mod"
+        }
+      ]
+    },
+    {
+      "event": "instruction:touch_buttocks",
+      "blocks": [
+        {
+          "event": "instruction:touch_buttocks",
+          "lines": [
+            "你拍了拍{target.name}的屁股。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/touch.toml",
+          "layer": "mod"
+        }
+      ]
+    },
+    {
+      "event": "instruction:touch_head",
+      "blocks": [
+        {
+          "event": "instruction:touch_head",
+          "lines": [
+            "你摸了摸{target.name}的头。"
+          ],
+          "file": "mods/test-mod/definitions/narrative/blocks/touch.toml",
           "layer": "mod"
         }
       ]

@@ -19,6 +19,7 @@ import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './h-core/index
 import { onLoad as sleepOnLoad } from './sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './h-time-stop/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
+import { onLoad as narrativeOnLoad, onEnable as narrativeOnEnable } from './narrative-system/index'
 import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
 import { onEnable as confinementOnEnable } from './confinement-system/index'
 import { onLoad as exposureOnLoad, onEnable as exposureOnEnable } from './h-exposure/index'
@@ -71,6 +72,7 @@ describe('listen_complaint（1024）复刻', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    narrativeOnLoad(stubCtx)
     modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     sleepOnLoad(stubCtx)
@@ -78,6 +80,7 @@ describe('listen_complaint（1024）复刻', () => {
     await timeStopOnEnable(stubCtx)
     dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
+    await narrativeOnEnable(stubCtx)
     await talkCommonOnEnable(stubCtx)
     await confinementOnEnable(stubCtx)
     exposureOnLoad(stubCtx)
@@ -131,7 +134,7 @@ describe('listen_complaint（1024）复刻', () => {
     expect(cmd!.premises).toContain('TARGET_NOT_ANGRY_WITH_PLAYER')
   })
 
-  it('执行成功：话术0 → 减怒20 + 好感/好意/经验/自耗 + 口上查询 talk-common', async () => {
+  it('执行成功：话术0 → 减怒20 + 好感/好意/经验/自耗 + 叙事口上', async () => {
     resetChars()
     const n = npc()
     n.base['愤怒'] = 50
@@ -140,7 +143,6 @@ describe('listen_complaint（1024）复刻', () => {
     n.sp_flag = {}
     const p = player()
     const before = gameContext.getContext().time
-    const callSpy = vi.spyOn(apiSystem, 'call')
 
     await commandExecutor.execute('listen_complaint', execCtx())
 
@@ -158,8 +160,8 @@ describe('listen_complaint（1024）复刻', () => {
     // 1511/1512：自己体力 -45、气力 -135（degree0：HP1/MP3 每分钟）
     expect(p.base['体力']).toBe(155)
     expect(p.base['气力']).toBe(65)
-    const queries = callSpy.mock.calls.filter(args => args[0] === 'talk-common' && args[1] === 'getTextEntry' && args[2] === 'listen_complaint')
-    expect(queries.length).toBeGreaterThan(0)
+    const logs = narrativeLog.getEntries().map((e: any) => String(e.text))
+    expect(logs.some(t => t.includes('向你倾诉了一番'))).toBe(true)
     expect(errorReporter.getErrors().some(e => e.severity === 'error')).toBe(false)
   })
 

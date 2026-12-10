@@ -18,7 +18,7 @@ import { onLoad as bondageOnLoad, onEnable as bondageOnEnable } from './h-bondag
 import { onLoad as sleepOnLoad } from './sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './h-time-stop/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
-import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
+import { onLoad as narrativeOnLoad, onEnable as narrativeOnEnable } from './narrative-system/index'
 import { onEnable as confinementOnEnable } from './confinement-system/index'
 // 2026-08-15：h-exposure 落地——mod.instructions 含 ask_exhibitionism_sex/exhibitionism_sex_end
 // （插件默认层并入），其前提由 h-exposure/follow-system/h-hidden 注册（NO_TARGET_OR_TARGET_CAN_COOPERATE
@@ -74,6 +74,7 @@ describe('chat（1004）复刻', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    narrativeOnLoad(stubCtx)
     // 注释：指令/effect_blocks 等定义由 owner 插件在 onLoad 注册，boot 在两阶段之间运行；
     // 本测试手动接线，必须在 onEnable（h-core 注册指令）之前补跑。
     modLoader.applyDefinitionLoaders()
@@ -85,7 +86,7 @@ describe('chat（1004）复刻', () => {
     await timeStopOnEnable(stubCtx)
     dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
-    await talkCommonOnEnable(stubCtx)
+    await narrativeOnEnable(stubCtx)
     // 注释：confinement onEnable 前提注册（test-mod 含监禁指令，前提未注册会 error+注销）
     await confinementOnEnable(stubCtx)
     // 注释：h-exposure onLoad/onEnable——露出指令前提注册（同 confinement 理由）
@@ -150,11 +151,9 @@ describe('chat（1004）复刻', () => {
     expect(n.action_info.talk_count).toBe(1)
     // 501 记录谈话时间
     expect(n.action_info.talk_time?.day).toBe(after.day)
-    // 口上触发（scene='chat' 的成功口上：test-mod 场景行 weight=100 主导，
-    // 但补位默认口上（角色轨，weight 1）仍以 ~1% 概率中签——两态皆 scene='chat' 成功口上，
-    // 语义断言覆盖二者（防随机竞争误报）
+    // 口上触发（instruction:chat 叙事块，weight=100 确定性选文）
     const logs = narrativeLog.getEntries().map((e: any) => String(e.text))
-    expect(logs.some((t) => t.includes('聊了起来') || t.startsWith('测试NPC：'))).toBe(true)
+    expect(logs.some((t) => t.includes('聊了起来'))).toBe(true)
   })
 
   it('失败链：talk_count > 话术技能+1 → 仅 12 气力扣减，其余不结算', async () => {
@@ -177,11 +176,9 @@ describe('chat（1004）复刻', () => {
     expect(n.experience['80'] ?? 0).toBe(0)
     // talk_count 仍 +1（成败都加）
     expect(n.action_info.talk_count).toBe(3)
-    // 失败链口上（chat_settle fail_scene='chat_failed' → 原生默认词条兜底，
-    // 角色轨输出带前缀；非成功口上"聊了起来"）。28 条失败词条文字各异，语义验证：
-    // 触发失败口上且非成功口上（不依赖具体特征词）
+    // 失败链口上（chat_settle fail_event='instruction:chat_failed' → test-mod 叙事块）
     const logs = narrativeLog.getEntries().map((e: any) => String(e.text))
-    expect(logs.some((t) => t.startsWith('测试NPC：') && !t.includes('聊了起来'))).toBe(true)
+    expect(logs.some((t) => t.includes('似乎不太想理你'))).toBe(true)
     expect(logs.some((t) => t.includes('聊了起来'))).toBe(false)
   })
 

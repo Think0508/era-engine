@@ -1,0 +1,21 @@
+# 同行（instruction:follow / end_follow）——迁移期间与指令默认口上并存；旧口上在 Task 8 删除。
+
+[[events]]
+id = "instruction:follow"
+owner = "test-mod"
+description = "邀请同行"
+roles = ["target"]
+
+[[blocks]]
+event = "instruction:follow"
+lines = ["{target.name}加入了你的队伍。"]
+
+[[events]]
+id = "instruction:end_follow"
+owner = "test-mod"
+description = "结束同行"
+roles = ["target"]
+
+[[blocks]]
+event = "instruction:end_follow"
+lines = ["{target.name}离开了你的队伍。"]

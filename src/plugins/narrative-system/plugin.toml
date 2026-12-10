@@ -7,6 +7,10 @@ description = "叙事事件注册表、条件文本池、短语库与叙事输�
 [data_dependencies]
 provides = ["narrative:ready"]
 
+# 事件参数是动态键值（params.part / params.level …）——声明通配字段供条件校验白名单
+[condition_fields]
+"params.{name}" = { type = "any", description = "叙事事件参数（emit 时传入的 params 记录）" }
+
 [[events.listen]]
 name = "game:plugins_loaded"
 description = "加载期校验叙事数据"

@@ -387,21 +387,18 @@ describe('指令级口上与 ask_target_sleep（1014/1022 补测）', () => {
       await commandExecutor.execute(commandId, execCtx)
     }
 
-    it('sleep 指令触发默认通用口上且无世界观残留（talk-common behavior/daily/sleep.toml）', async () => {
+    it('sleep 指令触发叙事口上且无世界观残留（instruction:sleep）', async () => {
       const player = getChar(PLAYER)
       setTime(23, 0)
       player.base['疲劳度'] = 130
       player.base['体力'] = 50
       narrativeLog.clear()
-      const callSpy = vi.spyOn(apiSystem, 'call')
 
       await exec('sleep')
 
-      // 口上触发路径：dialogue trigger_dialogue 必须查询 talk-common 的 sleep 词条
-      const sleepTextQueries = callSpy.mock.calls.filter(args => args[0] === 'talk-common' && args[1] === 'getTextEntry' && args[2] === 'sleep')
-      expect(sleepTextQueries.length).toBeGreaterThan(0)
-      // 若有日志输出，不得含世界观残留
+      // 口上触发路径：睡眠指令发出 instruction:sleep 叙事事件（test-mod 叙事块）
       const logs = narrativeLog.getEntries().map((e: any) => String(e.text))
+      expect(logs.some(t => t.includes('躺下睡着了'))).toBe(true)
       expect(logs.some(t => t.includes('博士') || t.includes('源石') || t.includes('罗德岛'))).toBe(false)
     })
 

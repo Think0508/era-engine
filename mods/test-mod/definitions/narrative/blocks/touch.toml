@@ -1,0 +1,31 @@
+# 基础触摸（instruction:touch_*）——迁移期间与指令默认口上并存；旧口上在 Task 8 删除。
+
+[[events]]
+id = "instruction:touch_head"
+owner = "test-mod"
+description = "摸头"
+roles = ["target"]
+
+[[blocks]]
+event = "instruction:touch_head"
+lines = ["你摸了摸{target.name}的头。"]
+
+[[events]]
+id = "instruction:touch_breast"
+owner = "test-mod"
+description = "摸胸"
+roles = ["target"]
+
+[[blocks]]
+event = "instruction:touch_breast"
+lines = ["你揉了揉{target.name}的胸口。"]
+
+[[events]]
+id = "instruction:touch_buttocks"
+owner = "test-mod"
+description = "摸臀"
+roles = ["target"]
+
+[[blocks]]
+event = "instruction:touch_buttocks"
+lines = ["你拍了拍{target.name}的屁股。"]

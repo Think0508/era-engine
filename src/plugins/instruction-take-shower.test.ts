@@ -20,7 +20,7 @@ import { onLoad as ejaculationOnLoad, onEnable as ejaculationOnEnable } from './
 import { onLoad as sleepOnLoad } from './sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './h-time-stop/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
-import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
+import { onLoad as narrativeOnLoad, onEnable as narrativeOnEnable } from './narrative-system/index'
 import { onEnable as confinementOnEnable } from './confinement-system/index'
 import { onLoad as exposureOnLoad, onEnable as exposureOnEnable } from './h-exposure/index'
 import { onLoad as followOnLoad, onEnable as followOnEnable } from './follow-system/index'
@@ -83,13 +83,14 @@ describe('take_shower（1015）复刻', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    narrativeOnLoad(stubCtx)
     ejaculationOnLoad(stubCtx)
     sleepOnLoad(stubCtx)
     timeStopOnLoad(stubCtx)
     await timeStopOnEnable(stubCtx)
     dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
-    await talkCommonOnEnable(stubCtx)
+    await narrativeOnEnable(stubCtx)
     await confinementOnEnable(stubCtx)
     exposureOnLoad(stubCtx)
     await exposureOnEnable(stubCtx)
@@ -218,13 +219,9 @@ describe('take_shower（1015）复刻', () => {
     expect(p.base['气力']).toBe(30)
   })
 
-  it('口上触发：talk-common 默认池存在且无世界观残留', async () => {
+  it('口上触发：instruction:take_shower 叙事块有输出且无世界观残留', async () => {
     resetChars()
     narrativeLog.clear()
-    const text = await apiSystem.call('talk-common', 'getText', 'take_shower', 'player', 'player') as string | null
-    expect(text).toBeTruthy()
-    expect(text).not.toContain('博士')
-    expect(text).not.toContain('源石')
 
     await commandExecutor.execute('take_shower', execCtx())
     const logs = narrativeLog.getEntries().map((e: any) => String(e.text))

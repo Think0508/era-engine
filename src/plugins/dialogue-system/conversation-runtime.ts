@@ -11,7 +11,8 @@ import { apiSystem } from '../../core/api'
 import type { ConversationNode, ConversationRef } from '../../core/mod-types'
 import { resolveConversation } from '../../core/mod-types'
 import { getStyles } from '../narrative-system/styles'
-import { getConversations } from './conversation-load'
+import { resolveLineDisplay } from '../narrative-system/display'
+import { getConversations, normalizeConversationLine } from './conversation-load'
 import { buildDialogueExecCtx, interpolateLine } from './talk-scene'
 
 // 注释：对话运行时状态——当前在哪个 node
@@ -159,10 +160,18 @@ async function renderNodeInner(nodeId: string, speakerOverride?: string): Promis
 
   }
   const lines = Array.isArray(rawLines) ? rawLines : (rawLines == null ? [] : [rawLines])
-  for (const line of lines) {
-    const interpolated = await interpolateLine(line, charId)
+  for (const rawLine of lines) {
+    // 注释：行支持 string | { speaker?; text; style?; display?; … }（统一归一化后插值/展示）
+    const line = normalizeConversationLine(rawLine)
+    const interpolated = await interpolateLine(line.text, charId)
     eventBus.emit('dialogue:line', { speaker: speakerName ?? null, text: interpolated, style: speakerStyle })
-    narrativeLog.write(interpolated, 'dialogue', 'dialogue-system', undefined, undefined, speakerStyle)
+    // 展示参数 = 说话者命名样式 + 行级展示字段（行级覆盖说话者级）
+    const lineDisplay = resolveLineDisplay(line)
+    const display = { ...(speakerStyle ?? {}), ...(lineDisplay ?? {}) }
+    narrativeLog.write(
+      interpolated, 'dialogue', 'dialogue-system', undefined, undefined,
+      Object.keys(display).length ? display as any : undefined,
+    )
   }
 
   // 注释：执行 node effects

@@ -19,6 +19,7 @@ import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './h-core/index
 import { onLoad as sleepOnLoad } from './sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './h-time-stop/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
+import { onLoad as narrativeOnLoad, onEnable as narrativeOnEnable } from './narrative-system/index'
 import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
 import { onEnable as confinementOnEnable } from './confinement-system/index'
 import { onLoad as exposureOnLoad, onEnable as exposureOnEnable } from './h-exposure/index'
@@ -65,6 +66,7 @@ describe('follow（1019）/ end_follow（1020）复刻', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    narrativeOnLoad(stubCtx)
     modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     sleepOnLoad(stubCtx)
@@ -72,6 +74,7 @@ describe('follow（1019）/ end_follow（1020）复刻', () => {
     await timeStopOnEnable(stubCtx)
     dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
+    await narrativeOnEnable(stubCtx)
     await talkCommonOnEnable(stubCtx)
     await confinementOnEnable(stubCtx)
     exposureOnLoad(stubCtx)
@@ -116,11 +119,10 @@ describe('follow（1019）/ end_follow（1020）复刻', () => {
     expect(endFollow!.premises).toContain('TARGET_IS_FOLLOW')
   })
 
-  it('执行 follow：目标 is_follow=1 + 时间+5 + 口上查询 talk-common follow', async () => {
+  it('执行 follow：目标 is_follow=1 + 时间+5 + 叙事口上 instruction:follow', async () => {
     resetChars()
     const n = npc()
     const before = gameContext.getContext().time
-    const callSpy = vi.spyOn(apiSystem, 'call')
 
     await commandExecutor.execute('follow', execCtx())
 
@@ -129,19 +131,18 @@ describe('follow（1019）/ end_follow（1020）复刻', () => {
     expect(n.sp_flag.is_follow).toBe(1)
     expect(n.following).toBe(true)
     expect(n.follow_mode).toBe(1)
-    const followQueries = callSpy.mock.calls.filter(args => args[0] === 'talk-common' && args[1] === 'getTextEntry' && args[2] === 'follow')
-    expect(followQueries.length).toBeGreaterThan(0)
+    const logs = narrativeLog.getEntries().map((e: any) => String(e.text))
+    expect(logs.some(t => t.includes('加入了你的队伍'))).toBe(true)
     expect(errorReporter.getErrors().some(e => e.severity === 'error')).toBe(false)
   })
 
-  it('执行 end_follow：目标 is_follow=0 + 时间+5 + 口上查询 talk-common end_follow', async () => {
+  it('执行 end_follow：目标 is_follow=0 + 时间+5 + 叙事口上 instruction:end_follow', async () => {
     resetChars()
     const n = npc()
     n.sp_flag = { is_follow: 1 }
     n.following = true
     n.follow_mode = 1
     const before = gameContext.getContext().time
-    const callSpy = vi.spyOn(apiSystem, 'call')
 
     await commandExecutor.execute('end_follow', execCtx())
 
@@ -150,8 +151,8 @@ describe('follow（1019）/ end_follow（1020）复刻', () => {
     expect(n.sp_flag.is_follow).toBe(0)
     expect(n.following).toBe(false)
     expect(n.follow_mode).toBe(0)
-    const endFollowQueries = callSpy.mock.calls.filter(args => args[0] === 'talk-common' && args[1] === 'getTextEntry' && args[2] === 'end_follow')
-    expect(endFollowQueries.length).toBeGreaterThan(0)
+    const logs = narrativeLog.getEntries().map((e: any) => String(e.text))
+    expect(logs.some(t => t.includes('离开了你的队伍'))).toBe(true)
     expect(errorReporter.getErrors().some(e => e.severity === 'error')).toBe(false)
   })
 

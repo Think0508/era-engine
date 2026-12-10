@@ -15,6 +15,7 @@ import { errorReporter } from '../core/error-reporter'
 import { onLoad as effectOnLoad, onEnable as effectOnEnable } from './effect-system/index'
 import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './h-core/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
+import { onLoad as narrativeOnLoad, onEnable as narrativeOnEnable } from './narrative-system/index'
 import { getDialogueLineDefinitions } from './dialogue-system/dialogue-load'
 import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
 import { eventBus } from '../core/event-bus'
@@ -47,11 +48,13 @@ describe('指令执行链路冒烟', () => {
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
     dialogueOnLoad(stubCtx)
+    narrativeOnLoad(stubCtx)
     modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     // 注释：隐奸前提的 owner 是 h-hidden（rest 指令引用 NOT_SHOW_NON_H_IN_HIDDEN_SEX）
     registerHiddenSexPremises(stubCtx)
     dialogueOnEnable(stubCtx)
+    await narrativeOnEnable(stubCtx)
     // 注释：talk-common 提供口上插值（trigger_dialogue/interpolateLine 依赖，真实 boot 必载）
     // API 注册在 onEnable（async）——必须 await，否则注册未完成
     await talkCommonOnEnable(stubCtx)

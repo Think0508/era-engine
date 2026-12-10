@@ -1,0 +1,11 @@
+# 淋浴（instruction:take_shower）——迁移期间与指令默认口上并存；旧口上在 Task 8 删除。
+
+[[events]]
+id = "instruction:take_shower"
+owner = "test-mod"
+description = "淋浴"
+roles = ["target"]
+
+[[blocks]]
+event = "instruction:take_shower"
+lines = ["你打开淋浴头，热水冲刷在身上。"]

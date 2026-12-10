@@ -19,7 +19,7 @@ import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './h-core/index
 import { onLoad as sleepOnLoad } from './sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './h-time-stop/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
-import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
+import { onLoad as narrativeOnLoad, onEnable as narrativeOnEnable } from './narrative-system/index'
 import { onEnable as confinementOnEnable } from './confinement-system/index'
 import { onLoad as exposureOnLoad, onEnable as exposureOnEnable } from './h-exposure/index'
 import { onLoad as followOnLoad, onEnable as followOnEnable } from './follow-system/index'
@@ -68,6 +68,7 @@ describe('stroke（1005）复刻', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    narrativeOnLoad(stubCtx)
     modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     sleepOnLoad(stubCtx)
@@ -75,7 +76,7 @@ describe('stroke（1005）复刻', () => {
     await timeStopOnEnable(stubCtx)
     dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
-    await talkCommonOnEnable(stubCtx)
+    await narrativeOnEnable(stubCtx)
     await confinementOnEnable(stubCtx)
     exposureOnLoad(stubCtx)
     await exposureOnEnable(stubCtx)
@@ -133,15 +134,10 @@ describe('stroke（1005）复刻', () => {
     expect(n.base['反感']).toBe(15)
   })
 
-  it('口上触发：scene=stroke 有原生默认兜底且不含世界观残留', async () => {
+  it('口上触发：instruction:stroke 叙事块有输出且不含世界观残留', async () => {
     resetChars()
     narrativeLog.clear()
-    // 直接查 talk-common stroke 词条池非空（角色轨兜底可出文本）
-    const text = await apiSystem.call('talk-common', 'getText', 'stroke', 'npc_1', 'player') as string | null
-    expect(text).toBeTruthy()
-    expect(text).not.toContain('博士')
-    expect(text).not.toContain('源石')
-    // 执行 stroke 后叙事日志出现角色轨默认口上（前缀 测试NPC：）
+    // 执行 stroke 后叙事日志出现 instruction:stroke 块（speaker=target → 前缀 测试NPC：）
     await commandExecutor.execute('stroke', execCtx())
     const logs = narrativeLog.getEntries().map((e: any) => String(e.text))
     expect(logs.some(t => t.startsWith('测试NPC：'))).toBe(true)

@@ -3,12 +3,20 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { clearDefinitionData, putDefinition } from '../../core/definition-registry'
 import { errorReporter } from '../../core/error-reporter'
 import {
-  createEmptyConversations, getConversations, loadConversations, validateConversationRefs,
+  createEmptyConversations, getConversations, loadConversations, normalizeConversationLine, validateConversationRefs,
 } from './conversation-load'
 
 beforeEach(() => {
   errorReporter.clear()
   clearDefinitionData()
+})
+
+describe('normalizeConversationLine', () => {
+  it('字符串归一为 narrator 行，对象保留展示字段', () => {
+    expect(normalizeConversationLine('旁白')).toEqual({ speaker: 'narrator', text: '旁白' })
+    expect(normalizeConversationLine({ text: '慢出', display: 'typewriter', speed: 40 }))
+      .toEqual({ text: '慢出', display: 'typewriter', speed: 40, speaker: 'narrator' })
+  })
 })
 
 describe('loadConversations', () => {
@@ -17,8 +25,9 @@ describe('loadConversations', () => {
       '/mods/x/characters/named/alice/conversations/greet.toml': '[[nodes]]\nid = "start"\nlines = ["你好"]\n',
       '/mods/x/conversations/global_chat.toml': '[[nodes]]\nid = "start"\nlines = ["全局"]\n',
     }, 'x')
-    expect(convs.character.get('alice')?.get('greet')?.nodes[0].lines).toEqual(['你好'])
-    expect(convs.global.get('global_chat')?.nodes[0].lines).toEqual(['全局'])
+    // 加载期归一化：纯文本行 → narrator 行
+    expect(convs.character.get('alice')?.get('greet')?.nodes[0].lines).toEqual([{ speaker: 'narrator', text: '你好' }])
+    expect(convs.global.get('global_chat')?.nodes[0].lines).toEqual([{ speaker: 'narrator', text: '全局' }])
   })
 })
 

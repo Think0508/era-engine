@@ -1,0 +1,33 @@
+# 无意识醒来发现精液（h:unconscious_cum_on_body）——h-npc-ai settle_unconscious_semen_and_cloth 发出。
+# params.part = 引擎部位编号；params.level = body_semen 精液等级（0-10，erArk get_semen_now_level）。
+# priority 用于档位互斥：高档 > 低档 > 其他部位兜底。
+
+[[events]]
+id = "h:unconscious_cum_on_body"
+owner = "test-mod"
+description = "无意识醒来发现身体上有精液"
+roles = ["target"]
+params = ["part", "level"]
+
+[[blocks]]
+event = "h:unconscious_cum_on_body"
+when = "params.part == 6 && params.level >= 4"
+priority = 20
+lines = ["{target.name}感到下体一阵强烈的压力，仿佛失控的消防栓。"]
+
+[[blocks]]
+event = "h:unconscious_cum_on_body"
+when = "params.part == 6 && params.level < 4"
+priority = 10
+lines = ["{target.name}感到下体有一丝微妙的湿润。"]
+
+[[blocks]]
+event = "h:unconscious_cum_on_body"
+when = "params.part != 6"
+priority = 5
+lines = ["{target.name}感到身上某处黏腻。"]
+
+[[blocks]]
+event = "h:unconscious_cum_on_body"
+priority = 0
+lines = ["{target.name}醒来时感到身体有些异样。"]

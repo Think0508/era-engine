@@ -14,7 +14,7 @@ hp = { type = "number", description = "疲劳解除判定用体力（≤1 时自
 
 [data_dependencies]
 provides = ["follow:ready"]
-depends_on = ["characters:initialized", "dialogue:ready", "narrative:ready"]
+depends_on = ["characters:initialized", "narrative:ready"]
 
 [[events.listen]]
 name = "location:enter"

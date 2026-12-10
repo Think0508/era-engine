@@ -144,7 +144,7 @@ function validateCatalog(catalog: NarrativeCatalog): void {
         errorReporter.report({
           source: 'narrative-system', severity: 'error', file: block.file,
           message: `叙事块引用了未声明的事件 '${eventId}'`,
-          suggestion: '先在 events.toml 声明该事件，或修正 event 拼写',
+          suggestion: '先在 narrative-events.toml 声明该事件，或修正 event 拼写',
         })
       }
     }

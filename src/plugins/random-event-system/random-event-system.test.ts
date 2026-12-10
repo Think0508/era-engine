@@ -115,16 +115,16 @@ describe('random-event-system 集成', () => {
     expect(logs2.some(l => l.text.includes('加油'))).toBe(false)
   })
 
-  it('文本插值：talk-common 变量替换 / 未知变量原样 / 实体占位符替换', async () => {
+  it('文本插值：未知变量原样 / 实体占位符替换', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.75)
     // wait 桶候选：[wait_notice_bird（默认层）, move_talk_var（mods）]——random 0.75 选中第二个
     await apiSystem.call('random-event', 'triggerFor', 'player', 'wait', null)
     const logs = narrativeLog.getEntries().filter(e => e.type === 'event')
     expect(logs.length).toBe(1)
     const text = logs[0].text
-    expect(text).toContain('玩家')          // {self.name}
-    expect(text).not.toContain('{penis}')   // talk-common 词库替换
-    expect(text).toContain('{no_such_var}') // 未知变量原样保留
+    expect(text).toContain('玩家')           // {self.name}
+    expect(text).toContain('{penis}')        // 无对应短语变量 → 原样保留
+    expect(text).toContain('{no_such_var}')  // 未知变量原样保留
   })
 
   it('存档接线：random-event gameState provider 的 serialize/restore 往返', () => {

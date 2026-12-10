@@ -204,22 +204,23 @@ body_side = "female"          # 喜欢的部位锚定身体侧：own/partner/fem
 - `getFavoriteList` 每条返回 `{ id, name, score }`；
 - `describeFavorites(charId)` 返回 `喜欢的体位：背后位、正常位；喜欢的部位：小穴、胸部、后穴`。
 
-**口上 = 演出**——几乎所有指令执行后触发口上。三层优先级：
-1. 场景通用（`scene-dialogue.toml`）——地点/环境描述
-2. 角色通用（`character-dialogue.toml`）——无专属时的 fallback
-3. 角色专属（`characters/named/{ID}/dialogue.toml`）——定制台词
+**口上/叙事 = 事件**——几乎所有指令执行后发出叙事事件。文本按三层目录组织：
+1. 插件默认层（`src/plugins/{owner}/data/default/narrative/`）——系统自带基础文本
+2. mod 通用层（`mods/{mod}/definitions/narrative/`）——世界观通用文本
+3. 角色专属层（`mods/{mod}/characters/named/{ID}/narrative/`）——定制台词（权重 ×10）
+
+事件声明、块字段、短语变量与插值规则见 docs/narrative-system.md。
 
 **文字格式（BBCode 行内标记）**——作用于口上文本内部（可与样式名叠加）：
 - `**加粗**` `*斜体*` `~~删除线~~` `||spoiler（黑框点击展开）||`
 - `{{color:#FF0000 红色文字}}` `{{color:#80FF0000 半透明}}` `{{font:楷体 文字}}` `{{size:large 大字}}`
 
 **命名样式（styles）**——把"展示参数组合"抽成可复用的样式名，作用于整条口上：
-- **在哪写**：`mods/{mod}/definitions/talk/styles.toml`；底层默认基座约定的位置是
-  `src/plugins/dialogue-system/data/default/talk/styles.toml`（当前 dialogue-system 尚未提供任何默认样式，
-  基座为空——从 mod 层写起即可），mod 同名样式**整体覆盖**基座
+- **在哪写**：`mods/{mod}/definitions/narrative/styles.toml`；底层默认基座的位置是
+  `src/plugins/narrative-system/data/default/narrative/styles.toml`，mod 同名样式**整体覆盖**基座
   （覆盖规则见 docs/mod-override.md）
 ```toml
-# mods/武侠/definitions/talk/styles.toml
+# mods/武侠/definitions/narrative/styles.toml
 [styles]
 narrator = { color = "#666666", font = "楷体" }
 slow = { display = "typewriter", speed = 40 }
@@ -228,16 +229,17 @@ whisper = { display = "typewriter", speed = 70, color = "#888888", size = "small
 ```
 - **可选字段**：`trigger`（"auto"/"click"）、`display`（"instant"/"typewriter"）、`speed`（逐字毫秒/字）、
   `pause`（显示完暂停毫秒）、`color`（支持 `#AARRGGBB` 半透明）、`size`（small/medium/normal/large）、`font`
-- **哪些口上能用 style**：
-  1. 行口上/对话行：`{ text = "…", style = "narrator" }`（scene_lines / conversation 的 lines）
-  2. 行为轨词条（talk-common 条目，ADR 0018）：`[[entries]]` 上写 `style = "narrator"`，
+- **哪些行能用 style**：
+  1. 叙事块行：`{ speaker = "narrator", text = "…", style = "narrator" }`
+  2. 对话行：`{ text = "…", style = "narrator" }`（conversation 的 lines）
      或直接内联同名字段（`display = "typewriter"`、`speed = 40`…）效果等价
-- **优先级**：行内 BBCode > 行/词条自身字段 > `[styles]` 样式表 > 默认外观
+- **优先级**：行内 BBCode > 行自身字段 > `[styles]` 样式表 > 默认外观
 - **查表作用域**：style 名解析「默认基座 + 当前 mod」——想让某个 mod 有专属表现就写进该 mod 的 styles.toml
 - 特殊命名空间：`[styles.speaker.角色名]` = 说话者名样式（见「说话者样式」）
 
-**{var} 插值**——口上文本中用变量：
-- `{player.name}` `{player.气血}` `{character.name}` `{location.name}` `{time.hour}`
+**{var} 插值**——叙事文本中用变量：
+- 带点 = 上下文：`{player.name}` `{player.气血}` `{target.name}` `{location.name}` `{time.hour}`
+- 不带点 = 短语变量：`{breast_s}`（在 `narrative/phrases/` 定义）
 
 ## 自定义前提
 
@@ -471,10 +473,10 @@ effects = [{ type = "start_scene", params = { scene = "find_master" } }]
 ### 说话者样式
 
 注册说话者的文字样式（颜色、速度等），自动生效。**只能定义在 styles.toml 中**
-（引擎只从 `mods/{mod}/definitions/talk/styles.toml` 加载，scene 文件内的 `[styles]` 不会生效）：
+（引擎只从 `mods/{mod}/definitions/narrative/styles.toml` 加载，scene 文件内的 `[styles]` 不会生效）：
 
 ```toml
-# mods/武侠/definitions/talk/styles.toml
+# mods/武侠/definitions/narrative/styles.toml
 [styles.speaker]
 令狐冲 = { color = "#FFD700" }
 岳灵珊 = { color = "#FF69B4" }
@@ -725,4 +727,4 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 - 完整规范：`AGENTS.md`（39节）
 - 术语表：`CONTEXT.md`
 - 示例模组：`mods/test-mod/`
-- 口上/样式细节：`docs/dialogue-format.md`（BBCode、styles、行为轨整体修饰）· `docs/talk-common-system.md`（行为词条）· `docs/mod-override.md`（覆盖规则）
+- 口上/样式细节：`docs/dialogue-format.md`（BBCode、styles、对话树）· `docs/narrative-system.md`（叙事事件/块/短语/变量）· `docs/mod-override.md`（覆盖规则）

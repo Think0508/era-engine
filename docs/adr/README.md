@@ -21,8 +21,8 @@
 | [0014-exposure-system-replication.md](0014-exposure-system-replication.md) | 露出系统复刻与成就结构契约（ADR 0014） | 未标注 |
 | [0015-time-stop-talent-gating.md](0015-time-stop-talent-gating.md) | ADR-0015: 时停素质门槛 — 彻底无门槛（erArk 分级设计未实装） | 未标注 |
 | [0016-counter-system.md](0016-counter-system.md) | ADR-0016: 计数器系统（counter-system）— 独立插件 + 混合边界 + 声明式事件驱动 | 未标注 |
-| [0017-talk-behavior-text-dual-role.md](0017-talk-behavior-text-dual-role.md) | ADR-0017: 口上行为地文（纸娃娃）双轨定位 — 混合共存 + 空池兜底 | 未标注 |
-| [0018-behavior-talk-display-fields.md](0018-behavior-talk-display-fields.md) | ADR-0018: 行为轨口上整体修饰（style/trigger/display/speed/…） | 未标注 |
+| [0017-talk-behavior-text-dual-role.md](0017-talk-behavior-text-dual-role.md) | ADR-0017: 口上行为地文（纸娃娃）双轨定位 — 混合共存 + 空池兜底 | superseded by 0034 |
+| [0018-behavior-talk-display-fields.md](0018-behavior-talk-display-fields.md) | ADR-0018: 行为轨口上整体修饰（style/trigger/display/speed/…） | superseded by 0034 |
 | [0019-body-feature-state-model.md](0019-body-feature-state-model.md) | ADR-0019：身体特征状态模型（疲软/常态勃起 + 膨胀系数 + 兴奋度 S） | accepted |
 | [0020-penis-potential-and-growth.md](0020-penis-potential-and-growth.md) | ADR-0020：阴茎成年基准值 + 年龄成长投影（随机生成 / 儿童成长） | accepted |
 | [0021-female-vaginal-model.md](0021-female-vaginal-model.md) | ADR-0021：女性阴道模型（成年基准静息值 + 静息/兴奋双状态 + 三段腔径 + 女性成长） | accepted |
@@ -38,6 +38,7 @@
 | [0031-juel-and-need-settlement-ownership.md](0031-juel-and-need-settlement-ownership.md) | ADR-0031：宝珠转换与 need 求值归 ability-progression（收窄 0013） | accepted |
 | [0032-startup-disk-mod-loading.md](0032-startup-disk-mod-loading.md) | ADR-0032：启动时从磁盘加载 mod TOML（覆盖层、仅 Tauri、重启生效） | accepted |
 | [0033-runtime-state-registry.md](0033-runtime-state-registry.md) | ADR-0033：全局可变状态登记表 + 分域 reset + 二次启动指纹 | accepted |
+| [0034-narrative-text-system.md](0034-narrative-text-system.md) | ADR-0034：叙事文本系统（事件/块/行/层/变量）——取代 0017/0018 | accepted |
 
 ## 说明
 

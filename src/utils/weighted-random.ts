@@ -1,5 +1,5 @@
 // 注释：权重区间随机（erArk value_handle.get_rand_value_for_value_region，等价 random.choices）
-// 口上/地文权重选择共用（T8 审查：消除 dialogue-system 与 talk-common-system 的重复实现）
+// 口上/叙事/地文权重选择共用（T8 审查：消除 dialogue-system 与 talk-common-system 的重复实现）
 // 2026-08-15 审查 C3：新增数组重载（items+weights），合并 h-npc-ai/npc-ai-system 的 4 处副本
 
 export interface WeightedRandomOptions {

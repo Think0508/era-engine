@@ -1,8 +1,0 @@
-# 测试 fixture：mod 层 talk-common 变量
-# 用于验证 mods/[mod]/definitions/talk-common/ 覆盖通道在正常启动时生效
-# （talk-common system 的 mod 索引必须在 onEnable 时构建，而不是模块求值时）
-variable = "mod_only_var"
-description = "mod 层独有变量（测试 fixture）"
-
-[[entries]]
-context = "mod 层文本"

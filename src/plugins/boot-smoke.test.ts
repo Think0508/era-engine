@@ -96,7 +96,7 @@ describe('引擎 boot 冒烟测试（全插件加载）', () => {
 
   // 注释：内容管线端到端（test-mod 即 golden sample）——每个 owner 的 loader 都真的产出数据，
   // 而不是各自单元测试绿、拼起来缺一段。
-  it('内容管线端到端：角色/地点/能力/秘籍/口上/对话/任务全部加载', () => {
+  it('内容管线端到端：角色/地点/能力/秘籍/叙事/对话/任务全部加载', () => {
     // 角色：named 独立目录 + roster 批量
     expect(entitySystem.get('character', 'innkeeper')).toBeTruthy()
     expect(entitySystem.get('character', 'test_girl')).toBeTruthy()
@@ -107,10 +107,9 @@ describe('引擎 boot 冒烟测试（全插件加载）', () => {
     // 定义（各 owner 插件经 definition-registry 产出）
     expect(Object.keys(getDefinition<Record<string, unknown>>('ability') ?? {}).length).toBeGreaterThan(0)
     expect(Object.keys(getDefinition<Record<string, unknown>>('manual') ?? {}).length).toBeGreaterThan(0)
-    const dialogue = getDefinition<any>('dialogue_lines')
-    expect(dialogue?.sceneLines?.length).toBeGreaterThan(0)
-    expect(dialogue?.characterLines?.length).toBeGreaterThan(0)
-    expect(dialogue?.characterSpecific?.get('innkeeper')?.length).toBeGreaterThan(0)
+    const narrative = getDefinition<any>('narrative_catalog')
+    expect(narrative?.events?.size).toBeGreaterThan(0)
+    expect(narrative?.blocks?.size).toBeGreaterThan(0)
     const conversations = getDefinition<any>('conversation')
     expect(conversations?.character?.get('innkeeper')?.get('daily_chat')).toBeTruthy()
     expect(getDefinition<Map<string, any>>('quest')?.get('test_quest')).toBeTruthy()

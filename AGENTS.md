@@ -16,7 +16,7 @@
 ├──────────────────────────────────────────────────────┤
 │ 通用插件系统层（src/plugins/）                        │
 │ 通用玩法框架，提供默认数据                              │
-│ dialogue-system、talk-common-system、effect-system    │
+│ narrative-system、dialogue-system、effect-system      │
 │ 所有 attributes.toml 等默认值在此层定义，mod 可 override│
 ├──────────────────────────────────────────────────────┤
 │ mod 扩展层（mods/[mod名]/）                            │
@@ -90,7 +90,8 @@ src/
 │   ├── ability-progression/ # 能力升级系统（XP/等级/unlocks，独立插件，战斗外副职也用）
 │   ├── map-system/          # 地图与移动系统
 │   ├── character-system/    # 角色属性管理（运行时读写绑定、AI行为等）
-│   ├── dialogue-system/     # 口上与对话系统（反应式口上 + 交互式对话树）
+│   ├── dialogue-system/     # 交互式对话树（节点渲染、选项推进、场景内嵌对话）
+│   ├── narrative-system/    # 叙事文本系统（事件/块/短语/变量/样式，docs/narrative-system.md）
 │   ├── inventory-system/    # 背包物品系统
 │   ├── quest-system/        # 任务剧情系统
 │   ├── effect-system/       # 统一效果执行器
@@ -212,7 +213,7 @@ mods/武侠/
 | 存档与迁移 | `docs/save-system.md` |
 | NPC 行为与性能 | `docs/npc-ai-system.md` |
 | 关系 | `docs/relation-system.md` |
-| 对话/口上 | `docs/dialogue-format.md`、`docs/talk-common-system.md` |
+| 对话/叙事 | `docs/dialogue-format.md`、`docs/narrative-system.md` |
 | 任务/场景 | `docs/quest-system.md`、`docs/scene-system.md` |
 | 状态效果 | `docs/status-system.md` |
 | 天赋/能力/势力 | `docs/talent-system.md`、`docs/mod-file-guide.md` |

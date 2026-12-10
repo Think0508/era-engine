@@ -24,7 +24,7 @@ import type { LoadedMod, RawTomlMap } from './mod-types'
 import type { ModSource } from './mod-source'
 
 // Vite 要求 glob 字面量：以下两处与 data-paths 的契约一致
-// （PLUGIN_DEFAULT_GLOB / talkCommonDefaultRoot 仅作文档化常量，不能在 glob 处插值）
+// （PLUGIN_DEFAULT_GLOB 仅作文档化常量，不能在 glob 处插值）
 // 负模式是 SELF_LOADED_DATA_DIRS 的构建期对应物：这些 TOML 由插件自己 eager glob，
 // 若仍留在动态 glob 里，同一模块 eager+dynamic 双所有权 → INEFFECTIVE_DYNAMIC_IMPORT
 // （运行时跳过只省 raw 内存，消不掉构建警告）。新增 SELF_LOADED 条目时同步加负模式。
@@ -65,10 +65,9 @@ const scriptModules = import.meta.glob<string>('/mods/*/scripts/*.js', {
 // 注释：插件"自加载数据目录"登记表（B1，2026-08-15）——
 // parseModData 只消费特定文件名模式（attributes/items/abilities/h-config/instructions/
 // events/ai-targets/sleep 等，见 mod-parse/）；不匹配的插件默认数据不会被 core 消费。
-// 若插件选择自己加载自己的数据（如 talk-common-system 的 184 文件 / ≈73MB 口上层），
-// 必须在 loadMod 前把数据目录登记在此（常量见 data-paths.ts），否则其 raw 字符串会永久
-// 驻留 pluginDefaultCache（73MB 级死内存 + 每次 loadMod 全量 fetch）。新增此类数据目录时
-// 必须同步登记，否则视为回归（见 mod-loader.test.ts B1 回归测试）。
+// 若插件选择自己加载自己的数据（eager glob），必须在 loadMod 前把数据目录登记在此
+// （常量见 data-paths.ts），否则其 raw 字符串会永久驻留 pluginDefaultCache。
+// 新增此类数据目录时必须同步登记，否则视为回归（见 mod-loader.test.ts B1 回归测试）。
 
 export class ModLoader {
   // 注释：最近一次 loadMod 的原始 TOML 层与模组名——插件在 onLoad 注册定义 loader 后，
@@ -83,7 +82,7 @@ export class ModLoader {
   // 测试超时热点（单 fork 串行下每个文件重复解析）。loader() 结果（字符串）模块级缓存，
   // 首次 loadMod 解析一次，后续复用。生产零影响（只 loadMod 一次）；插件默认层本不在
   // HMR 监听范围（AGENTS §28 只监听 /mods/**），无热更新损失。
-  // 注：talk-common 口上层不在此缓存内（SELF_LOADED_DATA_DIRS 登记，B1 跳过）。
+  // 注：插件自加载的大块数据（SELF_LOADED_DATA_DIRS 登记）不在此缓存内。
   private pluginDefaultCache = new Map<string, string>()
 
   /** 注入/清除外部 TOML 覆盖源（每次启动只设一次；切换需重启）。 */
@@ -112,8 +111,7 @@ export class ModLoader {
     // 注释：Layer 1——插件默认数据（优先级最低；缓存复用避免重复解析）
     for (const [path, loader] of Object.entries(pluginDefaultModules)) {
       // 注释：B1——跳过插件自加载数据目录（见 SELF_LOADED_DATA_DIRS）：
-      // 该数据由插件自己 glob+parse（如 talk-common 168 文件 / 73MB），
-      // parseModData 不消费，排除避免 73MB raw 字符串永久驻留（纯死内存）
+      // 该数据由插件自己 glob+parse，parseModData 不消费，排除避免 raw 字符串永久驻留（纯死内存）
       if (SELF_LOADED_DATA_DIRS.some(dir => path.includes(dir))) continue
       let raw = this.pluginDefaultCache.get(path)
       if (raw === undefined) {
@@ -234,7 +232,7 @@ export class ModLoader {
 
   // 注释：重建世界实体（新游戏/退出到标题后的干净世界）——entitySystem.clear +
   // 从 mod 初始数据深拷贝注册。不重新解析 TOML（插件默认层 + mod 定义全量解析代价不可接受；
-  // 且 73MB 级 talk-common 口上层本不在 rawTomlMap，见 SELF_LOADED_DATA_DIRS——重建世界
+  // 且插件自加载的大块数据本不在 rawTomlMap，见 SELF_LOADED_DATA_DIRS——重建世界
   // 无需重载静态数据）。mod.entities 因深拷贝注册保持纯净，可直接作重建来源）
   resetWorld(): void {
     entitySystem.clear()

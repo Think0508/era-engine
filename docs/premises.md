@@ -68,7 +68,7 @@ handler 上下文 = **完整 GameContext**：
 | 字段 | 说明 |
 |------|------|
 | `selectedCharacterId` | 当前选中的角色 ID（口上/NPC AI 场景 = 目标角色） |
-| `sourceId` | 触发者/被判定者 ID（talk-common 传行为发起者；NPC AI 传被决策 NPC） |
+| `sourceId` | 触发者/被判定者 ID（叙事事件传 actor/source；NPC AI 传被决策 NPC） |
 | `player` / `location` / `time` / `mode` | 完整游戏上下文（handler 可直接读取） |
 
 handler 返回 `boolean`（通过/不通过）或 `number`（> 0 通过，≤ 0 不通过；数值本身是权重——NPC AI 目标搜索/随机事件按返回值求和）。
@@ -111,7 +111,7 @@ export function onEnable(ctx: PluginContext) {
 
 | 函数 | 语义 | 消费方 |
 |------|------|--------|
-| `weightAllToOne(premises, ctx)` | erArk weight_all_to_1：`high_N` → +N，其余满足 +1，任一不满足 → 0，空集 → 1 | talk-common 口上权重竞争 |
+| `weightAllToOne(premises, ctx)` | erArk weight_all_to_1：`high_N` → +N，其余满足 +1，任一不满足 → 0，空集 → 1 | NPC AI / 随机事件等前提权重竞争（叙事系统用显式 `weight`，不再走此机制） |
 | `premiseWeight(v)` | boolean → 1/0，number → 原值（求和规范化） | NPC AI 目标搜索、随机事件 |
 
 ## 校验（严格）

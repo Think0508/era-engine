@@ -16,7 +16,6 @@ import { onLoad as inventoryOnLoad, onEnable as inventoryOnEnable } from './inve
 import { onLoad as sleepOnLoad, onEnable as sleepOnEnable } from './sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './h-time-stop/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
-import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
 import { onEnable as confinementOnEnable } from './confinement-system/index'
 import { onLoad as exposureOnLoad, onEnable as exposureOnEnable } from './h-exposure/index'
 import { onLoad as followOnLoad, onEnable as followOnEnable } from './follow-system/index'
@@ -84,7 +83,6 @@ describe('B4-B7 SEX/drug 避孕药（6108/6109）', () => {
     await timeStopOnEnable(stubCtx)
     dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
-    await talkCommonOnEnable(stubCtx)
     await confinementOnEnable(stubCtx)
     exposureOnLoad(stubCtx)
     await exposureOnEnable(stubCtx)
@@ -175,12 +173,4 @@ describe('B4-B7 SEX/drug 避孕药（6108/6109）', () => {
     expect(execCtx().evaluatePremises(['HAVE_TARGET', 'T_NPC_NOT_ACTIVE_H', 'TARGET_IS_H', 'HAVE_BIRTH_CONTROL_PILLS_AFTER'])).toBe(false)
   })
 
-  it('口上默认文件存在且无世界观残留', async () => {
-    for (const scene of ['birth_control_pills_before', 'birth_control_pills_after']) {
-      const text = await apiSystem.call('talk-common', 'getText', scene, 'npc_1', 'player') as string | null
-      expect(text, scene).toBeTruthy()
-      expect(text, scene).not.toContain('博士')
-      expect(text, scene).not.toContain('源石')
-    }
-  })
 })

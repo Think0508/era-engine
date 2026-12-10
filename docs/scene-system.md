@@ -211,7 +211,7 @@ lines = [
 ### 说话者样式（speaker style）
 
 可以为每个说话者注册样式（颜色、字体、速度等），在 `[styles.speaker]` 下定义。
-**只能定义在 styles.toml 中**（引擎只从 `mods/{mod}/definitions/talk/styles.toml` 加载 mod.styles，
+**只能定义在 styles.toml 中**（引擎只从 `mods/{mod}/definitions/narrative/styles.toml` 加载 mod.styles，
 scene 文件内的 `[styles]` 不生效）：
 
 ```toml

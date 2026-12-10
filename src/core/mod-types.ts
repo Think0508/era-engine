@@ -35,19 +35,6 @@ export interface CalendarConfig {
 
 // 注释：NPC spawn 定义由 npc-ai-system 拥有（src/plugins/npc-ai-system/types.ts）。
 
-// 注释：反应式口上条目（展示字段来自 core 唯一源 StyledTalkDisplay，2026-08-23 收敛）
-export interface ReactiveLine extends StyledTalkDisplay {
-  scene: string
-  condition?: string
-  text: string
-  effects?: Effect[]
-  // 注释：权重（T1 权重系统）——静态权重，等价 erArk CVP_Weight|0 固定权重；缺省时权重 =
-  // 前提权重（high_N 累加 + 满足前提数），无条件 = 1
-  weight?: number
-  // 注释：口上版本（T4 版本化）——同一场景多版本时按角色 character_text_version 选择
-  version?: number
-}
-
 // 注释：对话行 = 纯文本或带展示字段的叙事行（结构同 narrative-system 的 NarrativeLine；
 // core 不依赖插件类型，用 StyledTalkDisplay 组合出等价结构）
 export type ConversationLine = string | (StyledTalkDisplay & { speaker?: string; text: string })

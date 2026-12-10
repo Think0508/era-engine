@@ -1,5 +1,7 @@
 # ADR-0018: 行为轨口上整体修饰（style/trigger/display/speed/…）
 
+> **状态：已被 [ADR-0034](0034-narrative-text-system.md) 取代（2026-12-11）。** 本文仅作历史记录。
+
 ## 状态
 
 已采纳（2026-08-23）
@@ -27,7 +29,7 @@
 
 ```toml
 [[entries]]
-style = "narrator"                  # [styles] 注册表命名样式（mods/[mod]/definitions/talk/styles.toml）
+style = "narrator"                  # [styles] 注册表命名样式（mods/[mod]/definitions/narrative/styles.toml）
 display = "typewriter"              # 或 trigger = "click" / speed = 40 / pause = 500
 color = "#80FF0000"
 context = "整条口上走整体修饰，行内仍可叠加 BBCode。"
@@ -35,7 +37,7 @@ context = "整条口上走整体修饰，行内仍可叠加 BBCode。"
 
 1. **数据链路**：`normalizeCommonTextEntry` 白名单透传（未知键仍丢弃）→ 新增 `getTextEntry(variable, target, actor)` 返回 `{ text, display }`；`getText` 保留为纯文本视图（不破坏 sleep-system 等既有调用方与测试）。
 2. **dialogue-system 补位**：角色级/场景级默认口上补位改用 `getTextEntry`，把 display 字段展开到合成的 `line` 上 → 既有 `resolveLineDisplay`（含 `[styles]` 注册表查找、行级字段覆盖）无需改动，自然生效。
-3. **style 名作用域**：<b>渲染配置属于 mod</b>——style 名解析顺序 = 插件默认层基座（约定由 dialogue-system 的 `data/default/talk/styles.toml` 提供，2026-08-23 实现，`mod-parse.collectPluginDefaultStyles`）+ **当前活跃 mod** 的 `[styles]`（`mods/{mod}/definitions/talk/styles.toml`，同名键整体覆盖默认基座）。默认层词条引用某 style 名时同样按「基座 + 活跃 mod」解析。
+3. **style 名作用域**：<b>渲染配置属于 mod</b>——style 名解析顺序 = 插件默认层基座（约定由 narrative-system 的 `data/default/narrative/styles.toml` 提供，`mod-parse.collectPluginDefaultStyles`）+ **当前活跃 mod** 的 `[styles]`（`mods/{mod}/definitions/narrative/styles.toml`，同名键整体覆盖默认基座）。默认层词条引用某 style 名时同样按「基座 + 活跃 mod」解析。
 4. **组合词条限制**：`parts` 组合词条（body/body_part/action 分段拼接）的 display 只取**被选中的 A 段条目**的字段，其余段忽略（组合是身体描述，节奏参数没有分段语义）。
 5. **行为地文（getBehaviorText）不带 display**：纸娃娃地文是画面描述，保持纯文本。
 

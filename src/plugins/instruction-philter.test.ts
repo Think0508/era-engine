@@ -18,7 +18,6 @@ import { onLoad as inventoryOnLoad, onEnable as inventoryOnEnable } from './inve
 import { onLoad as sleepOnLoad } from './sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './h-time-stop/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
-import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
 import { onEnable as confinementOnEnable } from './confinement-system/index'
 import { onLoad as exposureOnLoad, onEnable as exposureOnEnable } from './h-exposure/index'
 import { onLoad as followOnLoad, onEnable as followOnEnable } from './follow-system/index'
@@ -85,7 +84,6 @@ describe('B4-B7 SEX/drug philter（6102）', () => {
     await timeStopOnEnable(stubCtx)
     dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
-    await talkCommonOnEnable(stubCtx)
     await confinementOnEnable(stubCtx)
     exposureOnLoad(stubCtx)
     await exposureOnEnable(stubCtx)
@@ -161,10 +159,4 @@ describe('B4-B7 SEX/drug philter（6102）', () => {
     expect(execCtx().evaluatePremises(['HAVE_TARGET', 'T_NPC_NOT_ACTIVE_H', 'TARGET_IS_H', 'HAVE_PHILTER'])).toBe(false)
   })
 
-  it('口上默认文件存在且无世界观残留', async () => {
-    const text = await apiSystem.call('talk-common', 'getText', 'philter', 'npc_1', 'player') as string | null
-    expect(text).toBeTruthy()
-    expect(text).not.toContain('博士')
-    expect(text).not.toContain('源石')
-  })
 })

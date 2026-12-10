@@ -15,7 +15,6 @@ import type { GameContext } from '../core/types'
 import { bootTestPlugins } from '../utils/test-helpers'
 import { getHConfig } from './h-core/load-config'
 import { getInstructions } from './h-core/instruction-load'
-import { getDialogueLineDefinitions } from './dialogue-system/dialogue-load'
 import { getConversations } from './dialogue-system/conversation-load'
 import { getQuests } from './quest-system/quest-load'
 
@@ -56,17 +55,6 @@ describe('全模组条件运行时求值冒烟', () => {
     for (const inst of getInstructions()) {
       if (inst.condition) evalCond(inst.condition, `指令 ${inst.id}`, bad)
       evalPremises(inst.premises, `指令 ${inst.id}`, bad)
-    }
-    expect(bad.slice(0, 20)).toEqual([])
-  })
-
-  it('口上 condition 全部可求值（场景通用/角色通用/角色专属）', () => {
-    const bad: string[] = []
-    const dialogueLines = getDialogueLineDefinitions()
-    for (const l of dialogueLines.sceneLines) if (l.condition) evalCond(l.condition, `场景口上 ${l.scene}`, bad)
-    for (const l of dialogueLines.characterLines) if (l.condition) evalCond(l.condition, `角色通用口上 ${l.scene}`, bad)
-    for (const lines of dialogueLines.characterSpecific.values()) {
-      for (const l of lines) if (l.condition) evalCond(l.condition, `角色专属口上 ${l.scene}`, bad)
     }
     expect(bad.slice(0, 20)).toEqual([])
   })
@@ -162,17 +150,5 @@ describe('全模组条件运行时求值冒烟', () => {
       if (s.condition) evalCond(s.condition, `待激活角色 ${s.id}`, bad)
     }
     expect(bad.slice(0, 20)).toEqual([])
-  })
-
-  it('hConfig talk.situations 前提引用已注册', () => {
-    const situations = getHConfig()?.talk?.situations as { premises?: string[] }[] | undefined
-    const registered = new Set(conditionEngine.getRegisteredPremiseIds())
-    const missing: string[] = []
-    for (const s of situations ?? []) {
-      for (const p of s.premises ?? []) {
-        if (!registered.has(p.toLowerCase())) missing.push(p)
-      }
-    }
-    expect(missing).toEqual([])
   })
 })

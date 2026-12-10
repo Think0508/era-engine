@@ -16,8 +16,6 @@ import { onLoad as effectOnLoad, onEnable as effectOnEnable } from './effect-sys
 import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './h-core/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
 import { onLoad as narrativeOnLoad, onEnable as narrativeOnEnable } from './narrative-system/index'
-import { getDialogueLineDefinitions } from './dialogue-system/dialogue-load'
-import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
 import { eventBus } from '../core/event-bus'
 import { registerHiddenSexPremises } from './h-hidden/premises'
 import { makeTestExecCtx } from '../utils/test-helpers'
@@ -55,9 +53,6 @@ describe('指令执行链路冒烟', () => {
     registerHiddenSexPremises(stubCtx)
     dialogueOnEnable(stubCtx)
     await narrativeOnEnable(stubCtx)
-    // 注释：talk-common 提供口上插值（trigger_dialogue/interpolateLine 依赖，真实 boot 必载）
-    // API 注册在 onEnable（async）——必须 await，否则注册未完成
-    await talkCommonOnEnable(stubCtx)
 
     // 玩家（test-mod roster 已注册）——重置数值便于断言；NPC 手动注册
     const player = entitySystem.get('character', 'player') as any
@@ -141,45 +136,6 @@ describe('指令执行链路冒烟', () => {
 
     expect(ok).toBe(true)
     expect(events).toEqual([]) // 嵌套执行零事件
-  })
-
-  it('角色口上分支：{id} 占位替换后条件生效（好感度 50 → 不走"你是何人"）', async () => {
-    // 注释：character-dialogue.toml 的 greet 条件 character.{id}.好感度 < 30
-    // 修复前 {id} 不替换 → 条件恒 true → 与无条件行随机竞争（静默失效）
-    const npc = entitySystem.get('character', 'npc_1') as any
-    npc.base['好感度'] = 50
-    narrativeLog.clear()
-    errorReporter.clear()
-    await apiSystem.call('dialogue', 'triggerScene', 'greet', 'npc_1')
-    const texts = narrativeLog.getEntries().map((e: any) => String(e.text))
-    // 好感度 50 → "你是何人" 条件为 false → 只有无条件行 "哦，是你啊"
-    expect(texts.some(t => t.includes('哦，是你啊'))).toBe(true)
-    expect(texts.some(t => t.includes('你是何人'))).toBe(false)
-    // 低好感度 → 条件行命中
-    npc.base['好感度'] = 10
-    narrativeLog.clear()
-    await apiSystem.call('dialogue', 'triggerScene', 'greet', 'npc_1')
-    const texts2 = narrativeLog.getEntries().map((e: any) => String(e.text))
-    expect(texts2.some(t => t.includes('你是何人'))).toBe(true)
-  })
-
-  it('端到端——场景旁白带 narrative_output effects 真实执行（审计修复：原被 outputIsChar 门控吞掉）', async () => {
-    // 注释：走真实 effect-system 链路（非 mock）——场景行带真实效果类型 narrative_output
-    //（写入叙事日志）。修复前 executeLineEffects 被 outputIsChar 门控，场景旁白行 effects 从不执行；
-    // 修复后任何来源命中行未被行为地文替换且带 effects 都执行（ADR-0017 D8）。
-    const defs = getDialogueLineDefinitions()
-    defs.sceneLines.push({
-      scene: 'audit_scene_effects',
-      text: '审计-旁白原文',
-      effects: [{ type: 'narrative_output', params: { text: '审计-旁白副效果' } }],
-    })
-    narrativeLog.clear()
-    await apiSystem.call('dialogue', 'triggerScene', 'audit_scene_effects', 'npc_1')
-    const texts = narrativeLog.getEntries().map((e: any) => String(e.text))
-    // 场景旁白行本身输出
-    expect(texts.some(t => t.includes('审计-旁白原文'))).toBe(true)
-    // 其 effects 经真实 effect-system 执行（修复前此处恒 false）
-    expect(texts.some(t => t.includes('审计-旁白副效果'))).toBe(true)
   })
 
   it('整批执行后 errorReporter 无 error 级错误', () => {

@@ -20,7 +20,6 @@ import { onLoad as sleepOnLoad } from './sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './h-time-stop/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
 import { onLoad as narrativeOnLoad, onEnable as narrativeOnEnable } from './narrative-system/index'
-import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
 import { onEnable as confinementOnEnable } from './confinement-system/index'
 import { onLoad as exposureOnLoad, onEnable as exposureOnEnable } from './h-exposure/index'
 import { onLoad as followOnLoad, onEnable as followOnEnable } from './follow-system/index'
@@ -75,7 +74,6 @@ describe('follow（1019）/ end_follow（1020）复刻', () => {
     dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
     await narrativeOnEnable(stubCtx)
-    await talkCommonOnEnable(stubCtx)
     await confinementOnEnable(stubCtx)
     exposureOnLoad(stubCtx)
     await exposureOnEnable(stubCtx)
@@ -183,27 +181,4 @@ describe('follow（1019）/ end_follow（1020）复刻', () => {
     expect(n.sp_flag.is_follow ?? 0).toBe(0)
   })
 
-  it('口上：follow/end_follow 默认兜底存在且不含世界观残留', async () => {
-    resetChars()
-    const followText = await apiSystem.call('talk-common', 'getText', 'follow', 'npc_1', 'player') as string | null
-    const endFollowText = await apiSystem.call('talk-common', 'getText', 'end_follow', 'npc_1', 'player') as string | null
-    expect(followText).toBeTruthy()
-    expect(endFollowText).toBeTruthy()
-    for (const text of [followText, endFollowText]) {
-      expect(text).not.toContain('博士')
-      expect(text).not.toContain('源石')
-      expect(text).not.toContain('罗德岛')
-    }
-
-    narrativeLog.clear()
-    const n = npc()
-    n.sp_flag = { is_follow: 1 }
-    n.following = true
-    n.follow_mode = 1
-    // 只跑 end_follow，避免 follow 后的日志与本用例纠缠；follow 的口上查询已在上方用例覆盖
-    await commandExecutor.execute('end_follow', execCtx())
-    const logs = narrativeLog.getEntries().map((e: any) => String(e.text))
-    expect(logs.some(t => t.includes('博士') || t.includes('源石') || t.includes('罗德岛'))).toBe(false)
-    expect(errorReporter.getErrors().some(e => e.severity === 'error')).toBe(false)
-  })
 })

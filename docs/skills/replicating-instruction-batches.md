@@ -57,7 +57,7 @@ description: Use when continuing erArk instruction replication across batches �
 0. **依赖检查结论表**：该指令要显示/可用的前提（premise/condition）是否已注册且真语义；效果/API/属性依赖是否已实装；正常游玩是否有触发路径。任一缺失 → 停下问用户是否先做前置，不进入后续产物。
 1. **数值取证表**：InstructConfig 原行（含 h_mode_show_type/tired_type）、Behavior_Data duration（-1 必须查 handle_instruct.py）、Behavior_Effect 全链逐 ID、judge 三问结论、default.py/constant_effect.py 公式行号。
 2. **条件迁移表**：原 premise_set → 我们引擎最终形式；每个前提的注册状态/语义来源/自己 or 目标维度；未实装子系统 TODO；自动注入展开（h_mode_show_type / tired_type）。
-3. **TOML + 通用口上**：指令落 `native-instructions/data/default/instructions/`（通用日常）或所属系统插件；口上落 `talk-common-system/data/default/talk-common/behavior/{daily|work|play}/{id}.toml`。
+3. **TOML + 叙事文本**：指令落 `native-instructions/data/default/instructions/`（通用日常）或所属系统插件；叙事文本写 `narrative/blocks/**`（事件声明见 `narrative-events.toml`，格式见 `docs/narrative-system.md`）。
 4. **测试 + 速查表**：测试参照 `instruction-chat.test.ts` / `instruction-stroke.test.ts`；用户确认后更新完成表。
 
 ## 5. 条件迁移铁律（严格按我们条件引擎）

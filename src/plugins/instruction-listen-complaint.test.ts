@@ -20,7 +20,6 @@ import { onLoad as sleepOnLoad } from './sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './h-time-stop/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
 import { onLoad as narrativeOnLoad, onEnable as narrativeOnEnable } from './narrative-system/index'
-import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
 import { onEnable as confinementOnEnable } from './confinement-system/index'
 import { onLoad as exposureOnLoad, onEnable as exposureOnEnable } from './h-exposure/index'
 import { onLoad as followOnLoad, onEnable as followOnEnable } from './follow-system/index'
@@ -81,7 +80,6 @@ describe('listen_complaint（1024）复刻', () => {
     dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
     await narrativeOnEnable(stubCtx)
-    await talkCommonOnEnable(stubCtx)
     await confinementOnEnable(stubCtx)
     exposureOnLoad(stubCtx)
     await exposureOnEnable(stubCtx)
@@ -193,13 +191,4 @@ describe('listen_complaint（1024）复刻', () => {
     expect(n.base['愤怒']).toBe(50)
   })
 
-  it('口上：listen_complaint 默认兜底存在且不含世界观残留', async () => {
-    resetChars()
-    const text = await apiSystem.call('talk-common', 'getText', 'listen_complaint', 'npc_1', 'player') as string | null
-    expect(text).toBeTruthy()
-    expect(text).not.toContain('博士')
-    expect(text).not.toContain('源石')
-    expect(text).not.toContain('罗德岛')
-    expect(errorReporter.getErrors().some(e => e.severity === 'error')).toBe(false)
-  })
 })

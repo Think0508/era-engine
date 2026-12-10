@@ -1,14 +1,12 @@
-// 注释：dialogue-system 插件——口上演出管线 + 交互式对话树（组合根）
-// 口上 = 演出——几乎所有指令执行后触发对应口上
-// 三层口上：场景通用（scene-dialogue.toml）+ 角色通用（character-dialogue.toml，fallback）+ 角色专属（characters/named/{charId}/dialogue.toml）
-// 优先级：角色专属 > 角色通用，场景通用独立输出
+// 注释：dialogue-system 插件——交互式对话树运行时（组合根）。
+// 反应式口上/叙事文本由 narrative-system 拥有（事件/块/短语/插值/样式）；
+// 本插件只保留对话树：加载、节点渲染、选项推进、模式栈收尾。
 //
-// 2026-12-10 按职责拆分（原 index.ts 884 行）：
-//   - talk-selection.ts     候选池加权、展示参数、hConfig [talk]
-//   - talk-scene.ts         触发管线、混合率/行为地文、插值、行 effects
+// 职责拆分：
+//   - conversation-load.ts     对话树定义加载（角色/全局/任务/事件/场景内嵌）
 //   - conversation-runtime.ts  对话树运行时、选项推进、模式栈收尾
-//   - validate.ts           加载期数据校验
-//   - 本文件                 插件注册：定义 loader / API / 指令 / 事件监听
+//   - validate.ts              对话树加载期数据校验
+//   - 本文件                   插件注册：定义 loader / API / 指令 / 事件监听
 
 import type { PluginContext } from '../../core/types'
 import type { Conversation, ConversationNode, ConversationRef } from '../../core/mod-types'
@@ -17,14 +15,11 @@ import { gameContext } from '../../core/game-context'
 import { narrativeLog } from '../../core/narrative-log'
 import { commandRegistry } from '../../core/command-registry'
 import type { CommandDef } from '../../core/command-registry'
-import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { apiSystem } from '../../core/api'
 import { registerDefinitionLoader, registerPostDefinitionValidator } from '../../core/definition-registry'
 import { parseConversationRef, resolveConversation } from '../../core/mod-types'
 import { validateDialogueData } from './validate'
-import { loadDialogueLines } from './dialogue-load'
 import { getConversations, loadConversations, registerSceneConversations, validateConversationRefs } from './conversation-load'
-import { registerSceneCharFilter, triggerSceneInternal, interpolateText, resetTalkSceneFilters } from './talk-scene'
 import { registerResettable } from '../../core/runtime-registry'
 import {
   handleDialogueSelect,
@@ -37,24 +32,16 @@ export { selectChoice } from './conversation-runtime'
 // 注释：game:plugins_loaded 校验监听只注册一次（onEnable 在测试/重载中会重复执行）
 let dialogueLintListener = false
 
-// 注释：onLoad——注册定义 loader + effect types
+// 注释：onLoad——注册对话树定义 loader
 export function onLoad(_ctx: PluginContext): void {
-  // 测试/重启用：一次性监听标志 + 场景过滤器 + 进行中对话
+  // 测试/重启用：一次性监听标志 + 进行中对话
   registerResettable({
     id: 'plugin:dialogue-system',
     scopes: ['test'],
     reset: () => {
       dialogueLintListener = false
-      resetTalkSceneFilters()
       resetConversation()
     },
-  })
-  // 注释：样式注册表（owner: narrative-system）由该插件注册；口上/对话渲染消费 getStyles()
-  // 注释：口上（场景通用/角色通用/角色专属）定义
-  registerDefinitionLoader({
-    type: 'dialogue_lines',
-    owner: 'dialogue-system',
-    load: (raw, _mod, modName) => loadDialogueLines(raw, modName),
   })
   // 注释：交互式对话树定义（含任务内嵌对话汇总）
   registerDefinitionLoader({
@@ -66,15 +53,6 @@ export function onLoad(_ctx: PluginContext): void {
   registerPostDefinitionValidator({
     owner: 'dialogue-system',
     run: () => validateConversationRefs(),
-  })
-  // 注释：trigger_dialogue——指令执行后触发对口上
-  effectTypeRegistry.register('trigger_dialogue', async (params: any, execCtx: any) => {
-    const scene = (params.scene as string) ?? execCtx._commandId
-    if (!scene) return true
-    const targetIds = execCtx._targetIds as string[]
-    const charId = targetIds.length > 0 ? targetIds[0] : undefined
-    await triggerSceneInternal(scene, charId)
-    return true
   })
 }
 
@@ -93,12 +71,6 @@ export function onEnable(ctx: PluginContext): void {
 
   // 注释：注册 dialogue API
   ctx.api.register('dialogue', {
-    // 注释：触发反应式口上（演出管线）——其他系统调此方法
-    // scene: 场景名（如 greet/hurt/rest/move/enter）
-    // charId: 可选角色ID——有则查角色专属>通用，无则只查场景通用
-    triggerScene: async (scene: string, charId?: string): Promise<void> => {
-      await triggerSceneInternal(scene, charId)
-    },
     // 注释：运行时注册场景内嵌对话（quest-system registerScene；不直写 owner 数据）
     registerSceneConversations: (sceneId: string, dialogues: { id: string; nodes?: ConversationNode[] }[]): void => {
       registerSceneConversations(sceneId, dialogues)
@@ -121,15 +93,6 @@ export function onEnable(ctx: PluginContext): void {
         path: (type === 'quest' || type === 'event') ? key : undefined,
         scene: type === 'scene' ? key : undefined,
       })
-    },
-    // 注释：插值工具——{var} 替换
-    interpolate: (text: string, context: any): string => {
-      return interpolateText(text, context)
-    },
-    // 注释：注册场景角色过滤器（2026-08-10）——scene+charId 命中任一过滤器则跳过该角色口上。
-    // filter 签名 (charId) => boolean；返回注销函数。
-    registerSceneCharFilter: (scene: string, filter: (charId: string) => boolean): (() => void) => {
-      return registerSceneCharFilter(scene, filter)
     },
   })
 

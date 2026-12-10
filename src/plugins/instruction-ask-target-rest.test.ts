@@ -18,7 +18,6 @@ import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './h-core/index
 import { onLoad as sleepOnLoad, onEnable as sleepOnEnable } from './sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './h-time-stop/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
-import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
 import { onEnable as confinementOnEnable } from './confinement-system/index'
 import { onLoad as exposureOnLoad, onEnable as exposureOnEnable } from './h-exposure/index'
 import { onLoad as followOnLoad, onEnable as followOnEnable } from './follow-system/index'
@@ -89,7 +88,6 @@ describe('ask_target_rest（1021）复刻', () => {
     await timeStopOnEnable(stubCtx)
     dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
-    await talkCommonOnEnable(stubCtx)
     await confinementOnEnable(stubCtx)
     exposureOnLoad(stubCtx)
     await exposureOnEnable(stubCtx)
@@ -161,12 +159,4 @@ describe('ask_target_rest（1021）复刻', () => {
     expect(n.ai_behavior?.type ?? null).toBeNull()
   })
 
-  it('erArk 无口上 CSV → 不编造 ask_target_rest 口上文件，执行无 error', async () => {
-    resetChars()
-    makeTargetLow()
-    const text = await apiSystem.call('talk-common', 'getText', 'ask_target_rest', 'npc_1', 'player') as string | null
-    expect(text).toBeNull()
-    await commandExecutor.execute('ask_target_rest', execCtx())
-    expect(errorReporter.getErrors().some(e => e.severity === 'error')).toBe(false)
-  })
 })

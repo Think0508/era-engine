@@ -6,7 +6,6 @@ import { join } from 'node:path'
 import { DiskModSource, type ModFileIO } from './mod-source'
 import { bootEngine } from './boot'
 import { entitySystem } from './entity-system'
-import { apiSystem } from './api'
 
 function fakeIO(files: Record<string, string>): ModFileIO {
   return {
@@ -66,16 +65,6 @@ describe('磁盘覆盖层（端到端）', () => {
       '[base]',
       'hp = 123',
     ].join('\n'), 'utf8')
-    // 自加载数据的插件（talk-common）复用同一 ModSource
-    const talkDir = join(root, 'test-mod', 'definitions', 'talk-common')
-    await mkdir(talkDir, { recursive: true })
-    await writeFile(join(talkDir, 'disk_talk.toml'), [
-      'variable = "disk_talk"',
-      'description = "磁盘口上变量"',
-      '',
-      '[[entries]]',
-      'context = "磁盘口上文本"',
-    ].join('\n'), 'utf8')
 
     const io: ModFileIO = {
       listFiles: () => walk(root),
@@ -90,7 +79,5 @@ describe('磁盘覆盖层（端到端）', () => {
     expect(char.name).toBe('磁盘新增角色')
     // 打包内的角色仍在（覆盖层不是替换）
     expect(entitySystem.get('character', 'innkeeper')).toBeTruthy()
-    // 自加载口上插件也能读到磁盘变量
-    expect(await apiSystem.call('talk-common', 'getText', 'disk_talk', null)).toContain('磁盘口上文本')
   })
 })

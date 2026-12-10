@@ -18,7 +18,6 @@ import { onLoad as sleepOnLoad } from './sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './h-time-stop/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
 import { onLoad as narrativeOnLoad, onEnable as narrativeOnEnable } from './narrative-system/index'
-import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
 import { onEnable as confinementOnEnable } from './confinement-system/index'
 import { onLoad as exposureOnLoad, onEnable as exposureOnEnable } from './h-exposure/index'
 import { onLoad as followOnLoad, onEnable as followOnEnable } from './follow-system/index'
@@ -94,7 +93,6 @@ describe('B3 基础触摸试点（5002/5003/5004）', () => {
     dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
     await narrativeOnEnable(stubCtx)
-    await talkCommonOnEnable(stubCtx)
     await confinementOnEnable(stubCtx)
     exposureOnLoad(stubCtx)
     await exposureOnEnable(stubCtx)
@@ -193,13 +191,4 @@ describe('B3 基础触摸试点（5002/5003/5004）', () => {
     expect(errorReporter.getErrors().some(e => e.severity === 'error')).toBe(false)
   })
 
-  it('口上默认文件存在且无世界观残留', async () => {
-    resetChars()
-    for (const scene of ['touch_head', 'touch_breast', 'touch_buttocks']) {
-      const text = await apiSystem.call('talk-common', 'getText', scene, 'npc_1', 'player') as string | null
-      expect(text, scene).toBeTruthy()
-      expect(text).not.toContain('博士')
-      expect(text).not.toContain('源石')
-    }
-  })
 })

@@ -55,7 +55,7 @@ describe('parseBBCode + sliceSegmentsByVisible（标记不露字，样式即时�
     expect(sliceSegmentsByVisible(segs, 999).map((s) => s.text).join('')).toBe('ab')
   })
 
-  // ── 2026-08-23 栈式升级的对齐用例（与工具 talk-common-editor 行为一致）──
+  // ── 2026-08-23 栈式升级的对齐用例（与已删除的口上编辑器工具行为一致）──
   it('嵌套：{{color}} 内套 ** 与 {{font}}（引擎原正则无法解析）', () => {
     const segs = parseBBCode('{{color:#FF0000 他说：**{{font:楷体 绝对不行}}**}}')
     const joined = segs.map((s) => ({ text: s.text, bold: s.bold, color: s.color, font: s.font }))

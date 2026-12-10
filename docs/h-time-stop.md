@@ -23,7 +23,7 @@
 - **门槛（2026-08-16 grill 定案 + 审查修正）**：`PRIMARY_TIME_STOP`=窄域时停素质（经验解锁：时姦经验 124≥50）；`INTERMEDIATE_TIME_STOP`/`TIME_STOP_JUDGE_FOR_MOVE`=广域时停素质（124≥200；原含"无意识绝顶经验 78≥10"——78 只写給目标/NPC，玩家恒 0 即死门槛，审查修正删除）；`ADVANCED_TIME_STOP` 恒 false（318 未实装）。窄域时停中**不可移动**（move 指令补 `TIME_STOP_JUDGE_FOR_MOVE` 前提）。
 - **搬运/自由**：carry_target（搬运目标随玩家移动——location:enter 同步）、free（目标自由活动，扣 50 精力）。⚠️ **free 为半成品**（2026-08-15 标注）：效果+前提已注册，但 NPC 侧"自由活动"的 AI 豁免未实现（npc-ai 跳过集无 freeTargetId 豁免，目标仍被冻结）；无默认指令暴露本效果（erArk 原指令未实装已砍）。
 - **自动时停移动**：UI 开关（指令栏 Ex_COM）。开启后普通场景移动自动 时停on→瞬移→时停off（完全静默，时间不前进，扣精力；**需广域时停素质**）。
-- **无意识精液口上（2026-08-16 复刻）**：时停/睡奸中射精记 `dirty.body_semen_in_unconscious`（引擎部位编号），醒来由 `settle_unconscious_semen_and_cloth` 触发 talk-common 长文本口上（`in_unconscious_cum_on_body_{引擎编号}`，9 部位按精液量分级选文，mod 可覆盖）。
+- **无意识精液叙事（2026-12-11 迁移）**：时停/睡奸中射精记 `dirty.body_semen_in_unconscious`（引擎部位编号），醒来由 `settle_unconscious_semen_and_cloth` 发出叙事事件 **`h:unconscious_cum_on_body`**（`params.part` / `params.level`）；文本由 narrative-system 按块选择，**内容待补**（事件声明在 h-npc-ai 默认层，mod 可写块覆盖）。
 
 ## 数据
 
@@ -42,11 +42,11 @@
 | npc-ai-system | 跳过集（unconscious 冻结，不结算）；时停中不生成路人（spawn 守卫） |
 | random-event-system | 时停中不触发玩家随机事件（守卫） |
 | follow-system | 冻结角色不跟随；搬运目标随玩家移动 |
-| dialogue-system | 无意识屏蔽（时停目标只出 unconscious 口上）；时停中 enter/greet 口上静默 |
+| dialogue-system | 无意识屏蔽（时停目标只出 unconscious 口上）；时停中 enter/greet 叙事静默（narrative 事件由 dialogue-system 的 location:enter 监听发出） |
 | combat-base | 时停中拒战（冻结敌人不可战） |
 | status/hunger | hour_changed tick/进食时停守卫（冻结世界不被污染） |
 | h-ejaculation/h-pregnancy | 精液吸收/涨奶时停守卫（realtime 家族冻结）；**无意识射精部位记录（body_semen_in_unconscious，2026-08-16）** |
-| talk-common-system | **无意识醒来精液口上默认数据（in_unconscious_cum_on_body_*，9 部位，mod 可覆盖，2026-08-16）** |
+| narrative-system / h-npc-ai | **无意识醒来精液叙事事件 `h:unconscious_cum_on_body`（事件声明在 h-npc-ai，文本由 narrative 选块，内容待补）** |
 | realtimeSettle | core 冻结规则（插件谓词注册）——时停中疲劳/饥饿/尿意等不结算（erArk realtime_settle.py:306） |
 
 ## 已知缺口（半成品标注）

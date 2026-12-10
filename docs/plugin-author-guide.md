@@ -283,22 +283,16 @@ ctx.api.call('body-shape', 'resolvePath', segments, ctx)        // 条件代理 
 - 儿童只存**成年基准**：当前值 = 成年基准 × 年龄因子（读时派生）。`set*Base` 写基准，`set*Current` 把孩子当前值反算成基准。
 - 条件走代理域 `body_shape.*`；完整方法表（数十个）见 `docs/body-shape-system.md` §API。
 
-#### dialogue — 口上/对话
+#### dialogue — 交互式对话树
 
 ```typescript
-ctx.api.call('dialogue', 'triggerScene', scene, charId?)      // → void（演出管线）
 ctx.api.call('dialogue', 'startConversation', ref, speaker?)// → void（交互对话；ref = ConversationRef 或 "character:令狐冲/teach_sword" / "scene:任务ID/内嵌对话ID" 简写，speaker 可选默认说话者）
 ctx.api.call('dialogue', 'getConversation', type, key, name?) // → Conversation | undefined（查找对话数据；type=character|global|quest|event|scene）
-ctx.api.call('dialogue', 'interpolate', text, context)        // → string（{var} 插值）
-// 场景角色过滤器（2026-08-10）——scene+charId 命中任一过滤器则跳过该角色口上（含 talk-common 兜底）
-ctx.api.call('dialogue', 'registerSceneCharFilter', scene, (charId) => boolean) // → () => void（注销函数）
+ctx.api.call('dialogue', 'registerSceneConversations', sceneId, dialogues) // → void（任务系统运行时注册内嵌对话）
 ```
 
-- `triggerScene` 自动匹配三层口上：场景通用 → 角色专属 → 角色通用 fallback
-- 原生默认口上（2026-08-17）：角色通用 fallback 之后，mod 未写某 scene 的 character-dialogue 行时自动用 talk-common 默认词条（`behavior/` 目录，= characterDialogue 的 Layer 1 默认，与专属同池竞争；mod 写了则 mod 胜出）
-- `triggerScene` 无 charId 时只查场景通用口上
 - `startConversation` 需显式传 ref（ConversationRef 或简写字符串）；「交谈」指令自动选取选中角色第一个对话
-- `registerSceneCharFilter`：通用抑制机制——follow-system 注册 `greet` 过滤器实现"跟随者到达不打招呼"；未来送别/移动口上场景建立后同样注册
+- 反应式口上/叙事文本不再由 dialogue-system 提供——统一走 `narrative.emit`（见下文 narrative API）
 
 #### follow — 跟随/同行系统（2026-08-10）
 
@@ -809,22 +803,20 @@ TIRED_LE_84、NOT_H）→ 自动 时停on→瞬移→时停off 完整循环（�
 
 ### 辅助系统
 
-#### talk-common — 条件文本片断
+#### narrative — 叙事文本（事件/块/短语/插值）
 
 ```typescript
-ctx.api.call('talk-common', 'replace', text, targetId)        // → string（替换 {var} 占位符，内部最多 3 轮嵌套）
-ctx.api.call('talk-common', 'getText', variable, targetId)    // → string | null
-ctx.api.call('talk-common', 'getTextEntry', variable, targetId) // → { text, display? } | null（ADR 0018）
-ctx.api.call('talk-common', 'getBehaviorText', behaviorKey, targetId, actorId?) // → string | null（行为地文三段组合）
-ctx.api.call('talk-common', 'getVariables')                   // → string[]（已知变量名，不触发装载）
-ctx.api.call('talk-common', 'loadAll')                        // → Promise<number>（显式全量装载，校验/预热用）
+ctx.api.call('narrative', 'emit', eventId, input?)          // → Promise<void>（选块 + 输出全部行 + 块级 effects）
+ctx.api.call('narrative', 'explain', eventId, input?)       // → { eventId, candidates[] }（候选诊断：when/权重/是否选中）
+ctx.api.call('narrative', 'interpolate', text, input?)      // → Promise<string>（短语 + 上下文变量插值）
+ctx.api.call('narrative', 'listEvents')                     // → { id, owner, description?, blockCount }[]
+ctx.api.call('narrative', 'registerEventFilter', eventId, (ctx) => boolean) // → () => void（注销函数）
 ```
 
-> 2026-09-11 起为**惰性加载**：onEnable 只登记变量名，首次查询才装载该变量（含伴生变量）。
-> 以上方法均为 async（调用方一律走 `ctx.api.call`）——**禁止 `callSync`**。
-> 契约：数据文件名 = 文件内 `variable` 名（`talk-common-data.test.ts` 全量守卫）。
-
-详见 `docs/talk-common-system.md`。
+- `input` = `{ actor?, source?, target?, speaker?, params? }`；`target` 缺省 = 当前选中角色
+- 事件声明（`roles` / `params`）、块字段、三层目录、短语与插值规则见 `docs/narrative-system.md`
+- `registerEventFilter` 返回 true 时跳过该事件输出（如 follow-system 让跟随者到达不打招呼）；替代旧 `dialogue.registerSceneCharFilter`
+- 事件过滤器在测试/重载时由 narrative-system 的 resettable 清理，插件无需自行注销
 
 ## 条件与前提 API
 

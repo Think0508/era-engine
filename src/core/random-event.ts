@@ -206,7 +206,7 @@ export class RandomEventEngine {
 export const randomEventEngine = new RandomEventEngine()
 
 // 注释：通用文本插值——{self.X}/{target.X}/{player.X}/{location.X} 从实体数据读取。
-// 属性名由数据决定（core 不预设）；{变量}（talk-common 口上引用，无点号）由插件层处理。
+// 属性名由数据决定（core 不预设）；{变量}（无点号）由调用方/插件层处理。
 export function interpolateEventText(text: string, subjectId: string, targetId: string | null): string {
   if (!text) return text
   const playerId = gameContext.getContext().player?.id ?? null

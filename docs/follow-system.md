@@ -93,9 +93,9 @@ ctx.api.call('follow', 'isControlled', charId)     // → boolean（仅模式 1/
 
 ## 五、口上抑制
 
-dialogue-system 提供通用钩子 `registerSceneCharFilter(scene, (charId) => boolean)`（返回注销函数）。
-follow-system 注册 `greet` 过滤器：**跟随者到达不打招呼**（erArk talk.py:56 `NOT_FOLLOW`）。
-过滤器命中 = 整段跳过（口上 + talk-common 兜底），quest 场景级触发不受影响。
+narrative-system 提供通用钩子 `registerEventFilter(eventId, (ctx) => boolean)`（返回注销函数）。
+follow-system 注册 `character:greet` 过滤器：**跟随者到达不打招呼**（erArk talk.py:56 `NOT_FOLLOW`）。
+过滤器命中 = 跳过该事件输出，其他事件（如 quest 场景级触发）不受影响。
 
 ## 六、条件字段与前提
 
@@ -116,7 +116,7 @@ follow-system 注册 `greet` 过滤器：**跟随者到达不打招呼**（erArk
 | 系统 | 交互方式 |
 |------|---------|
 | character-system | 离线生命周期（`setOffline/setOnline` + `character:offline/online` 事件）——follow 监听离线解除跟随；follow 通过 `isControlled` 让普通 AI 跳过跟随者（可选依赖，未启用降级 false） |
-| dialogue-system | `registerSceneCharFilter` greet 抑制 + `triggerScene('follow_tired', ...)` 疲劳提示 |
+| narrative-system | `registerEventFilter('character:greet')` greet 抑制 + `emit('character:follow_tired', ...)` 疲劳提示 |
 | h-hidden | 隐奸开始调 follow API 解除跟随（曾直写 sp_flag，已重构） |
 | h-time-stop | 时停（unconscious_h=3）冻结跟随 AI（直接读 sp_flag，先例同 h-core） |
 | map-system | 移动消费 `location:enter` payload 的 `from` 字段（2026-08-10 新增） |

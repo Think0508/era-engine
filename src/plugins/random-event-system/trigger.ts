@@ -1,7 +1,7 @@
 // 注释：事件触发流程（复刻 erArk judge_character_status 语义）
 // 1. 候选选择（engine.pick）
 // 2. 地点门控：NPC 且文本非空且玩家不同地点 → 跳过（静默事件任意地点）
-// 3. 文本插值 + 叙事输出（talk-common 口上引用替换 + {self.X} 实体替换）
+// 3. 文本插值 + 叙事输出（实体占位符 {self.X} 等替换）
 // 4. 效果结算（effect-system，target 解析到 interactant）
 // 5. 子事件：open_son_options 效果特判挂起选项；玩家选择 → 子事件文本 + 效果
 
@@ -185,13 +185,7 @@ function samePlace(a: string, b: string | null): boolean {
   return !!ea.current_location && ea.current_location === eb.current_location
 }
 
-/** 文本插值：talk-common 口上引用（{变量}）→ 实体占位符（{self.X} 等）；talk-common 未就绪时降级原样 */
-async function interpolateText(text: string, subjectId: string, targetId: string | null): Promise<string> {
-  let replaced = text
-  try {
-    replaced = await apiSystem.call('talk-common', 'replace', text, targetId ?? subjectId, subjectId)
-  } catch {
-    // talk-common 未注册（测试/独立场景）→ 原样
-  }
-  return interpolateEventText(replaced, subjectId, targetId)
+/** 文本插值：实体占位符（{self.X} / {target.X} / {player.X} / {location.X}），未解析时保留原文 */
+function interpolateText(text: string, subjectId: string, targetId: string | null): string {
+  return interpolateEventText(text, subjectId, targetId)
 }

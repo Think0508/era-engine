@@ -13,7 +13,26 @@ import { resolveConversation } from '../../core/mod-types'
 import { getStyles } from '../narrative-system/styles'
 import { resolveLineDisplay } from '../narrative-system/display'
 import { getConversations, normalizeConversationLine } from './conversation-load'
-import { buildDialogueExecCtx, interpolateLine } from './talk-scene'
+
+// 注释：M5（audit-h）——对话效果执行上下文统一构造（node/choice 两处共用）。
+// 语义：sourceId = 玩家；targetIds = 对话对象角色（character 型对话取 ref.character，
+// scene/quest 型对话无固定角色 → 回退当前 UI 选中）；uiStore 供 effect 显式写
+// target='selected' 时解析（effect-system resolveTarget 读 ctx.uiStore?.selectedCharacterId）
+function buildDialogueExecCtx(charId: string | null | undefined): { sourceId: string | null; _targetIds: string[]; uiStore: { selectedCharacterId: string | null } } {
+  const gc = gameContext.getContext()
+  const dialogCharId = charId ?? gc.selectedCharacterId ?? null
+  return {
+    sourceId: gc.player?.id ?? null,
+    _targetIds: dialogCharId ? [dialogCharId] : [],
+    uiStore: { selectedCharacterId: dialogCharId },
+  }
+}
+
+// 注释：对话行插值统一走 narrative-system（短语变量 + 上下文角色/实体路径）。
+// 目标角色供 {character.*}/{target.*} 解析；目录未加载时 narrative 原样返回文本。
+async function interpolateLine(text: string, charId?: string): Promise<string> {
+  return await apiSystem.call('narrative', 'interpolate', text, { target: charId }) as string
+}
 
 // 注释：对话运行时状态——当前在哪个 node
 interface ConversationRuntime {

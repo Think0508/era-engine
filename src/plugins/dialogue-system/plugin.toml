@@ -1,8 +1,8 @@
 [meta]
 id = "dialogue-system"
-name = "对话/口上系统"
+name = "对话系统"
 version = "1.0.0"
-description = "口上演出管线 + 交互式对话树——广义口上=演出"
+description = "交互式对话树运行时——节点渲染、选项推进、场景内嵌对话（叙事文本由 narrative-system 拥有）"
 
 dependencies = [
   { plugin = "narrative-system", version = "^1.0.0" },

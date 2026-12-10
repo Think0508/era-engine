@@ -16,7 +16,6 @@ import { onLoad as effectOnLoad, onEnable as effectOnEnable } from '../effect-sy
 import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from '../h-core/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from '../dialogue-system/index'
 import { onLoad as narrativeOnLoad, onEnable as narrativeOnEnable } from '../narrative-system/index'
-import { onEnable as talkCommonOnEnable } from '../talk-common-system/index'
 import { onLoad as sleepOnLoad } from '../sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './index'
 import { onEnable as mapOnEnable } from '../map-system/index'
@@ -67,8 +66,6 @@ describe('h-time-stop 资源统一（TSP → 精力）', () => {
     registerHiddenSexPremises(stubCtx)
     dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
-    // 注释：talk-common 提供口上插值（trigger_dialogue 依赖，真实 boot 必载）
-    await talkCommonOnEnable(stubCtx)
     // 注释：sleep-system 注册 consume_sanity（扣费通道）；h-time-stop 依赖其 effect
     sleepOnLoad(stubCtx)
     // 注释：map-system 先于 h-time-stop onEnable——move 指令门控补丁依赖其已注册
@@ -675,14 +672,6 @@ describe('时停 5 指令级补测（口上触发 + 生效断言）', () => {
       expect(logs.some(t => t.includes('放下') || t.includes('放'))).toBe(true)
       expect(errorReporter.getErrors().some(e => e.severity === 'error')).toBe(false)
       await disableTimeStop()
-    })
-it('talk-common 默认口上文件存在：time_stop_on/off/off_in_h/carry/stop_carry 均可取到文本', async () => {
-      for (const scene of ['time_stop_on', 'time_stop_off', 'time_stop_off_in_h', 'carry_target', 'stop_carry_target']) {
-        const text = await apiSystem.call('talk-common', 'getText', scene, 'player', 'player') as string | null
-        expect(text, scene).toBeTruthy()
-        expect(text).not.toContain('博士')
-        expect(text).not.toContain('源石')
-      }
     })
   })
 })

@@ -402,31 +402,6 @@ describe('指令级口上与 ask_target_sleep（1014/1022 补测）', () => {
       expect(logs.some(t => t.includes('博士') || t.includes('源石') || t.includes('罗德岛'))).toBe(false)
     })
 
-    it('sleep 默认口上变量：白天/夜晚/疲劳爆表组均可取到文本，且不含世界观', async () => {
-      const player = getChar(PLAYER)
-      // 夜晚组（22-5）
-      setTime(23, 0)
-      player.base['疲劳度'] = 0
-      const night = await apiSystem.call('talk-common', 'getText', 'sleep', PLAYER, PLAYER) as string | null
-      expect(night).toBeTruthy()
-      expect(night).not.toContain('博士')
-      expect(night).not.toContain('源石')
-
-      // 白天组（6-17）
-      setTime(10, 0)
-      const day = await apiSystem.call('talk-common', 'getText', 'sleep', PLAYER, PLAYER) as string | null
-      expect(day).toBeTruthy()
-      expect(day).not.toContain('博士')
-
-      // 疲劳爆表组（≥160）
-      setTime(10, 0)
-      player.base['疲劳度'] = 160
-      const tired = await apiSystem.call('talk-common', 'getText', 'sleep', PLAYER, PLAYER) as string | null
-      expect(tired).toBeTruthy()
-      expect(tired).not.toContain('源石')
-      player.base['疲劳度'] = 0
-    })
-
     it('ask_target_sleep 全指令：目标入睡 + 时间 +10 + 无 error', async () => {
       const girl = getChar(GIRL)
       girl.current_location = 'tavern'

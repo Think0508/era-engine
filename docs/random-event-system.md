@@ -142,7 +142,7 @@ ctx.api.call('random-event', 'clearPending')                                // �
 | 系统 | 关系 |
 |------|------|
 | npc-ai-system | NPC 事件挂载在行为块 id 上（`npc:behavior_started` 触发）；`interrupt_activity` 调 npc-ai API |
-| dialogue-system / talk-common-system | 事件文本插值复用 talk-common 词库（`{变量}`）+ dialogue 风格占位符（`{self.X}`） |
+| narrative/dialogue | 事件文本插值：实体占位符（`{self.X}` / `{target.X}` / `{player.X}` / `{location.X}`）；叙事文本归 narrative-system |
 | effect-system | 事件效果走 effect-system 统一执行（含 target 解析）；系统效果注册在 effectTypeRegistry |
 | save-system | 触发记录经 gameState provider 随存档（core 提供注册表） |
 | UI | 选项条经事件总线 → engine-ui-bridge → ui-store；布局组件渲染 EventOptionBar |

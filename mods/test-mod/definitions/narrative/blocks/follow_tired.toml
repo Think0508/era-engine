@@ -1,5 +1,4 @@
-# 跟随者疲劳（character:follow_tired）——迁移期间与 talk-common/daily 的 follow_tired 并存；
-# 旧口上文件在 Task 8 删除。
+# 跟随者疲劳（character:follow_tired）。
 
 [[events]]
 id = "character:follow_tired"

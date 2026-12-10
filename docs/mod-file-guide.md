@@ -206,21 +206,13 @@
 ## 12. characters/named/{角色ID}/ —— 重要角色文件夹
 
 - `base.toml`：与 roster 条目同构（同字段表）；**named 覆盖同名 roster 条目**（升级路径）
-- `dialogue.toml`：反应式口上（见下）
+- `narrative/`：角色专属叙事文本（blocks/phrases，见 `docs/narrative-system.md`）
 - `conversations/*.toml`：交互式对话树（见下）
 - `behavior.toml` / `assets/`：可选
 
-## 13. dialogue.toml / conversations/*.toml —— 口上与对话
+## 13. conversations/*.toml —— 对话树
 
-**dialogue.toml**（反应式口上）：
-
-| 字段 | 必填 | 说明 |
-|------|------|------|
-| `scene` | ✅ | 场景（greet/hurt/farewell…） |
-| `condition` | — | 条件（字段见 `docs/attributes-system.md` / `docs/premises.md`） |
-| `text` | ✅ | 台词 |
-
-多条同 scene 且条件满足 → 随机选一条。通用 fallback：`definitions/character-dialogue.toml`。
+> 反应式口上/叙事文本已统一为 narrative 事件：见 `docs/narrative-system.md`。
 
 **conversations/*.toml**（对话树）：
 
@@ -287,8 +279,10 @@ objective 子格式：`{ type = reach_location|kill_count|collect_items|talk_to,
 | `definitions/calendar.toml` | 日历显示 | — |
 | `definitions/instructions/*.toml` | 指令定义（mod 自定义玩法指令；复刻 erArk 指令另见复刻 SOP） | docs/instruction-replication/migration-workflow.md |
 | `definitions/sets.toml` | 套装 | docs/set-system.md |
-| `definitions/talk/styles.toml` | 口上命名样式——写法/可选字段/覆盖规则见 docs/mod-author-guide.md「命名样式（styles）」节 + docs/dialogue-format.md §二；同名键整体覆盖 dialogue-system 提供的插件默认基座 | docs/dialogue-format.md |
-| `definitions/scene-dialogue.toml` / `character-dialogue.toml` | 场景旁白 / 角色通用口上 | docs/mod-workflow.md 第 1 步 |
+| `definitions/narrative/narrative-events.toml` | 叙事事件声明（id/owner/roles/params） | docs/narrative-system.md |
+| `definitions/narrative/blocks/**` | 叙事块（文本内容，按事件组织） | docs/narrative-system.md |
+| `definitions/narrative/phrases/**` | 短语变量（可复用文本片断） | docs/narrative-system.md |
+| `definitions/narrative/styles.toml` | 叙事命名样式——写法/可选字段/覆盖规则见 docs/mod-author-guide.md「命名样式（styles）」节；同名键整体覆盖 narrative-system 提供的插件默认基座 | docs/narrative-system.md |
 | `definitions/bondage/types.toml` | 紧缚类型（⚠️ **整表替换**：写了须完整复制 `src/plugins/h-core/data/default/bondage/types.toml` 的 15 种再改） | docs/bondage-system.md |
 | `definitions/manuals.toml` / `definitions/manuals/*.toml` | 秘籍定义（层表/成长/层奖励/门槛/经验） | docs/manual-system.md |
 | `definitions/manual-tiers.toml` | 秘籍品级表（经验 base / 系数成长 roll 区间 / 武常） | docs/manual-system.md §7.2 |

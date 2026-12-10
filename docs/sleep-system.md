@@ -201,7 +201,7 @@ npc-ai setBehavior sleep 块，睡眠标记自动置位）。
 | h-npc-ai | 无意识H AI（睡奸结算/唤醒/恢复）——sleep-system 提供状态字段契约，h-npc-ai 直读 |
 | h-core | 睡觉效果链的服装效果（cloth_*）、H 开始/结束（h_start_h/h_end_h）、NOT_H/TIRED_LE_74 前提 |
 | h-time-stop | TIME_STOP_OFF 前提（睡觉前提之一） |
-| dialogue-system | trigger_dialogue(scene="sleep"/"sleep_obscenity" 等口上) |
+| narrative-system | 睡眠相关叙事事件（`character:sleep` 等事件 id 的块由 narrative 选择输出） |
 | UI bridge | game:autosave_requested → autoSave（睡醒自动存档） |
 
 ## 11. 已知偏差与 TODO

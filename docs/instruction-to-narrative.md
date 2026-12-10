@@ -10,11 +10,11 @@
 ```
 指令 (TOML) 执行完毕
   │
-  ├── effects 里有 trigger_dialogue
-  │     → triggerSceneInternal(scene, charId)
-  │         ├── scene-dialogue.toml（旁白，无条件）
-  │         ├── character-dialogue.toml（角色通用 fallback）
-  │         └── characters/named/{id}/dialogue.toml（角色专属）
+  ├── effects 里有 narrative_emit
+  │     → narrative-system（事件 → 块 → 行）
+  │         ├── 插件默认层 src/plugins/{owner}/data/default/narrative/
+  │         ├── mod 通用层 mods/{mod}/definitions/narrative/
+  │         └── 角色专属层 mods/{mod}/characters/named/{id}/narrative/
   │
   ├── effects 里有 start_conversation
   │     → 对话树（多轮、有玩家选择、可分支）
@@ -29,36 +29,33 @@
 
 | 路径 | 玩家交互 | 步数 | 典型用途 |
 |------|---------|------|---------|
-| `trigger_dialogue` | 无——自动显示 | 1 步 | 指令执行后的反应（休息→"你坐下来调息"）|
+| `narrative_emit` | 无——自动显示 | 1 步（可多行） | 指令执行后的反应（休息→"你坐下来调息"）|
 | `start_conversation` | 有——玩家选分支 | 1 段对话 | 跟特定角色深聊（令狐冲讲独孤九剑）|
 | `start_quest` | 有——可跨场景 | 多步 | 完整剧情线（找师父→打怪→交任务）|
 
-### 场景口上 vs 角色口上 vs 剧情链
+### 叙事事件 vs 对话树 vs 剧情链
 
-同一个指令可以同时触发场景口上和角色口上，两者互不排斥：
+同一个事件可以有多个块的候选（旁白、角色反应、专属文本），由层与权重决定谁出现：
 
 ```
-"采集"指令执行 → triggerScene('gather', 令狐冲)
-  ├── scene-dialogue.toml  scene=gather
-  │   → 旁白描述环境：你蹲下身，在草丛中仔细搜寻。
-  └── character-dialogue.toml  scene=gather
-      → 角色反应：令狐冲在一旁抱臂看着你。
+"休息"指令执行 → narrative_emit(event="instruction:rest", target=令狐冲)
+  ├── 插件默认层块（owner 提供的基础文本）
+  ├── mod 通用层块  → 旁白：你蹲下身，山风拂面。
+  └── 角色专属层块  → 令狐冲：师弟，累了就歇会儿。（角色层权重 ×10）
 ```
 
-**长段剧情（多步、有分支、跨场景）**不走口上文件——用 quest/event 系统：
+**长段剧情（多步、有分支、跨场景）**不走叙事块——用 quest/event 系统：
 
 ```
 quests/events/first_meeting.toml
-  → 步骤 1: 场景口上触发 → 步骤 2: 对话树 → 步骤 3: 战斗 → 步骤 4: 奖励
+  → 步骤 1: 叙事事件 → 步骤 2: 对话树 → 步骤 3: 战斗 → 步骤 4: 奖励
 ```
 
-一句话原则：**口上 = 一句话反应，剧情链 = 多步组织器**。
+一句话原则：**叙事块 = 一句话反应，剧情链 = 多步组织器**。
 
-**三者可以串联**：口上可以带 `effects`（包括 `start_conversation` 和 `start_quest`），
-对话节点也可以带 `effects`（包括 `start_quest` 和 `trigger_dialogue`），
+**三者可以串联**：叙事块可以带 `effects`（包括 `start_conversation` 和 `start_quest`），
+对话节点也可以带 `effects`（包括 `start_quest` 和 `narrative_emit`），
 任务步也可以带 `effects`（包括 `start_conversation`）。
-
-所以指令→口上→对话→任务是一条完整的链条，文字在哪一步触发由 mod 作者自由决定。
 
 ---
 
@@ -75,7 +72,7 @@ time_cost = 60
 premises = ["NOT_H", "TIRED_LE_84"]
 effects = [
   { type = "recover_permil", target = "self", params = { attr = "体力", rate = 100 } },
-  { type = "trigger_dialogue", params = { scene = "rest" } }
+  { type = "narrative_emit", params = { event = "instruction:rest" } }
 ]
 ```
 
@@ -85,100 +82,75 @@ effects = [
 
 ## 第二步：决定文字走哪条路径
 
-### 路径 A：trigger_dialogue — 一句话反应（最常用）
+### 路径 A：narrative_emit — 一句话反应（最常用）
 
 指令执行后，自动触发一段短文字，**没有玩家选择**。
 
 适合：休息、采集、抚摸、打招呼……大多数指令。
 
-在 TOML 中写 `{ type = "trigger_dialogue", params = { scene = "场景名" } }`。
+在 TOML 中写 `{ type = "narrative_emit", params = { event = "instruction:rest", params = { ... } } }`。
+`event` 必须是已声明的事件 id（`{领域}:{动作}`）；effect 的执行上下文会带上指令目标角色。
 
-引擎收到这个 effect 后，在三个位置按优先级查找匹配的文本：
-
-```
-scene-dialogue.toml（旁白/环境）
-  ↑ 低于
-character-dialogue.toml（角色通用 fallback）
-  ↑ 低于
-characters/named/{角色ID}/dialogue.toml（角色专属）
-```
-
-> **原生默认层（2026-08-17）**：角色通用 fallback 之后还有一层插件默认口上——
-> chat 等原生指令的通用口上存放在 talk-common 词条（`behavior/` 目录），mod 未写某 scene 的
-> character-dialogue 行时自动兜底（= characterDialogue 的 Layer 1 默认，与专属同池竞争）；
-> mod 写了则 mod 胜出，覆盖见 `definitions/talk-common/`。详见 `docs/dialogue-format.md` §七。
-
-**怎么决定把文本写在哪个文件？**
+文本写在哪一层：
 
 | 文本性质 | 写在哪 | 例子 |
 |---------|--------|------|
-| **环境描述**，没有说话者 | `scene-dialogue.toml` | "你坐下来，山风拂面。" |
-| **任何角色的通用反应**（500 人用同一句） | `character-dialogue.toml` | "XX开始休息。" |
-| **某个角色特有的反应** | `dialogue.toml` 在专属文件夹下 | "师弟，累了就歇会儿。" |
+| **环境描述/旁白**（无说话者） | 任一层的 `blocks/**`，`speaker = "narrator"` | "你坐下来，山风拂面。" |
+| **任何角色的通用反应** | 插件默认层或 mod 通用层 `blocks/**` | "{target.name}开始休息。" |
+| **某个角色特有的反应** | `characters/named/{id}/narrative/blocks/**`（权重 ×10） | "师弟，累了就歇会儿。" |
 
-**三种文件的格式**：
-
-```toml
-# scene-dialogue.toml（旁白）
-[[scene_lines]]
-scene = "rest"
-condition = "location.id == '华山_剑坪'"
-text = "你坐在剑坪边缘，俯瞰群山。"
-
-[[scene_lines]]
-scene = "rest"
-text = "你坐下来调息。"
-```
+**事件声明**（在 `narrative-events.toml`，任意层）：
 
 ```toml
-# character-dialogue.toml（角色通用）
-[[character_lines]]
-scene = "rest"
-condition = "player.好感度 >= 60"
-text = "{character.name}关切地看着你。\n{character.name}：累了吧？歇会儿。"
-
-[[character_lines]]
-scene = "rest"
-text = "{character.name}看着你休息。"
+[[events]]
+id = "instruction:rest"
+owner = "native-instructions"
+description = "执行「休息」指令后"
+roles = ["target"]
+params = []
 ```
+
+**叙事块**：
 
 ```toml
-# characters/named/令狐冲/dialogue.toml（角色专属）
-[[lines]]
-scene = "rest"
-condition = "player.好感度 >= 60"
-text = "令狐冲笑道：师弟，我这儿有壶好酒。"
-
-[[lines]]
-scene = "rest"
-text = "令狐冲靠在树上，闭目养神。"
+[[blocks]]
+event = "instruction:rest"
+when = "target.体力 < 50"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "narrator", text = "你坐下来调息。" },
+  { speaker = "target", text = "{target.name}关切地看着你。" },
+]
 ```
 
-**带条件的文字**（同一个 scene 多条，用 condition 区分）：
+- `when` = 能不能出现；`priority` = 谁压过谁；`weight` = 同组内谁更常见。
+- 一个块的多行按顺序完整输出；同一事件多个块按权重竞争。
+- 完整字段、三层合并、短语变量与插值见 `docs/narrative-system.md`。
+
+**带条件的文字**（同一个事件多个块，用 `when` 区分）：
 
 ```toml
-[[scene_lines]]
-scene = "rest"
-condition = "game.time.hour >= 22"
-text = "夜深了，你找个避风处躺下。"
+[[blocks]]
+event = "instruction:rest"
+when = "game.time.hour >= 22"
+lines = ["夜深了，你找个避风处躺下。"]
 
-[[scene_lines]]
-scene = "rest"
-text = "你坐下来调息。"
+[[blocks]]
+event = "instruction:rest"
+lines = ["你坐下来调息。"]
 ```
 
-同一 scene 多条 condition 都满足 → 随机选一条。
-
-**指令触发的口上也可以带条件本身**：
+**指令触发的效果也可以带条件**：
 
 ```toml
 effects = [
   { type = "recover_permil", params = { attr = "体力", rate = 100 } },
-  # 好感度高时触发热情版口上
-  { type = "trigger_dialogue", params = { scene = "rest_high" },
+  # 好感度高时触发热情版事件
+  { type = "narrative_emit", params = { event = "instruction:rest_high" },
     condition = "player.好感度 >= 60" },
   # 否则触发普通版
-  { type = "trigger_dialogue", params = { scene = "rest" } }
+  { type = "narrative_emit", params = { event = "instruction:rest" } }
 ]
 ```
 
@@ -277,11 +249,11 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 指令执行后，我想要……
 
 一句话文字（无交互）
-  → effects 里加 { type = "trigger_dialogue", params = { scene = "场景名" } }
-    文字写在：
-      环境描述 → scene-dialogue.toml
-      角色通用 → character-dialogue.toml
-      角色专属 → characters/named/{id}/dialogue.toml
+  → effects 里加 { type = "narrative_emit", params = { event = "领域:动作" } }
+    文本写在（按层）：
+      插件默认 → src/plugins/{owner}/data/default/narrative/blocks/
+      mod 通用 → mods/{mod}/definitions/narrative/blocks/
+      角色专属 → mods/{mod}/characters/named/{id}/narrative/blocks/
 
 多轮对话（有分支、有选择）
   → effects 里加 { type = "start_conversation" }
@@ -298,7 +270,7 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 
 ## 文字格式语法
 
-口上文本支持 BBCode 行内标记。常见语法：
+叙事文本与对话行支持 BBCode 行内标记。常见语法：
 
 | 语法 | 效果 |
 |------|------|
@@ -310,9 +282,12 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 | `{{font:楷体 文字}}` | 指定字体 |
 | `{{size:large 大字}}` | 字号 |
 
-`{var}` 插值：`{player.name}` `{character.name}` `{location.name}` `{time.hour}`
+`{var}` 插值：带点 = 上下文变量（`{player.name}` `{target.name}` `{location.name}` `{time.hour}`），
+不带点 = 短语变量（`{breast_s}`）。
 
-完整规范及高级用法（typewriter / click / style）：`docs/dialogue-format.md`
+完整规范：
+- 叙事文本（事件/块/短语/变量）：`docs/narrative-system.md`
+- 对话树与展示参数（typewriter / click / style / BBCode）：`docs/dialogue-format.md`
 
 ## event vs quest
 
@@ -354,16 +329,16 @@ display = "hidden"
 auto_start_condition = "game.time.day >= 3"
 ```
 
-## 口上/对话节点带 effects
+## 叙事块/对话节点带 effects
 
-口上、对话节点、任务步**三者都支持 `effects` 字段**，可以互相串联：
+叙事块、对话节点、任务步**三者都支持 `effects` 字段**，可以互相串联：
 
 ```toml
-# 口上命中后→启动对话（scene-dialogue.toml）
-[[scene_lines]]
-scene = "enter"
-condition = "location.id == '华山_正殿' && quest.华山初遇.status == 'not_started'"
-text = "你走进华山正殿，一个青衣少年迎了上来。"
+# 叙事块输出后→启动对话（blocks/**）
+[[blocks]]
+event = "location:enter"
+when = "location.id == '华山_正殿' && quest.华山初遇.status == 'not_started'"
+lines = ["你走进华山正殿，一个青衣少年迎了上来。"]
 effects = [{ type = "start_conversation", params = { character = "令狐冲", conversation = "初见" } }]
 
 # 对话节点到达后→启动任务（conversations/*.toml）
@@ -375,25 +350,18 @@ choices = [
   { text = "告辞", next = "farewell" }
 ]
 
-# 任务步完成后→触发口上（quests/*.toml）
+# 任务步完成后→触发叙事事件（quests/*.toml）
 [[steps]]
 id = "reward"
 type = "reward"
 effects = [
   { type = "modify_attribute", params = { attr = "声望", value = 10 } },
-  { type = "trigger_dialogue", params = { scene = "quest_complete" } }
+  { type = "narrative_emit", params = { event = "instruction:quest_complete" } }
 ]
 ```
 
-> ⚠️ **审计修复（2026-08，ADR-0017 D8）——场景口上（scene-dialogue 层）的 effects 可信了**：
-> 该路径曾因 `executeLineEffects` 被 `outputIsChar` 门控而**静默从不执行**（场景行 `start_conversation`/
-> `start_quest` 等钩子实际是死功能）。现已修复——任何来源的命中行，只要未被行为地文替换且带 effects
-> 都会执行；带 effects 的角色行也会明确排除出行为地文混合池（防 effects 被静默吞掉）。回归覆盖：
-> `chain-flow.test.ts`（真实 effect-system 端到端）+ `talk-common-behavior.test.ts`。
-
-详见 `docs/scene-system.md`。
-
-## 相关文档
+叙事块 effects 由 `narrative-system` 的 emit 管线在全部行输出后执行；执行失败会去重上报
+warning，不阻断输出。详见 `docs/scene-system.md`。
 
 ## 文字渲染到哪里
 
@@ -412,8 +380,8 @@ effects = [
 | 文档 | 内容 |
 |------|------|
 | `docs/skills/add-instruction.md` | 添加一条新指令的完整工作流 |
-| `docs/dialogue-format.md` | 口上/叙事文本的格式规范（含 BBCode）|
-| `docs/talk-common-system.md` | `{vagina_s}` 等占位符替换系统 |
+| `docs/narrative-system.md` | 叙事文本系统（事件/块/短语/变量/样式）|
+| `docs/dialogue-format.md` | 对话树格式与展示参数（含 BBCode）|
 | `docs/scene-system.md` | 剧情系统（event vs quest 完整格式）|
 | `docs/mod-workflow.md` | 从 500 龙套到专属角色的渐进开发 |
 | `docs/mod-author-guide.md` | Mod 作者完整指南 |

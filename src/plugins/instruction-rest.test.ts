@@ -17,9 +17,7 @@ import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './h-core/index
 import { onLoad as sleepOnLoad } from './sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './h-time-stop/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
-import { getDialogueLineDefinitions } from './dialogue-system/dialogue-load'
 import { onLoad as narrativeOnLoad, onEnable as narrativeOnEnable } from './narrative-system/index'
-import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
 import { onEnable as confinementOnEnable } from './confinement-system/index'
 import { onLoad as exposureOnLoad, onEnable as exposureOnEnable } from './h-exposure/index'
 import { onLoad as followOnLoad, onEnable as followOnEnable } from './follow-system/index'
@@ -74,7 +72,6 @@ describe('rest（1012）复刻', () => {
     await timeStopOnEnable(stubCtx)
     dialogueOnEnable(stubCtx)
     await narrativeOnEnable(stubCtx)
-    await talkCommonOnEnable(stubCtx)
     await confinementOnEnable(stubCtx)
     exposureOnLoad(stubCtx)
     await exposureOnEnable(stubCtx)
@@ -148,25 +145,17 @@ it('无目标休息：仅玩家自己恢复，不产生 selected 缺失 warning'
     const warnings = errorReporter.getErrors().filter(e => e.severity === 'warning' && e.message.includes("target='selected' 但无选中角色"))
     expect(warnings).toEqual([])
   })
-it('无目标休息：叙事块独立于旧口上数据（移除旧 scene 行后仍输出调息）', async () => {
+it('无目标休息：叙事块输出调息且无世界观残留', async () => {
     resetChars()
-    const defs = getDialogueLineDefinitions()
-    const origSceneLines = defs.sceneLines
-    // 临时移除 mod 的旧 scene=rest 场景口上：新管线只读叙事块，输出不受影响
-    defs.sceneLines = origSceneLines.filter((l: any) => l.scene !== 'rest')
     narrativeLog.clear()
     const soloCtx = makeTestExecCtx({
       uiStore: { selectedCharacterId: undefined, selectCharacter: () => {}, setActivePanel: () => {}, clearSelection: () => {} },
     })
 
-    try {
-      await commandExecutor.execute('rest', soloCtx)
-    } finally {
-      defs.sceneLines = origSceneLines
-    }
+    await commandExecutor.execute('rest', soloCtx)
 
     const logs = narrativeLog.getEntries().map((e: any) => String(e.text))
-    // test-mod 叙事块 instruction:rest（旧 talk-common 兜底已不在新管线中）
+    // test-mod 叙事块 instruction:rest
     expect(logs.some(t => t.includes('调息'))).toBe(true)
     expect(logs.some(t => t.includes('博士') || t.includes('源石'))).toBe(false)
   })
@@ -183,20 +172,6 @@ it('无目标休息：叙事块独立于旧口上数据（移除旧 scene 行后
     expect(after.hour * 60 + after.minute).toBe(before.hour * 60 + before.minute)
     expect(p.base['体力']).toBe(DEFAULT_PLAYER_BASE['体力'])
     p.base['疲劳度'] = 0
-  })
-
-  it('口上：rest 默认兜底存在且不含世界观残留', async () => {
-    resetChars()
-    narrativeLog.clear()
-    const text = await apiSystem.call('talk-common', 'getText', 'rest', 'npc_1', 'player') as string | null
-    expect(text).toBeTruthy()
-    expect(text).not.toContain('博士')
-    expect(text).not.toContain('源石')
-
-    await commandExecutor.execute('rest', execCtx())
-    const logs = narrativeLog.getEntries().map((e: any) => String(e.text))
-    expect(logs.some(t => t.includes('博士') || t.includes('源石'))).toBe(false)
-    expect(errorReporter.getErrors().filter(e => e.severity === 'error')).toEqual([])
   })
 
   it('整批执行后无 error 级错误', () => {

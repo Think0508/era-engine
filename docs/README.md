@@ -31,8 +31,8 @@
 | npc-ai-system — NPC 行为系统使用手册 | [npc-ai-system.md](npc-ai-system.md) |
 | **世界与玩法系统** | |
 | 地图系统（map-system） | [map-system.md](map-system.md) |
-| 口上/叙事格式规范 — dialogue-format.md | [dialogue-format.md](dialogue-format.md) |
-| talk-common-system — 条件文本片断生成插件 | [talk-common-system.md](talk-common-system.md) |
+| 叙事文本系统（事件/块/短语/变量） | [narrative-system.md](narrative-system.md) |
+| 对话树格式与展示参数 | [dialogue-format.md](dialogue-format.md) |
 | 战斗系统（combat-base + 规则集插件） | [combat-system.md](combat-system.md) |
 | 状态效果系统（status-system） | [status-system.md](status-system.md) |
 | 任务系统（quest-system） | [quest-system.md](quest-system.md) |

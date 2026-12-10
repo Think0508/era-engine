@@ -16,6 +16,8 @@
     "validate": "vitest run src/core/mod-validate.test.ts",
     "gen:catalog": "node scripts/gen-native-catalog.cjs",
     "check:catalog": "node scripts/gen-native-catalog.cjs --check",
+    "catalog:narrative": "node scripts/gen-narrative-catalog.cjs",
+    "check:narrative-catalog": "node scripts/gen-narrative-catalog.cjs --check",
     "scan:attrs": "node scripts/scan-attr-refs.cjs",
     "scan:erark": "node scripts/scan-erark-defs.cjs",
     "check:boundaries": "node scripts/check-boundaries.cjs",

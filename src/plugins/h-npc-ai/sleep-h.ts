@@ -353,7 +353,7 @@ async function settleUnconsciousSemenAndCloth(c: any): Promise<void> {
       const part = Number(partId)
       // 精液等级 = body_semen 索引 [2]（erArk get_semen_now_level，h-ejaculation 写入）
       const level = Number(c?.body_semen?.[part]?.[2] ?? 0)
-      await getUnconsciousSemenText(c?.id ?? '', part, level)
+      await emitUnconsciousSemenText(c?.id ?? '', part, level)
     }
     // 数据清零（erArk :404）
     c.dirty.body_semen_in_unconscious = []
@@ -368,15 +368,14 @@ async function settleUnconsciousSemenAndCloth(c: any): Promise<void> {
 }
 
 // 无意识精液叙事（h:unconscious_cum_on_body）：narrative-system 选块并直接写入日志，
-// 本函数返回 null（调用方不再二次输出）。narrative-system 是可选集成（本插件未声明依赖）：
+// 调用方不再二次输出。narrative-system 是可选集成（本插件未声明依赖）：
 // API 缺失时静默降级，其他错误去重上报，不阻断恢复流程。
-async function getUnconsciousSemenText(charId: string, part: number, level: number): Promise<string | null> {
+async function emitUnconsciousSemenText(charId: string, part: number, level: number): Promise<void> {
   try {
     await apiSystem.call('narrative', 'emit', 'h:unconscious_cum_on_body', {
       target: charId,
       params: { part, level },
     })
-    return null // 已直接写入日志
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     if (!/namespace 'narrative' does not exist/.test(message)) {
@@ -387,7 +386,6 @@ async function getUnconsciousSemenText(charId: string, part: number, level: numb
         suggestion: '检查 narrative-system 是否启用、h:unconscious_cum_on_body 事件数据是否正确',
       })
     }
-    return null
   }
 }
 

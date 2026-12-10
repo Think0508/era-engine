@@ -3,7 +3,7 @@
 // boot 模式参照 chain-flow.test.ts：effectTypeRegistry 重复注册抛错 → onLoad 只能一次 → 全部放 beforeAll
 
 import { conditionEngine } from '../../core/condition-engine'
-import { describe, it, expect, beforeAll, beforeEach } from 'vitest'
+import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import { modLoader } from '../../core/mod-loader'
 import { gameContext } from '../../core/game-context'
 import { entitySystem } from '../../core/entity-system'
@@ -538,7 +538,7 @@ describe('h-time-stop 门槛与恢复链（2026-08-16）', () => {
     girl.sp_flag = {}
   })
 
-  it('精液记录：eja_climax 对无意识目标射精 → body_semen_in_unconscious 记录 + 醒来触发口上', async () => {
+  it('精液记录：eja_climax 对无意识目标射精 → body_semen_in_unconscious 记录 + 醒来发出叙事事件', async () => {
     const { onLoad: ejaOnLoad } = await import('../h-ejaculation/index')
     ejaOnLoad(stubCtx)
     const girl = entitySystem.get('character', 'npc_1') as any
@@ -557,26 +557,34 @@ describe('h-time-stop 门槛与恢复链（2026-08-16）', () => {
       { type: 'eja_shoot', params: { positionId: 6 } },
     ], { sourceId: 'player', _targetIds: ['player'] })
     expect(girl.dirty?.body_semen_in_unconscious ?? []).toContain(6)
-    // 关闭时停 → 536 醒来 → settle_unconscious_semen_and_cloth 发 h:unconscious_cum_on_body 叙事事件
-    await apiSystem.call('effect-system', 'execute', [
-      { type: 'time_stop_on', params: { quiet: true } },
-    ], { sourceId: 'player', _targetIds: ['player'] })
-    await apiSystem.call('effect-system', 'execute', [
-      { type: 'time_stop_off', params: { quiet: true } },
-    ], { sourceId: 'player', _targetIds: ['player'] })
-    // 列表清空 + 醒来叙事输出（part 6 = 阴道，level 0 → 低档块）
-    expect(girl.dirty?.body_semen_in_unconscious ?? []).toEqual([])
-    expect(narrativeLog.getEntries().some((e: any) => String(e.text).includes('感到下体'))).toBe(true)
-    player().h_state = undefined
-    girl.h_state = undefined
-    girl.sp_flag = {}
-    girl.dirty = {}
+    // 关闭时停 → 536 醒来 → settle_unconscious_semen_and_cloth 发 h:unconscious_cum_on_body
+    // （文本由内容作者手写：引擎测试只断言事件与参数，不锁定文案）
+    const callSpy = vi.spyOn(apiSystem, 'call')
+    try {
+      await apiSystem.call('effect-system', 'execute', [
+        { type: 'time_stop_on', params: { quiet: true } },
+      ], { sourceId: 'player', _targetIds: ['player'] })
+      await apiSystem.call('effect-system', 'execute', [
+        { type: 'time_stop_off', params: { quiet: true } },
+      ], { sourceId: 'player', _targetIds: ['player'] })
+      // 列表清空 + 事件参数（part 6 = 阴道）
+      expect(girl.dirty?.body_semen_in_unconscious ?? []).toEqual([])
+      const emits = callSpy.mock.calls.filter(args => args[0] === 'narrative' && args[1] === 'emit' && args[2] === 'h:unconscious_cum_on_body')
+      expect(emits.length).toBeGreaterThan(0)
+      expect(emits[0][3]).toMatchObject({ target: 'npc_1', params: { part: 6 } })
+    } finally {
+      callSpy.mockRestore()
+      player().h_state = undefined
+      girl.h_state = undefined
+      girl.sp_flag = {}
+      girl.dirty = {}
+    }
   })
 
-  it('精液叙事档位：params.level 分级选文（level 5 → 高档，非最低档）', async () => {
+  it('精液等级：body_semen[部位][2] 作为 params.level 传给叙事事件', async () => {
     // 背景（2026-08-16 审查补测；2026-12-11 迁移）：旧口上用 selected.body_semen.{部位}.1 分级；
     // 新事件 params.level = body_semen[部位][2]（erArk get_semen_now_level，h-ejaculation 维护）。
-    // 本测试钉死高档位选文（避免"params.level 未传/恒 0 → 恒命中最低档"的静默退化）
+    // 本测试钉死等级透传（避免"params.level 未传/恒 0"的静默退化）；文本分级归 narrative-system。
     const girl = entitySystem.get('character', 'npc_1') as any
     girl.base['好感度'] = 0
     girl.base['信赖度'] = 0
@@ -585,24 +593,27 @@ describe('h-time-stop 门槛与恢复链（2026-08-16）', () => {
     girl.sp_flag = { unconscious_h: 3 }
     girl.dirty = { body_semen_in_unconscious: [6] }
     girl.body_semen = { 6: [0, 100, 5, 100] }
-    girl.body_semen['阴道'] = girl.body_semen[6]  // 模拟 trackSemen 的中文别名注册
     player().h_state = { is_h: true, target_character_id: 'npc_1' }
     girl.h_state = { is_h: true, target_character_id: 'player' }
-    narrativeLog.clear() // 仅断言本次事件的选文（上一用例可能已写入低档文本）
-    await apiSystem.call('effect-system', 'execute', [
-      { type: 'time_stop_on', params: { quiet: true } },
-    ], { sourceId: 'player', _targetIds: ['player'] })
-    await apiSystem.call('effect-system', 'execute', [
-      { type: 'time_stop_off', params: { quiet: true } },
-    ], { sourceId: 'player', _targetIds: ['player'] })
-    // level 5 命中高档块（"失控的消防栓"级文本），而非低档块
-    expect(narrativeLog.getEntries().some((e: any) => String(e.text).includes('消防栓'))).toBe(true)
-    expect(narrativeLog.getEntries().some((e: any) => String(e.text).includes('感到下体有一丝微妙的湿润'))).toBe(false)
-    player().h_state = undefined
-    girl.h_state = undefined
-    girl.sp_flag = {}
-    girl.dirty = {}
-    girl.body_semen = {}
+    const callSpy = vi.spyOn(apiSystem, 'call')
+    try {
+      await apiSystem.call('effect-system', 'execute', [
+        { type: 'time_stop_on', params: { quiet: true } },
+      ], { sourceId: 'player', _targetIds: ['player'] })
+      await apiSystem.call('effect-system', 'execute', [
+        { type: 'time_stop_off', params: { quiet: true } },
+      ], { sourceId: 'player', _targetIds: ['player'] })
+      const emits = callSpy.mock.calls.filter(args => args[0] === 'narrative' && args[1] === 'emit' && args[2] === 'h:unconscious_cum_on_body')
+      expect(emits.length).toBeGreaterThan(0)
+      expect(emits[0][3]).toMatchObject({ target: 'npc_1', params: { part: 6, level: 5 } })
+    } finally {
+      callSpy.mockRestore()
+      player().h_state = undefined
+      girl.h_state = undefined
+      girl.sp_flag = {}
+      girl.dirty = {}
+      girl.body_semen = {}
+    }
   })
 describe('时停 5 指令级补测（口上触发 + 生效断言）', () => {
     async function enableTimeStop(): Promise<void> {

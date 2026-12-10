@@ -24,20 +24,15 @@
   - 「你是何人？」 × 1
   - 「哦，是你啊。」 × 1
 
-## h:unconscious_cum_on_body ✓
+## h:unconscious_cum_on_body ⚠ 待补
 
-- owner: test-mod
-- 说明: 无意识醒来发现身体上有精液
+- owner: h-npc-ai
+- 说明: 无意识 H 醒来时发现身上的精液（按部位与精液量分级）
+- 触发来源: h-npc-ai/sleep-h.ts#emitUnconsciousSemenText
 - 上下文角色: target
 - 参数: part, level
-- 文本组: 4；块: 4（默认 0 / 通用 4 / 角色 0）
-- 块文件: mod: mods/test-mod/definitions/narrative/blocks/unconscious_semen.toml
+- 文本组: 0；块: 0（默认 0 / 通用 0 / 角色 0）
 - 覆盖状态: 单层（无覆盖）
-- 条件维度: params.part(3), params.level(2)
-  - 「{target.name}醒来时感到身体有些异样。」 × 1
-  - 「{target.name}感到身上某处黏腻。」 × 1
-  - 「{target.name}感到下体有一丝微妙的湿润。」 × 1
-  - 「{target.name}感到下体一阵强烈的压力，仿佛失控的消防栓。」 × 1
 
 ## instruction:apologize ✓
 

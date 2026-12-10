@@ -11,6 +11,7 @@ import { apiSystem } from '../../core/api'
 import { commandRegistry } from '../../core/command-registry'
 import { commandExecutor } from '../../core/command-executor'
 import { bootTestPlugins } from '../../utils/test-helpers'
+import { getNarrativeCatalog } from '../narrative-system/runtime'
 import { evaluateBodyPartPrefs, npcActiveH, tryPlActiveH } from './active-h'
 import { filterInstructions, partTagsOfPartId } from './filter'
 import { runGroupSexAi, onTemplateExecute } from './group-sex-ai'
@@ -499,5 +500,20 @@ describe('h-npc-ai 集成', () => {
     await apiSystem.call('h-core', 'endHScene', PLAYER)
     await groupSexModeOff()
     expect(girl.h_state).toBeUndefined()
+  })
+
+  // ═══════════════ 叙事事件声明 ═══════════════
+
+  it('h:unconscious_cum_on_body 事件已在默认层声明（owner/roles/params，文本待补）', async () => {
+    const events = await apiSystem.call('narrative', 'listEvents') as Array<{ id: string; owner: string; blockCount: number }>
+    const listed = events.find(e => e.id === 'h:unconscious_cum_on_body')
+    expect(listed?.owner).toBe('h-npc-ai')
+    // 文本由内容作者手写：默认层只有声明，没有任何叙事块
+    expect(listed?.blockCount).toBe(0)
+    const decl = getNarrativeCatalog()?.events.get('h:unconscious_cum_on_body')
+    expect(decl).toBeDefined()
+    expect(decl!.roles).toEqual(['target'])
+    expect(decl!.params).toEqual(['part', 'level'])
+    expect(decl!.source).toBe('h-npc-ai/sleep-h.ts#emitUnconsciousSemenText')
   })
 })

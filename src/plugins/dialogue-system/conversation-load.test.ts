@@ -17,6 +17,11 @@ describe('normalizeConversationLine', () => {
     expect(normalizeConversationLine({ text: '慢出', display: 'typewriter', speed: 40 }))
       .toEqual({ text: '慢出', display: 'typewriter', speed: 40, speaker: 'narrator' })
   })
+
+  it('非字符串非对象：null / number 兜底为 narrator 行', () => {
+    expect(normalizeConversationLine(null)).toEqual({ speaker: 'narrator', text: '' })
+    expect(normalizeConversationLine(42)).toEqual({ speaker: 'narrator', text: '42' })
+  })
 })
 
 describe('loadConversations', () => {

@@ -128,12 +128,12 @@ async function renderNodeInner(nodeId: string, speakerOverride?: string): Promis
   }
   currentConversation.nodeId = nodeId
 
-  // 注释：决定说话者——优先 lines 内的 speaker，回退到 speakerOverride，最后用 ref.character
+  // 注释：节点级默认说话者——speakerOverride（调用方指定），否则 ref.character 的实体名
   const charId = currentConversation.ref.type === 'character' ? currentConversation.ref.character : undefined
-  const speakerName = speakerOverride ?? (charId ? (entitySystem.get('character', charId) as any)?.name ?? charId : undefined)
+  const nodeSpeakerName = speakerOverride ?? (charId ? (entitySystem.get('character', charId) as any)?.name ?? charId : undefined)
 
-  // 注释：查找 speaker style（[styles.speaker.角色名]）
-  const speakerStyle = speakerName ? getStyles().speaker?.[speakerName] : undefined
+  // 注释：查找节点级 speaker style（[styles.speaker.角色名]）
+  const nodeSpeakerStyle = nodeSpeakerName ? getStyles().speaker?.[nodeSpeakerName] : undefined
 
   // 注释：渲染 lines——speaker 作为元数据，不自动加前缀
   // speaker 由 UI 消费（样式/头像），mod 作者决定是否写在文字里
@@ -164,10 +164,16 @@ async function renderNodeInner(nodeId: string, speakerOverride?: string): Promis
     // 注释：行支持 string | { speaker?; text; style?; display?; … }（统一归一化后插值/展示）
     const line = normalizeConversationLine(rawLine)
     const interpolated = await interpolateLine(line.text, charId)
-    eventBus.emit('dialogue:line', { speaker: speakerName ?? null, text: interpolated, style: speakerStyle })
-    // 展示参数 = 说话者命名样式 + 行级展示字段（行级覆盖说话者级）
+    // 行级 speaker 优先（角色 id → 实体名，查不到保留原字符串）；narrator/缺省回退节点级
+    const lineSpeakerName = line.speaker && line.speaker !== 'narrator'
+      ? (entitySystem.get('character', line.speaker) as any)?.name ?? line.speaker
+      : undefined
+    const effectiveSpeaker = lineSpeakerName ?? nodeSpeakerName
+    const effectiveSpeakerStyle = (lineSpeakerName ? getStyles().speaker?.[lineSpeakerName] : undefined) ?? nodeSpeakerStyle
+    eventBus.emit('dialogue:line', { speaker: effectiveSpeaker ?? null, text: interpolated, style: effectiveSpeakerStyle })
+    // 展示参数 = 行级 speaker 命名样式（回退节点级）+ 行级展示字段（行级覆盖说话者级）
     const lineDisplay = resolveLineDisplay(line)
-    const display = { ...(speakerStyle ?? {}), ...(lineDisplay ?? {}) }
+    const display = { ...(effectiveSpeakerStyle ?? {}), ...(lineDisplay ?? {}) }
     narrativeLog.write(
       interpolated, 'dialogue', 'dialogue-system', undefined, undefined,
       Object.keys(display).length ? display as any : undefined,

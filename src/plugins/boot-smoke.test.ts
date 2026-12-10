@@ -18,9 +18,12 @@ describe('引擎 boot 冒烟测试（全插件加载）', () => {
 
   it('无插件被禁用（onLoad/onEnable 无抛错）', () => {
     // 注释：daily_reset 为既有预期 warning；counter-system 的 test_pending 半成品 warning
-    // （test-mod 故意放的 pending 测试用例，ADR-0016 半成品机制）——均排除后应为 0
+    // （test-mod 故意放的 pending 测试用例，ADR-0016 半成品机制）；已声明但文本待补的叙事
+    // 事件（内容由作者手写，catalog 标「待补」）同为预期 warning——均排除后应为 0
     const unexpected = errorReporter.getErrors().filter(e =>
-      !e.message.includes('daily_reset') && !e.message.includes('test_pending'))
+      !e.message.includes('daily_reset') &&
+      !e.message.includes('test_pending') &&
+      !e.message.includes('没有任何叙事块'))
     expect(unexpected.length).toBe(0)
   })
 

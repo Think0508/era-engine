@@ -922,8 +922,8 @@
     },
     {
       "id": "h:unconscious_cum_on_body",
-      "owner": "test-mod",
-      "description": "无意识醒来发现身体上有精液",
+      "owner": "h-npc-ai",
+      "description": "无意识 H 醒来时发现身上的精液（按部位与精液量分级）",
       "roles": [
         "target"
       ],
@@ -931,9 +931,10 @@
         "part",
         "level"
       ],
-      "file": "mods/test-mod/definitions/narrative/blocks/unconscious_semen.toml",
+      "source": "h-npc-ai/sleep-h.ts#emitUnconsciousSemenText",
+      "file": "src/plugins/h-npc-ai/data/default/narrative/events-decl.toml",
       "layers": [
-        "mod"
+        "default"
       ]
     },
     {
@@ -1338,50 +1339,6 @@
             "哦，是你啊。"
           ],
           "file": "mods/test-mod/definitions/narrative/blocks/greet.toml",
-          "layer": "mod"
-        }
-      ]
-    },
-    {
-      "event": "h:unconscious_cum_on_body",
-      "blocks": [
-        {
-          "event": "h:unconscious_cum_on_body",
-          "priority": 0,
-          "lines": [
-            "{target.name}醒来时感到身体有些异样。"
-          ],
-          "file": "mods/test-mod/definitions/narrative/blocks/unconscious_semen.toml",
-          "layer": "mod"
-        },
-        {
-          "event": "h:unconscious_cum_on_body",
-          "when": "params.part != 6",
-          "priority": 5,
-          "lines": [
-            "{target.name}感到身上某处黏腻。"
-          ],
-          "file": "mods/test-mod/definitions/narrative/blocks/unconscious_semen.toml",
-          "layer": "mod"
-        },
-        {
-          "event": "h:unconscious_cum_on_body",
-          "when": "params.part == 6 && params.level < 4",
-          "priority": 10,
-          "lines": [
-            "{target.name}感到下体有一丝微妙的湿润。"
-          ],
-          "file": "mods/test-mod/definitions/narrative/blocks/unconscious_semen.toml",
-          "layer": "mod"
-        },
-        {
-          "event": "h:unconscious_cum_on_body",
-          "when": "params.part == 6 && params.level >= 4",
-          "priority": 20,
-          "lines": [
-            "{target.name}感到下体一阵强烈的压力，仿佛失控的消防栓。"
-          ],
-          "file": "mods/test-mod/definitions/narrative/blocks/unconscious_semen.toml",
           "layer": "mod"
         }
       ]

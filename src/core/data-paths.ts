@@ -24,10 +24,10 @@ export const PLUGIN_DEFAULT_GLOB = '/src/plugins/*/data/default/**/*.toml'
 
 /** 插件默认层 styles 精确路径（collectPluginDefaultStyles 的匹配形态） */
 export const PLUGIN_DEFAULT_STYLES_RE =
-  /^\/src\/plugins\/[^/]+\/data\/default\/talk\/styles\.toml$/
+  /^\/src\/plugins\/[^/]+\/data\/default\/narrative\/styles\.toml$/
 
-export function modTalkStylesPath(modName: string): string {
-  return `/mods/${modName}/definitions/talk/styles.toml`
+export function modNarrativeStylesPath(modName: string): string {
+  return `/mods/${modName}/definitions/narrative/styles.toml`
 }
 
 export function modSceneDialoguePath(modName: string): string {

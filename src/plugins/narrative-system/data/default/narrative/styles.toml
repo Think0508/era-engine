@@ -1,6 +1,6 @@
-# dialogue-system 默认样式基座（2026-08-23 定稿）
-# 归属约定：插件默认层 [styles] 只由 dialogue-system 提供（见 docs/dialogue-format.md §二）。
-# 所有 mod 自动获得本基座；同名字样在 mods/{mod}/definitions/talk/styles.toml 中整体覆盖。
+# narrative-system 默认样式基座（2026-12-11 从 dialogue-system 迁入）
+# 归属约定：插件默认层 [styles] 只由 narrative-system 提供（见 docs/dialogue-format.md §二）。
+# 所有 mod 自动获得本基座；同名样式在 mods/{mod}/definitions/narrative/styles.toml 中整体覆盖。
 # 命名与 docs/dialogue-format.md §二 的示例一致（文档示例即刻可运行）。
 # speed 单位 = 毫秒/可见字；color 支持 #AARRGGBB 半透明。
 

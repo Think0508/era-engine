@@ -9,7 +9,8 @@ import { modLoader } from '../../core/mod-loader'
 import { apiSystem } from '../../core/api'
 import type { ReactiveLine } from '../../core/mod-types'
 import { getDialogueLineDefinitions } from './dialogue-load'
-import { pickWeightedLine, readTalkBehaviorConfig, resolveLineDisplay } from './talk-selection'
+import { pickWeightedLine, readTalkBehaviorConfig } from './talk-selection'
+import { resolveLineDisplay } from '../narrative-system/display'
 
 // 注释：场景角色过滤器（2026-08-10）——按 scene 分组注册，触发某场景的某角色时
 // 任一过滤器返回 true 即跳过整段输出（口上 + talk-common 兜底）。

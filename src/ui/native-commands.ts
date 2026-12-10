@@ -3,6 +3,7 @@
 // 被插件覆盖的指令（move/talk/save/load）不在 native-commands 注册，由插件接管
 
 import { commandRegistry } from '../core/command-registry'
+import { apiSystem } from '../core/api'
 import { autoSave } from '../core/save-system'
 import { gameContext } from '../core/game-context'
 import { modLoader } from '../core/mod-loader'
@@ -215,8 +216,17 @@ export function registerNativeCommands(): void {
       const ids = conditionEngine.getRegisteredPremiseIds()
       useGameStore().addLogEntry({ id: `@pre-${Date.now()}`, text: `已注册前提(${ids.length}): ${ids.join(', ')}`, type: 'system', source: 'native' })
     }},
+    { id: '@narrative', label: '@叙事事件', handler: async () => {
+      const events = await apiSystem.call('narrative', 'listEvents') as Array<{ id: string; blockCount: number }>
+      const missing = events.filter(e => e.blockCount === 0).map(e => e.id)
+      useGameStore().addLogEntry({
+        id: `@nar-${Date.now()}`,
+        text: `叙事事件 ${events.length} 个；待补 ${missing.length} 个：${missing.slice(0, 20).join(', ') || '无'}`,
+        type: 'system', source: 'native',
+      })
+    }},
     { id: '@help', label: '@帮助', handler: () => {
-      useGameStore().addLogEntry({ id: `@hlp-${Date.now()}`, text: `@命令列表: @attrs/@setattr/@teleport/@spawn/@additem/@startquest/@premises/@errors/@help/@testcombat`, type: 'system', source: 'native' })
+      useGameStore().addLogEntry({ id: `@hlp-${Date.now()}`, text: `@命令列表: @attrs/@setattr/@teleport/@spawn/@additem/@startquest/@premises/@narrative/@errors/@help/@testcombat`, type: 'system', source: 'native' })
     }},
     { id: '@testcombat', label: '@测试战斗', handler: async () => {
       const uiStore = useUIStore()
@@ -243,7 +253,7 @@ export function unregisterNativeCommands(): void {
   const ids = [
     'open_player_panel', 'open_selected_panel',
     'cheat_skip_day', 'save', 'load', 'item', 'options', 'log_history', 'exit_to_title',
-    '@attrs', '@setattr', '@teleport', '@spawn', '@additem', '@startquest', '@premises', '@errors', '@help', '@testcombat',
+    '@attrs', '@setattr', '@teleport', '@spawn', '@additem', '@startquest', '@premises', '@narrative', '@errors', '@help', '@testcombat',
   ]
   for (const id of ids) {
     commandRegistry.unregister(id)

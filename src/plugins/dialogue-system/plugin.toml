@@ -5,7 +5,7 @@ version = "1.0.0"
 description = "口上演出管线 + 交互式对话树——广义口上=演出"
 
 dependencies = [
-  { plugin = "talk-common-system", version = "^1.0.0" },
+  { plugin = "narrative-system", version = "^1.0.0" },
   { plugin = "h-core", version = "^1.0.0" }
 ]
 

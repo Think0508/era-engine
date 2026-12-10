@@ -22,7 +22,6 @@ import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { apiSystem } from '../../core/api'
 import { registerDefinitionLoader, registerPostDefinitionValidator } from '../../core/definition-registry'
 import { parseConversationRef, resolveConversation } from '../../core/mod-types'
-import { loadStyles } from './styles'
 import { validateDialogueData } from './validate'
 import { loadDialogueLines } from './dialogue-load'
 import { getConversations, loadConversations, registerSceneConversations, validateConversationRefs } from './conversation-load'
@@ -51,12 +50,7 @@ export function onLoad(_ctx: PluginContext): void {
       resetConversation()
     },
   })
-  // 注释：样式注册表（owner: dialogue-system）——口上/对话渲染的命名样式
-  registerDefinitionLoader({
-    type: 'style',
-    owner: 'dialogue-system',
-    load: (raw, _mod, modName) => loadStyles(raw, modName),
-  })
+  // 注释：样式注册表（owner: narrative-system）由该插件注册；口上/对话渲染消费 getStyles()
   // 注释：口上（场景通用/角色通用/角色专属）定义
   registerDefinitionLoader({
     type: 'dialogue_lines',

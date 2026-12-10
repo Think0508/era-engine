@@ -9,7 +9,7 @@ import { modLoader } from '../../core/mod-loader'
 import type { ReactiveLine } from '../../core/mod-types'
 import { getDialogueLineDefinitions } from './dialogue-load'
 import { getConversations } from './conversation-load'
-import { getStyles } from './styles'
+import { getStyles } from '../narrative-system/styles'
 
 export interface DialogueLintStats {
   errors: number
@@ -79,7 +79,7 @@ function lintLine(
     errorReporter.reportDedup(key(`style:${line.style}`), {
       source: 'dialogue-system', severity: 'warning', file: where,
       message: `口上引用了未注册样式 style="${line.style}"（将按默认外观渲染）`,
-      suggestion: '在 talk/styles.toml 注册该样式，或删除 style 字段',
+      suggestion: '在 definitions/narrative/styles.toml 注册该样式，或删除 style 字段',
     })
     warnings++
   }

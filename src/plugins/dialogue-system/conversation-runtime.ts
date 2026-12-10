@@ -10,7 +10,7 @@ import { modLoader } from '../../core/mod-loader'
 import { apiSystem } from '../../core/api'
 import type { ConversationNode, ConversationRef } from '../../core/mod-types'
 import { resolveConversation } from '../../core/mod-types'
-import { getStyles } from './styles'
+import { getStyles } from '../narrative-system/styles'
 import { getConversations } from './conversation-load'
 import { buildDialogueExecCtx, interpolateLine } from './talk-scene'
 

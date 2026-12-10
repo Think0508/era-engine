@@ -36,6 +36,7 @@ function interpolateInner(
     if (stack.has(key) || depth >= MAX_PHRASE_DEPTH) {
       errorReporter.reportDedup(`narrative-phrase|${key}|${depth}`, {
         source: 'narrative-system', severity: 'warning',
+        file: phrase.file,
         message: `短语 '{${key}}' ${stack.has(key) ? '出现循环引用' : `超过最大嵌套深度 ${MAX_PHRASE_DEPTH}`}，已保留原文`,
         suggestion: '检查短语文件中的嵌套引用',
       })
@@ -57,7 +58,14 @@ export function pickPhraseValue(
     if (!entry.when) return true
     try {
       return !!conditionEngine.evaluate(entry.when, ctx as any)
-    } catch {
+    } catch (err) {
+      errorReporter.reportDedup(`${entry.file}|${entry.when}`, {
+        source: 'narrative-system',
+        severity: 'warning',
+        file: entry.file,
+        message: `短语条件求值失败：'${entry.when}'（${err instanceof Error ? err.message : String(err)}），该条目已跳过`,
+        suggestion: '检查短语 when 表达式：字段路径拼写、语法、以及引用的前提是否已注册',
+      })
       return false
     }
   })

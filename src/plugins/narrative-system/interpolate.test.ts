@@ -42,9 +42,21 @@ describe('interpolate', () => {
     expect(interpolate('\\{breast_s}', ctx, c)).toBe('{breast_s}')
   })
 
-  it('循环引用保留原文并告警', () => {
+  it('循环引用保留原文并告警（告警带来源文件）', () => {
     const c = catalog([['a', [{ value: '{b}' }]], ['b', [{ value: '{a}' }]]])
     expect(interpolate('{a}', ctx, c)).toBe('{a}')
-    expect(errorReporter.getErrors().some(e => e.message.includes('循环引用'))).toBe(true)
+    const cycle = errorReporter.getErrors().find(e => e.message.includes('循环引用'))
+    expect(cycle).toBeDefined()
+    expect(cycle?.file).toBe('test.toml')
+  })
+
+  it('when 求值失败：告警并跳过该条目（不静默）', () => {
+    const c = catalog([['broken', [{ when: 'target.体型 ==', value: '坏条件' }, { value: '兜底' }]]])
+    expect(interpolate('{broken}', ctx, c)).toBe('兜底')
+    const err = errorReporter.getErrors().find(e => e.message.includes('target.体型 =='))
+    expect(err).toBeDefined()
+    expect(err?.severity).toBe('warning')
+    expect(err?.file).toBe('test.toml')
+    expect(err?.suggestion).toBeTruthy()
   })
 })

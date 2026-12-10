@@ -445,4 +445,19 @@ describe('conditionEngine 前提注册表', () => {
   })
 })
 
+import { resolvePathValue } from './condition-engine'
+
+describe('resolvePathValue', () => {
+  it('复用条件路径解析（player / character.{id} / selected 别名）', () => {
+    expect(resolvePathValue('player.hp', ctx)).toBe(50)
+    expect(resolvePathValue('character.npc1.hp', ctx)).toBe(80)
+    expect(resolvePathValue('target.hp', ctx)).toBe(80)
+    expect(resolvePathValue('location.name', ctx)).toBe('酒馆')
+  })
+
+  it('非路径输入返回 undefined', () => {
+    expect(resolvePathValue('a && b', ctx)).toBeUndefined()
+  })
+})
+
 

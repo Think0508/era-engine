@@ -5,6 +5,8 @@
 export interface WeightedRandomOptions {
   /** 全 0/负权重时的回退策略：'first'（默认，返回第一项）| 'uniform'（均匀随机） */
   zeroFallback?: 'first' | 'uniform'
+  /** 可注入随机源（默认 Math.random）——测试用固定序列 */
+  rng?: () => number
 }
 
 /** pair 形式：{item, weight}[] → item（空列表抛错，与原行为一致） */
@@ -39,13 +41,14 @@ export function weightedRandom<T>(
   // 钳位后 total 更保守，选择结果与原实现一致）
   const clamped = weights.map(w => Math.max(w, 0))
   const total = clamped.reduce((s, w) => s + w, 0)
+  const random = options.rng ?? Math.random
   // 注释：全 0/负权重防御（2026-08-13 审计）——原实现 total<=0 时 r=0 恒不命中，
   // 静默返回最后一项（偏差）；显式回退并保持语义可预期
   if (!(total > 0)) {
-    if (options.zeroFallback === 'uniform') return items[Math.floor(Math.random() * items.length)]
+    if (options.zeroFallback === 'uniform') return items[Math.floor(random() * items.length)]
     return items[0]
   }
-  let r = Math.random() * total
+  let r = random() * total
   for (let i = 0; i < items.length; i++) {
     r -= clamped[i]
     if (r < 0) return items[i]

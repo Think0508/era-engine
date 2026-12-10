@@ -474,6 +474,22 @@ function resolvePath(node: PathNode, ctx: GameContext): any {
   return current
 }
 
+/**
+ * 解析单个路径表达式的值（供叙事插值等非表达式消费方复用同一套路径语义）。
+ * 非单一路径（含运算符/函数）返回 undefined。
+ */
+export function resolvePathValue(path: string, ctx: GameContext): unknown {
+  let tokens: Token[]
+  try {
+    tokens = tokenize(path)
+  } catch {
+    return undefined
+  }
+  if (tokens.length !== 1 || tokens[0].type !== 'path') return undefined
+  const segments = tokens[0].value.split('.')
+  return resolvePath({ kind: 'path', segments, isRoot: false }, ctx)
+}
+
 function extractAggregatePart(part: string): { kind: 'any' | 'any_positive' | 'any_negative'; args: string[] } | null {
   const m = part.match(/^(any|any_positive|any_negative)(?:\(([^)]*)\))?$/)
   if (!m) return null

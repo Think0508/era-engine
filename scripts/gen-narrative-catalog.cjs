@@ -24,10 +24,14 @@ const LEGACY = process.argv.includes('--legacy')
 
 const toPosix = (p) => p.split(path.sep).join('/')
 const rel = (p) => toPosix(path.relative(ROOT, p))
+// 本地化无关的稳定排序（localeCompare 受 ICU/系统区域影响，生成物必须逐字节可复现）
+const compareText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+const normalizeEol = (s) => s.replace(/\r\n/g, '\n')
 
 function walk(dir, acc = []) {
   if (!fs.existsSync(dir)) return acc
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+  const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => compareText(a.name, b.name))
+  for (const entry of entries) {
     const full = path.join(dir, entry.name)
     if (entry.isDirectory()) walk(full, acc)
     else if (entry.name.endsWith('.toml')) acc.push(full)
@@ -58,7 +62,9 @@ function parseTomlFile(file) {
 function collectNarrativeFiles(files) {
   const events = new Map()
   const blocks = new Map()
-  for (const { file, layer, data } of files) {
+  // 输入顺序不敏感：先按文件路径排序，"首个声明"才有确定含义
+  const sorted = [...files].sort((a, b) => compareText(a.file, b.file))
+  for (const { file, layer, data } of sorted) {
     for (const e of data.events ?? []) {
       if (!events.has(e.id)) events.set(e.id, { ...e, file, layers: new Set() })
       events.get(e.id).layers.add(layer)
@@ -95,12 +101,25 @@ function collectEmitSources(files) {
 /** 条件里出现的字段路径 → { key, variantCount }（variantCount = 不同条件表达式数） */
 function conditionDimensions(blocks) {
   const dims = new Map()
+  const add = (key, when) => {
+    if (!dims.has(key)) dims.set(key, new Set())
+    dims.get(key).add(when)
+  }
   for (const b of blocks) {
     if (!b.when) continue
-    for (const m of b.when.matchAll(/([a-zA-Z_][\w]*(?:\.[\w\u4e00-\u9fa5]+)+)/g)) {
-      const key = m[1]
-      if (!dims.has(key)) dims.set(key, new Set())
-      dims.get(key).add(b.when)
+    const dotted = [...b.when.matchAll(/([a-zA-Z_][\w]*(?:\.[\w\u4e00-\u9fa5]+)+)/g)].map(m => m[1])
+    for (const key of dotted) add(key, b.when)
+    for (const m of b.when.matchAll(/premise\s*\(\s*([a-zA-Z_][\w]*)\s*\)/g)) add(`premise:${m[1]}`, b.when)
+    // 无点路径时补裸字段（如 unconscious_h >= 1）：
+    // 去掉字符串字面量与 premise(...) 调用后再取标识符，排除布尔字面量
+    if (dotted.length === 0) {
+      const bare = b.when
+        .replace(/"[^"]*"|'[^']*'/g, ' ')
+        .replace(/premise\s*\(\s*[^)]*\)/g, ' ')
+      for (const m of bare.matchAll(/[a-zA-Z_][\w]*/g)) {
+        if (['true', 'false', 'null'].includes(m[0])) continue
+        add(m[0], b.when)
+      }
     }
   }
   return [...dims].map(([key, set]) => ({ key, variantCount: set.size }))
@@ -120,18 +139,27 @@ function variantGroups(blocks) {
 
 // ── 渲染 ──────────────────────────────────────────────────────────────
 
+const blockText = (b) => (b.lines ?? []).map(l => (typeof l === 'string' ? l : l.text)).join('\n')
+
+/** 块稳定顺序：文件 → when → 文本（JSON 与 MD 变体归组共用） */
+function compareBlocks(a, b) {
+  return compareText(a.file ?? '', b.file ?? '') ||
+    compareText(a.when ?? '', b.when ?? '') ||
+    compareText(blockText(a), blockText(b))
+}
+
 function renderCatalog(events, blocks, sources = new Map()) {
   const lines = ['# 叙事需求目录（生成物，勿手改）', '']
   lines.push(`> 由 \`npm run catalog:narrative\` 生成。事件 ${events.size} 个。`, '')
-  for (const [id, decl] of [...events].sort(([a], [b]) => a.localeCompare(b))) {
-    const bs = blocks.get(id) ?? []
+  for (const [id, decl] of [...events].sort(([a], [b]) => compareText(a, b))) {
+    const bs = [...(blocks.get(id) ?? [])].sort(compareBlocks)
     const groups = variantGroups(bs)
     const dims = conditionDimensions(bs)
     const status = bs.length === 0 ? '⚠ 待补' : '✓'
     lines.push(`## ${id} ${status}`, '')
     lines.push(`- owner: ${decl.owner ?? '?'}`)
     if (decl.description) lines.push(`- 说明: ${decl.description}`)
-    const source = [...(sources.get(id) ?? [])].join(', ') || decl.source
+    const source = [...(sources.get(id) ?? [])].sort(compareText).join(', ') || decl.source
     if (source) lines.push(`- 触发来源: ${source}`)
     if (decl.roles?.length) lines.push(`- 上下文角色: ${decl.roles.join(', ')}`)
     if (decl.params?.length) lines.push(`- 参数: ${decl.params.join(', ')}`)
@@ -143,10 +171,10 @@ function renderCatalog(events, blocks, sources = new Map()) {
       filesByLayer.set(b.layer, set)
     }
     if (filesByLayer.size) {
-      lines.push(`- 块文件: ${[...filesByLayer].map(([layer, set]) => `${layer}: ${[...set].join(', ')}`).join('；')}`)
+      lines.push(`- 块文件: ${[...filesByLayer].sort(([a], [b]) => compareText(a, b)).map(([layer, set]) => `${layer}: ${[...set].sort(compareText).join(', ')}`).join('；')}`)
     }
-    const declLayers = [...(decl.layers ?? [])]
-    const blockLayers = [...filesByLayer.keys()]
+    const declLayers = [...(decl.layers ?? [])].sort(compareText)
+    const blockLayers = [...filesByLayer.keys()].sort(compareText)
     const overrideBits = []
     if (declLayers.length > 1) overrideBits.push(`事件声明于 ${declLayers.join(' + ')}`)
     if (blockLayers.length > 1) overrideBits.push(`块跨层并存（${blockLayers.join(' + ')}）`)
@@ -163,6 +191,17 @@ function renderCatalog(events, blocks, sources = new Map()) {
   return lines.join('\n')
 }
 
+function serializeCatalog(events, blocks) {
+  return JSON.stringify({
+    events: [...events.values()]
+      .sort((a, b) => compareText(a.id, b.id))
+      .map(e => ({ ...e, layers: [...e.layers].sort(compareText) })),
+    blocks: [...blocks]
+      .sort(([a], [b]) => compareText(a, b))
+      .map(([event, list]) => ({ event, blocks: [...list].sort(compareBlocks) })),
+  }, null, 2)
+}
+
 function renderLegacyMap(rows) {
   const lines = ['# 叙事旧口上映射（生成物，勿手改）', '']
   const sceneCount = new Set(rows.map(r => r.scene)).size
@@ -171,7 +210,7 @@ function renderLegacyMap(rows) {
   lines.push('| 旧 scene | 旧文件 | 当前触发指令 | 拟映射事件 |')
   lines.push('|---|---|---|---|')
   const esc = (s) => String(s).replace(/\|/g, '\\|')
-  for (const row of [...rows].sort((a, b) => a.scene.localeCompare(b.scene) || a.file.localeCompare(b.file))) {
+  for (const row of [...rows].sort((a, b) => compareText(a.scene, b.scene) || compareText(a.file, b.file))) {
     lines.push(`| ${esc(row.scene)} | ${esc(row.file)} | ${row.instructions.length ? row.instructions.map(esc).join('<br>') : '—'} | ${esc(row.proposedEvent)} |`)
   }
   lines.push('')
@@ -246,7 +285,10 @@ function collect() {
     files.push({ file: rel(file), layer, data: parseTomlFile(file) })
   }
   const modsDir = path.join(ROOT, 'mods')
-  for (const entry of fs.existsSync(modsDir) ? fs.readdirSync(modsDir, { withFileTypes: true }) : []) {
+  const mods = fs.existsSync(modsDir)
+    ? fs.readdirSync(modsDir, { withFileTypes: true }).sort((a, b) => compareText(a.name, b.name))
+    : []
+  for (const entry of mods) {
     if (!entry.isDirectory()) continue
     for (const file of walk(path.join(modsDir, entry.name))) {
       const layer = layerOf(file)
@@ -275,10 +317,7 @@ function generate() {
   const instructionFiles = collectInstructionFiles()
   const emitters = collectEmitSources(instructionFiles)
   const md = renderCatalog(events, blocks, emitters)
-  const json = JSON.stringify({
-    events: [...events.values()].map(e => ({ ...e, layers: [...e.layers] })),
-    blocks: [...blocks].map(([event, list]) => ({ event, blocks: list })),
-  }, null, 2)
+  const json = serializeCatalog(events, blocks)
   let legacyMd
   if (LEGACY) {
     legacyMd = renderLegacyMap(buildLegacyRows(collectLegacySources(), collectSceneInstructions(instructionFiles)))
@@ -287,7 +326,9 @@ function generate() {
 }
 
 function fileEquals(file, content) {
-  return fs.existsSync(file) && fs.readFileSync(file, 'utf8') === content
+  // 仓库 core.autocrlf=true：生成的 LF 文件在 checkout 后可能是 CRLF，
+  // 比较前统一换行符（不改变生成物本身的 LF 输出）
+  return fs.existsSync(file) && normalizeEol(fs.readFileSync(file, 'utf8')) === normalizeEol(content)
 }
 
 function main() {
@@ -320,11 +361,13 @@ function main() {
 
 module.exports = {
   parseTomlFile,
+  fileEquals,
   collectNarrativeFiles,
   collectEmitSources,
   conditionDimensions,
   variantGroups,
   renderCatalog,
+  serializeCatalog,
   renderLegacyMap,
   collectLegacySources,
   collectSceneInstructions,

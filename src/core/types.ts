@@ -48,12 +48,6 @@ export interface MapLayout {
   zoomLevels: number
 }
 
-export interface MoveConfig {
-  parent_time_cost: number
-  child_time_cost: number
-  edge_default_time_cost: number
-}
-
 export interface LocationData {
   id: string
   name: string
@@ -72,8 +66,35 @@ export interface MigrationStep {
 
 export type EntityData = Record<string, any>
 
+/**
+ * 角色实体的标准形状（运行时）。
+ * 已知字段给出类型，插件/模组扩展字段走索引签名（不强行封闭）。
+ * 用 `entitySystem.get<CharacterEntity>('character', id)` 取用。
+ */
+export interface CharacterEntity {
+  id: string
+  name?: string
+  template?: string
+  base?: Record<string, number>
+  params?: Record<string, number>
+  abilities?: Record<string, { level: number; xp?: number }>
+  talents?: Record<string, number>
+  experience?: Record<string, number>
+  juel?: Record<string, number>
+  relations?: Record<string, Record<string, number>>
+  inventory?: { itemId: string; count: number }[]
+  equipment?: Record<string, string>
+  first_times?: Record<string, any>
+  status_effects?: any[]
+  sp_flag?: Record<string, any>
+  action_info?: Record<string, any>
+  h_state?: Record<string, any>
+  body_shape?: Record<string, any>
+  [key: string]: any
+}
+
 export interface GameContext {
-  player: EntityData | null
+  player: CharacterEntity | null
   location: LocationData | null
   time: GameTimeData
   // 注释：当前模式（模式栈栈顶，game.mode 条件路径取值源）——B1 修复：
@@ -96,6 +117,10 @@ export interface PluginContext {
   api: {
     register: (namespace: string, methods: Record<string, Function>) => void
     call: (namespace: string, method: string, ...args: any[]) => Promise<any>
+    /** 类型门面：T 由 namespace owner 以纯类型导出；类型 import 不构成运行时依赖。 */
+    bind: <T extends object>(namespace: string) => T
+    /** 同 bind，但走 callSync（仅同步实现的方法）。 */
+    bindSync: <T extends object>(namespace: string) => T
   }
   // 注释：指令注册——插件通过此方法动态注册指令（不通过 plugin.toml）
   commands: {

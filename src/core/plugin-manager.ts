@@ -6,6 +6,8 @@ import { conditionRegistry } from './condition-registry'
 import type { CommandRegistry, CommandDef } from './command-registry'
 import { resolveDataDependencies, type DataDependencyInfo } from './data-dependencies'
 import { errorReporter } from './error-reporter'
+import { satisfies } from './semver'
+import { bindingResolver } from './binding-resolver'
 
 interface PluginMeta {
   id: string
@@ -43,6 +45,77 @@ class PluginManager {
     this.apiSystem = apiSystem
     this.eventBus = eventBus
     this.commandRegistry = commandRegistry
+  }
+
+  // 注释：声明式依赖校验（2026-12-09）——dependencies 此前只被边界脚本消费，
+  // 运行时从不检查；缺插件/版本不匹配时插件继续启用，直到调用 API 才炸。
+  private validateDeclaredDependencies(defs: Map<string, PluginDef>): void {
+    for (const def of defs.values()) {
+      if (this.disabledPlugins.has(def.meta.id)) continue
+      for (const dep of def.dependencies) {
+        if (!dep?.plugin) continue
+        const file = `src/plugins/${def.meta.id}/plugin.toml`
+        const target = defs.get(dep.plugin)
+        if (!target) {
+          errorReporter.report({
+            source: 'plugin-manager', severity: 'error', file,
+            message: `插件 '${def.meta.id}' 依赖的插件 '${dep.plugin}' 不存在`,
+            suggestion: '删掉该 dependencies 声明，或补齐插件目录',
+          })
+          this.disabledPlugins.add(def.meta.id)
+          break
+        }
+        try {
+          if (dep.version && !satisfies(target.meta.version, dep.version)) {
+            errorReporter.report({
+              source: 'plugin-manager', severity: 'error', file,
+              message: `插件 '${def.meta.id}' 需要 '${dep.plugin}' 版本 ${dep.version}，当前为 ${target.meta.version}`,
+              suggestion: `调整 ${dep.plugin} 的 version 或 ${def.meta.id} 的版本范围`,
+            })
+            this.disabledPlugins.add(def.meta.id)
+            break
+          }
+        } catch (e) {
+          errorReporter.report({
+            source: 'plugin-manager', severity: 'error', file,
+            message: `依赖版本范围无法解析：${(e as Error).message}`,
+            suggestion: '使用 x.y.z / ^x.y.z / >=x.y.z 等合法范围',
+          })
+          this.disabledPlugins.add(def.meta.id)
+          break
+        }
+      }
+    }
+  }
+
+  // 注释：依赖/继承链上的失败必须级联禁用，而不是留下缺父 API 的插件。
+  private cascadeDisabled(defs: Map<string, PluginDef>): void {
+    let changed = true
+    while (changed) {
+      changed = false
+      for (const def of defs.values()) {
+        if (this.disabledPlugins.has(def.meta.id)) continue
+        const upstream = [def.meta.extends, ...def.dependencies.map((d) => d.plugin)].filter(Boolean) as string[]
+        if (upstream.some((id) => this.disabledPlugins.has(id))) {
+          this.disabledPlugins.add(def.meta.id)
+          changed = true
+        }
+      }
+    }
+  }
+
+  /** 必填绑定校验：插件 onEnable 后调用；返回缺失/类型不符的绑定错误文本。 */
+  validateBindings(modName: string, attributes?: Record<string, { type?: string }>): string[] {
+    const errors: string[] = []
+    for (const [id, def] of this.plugins) {
+      errors.push(...bindingResolver.validateRequired(id, def.requiredAttributes, modName, attributes))
+    }
+    return errors
+  }
+
+  /** 已启用插件的版本（mod 依赖校验用）。 */
+  getPluginVersion(id: string): string | undefined {
+    return this.plugins.get(id)?.meta.version
   }
 
   parsePluginToml(pluginId: string, rawToml: string): PluginDef {
@@ -101,6 +174,7 @@ class PluginManager {
   async loadPlugins(
     enginePlugins: Map<string, { toml: string; module?: any }>,
     modPlugins: Map<string, { toml: string; module?: any }>,
+    options: { afterLoad?: () => void | Promise<void> } = {},
   ): Promise<void> {
     this.plugins.clear()
     this.disabledPlugins.clear()
@@ -127,6 +201,8 @@ class PluginManager {
     }
 
     let sorted: PluginDef[]
+    this.validateDeclaredDependencies(allDefs)
+    this.cascadeDisabled(allDefs)
     try {
       sorted = this.sortByExtends(allDefs)
     } catch (e) {
@@ -176,6 +252,10 @@ class PluginManager {
         this.disabledPlugins.add(def.meta.id)
       }
     }
+
+    // 注释：全部插件 onLoad 完成 → 运行插件注册的定义 loader（数据 schema 归插件），
+    // 再进入 onEnable（此时插件可以读取自己的定义）。
+    await options.afterLoad?.()
 
     for (const def of sorted) {
       if (this.disabledPlugins.has(def.meta.id)) continue
@@ -266,6 +346,8 @@ class PluginManager {
         },
         call: (ns: string, method: string, ...args: any[]) =>
           this.apiSystem.call(ns, method, ...args),
+        bind: <T extends object>(ns: string): T => this.apiSystem.bind<T>(ns),
+        bindSync: <T extends object>(ns: string): T => this.apiSystem.bindSync<T>(ns),
       },
       // 注释：commands——插件动态注册指令，写入 CommandRegistry
       commands: {

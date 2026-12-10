@@ -13,6 +13,7 @@ import { narrativeLog } from '../core/narrative-log'
 import { errorReporter } from '../core/error-reporter'
 import { onLoad as effectOnLoad, onEnable as effectOnEnable } from '../plugins/effect-system/index'
 import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from '../plugins/h-core/index'
+import { onLoad as abilityOnLoad } from '../plugins/ability-progression/index'
 import { onLoad as ejacOnLoad, onEnable as ejacOnEnable } from '../plugins/h-ejaculation/index'
 import { calcJudge } from '../plugins/h-core/settle/judge'
 import { eventBus } from '../core/event-bus'
@@ -58,6 +59,8 @@ describe('结算保真补全（tenths_add / 连续减值 / 无意识门控）', 
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    abilityOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     // 注释：射精欲读写经 h-ejaculation API（跨插件通信），eja 相关测试需加载
     ejacOnLoad(stubCtx)

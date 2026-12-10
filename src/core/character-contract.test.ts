@@ -6,13 +6,16 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { parseModData, fillMissingAttributes, finalizeCharacterData, type LoadedMod } from './mod-loader'
+import { parseModData, fillMissingAttributes, finalizeCharacterData } from './mod-parse'
+import type { LoadedMod } from './mod-types'
 import { entitySystem } from './entity-system'
 import { errorReporter } from './error-reporter'
 import {
   registerCharacterValidator, clearCharacterValidators, getCharacterValidators,
 } from './character-contract'
 import { restoreFromSave } from './save-system'
+import { setCurrentMod } from './mod-state'
+import { clearDefinitionData, putDefinition } from './definition-registry'
 import { eventBus } from './event-bus'
 import { bootTestPlugins, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE } from '../utils/test-helpers'
 import { parse as parseTOML } from '@iarna/toml'
@@ -97,20 +100,6 @@ talents = { "剑骨" = 1 }
     expect(warnings.some(w => w.message.includes("'好感度'"))).toBe(false)
   })
 
-  it('裸字段（abilities 命名空间）→ warning', () => {
-    const map = makeMinimalMod(`
-[[roster]]
-id = "npc_a"
-name = "甲"
-base = { "体力" = 100 }
-abilities = { "降龙十八掌" = 3 }
-`)
-    parseModData('test-mod', map)
-    const bare = errorReporter.getErrors().find(w => w.message.includes('降龙十八掌'))
-    expect(bare).toBeDefined()
-    expect(bare!.message).toContain('abilities')
-  })
-
   it('字段分层 L3：引擎独占字段 → warning（写入无效，ADR-0007）', () => {
     const map = makeMinimalMod(`
 [[roster]]
@@ -167,21 +156,6 @@ abilities = { "华山剑法" = 3, "快乐刻印" = 1 }
       e => e.message.includes('引擎独占') || e.message.includes('非平凡') || e.message.includes('未知顶层字段'),
     )
     expect(layerWarnings).toHaveLength(0)
-  })
-
-  it('未定义状态效果/关系类型 → warning', () => {
-    const map = makeMinimalMod(`
-[[roster]]
-id = "npc_a"
-name = "甲"
-base = { "体力" = 100 }
-status_effects = [{ id = "中毒", remaining_duration = 60 }]
-relations = { player = { "好感度" = 30 } }
-`)
-    parseModData('test-mod', map)
-    const msgs = errorReporter.getErrors().map(e => e.message).join('\n')
-    expect(msgs).toContain('未定义的状态效果')
-    expect(msgs).toContain('未定义的关系类型')
   })
 
   it('插件注册的必需集校验器：缺必需属性 → warning（不阻止加载）', () => {
@@ -385,22 +359,28 @@ base = { "体力" = 100 }
 abilities = { "技巧" = 3 }
 talents = { "剑骨" = 1 }
 `))
-    const char: any = { id: 'runtime_npc', template: 'x', abilities: { '技巧': 2 } }
-    finalizeCharacterData(char, mod)
-    expect(char.abilities['技巧']).toEqual({ level: 2, xp: 0 }) // 简写展开
-    // 按需展开（2026-08-11）：未拥有的能力不注入（几百技能 × NPC 存档体积）；卡能力由
-    // attributes.toml category=ability/mark 落位保证（本 mod 无卡能力定义 → 无条目）
-    expect(char.abilities['华山剑法']).toBeUndefined()
-    expect(char.base['体力']).toBe(100) // attributes 默认
-    expect(char.talents['剑骨']).toBe(0) // talents 初始化 0
+    // 天赋定义由 ability-progression 拥有：这里只需最小定义验证初始化路径
+    putDefinition('talent', { 剑骨: { name: '剑骨', max: 1 } })
+    try {
+      const char: any = { id: 'runtime_npc', template: 'x', abilities: { '技巧': 2 } }
+      finalizeCharacterData(char, mod)
+      expect(char.abilities['技巧']).toEqual({ level: 2, xp: 0 }) // 简写展开
+      // 按需展开（2026-08-11）：未拥有的能力不注入（几百技能 × NPC 存档体积）；卡能力由
+      // attributes.toml category=ability/mark 落位保证（本 mod 无卡能力定义 → 无条目）
+      expect(char.abilities['华山剑法']).toBeUndefined()
+      expect(char.base['体力']).toBe(100) // attributes 默认
+      expect(char.talents['剑骨']).toBe(0) // talents 初始化 0
+    } finally {
+      clearDefinitionData()
+    }
   })
 
-  it('npc.toml 路人生成路径契约化（character-system handleNpcSpawns）', async () => {
+  it('npc.toml 路人生成路径契约化（npc-ai-system handleNpcSpawns）', async () => {
     // 镜像 boot-smoke：加载 mod + 全量插件（character-system onEnable 注册 location:enter 监听）
     await bootTestPlugins('test-mod')
 
     // 触发 location:enter → character-system 生成路人
-    await eventBus.emit('location:enter', { to: 'town_square' })
+    await eventBus.emit('location:enter', { from: '', to: 'town_square' })
     const npcs = entitySystem.getAll('character').filter((c: any) => c.id.startsWith('npc_town_square_'))
     expect(npcs.length).toBeGreaterThan(0)
     const npc = npcs[0] as any
@@ -480,7 +460,8 @@ talents = { "剑骨" = 1 }
 
   it('revalidateCharacterContract：插件注册校验器后补跑（main.ts 启动顺序兼容链）', async () => {
     // 镜像 main.ts 顺序：loadMod 先（此时无插件校验器）→ 插件 onLoad 注册 → 补跑
-    const { modLoader, revalidateCharacterContract } = await import('./mod-loader')
+    const { modLoader } = await import('./mod-loader')
+    const { revalidateCharacterContract } = await import('./mod-validate')
     entitySystem.clear()
     errorReporter.clear()
     await modLoader.loadMod('test-mod')
@@ -527,10 +508,10 @@ base = { "好感度" = 50 }
 "好感度" = { type = "number", default = 30, category = "social" }
 `,
     }))
-    ;(modLoader as any).loadedMod = badMod
+    setCurrentMod(badMod)
     revalidateCharacterContract()
     expect(errorReporter.getErrors().some(e => e.message.includes("角色 'npc_a' 缺必需属性 '体力'"))).toBe(true)
-    ;(modLoader as any).loadedMod = null
+    setCurrentMod(null)
   })
 
   it('条件注册链：h-core 默认属性 → conditionRegistry 可校验 player.技巧 / player.快乐刻印', async () => {

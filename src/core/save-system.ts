@@ -13,8 +13,10 @@ import { gameContext } from './game-context'
 import { narrativeLog } from './narrative-log'
 import { errorReporter } from './error-reporter'
 import { eventBus } from './event-bus'
-import { modLoader, fillMissingAttributes } from './mod-loader'
-import type { EntityData, MigrationStep } from './types'
+import { getCurrentMod } from './mod-state'
+import { getDefinition } from './definition-registry'
+import { fillMissingAttributes } from './mod-parse/characters'
+import type { CharacterEntity, MigrationStep } from './types'
 export type { MigrationStep }
 import configRaw from '../../era-engine.config.toml?raw'
 
@@ -64,7 +66,7 @@ export interface SaveData {
   modId: string
   modVersion: string
   gameTime: { minute: number; hour: number; day: number; month: number; year: number }
-  characters: EntityData[]
+  characters: CharacterEntity[]
   gameState: Record<string, any>
   uiState: { foldStates: Record<string, boolean> }
 }
@@ -86,6 +88,11 @@ export function registerGameStateProvider(provider: GameStateProvider): void {
 
 export function getGameStateProviders(): GameStateProvider[] {
   return [...gameStateProviders.values()]
+}
+
+/** 测试/重启用：清空段提供者（插件在下一次启动重新注册）。 */
+export function clearGameStateProviders(): void {
+  gameStateProviders.clear()
 }
 
 class SaveDatabase extends Dexie {
@@ -119,7 +126,7 @@ function isNoSaveMode(): boolean {
 }
 
 function currentMod(): { id: string; version: string } {
-  const mod = modLoader.getMod()
+  const mod = getCurrentMod()
   if (!mod) throw new Error('no mod loaded')
   return { id: mod.id, version: mod.version }
 }
@@ -133,7 +140,7 @@ function formatGameTime(t: SaveData['gameTime']): string {
 }
 
 function playerName(): string {
-  const mod = modLoader.getMod()
+  const mod = getCurrentMod()
   const playerId = mod?.playerCharacter ?? 'player'
   const player = entitySystem.get('character', playerId) as any
   return player?.name ?? ''
@@ -154,7 +161,7 @@ async function writeSave(slotId: string, data: SaveData, label: string): Promise
       modVersion: mod.version,
       label,
       gameTime: { ...data.gameTime },
-      characterName: data.characters.find(c => c.id === (modLoader.getMod()?.playerCharacter ?? 'player'))?.name ?? playerName(),
+      characterName: data.characters.find(c => c.id === (getCurrentMod()?.playerCharacter ?? 'player'))?.name ?? playerName(),
       saveTime: now,
       createdAt: now,
       updatedAt: now,
@@ -165,7 +172,7 @@ async function writeSave(slotId: string, data: SaveData, label: string): Promise
 
 // 注释：保存游戏
 export async function saveGame(slotId: string, uiState: any, label?: string): Promise<void> {
-  const mod = modLoader.getMod()
+  const mod = getCurrentMod()
   if (!mod) throw new Error('no mod loaded')
 
   if (isNoSaveMode()) {
@@ -173,7 +180,7 @@ export async function saveGame(slotId: string, uiState: any, label?: string): Pr
   }
 
   const ctx = gameContext.getContext()
-  const allChars = entitySystem.getAll('character')
+  const allChars = entitySystem.getAll<CharacterEntity>('character')
   const data: SaveData = {
     modId: mod.id,
     modVersion: mod.version,
@@ -214,7 +221,7 @@ export async function loadGame(slotId: string): Promise<SaveData | null> {
 
 // 注释：获取单槽头部信息（二次确认/详情展示用）
 export async function getSaveHead(slotId: string): Promise<SaveHead | null> {
-  const mod = modLoader.getMod()
+  const mod = getCurrentMod()
   if (!mod) return null
   return (await db.saveHeads.get(makeSlotId(mod.id, slotId))) ?? null
 }
@@ -223,7 +230,7 @@ export async function getSaveHead(slotId: string): Promise<SaveHead | null> {
 // ⚠️ 2026-08-14 审查修复：无参时按当前 mod 过滤（原实现返回全部 mod 的存档——
 // 面板会混入其他模组的档：slotId 冲突 + loadGame 按当前 modId 读错档/读不到）
 export async function getSaveSlots(modId?: string): Promise<SaveHead[]> {
-  const target = modId ?? modLoader.getMod()?.id
+  const target = modId ?? getCurrentMod()?.id
   if (target) {
     return db.saveHeads.where('modId').equals(target).reverse().sortBy('updatedAt')
   }
@@ -259,7 +266,7 @@ export async function restoreFromSave(data: SaveData): Promise<void> {
   entitySystem.clear()
   // 注释：契约补齐（标准角色契约 spec §10.1 决策 11b）——旧存档缺字段按 attributes default
   // 补齐 + warning（不静默）。补齐在注册前执行，保证 entity-system 里的数据完整
-  const mod = modLoader.getMod()
+  const mod = getCurrentMod()
   let filledCount = 0
   const seenIds = new Set<string>()
   let skippedDuplicate = 0
@@ -279,7 +286,7 @@ export async function restoreFromSave(data: SaveData): Promise<void> {
     }
     seenIds.add(char.id)
     if (mod?.attributes) {
-      filledCount += fillMissingAttributes(char, mod.attributes, `读档 ${data.modId}@${data.gameTime}`)
+      filledCount += fillMissingAttributes(char as CharacterEntity, mod.attributes, `读档 ${data.modId}@${data.gameTime}`)
     }
     entitySystem.register('character', char.id, char)
   }
@@ -296,7 +303,8 @@ export async function restoreFromSave(data: SaveData): Promise<void> {
   gameContext.reset()
   gameContext.setTime(data.gameTime)
   // 注释：关系组恢复（reset 清空了 relationGroups——聚合条件 any(group:xxx) 需要）
-  gameContext.setRelationGroups(mod?.relationGroups ?? {})
+  // 关系定义 owner 是 character-system，core 经 definition-registry 读取。
+  gameContext.setRelationGroups(getDefinition<{ groups?: Record<string, string[]> }>('relation')?.groups ?? {})
   // 注释：恢复玩家（audit-f 修复——原 restoreFromSave 不调 setPlayer → 读档后
   // gameContext.player 恒 null：player.* 条件路径/玩家结算/UI 玩家数据全部失效）
   const playerId = mod?.playerCharacter ?? 'player'
@@ -361,7 +369,7 @@ export async function loadAndRestoreSave(slotId: string): Promise<SaveData | nul
   if (!Array.isArray(data.characters)) {
     throw new Error('存档数据损坏：characters 不是数组（读档中止）')
   }
-  const mod = modLoader.getMod()
+  const mod = getCurrentMod()
   const migrations = mod?.migrations ?? []
   let migrated = data
   let summary: MigrationSummary | null = null
@@ -434,7 +442,7 @@ export function migrateSaveData(
     }
   }
   // 注释：迁移后版本 = 当前 mod 版本（迁移链全部执行）
-  const mod = modLoader.getMod()
+  const mod = getCurrentMod()
   if (mod) result.modVersion = mod.version
   return { data: result, summary }
 }
@@ -487,7 +495,7 @@ function applyDefault(data: SaveData, field: string, value: any): number {
 
 // 注释：导出存档（JSON 字符串）
 export async function exportSave(slotId: string): Promise<string | null> {
-  const mod = modLoader.getMod()
+  const mod = getCurrentMod()
   if (!mod) return null
   const row = await db.saveData.get(makeSlotId(mod.id, slotId))
   return row ? JSON.stringify(row.data) : null
@@ -495,7 +503,7 @@ export async function exportSave(slotId: string): Promise<string | null> {
 
 // 注释：找第一个空数字槽（避开 99 崩溃槽——保留给崩溃存档，erArk 对齐），无空槽返回 null
 async function findEmptySlot(): Promise<string | null> {
-  const mod = modLoader.getMod()
+  const mod = getCurrentMod()
   if (!mod) return null
   for (let i = 0; i < SAVE_CONFIG.maxSave; i++) {
     if (i === 99) continue
@@ -529,7 +537,7 @@ export async function importSave(json: string): Promise<string> {
     })
     throw new Error('导入存档结构不合法')
   }
-  const mod = modLoader.getMod()
+  const mod = getCurrentMod()
   if (!mod) throw new Error('no mod loaded')
   if (data.modId !== mod.id) {
     errorReporter.report({
@@ -560,7 +568,7 @@ export interface SaveMemory {
 }
 
 export function getSaveMemory(modId?: string): SaveMemory {
-  const id = modId ?? modLoader.getMod()?.id ?? ''
+  const id = modId ?? getCurrentMod()?.id ?? ''
   try {
     const raw = localStorage.getItem(SAVE_MEMORY_PREFIX + id)
     if (!raw) return { lastSavePage: 0, lastSaveId: '' }
@@ -575,7 +583,7 @@ export function getSaveMemory(modId?: string): SaveMemory {
 }
 
 export function setSaveMemory(mem: SaveMemory, modId?: string): void {
-  const id = modId ?? modLoader.getMod()?.id ?? ''
+  const id = modId ?? getCurrentMod()?.id ?? ''
   try {
     localStorage.setItem(SAVE_MEMORY_PREFIX + id, JSON.stringify(mem))
   } catch {

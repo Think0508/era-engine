@@ -1,7 +1,14 @@
 // G3 决策测试（2026-08-09）：射精欲自然消退（erArk realtime_settle.py:144-149）
 // 仅玩家、非 H、距上次射精 >30 分钟 → -10/分钟（下限 0）
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { realtimeSettle, sleepPassSettle, settleHunger, settleUrine } from './realtime-settle'
+import {
+  realtimeSettle,
+  sleepPassSettle,
+  settleHunger,
+  settleUrine,
+  registerEjaDecaySuppressor,
+  clearEjaDecaySuppressors,
+} from './realtime-settle'
 import { gameTimeToTotalMinutes, gameContext } from './game-context'
 import { entitySystem } from './entity-system'
 import { getEntityAttr, readRawAttr } from './entity-utils'
@@ -20,6 +27,7 @@ describe('realtimeSettle（G3：射精欲自然消退）', () => {
   beforeEach(() => {
     entitySystem.clear()
     gameContext.reset()
+    clearEjaDecaySuppressors()
   })
 
   it('距上次射精 >30 分钟 → 射精欲 -10/分钟', () => {
@@ -36,7 +44,8 @@ describe('realtimeSettle（G3：射精欲自然消退）', () => {
     expect(char.base['射精欲']).toBe(500)
   })
 
-  it('H 中（h_state.is_h）→ 不消退', () => {
+  it('注册的消退抑制规则命中 → 不消退（h-core 用它在 H 中抑制）', () => {
+    registerEjaDecaySuppressor('test-owner', (e: any) => e?.h_state?.is_h === true)
     const now = gameTimeToTotalMinutes(gameContext.getContext().time)
     const char = registerChar('player', { 射精欲: 500 }, {
       action_info: { last_eaj_add_time: now - 60 },
@@ -44,6 +53,18 @@ describe('realtimeSettle（G3：射精欲自然消退）', () => {
     })
     realtimeSettle(char, 10)
     expect(char.base['射精欲']).toBe(500)
+  })
+
+  it('消退抑制只作用于射精欲，不冻结其他身体结算（区别于整体冻结规则）', () => {
+    registerEjaDecaySuppressor('test-owner', (e: any) => e?.h_state?.is_h === true)
+    const now = gameTimeToTotalMinutes(gameContext.getContext().time)
+    const char = registerChar('player', { 射精欲: 500, 疲劳度: 0 }, {
+      action_info: { last_eaj_add_time: now - 60 },
+      h_state: { is_h: true },
+    })
+    realtimeSettle(char, 12)
+    expect(char.base['射精欲']).toBe(500)
+    expect(char.base['疲劳度']).toBe(2) // max(1, floor(12/6))
   })
 
   it('NPC（非玩家）→ 不消退（erArk 仅 character_id==0）', () => {
@@ -97,8 +118,8 @@ describe('realtimeSettle（G4/G5 迁移注记）', () => {
   })
 
   it('无 mod 时不崩溃（daily_reset 标记不可用则跳过）', async () => {
-    const { modLoader } = await import('./mod-loader')
-    ;(modLoader as any).loadedMod = null // 测试隔离：前一测试 loadMod 过
+    const { setCurrentMod } = await import('./mod-state')
+    setCurrentMod(null) // 测试隔离：前一测试 loadMod 过
     const char = registerChar('player', { 皮肤: 500 })
     realtimeSettle(char, 60, { isSleep: true })
     expect(char.base['皮肤']).toBe(500)
@@ -190,7 +211,7 @@ describe('mod-loader（G5：愤怒初始化 rand(1,35)——finalizeCharacterDat
   })
 
   it('新角色无愤怒键 → 随机 1-35', async () => {
-    const { parseModData, finalizeCharacterData } = await import('./mod-loader')
+    const { parseModData, finalizeCharacterData } = await import('./mod-parse')
     const mod = parseModData('test-mod', {
       '/mods/test-mod/meta.toml': '[meta]\nid = "test-mod"\nname = "t"\nversion = "1.0.0"\n',
       '/mods/test-mod/definitions/attributes.toml': '[attributes]\n"愤怒" = { type = "number", default = 0, category = "base" }\n',
@@ -203,7 +224,7 @@ describe('mod-loader（G5：愤怒初始化 rand(1,35)——finalizeCharacterDat
   })
 
   it('已有愤怒键（模板/roster 显式写）→ 保留', async () => {
-    const { parseModData, finalizeCharacterData } = await import('./mod-loader')
+    const { parseModData, finalizeCharacterData } = await import('./mod-parse')
     const mod = parseModData('test-mod', {
       '/mods/test-mod/meta.toml': '[meta]\nid = "test-mod"\nname = "t"\nversion = "1.0.0"\n',
       '/mods/test-mod/definitions/attributes.toml': '[attributes]\n"愤怒" = { type = "number", default = 0, category = "base" }\n',
@@ -215,7 +236,7 @@ describe('mod-loader（G5：愤怒初始化 rand(1,35)——finalizeCharacterDat
   })
 
   it('重复 finalize（pendingSpawns 二次补全）不重复随机', async () => {
-    const { parseModData, finalizeCharacterData } = await import('./mod-loader')
+    const { parseModData, finalizeCharacterData } = await import('./mod-parse')
     const mod = parseModData('test-mod', {
       '/mods/test-mod/meta.toml': '[meta]\nid = "test-mod"\nname = "t"\nversion = "1.0.0"\n',
       '/mods/test-mod/definitions/attributes.toml': '[attributes]\n"愤怒" = { type = "number", default = 0, category = "base" }\n',

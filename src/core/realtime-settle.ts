@@ -3,7 +3,7 @@
 
 import { getEntityAttr, setEntityAttr, readRawAttr, applyAttrDelta, ATTR, ATTR_CAPS, clampAttrValue } from './entity-utils'
 import { gameContext, gameTimeToTotalMinutes } from './game-context'
-import { modLoader } from './mod-loader'
+import { getCurrentMod } from './mod-state'
 
 export interface SettleOptions {
   /** 是否为休息/睡眠行为——不积累疲劳、改为恢复 HP/MP */
@@ -23,10 +23,37 @@ export function registerBodySettleFreezeRule(fn: (entity: any) => boolean): void
   bodySettleFreezeRules.push(fn)
 }
 
+/** 测试/重启用：清空冻结规则（插件在下一次启动重新注册）。 */
+export function clearBodySettleFreezeRules(): void {
+  bodySettleFreezeRules.length = 0
+}
+
 export function isBodySettleFrozen(entity: any): boolean {
   return bodySettleFreezeRules.some(fn => {
     try { return !!fn(entity) } catch { return false }
   })
+}
+
+// ── 射精欲消退抑制规则 ──
+// settleEjaDecay 只负责"射精欲自然消退"这一条结算；H 中不消退的判据由 h-core 提供，
+// core 不认知 h_state。不能复用整体冻结：H 中疲劳/饥饿/尿意等仍要照常结算。
+// 按 owner 注册（幂等，重复 onEnable 不叠加）。
+const ejaDecaySuppressors = new Map<string, (entity: any) => boolean>()
+
+export function registerEjaDecaySuppressor(owner: string, fn: (entity: any) => boolean): void {
+  ejaDecaySuppressors.set(owner, fn)
+}
+
+export function clearEjaDecaySuppressors(owner?: string): void {
+  if (owner) ejaDecaySuppressors.delete(owner)
+  else ejaDecaySuppressors.clear()
+}
+
+function isEjaDecaySuppressed(entity: any): boolean {
+  for (const fn of ejaDecaySuppressors.values()) {
+    try { if (fn(entity)) return true } catch { /* 谓词失败不阻断结算（同冻结规则） */ }
+  }
+  return false
 }
 
 // ── 疲劳 ──
@@ -57,7 +84,7 @@ export function settleTired(entity: any, minutes: number, opts: SettleOptions = 
 // daily_reset 标记首次有消费方）；对全员执行由 sleep-system 插件 updateSleepAll 编排
 // （erArk update_sleep 对 npc_id_got + 玩家全量跑），core 只提供机制
 export function settleDailyReset(entity: any): void {
-  const attributes = modLoader.getMod()?.attributes
+  const attributes = getCurrentMod()?.attributes
   if (!attributes) return
   for (const [attrName, def] of Object.entries(attributes)) {
     if (!def.daily_reset) continue
@@ -197,7 +224,7 @@ function settleEjaDecay(entity: any, minutes: number): void {
   // 自定义 id 时射精欲永不衰减；改用 gameContext 玩家 id 判定）
   const playerId = gameContext.getContext().player?.id
   if (!playerId || entity.id !== playerId) return
-  if (entity.h_state?.is_h) return
+  if (isEjaDecaySuppressed(entity)) return
   const last = entity.action_info?.last_eaj_add_time
   if (typeof last !== 'number') return
   const now = gameTimeToTotalMinutes(gameContext.getContext().time)

@@ -12,9 +12,8 @@ import {
   setSaveMemory as setSaveMemoryImpl,
 } from './save-system'
 import { gameContext } from './game-context'
-import { conditionEngine } from './condition-engine'
+import { conditionEngine, setApiCallSync } from './condition-engine'
 import { getUIText } from './ui-text'
-import { modLoader } from './mod-loader'
 
 type ApiMethod = (...args: any[]) => Promise<any>
 
@@ -70,6 +69,46 @@ class ApiSystem {
   has(namespace: string, method: string): boolean {
     const ns = this.registry.get(namespace)
     return !!ns && method in ns
+  }
+
+  /**
+   * 类型门面（2026-12-10）：把 `call(namespace, method, ...)` 包装成 `T` 描述的方法调用。
+   * T 由 owner 插件以**纯类型**导出（如 ability-progression/api-types.ts），消费方 `import type`，
+   * 运行时仍走字符串 API——类型 import 不构成插件依赖。
+   * 支持嵌套路径：`engine.bindings.get(...)` → `call('engine', 'bindings.get', ...)`；
+   * 扁平名 `engine['bindings.get'](...)` 同样可用。
+   */
+  bind<T extends object>(namespace: string): T {
+    return this.bindWith<T>(namespace, (ns, method, ...args) => this.call(ns, method, ...args))
+  }
+
+  /** 同 bind，但走 callSync（仅同步实现的方法）。 */
+  bindSync<T extends object>(namespace: string): T {
+    return this.bindWith<T>(namespace, (ns, method, ...args) => this.callSync(ns, method, ...args))
+  }
+
+  private bindWith<T extends object>(
+    namespace: string,
+    invoke: (ns: string, method: string, ...args: any[]) => any,
+  ): T {
+    const make = (path: string[]): any => {
+      const fn = (...args: any[]) => invoke(namespace, path.join('.'), ...args)
+      return new Proxy(fn, {
+        get: (_target, prop) => {
+          // 防 thenable / 意外协议探测：只把普通字符串属性当作方法路径。
+          if (typeof prop !== 'string' || prop === 'then') return undefined
+          return make([...path, prop])
+        },
+      })
+    }
+    return make([]) as T
+  }
+
+  /** 诊断用：当前注册的 namespace/method 快照（排序稳定，便于对比重启前后）。 */
+  list(): { namespace: string; methods: string[] }[] {
+    return [...this.registry.entries()]
+      .map(([namespace, methods]) => ({ namespace, methods: Object.keys(methods).sort() }))
+      .sort((a, b) => (a.namespace < b.namespace ? -1 : a.namespace > b.namespace ? 1 : 0))
   }
 
   clear(): void {
@@ -139,35 +178,8 @@ class ApiSystem {
       'premises.getRegisteredIds': async () => {
         return conditionEngine.getRegisteredPremiseIds()
       },
-      // 注释：能力按 tag 查询（AGENTS §35 声明的标准 API——原实现缺失，2026-08-14 补）。
-      // 返回角色所有带该 tag 的能力 [{id, level, xp}]；mod 无此 tag → []
-      'abilities.getByTag': async (charId: string, tag: string) => {
-        const char = entitySystem.get('character', charId) as any
-        if (!char?.abilities) return []
-        const mod = modLoader.getMod()
-        const result: { id: string; level: number; xp: number }[] = []
-        for (const [abilityId, entry] of Object.entries(char.abilities)) {
-          const def = mod?.abilities?.[abilityId] as any
-          if (!def?.tags?.includes(tag)) continue
-          const e = entry as any
-          result.push({
-            id: abilityId,
-            level: typeof e?.level === 'number' ? e.level : 0,
-            xp: typeof e?.xp === 'number' ? e.xp : 0,
-          })
-        }
-        return result
-      },
-      'abilities.hasTag': async (charId: string, tag: string) => {
-        const char = entitySystem.get('character', charId) as any
-        if (!char?.abilities) return false
-        const mod = modLoader.getMod()
-        for (const abilityId of Object.keys(char.abilities)) {
-          const def = mod?.abilities?.[abilityId] as any
-          if (def?.tags?.includes(tag)) return true
-        }
-        return false
-      },
+      // 注释：能力查询不在此重复注册——`abilities` namespace 由 ability-progression
+      // （能力定义/角色的 owner）提供 getByTag/hasTag（2026-12-10 去重）。
     })
   }
 }
@@ -176,3 +188,8 @@ export { ApiSystem }
 
 export const apiSystem = new ApiSystem()
 apiSystem.registerEngineAPI()
+
+// 条件引擎的同步 API 解析器由此注入：condition-engine 不能反向 import api（core 内部环）。
+setApiCallSync((namespace: string, method: string, ...args: any[]) =>
+  apiSystem.callSync(namespace, method, ...args),
+)

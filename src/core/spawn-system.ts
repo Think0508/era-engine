@@ -6,7 +6,10 @@ import { entitySystem } from './entity-system'
 import { gameContext } from './game-context'
 import { conditionEngine } from './condition-engine'
 import { errorReporter } from './error-reporter'
-import { modLoader, finalizeCharacterData, type PendingSpawn } from './mod-loader'
+import { getCurrentMod } from './mod-state'
+import { finalizeCharacterData } from './mod-parse/characters'
+import type { PendingSpawn } from './mod-types'
+import type { CharacterEntity } from './types'
 
 const processedIds = new Set<string>()
 // 注释：audit-i——上次处理时 pending 条目的 id 签名（跨 loadMod 残留检测用；
@@ -18,7 +21,7 @@ const reportedSpawnConditionErrors = new Set<string>()
 
 /** 检查所有待激活角色，条件满足的注册到 entity-system */
 export function processPendingSpawns(): void {
-  const mod = modLoader.getMod() as (typeof modLoader.getMod) extends () => infer R ? R : any
+  const mod = getCurrentMod()
   // 注释：audit-i 修复——processedIds 跨 loadMod 残留（reset 零调用方），同 id pending
   // 在新模组加载后永不激活。用 pending 条目的 id 集合签名检测数据变化，变化时清理。
   const pendingIds = ((mod as any)?.pendingSpawns as PendingSpawn[] | undefined)
@@ -44,7 +47,7 @@ export function processPendingSpawns(): void {
       if (result) {
         // 注释：契约最终化兜底（标准角色契约）——pendingSpawns 在 parseModData 已 finalize，
         // 此处防其他来源/未来路径的 pending 数据漏初始化
-        if (mod) finalizeCharacterData(spawn.data, mod as any)
+        if (mod) finalizeCharacterData(spawn.data as CharacterEntity, mod as any)
         const data = { ...spawn.data, status: 'active' }
         entitySystem.register('character', spawn.id, data)
         processedIds.add(spawn.id)
@@ -59,7 +62,7 @@ export function processPendingSpawns(): void {
           source: 'spawn-system',
           severity: 'warning',
           message: `待激活角色 '${spawn.id}' 的 spawn_condition 求值失败：${err instanceof Error ? err.message : String(err)}`,
-          suggestion: '检查角色的 spawn_condition 表达式（字段路径/前提拼写）；可用字段见 可用条件属性手册.md',
+          suggestion: '检查角色的 spawn_condition 表达式（字段路径/前提拼写）；可用字段见 docs/attributes-system.md 与 docs/premises.md',
         })
       }
     }

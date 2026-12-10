@@ -6,7 +6,7 @@
 // （erArk random.choices 等价）。触发记录：全时 + 今日两个集合（今日每日重置）。
 
 import { conditionEngine, premiseWeight } from './condition-engine'
-import type { RandomEventDef } from './mod-loader'
+import type { RandomEventDef } from './mod-types'
 import type { GameContext } from './types'
 import { entitySystem } from './entity-system'
 import { gameContext } from './game-context'

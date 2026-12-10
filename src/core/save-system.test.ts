@@ -26,6 +26,7 @@ import { entitySystem } from './entity-system'
 import { gameContext } from './game-context'
 import { narrativeLog } from './narrative-log'
 import { modLoader } from './mod-loader'
+import { setCurrentMod } from './mod-state'
 
 // 注释：save-system 测试——Dexie(IndexedDB) 用 fake-indexeddb 提供
 // 双表分离：save_heads（列表只读）+ save_data（读档才读）
@@ -91,7 +92,7 @@ describe('save-system', () => {
   })
 
   it('restoreFromSave：无 mod 时 location 恢复静默跳过（既有行为保持）', async () => {
-    ;(modLoader as any).loadedMod = null
+    setCurrentMod(null)
     const data = makeSaveData({ modId: 'nonexistent' })
     await expect(restoreFromSave(data)).resolves.not.toThrow()
     expect(gameContext.getContext().location).toBeNull()

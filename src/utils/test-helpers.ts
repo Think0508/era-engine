@@ -6,14 +6,11 @@ import { apiSystem } from '../core/api'
 import { eventBus } from '../core/event-bus'
 import { conditionEngine } from '../core/condition-engine'
 import { gameContext } from '../core/game-context'
-import { entitySystem } from '../core/entity-system'
 import { commandRegistry } from '../core/command-registry'
-import { conditionRegistry } from '../core/condition-registry'
-import { bindingResolver } from '../core/binding-resolver'
-import { errorReporter } from '../core/error-reporter'
+import { bootEngine } from '../core/boot'
 import { modLoader } from '../core/mod-loader'
 import { PluginManager } from '../core/plugin-manager'
-import type { LoadedMod } from '../core/mod-loader'
+import type { ModSource } from '../core/mod-source'
 
 export interface BootTestPluginsOptions {
   /** 覆盖玩家角色 id；默认 mod.playerCharacter ?? 'player' */
@@ -24,6 +21,8 @@ export interface BootTestPluginsOptions {
   locationId?: string | null
   /** 设置选中角色；undefined = 不触碰 */
   selectedCharacterId?: string | null
+  /** 外部 TOML 覆盖源（磁盘加载测试用） */
+  modSource?: ModSource | null
   /** 插件加载前的测试专属准备（注册实体/地点等） */
   beforePlugins?: () => void | Promise<void>
 }
@@ -33,7 +32,9 @@ export async function loadAllTestPlugins(): Promise<PluginManager> {
   const { discoverPlugins } = await import('../core/plugin-discovery')
   const pluginManager = new PluginManager(apiSystem, eventBus, commandRegistry)
   const { enginePlugins } = discoverPlugins()
-  await pluginManager.loadPlugins(enginePlugins, new Map())
+  await pluginManager.loadPlugins(enginePlugins, new Map(), {
+    afterLoad: () => modLoader.applyDefinitionLoaders(),
+  })
   return pluginManager
 }
 
@@ -46,36 +47,14 @@ export async function bootTestPlugins(
   modName = 'test-mod',
   options: BootTestPluginsOptions = {},
 ): Promise<PluginManager> {
-  entitySystem.clear()
-  commandRegistry.clear()
-  errorReporter.clear()
-  conditionEngine.clear()
-
-  await modLoader.loadMod(modName)
-  const mod = modLoader.getMod() as LoadedMod | null
-  if (!mod) throw new Error(`测试模组加载失败：${modName}`)
-  bindingResolver.loadBindings(options.bindings ?? mod.bindings)
-  conditionRegistry.clear()
-  conditionRegistry.registerFromAttributes(mod.attributes)
-  conditionRegistry.registerFromBindings(mod.bindings)
-
-  gameContext.setPlayer(options.playerId ?? mod.playerCharacter ?? 'player')
-  if (options.locationId !== null) {
-    const startLoc: any = options.locationId
-      ? entitySystem.get('location', options.locationId)
-      : entitySystem.get('location', mod.startingLocation ?? '') ?? mod.locations.values().next().value
-    if (startLoc) gameContext.setLocation(startLoc)
-  }
-  if (options.selectedCharacterId !== undefined) {
-    gameContext.setSelectedCharacterId(options.selectedCharacterId)
-  }
-
-  await options.beforePlugins?.()
-  const { discoverPlugins, loadModPlugins, warnMissingPluginTomls } = await import('../core/plugin-discovery')
-  const discovery = discoverPlugins()
-  warnMissingPluginTomls(discovery)
-  const pluginManager = new PluginManager(apiSystem, eventBus, commandRegistry)
-  await pluginManager.loadPlugins(discovery.enginePlugins, await loadModPlugins(modName))
+  const { pluginManager } = await bootEngine(modName, {
+    bindings: options.bindings,
+    playerId: options.playerId,
+    locationId: options.locationId,
+    selectedCharacterId: options.selectedCharacterId,
+    modSource: options.modSource,
+    beforePlugins: options.beforePlugins,
+  })
   return pluginManager
 }
 

@@ -1,19 +1,17 @@
 // 角色加载：模板/roster/named、npc.toml spawns、契约最终化与 abilities/talents 补全
 // （工作流 D 从 mod-parse/index.ts 拆出；index.ts 重导出 finalizeCharacterData/fillMissingAttributes）。
-import type { EntityData } from '../types'
+import type { CharacterEntity, EntityData } from '../types'
 import { resolveTemplate, deepMerge } from '../template'
 import { ATTR } from '../entity-utils'
 import { errorReporter } from '../error-reporter'
 import { modNamedCharactersPrefix } from '../data-paths'
 import type {
-  AbilityDef,
   AttributeDefinition,
   LoadedMod,
-  NpcSpawn,
   PendingSpawn,
   RawTomlMap,
-  TalentDef,
 } from '../mod-types'
+import { getDefinition } from '../definition-registry'
 import { normalizeRelations } from '../mod-validate'
 import { S, validateSchema } from './schema'
 import { loadEntriesByPrefix, parseFile } from './shared'
@@ -54,7 +52,7 @@ function applyAttributeDefaults(
  * 返回补齐的属性个数（读档汇总行统计用）。
  */
 export function fillMissingAttributes(
-  char: EntityData,
+  char: CharacterEntity,
   attributes: Record<string, AttributeDefinition>,
   source: string,
 ): number {
@@ -143,7 +141,7 @@ export function loadCharacterData(rawTomlMap: RawTomlMap, mod: LoadedMod, modNam
       }
       // 注释：契约最终化（默认值 + abilities 展开 + talents 初始化）——
       // pendingSpawns 也在此完成（spawn 激活时数据已完整）
-      finalizeCharacterData(resolved, mod)
+      finalizeCharacterData(resolved as CharacterEntity, mod)
 
       if (spawnCondition) {
         // 注释：条件激活角色——暂不注册，等待条件满足后动态创建
@@ -182,7 +180,7 @@ export function loadCharacterData(rawTomlMap: RawTomlMap, mod: LoadedMod, modNam
       }
     }
     // 注释：契约最终化（默认值 + abilities 展开 + talents 初始化）
-    finalizeCharacterData(resolved, mod)
+    finalizeCharacterData(resolved as CharacterEntity, mod)
     characters.set(charId, resolved)
   }
 
@@ -190,16 +188,7 @@ export function loadCharacterData(rawTomlMap: RawTomlMap, mod: LoadedMod, modNam
   if (pendingSpawns.length > 0) mod.pendingSpawns = pendingSpawns
 }
 
-export function loadNpcSpawns(rawTomlMap: RawTomlMap, mod: LoadedMod, modName: string): void {
-  // 注释：加载 npc.toml（spawns）
-  const npcPath = `/mods/${modName}/characters/npc.toml`
-  if (npcPath in rawTomlMap) {
-    const data = parseFile(npcPath, rawTomlMap[npcPath])
-    mod.npcSpawns = (data.spawns as NpcSpawn[]) ?? []
-  }
-}
-
-function expandCharacterAbilitiesForChar(char: any, abilityDefs: Record<string, AbilityDef>): void {
+function expandCharacterAbilitiesForChar(char: any, abilityDefs: Record<string, { mode?: string }>): void {
   if (!char) return
   if (!char.abilities) char.abilities = {}
   const expanded: Record<string, { level: number; xp: number | null }> = {}
@@ -224,8 +213,9 @@ function expandCharacterAbilitiesForChar(char: any, abilityDefs: Record<string, 
 function expandCharacterAbilities(mod: LoadedMod): void {
   const characters = mod.entities.get('character')
   if (!characters) return
+  const defs = getAbilityDefs()
   for (const [, char] of characters) {
-    expandCharacterAbilitiesForChar(char as any, mod.abilities)
+    expandCharacterAbilitiesForChar(char as any, defs)
   }
 }
 
@@ -237,14 +227,14 @@ function expandCharacterAbilities(mod: LoadedMod): void {
  * G5 决策 2026-08-09：新角色愤怒初始化 rand(1,35)（erArk character.py:99）——
  * 原始数据无愤怒键 → 随机；有键（模板/roster 显式写/存档权威）→ 保留。
  */
-export function finalizeCharacterData(char: EntityData, mod: LoadedMod): void {
+export function finalizeCharacterData(char: CharacterEntity, mod: LoadedMod): void {
   if (!char) return
   const hasAngry = (char as any).base?.[ATTR.ANGER] !== undefined
   applyAttributeDefaults(char, mod.attributes)
-  expandCharacterAbilitiesForChar(char as any, mod.abilities)
+  expandCharacterAbilitiesForChar(char as any, getAbilityDefs())
   normalizeInventoryToArray(char as any)
-  normalizeRelations(char as any, mod.relationTypes)
-  initializeTalentsForChar(char as any, mod.talentDefs)
+  normalizeRelations(char as any, getRelationTypeKinds())
+  initializeTalentsForChar(char as any, getTalentDefs())
   if (!hasAngry) {
     if (!(char as any).base) (char as any).base = {}
     ;(char as any).base[ATTR.ANGER] = 1 + Math.floor(Math.random() * 35)
@@ -263,7 +253,31 @@ function normalizeInventoryToArray(char: any): void {
   char.inventory = arr
 }
 
-function initializeTalentsForChar(char: any, talentDefs: Record<string, TalentDef>): void {
+/** 能力定义（owner: ability-progression，经 definition-registry 读取）。 */
+function getAbilityDefs(): Record<string, { mode?: string }> {
+  return getDefinition<Record<string, { mode?: string }>>('ability') ?? {}
+}
+
+/** 关系类型 kind（owner: character-system，经 definition-registry 读取；只做三档归一化）。 */
+function getRelationTypeKinds(): Record<string, { kind?: string }> {
+  return getDefinition<{ types: Record<string, { kind?: string }> }>('relation')?.types ?? {}
+}
+
+/** 能力定义加载后补跑：简写展开 + condition 模式能力注入（角色与 pendingSpawns，幂等）。 */
+export function finalizeAbilityDefaults(mod: LoadedMod): void {
+  expandCharacterAbilities(mod)
+  if (mod.pendingSpawns) {
+    const defs = getAbilityDefs()
+    for (const p of mod.pendingSpawns) expandCharacterAbilitiesForChar(p.data, defs)
+  }
+}
+
+/** 天赋定义（owner: ability-progression，经 definition-registry 读取）。 */
+function getTalentDefs(): Record<string, unknown> {
+  return getDefinition<Record<string, unknown>>('talent') ?? {}
+}
+
+function initializeTalentsForChar(char: any, talentDefs: Record<string, unknown>): void {
   if (!char) return
   if (Object.keys(talentDefs).length === 0) return
   if (!char.talents) char.talents = {}
@@ -275,12 +289,21 @@ function initializeTalentsForChar(char: any, talentDefs: Record<string, TalentDe
 }
 
 function initializeTalents(mod: LoadedMod): void {
-  const defs = mod.talentDefs
+  const defs = getTalentDefs()
   if (Object.keys(defs).length === 0) return
   const characters = mod.entities.get('character')
   if (!characters) return
   for (const [, char] of characters) {
     initializeTalentsForChar(char as any, defs)
+  }
+}
+
+/** 天赋定义加载后补跑（owner 的 post validator 调用）：角色与 pendingSpawns 的缺失天赋键初始化（幂等）。 */
+export function finalizeTalentDefaults(mod: LoadedMod): void {
+  initializeTalents(mod)
+  if (mod.pendingSpawns) {
+    const defs = getTalentDefs()
+    for (const p of mod.pendingSpawns) initializeTalentsForChar(p.data, defs)
   }
 }
 
@@ -298,7 +321,7 @@ export function finalizeCharacterDefinitions(mod: LoadedMod): void {
   // （roster 循环里 finalize 时 abilities.toml 尚未加载，此处补全；幂等）
   if (mod.pendingSpawns) {
     for (const p of mod.pendingSpawns) {
-      finalizeCharacterData(p.data, mod)
+      finalizeCharacterData(p.data as CharacterEntity, mod)
     }
   }
 }

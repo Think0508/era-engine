@@ -2,7 +2,7 @@ import { conditionEngine } from '../core/condition-engine'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { randomEventEngine, interpolateEventText, type EventTriggerContext } from './random-event'
 import { entitySystem } from './entity-system'
-import type { RandomEventDef } from './mod-loader'
+import type { RandomEventDef } from './mod-types'
 
 const defs: RandomEventDef[] = [
   { id: 'e1', behavior: 'move', type: 0, text: '普通事件', effects: [] },

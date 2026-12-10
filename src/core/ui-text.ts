@@ -5,7 +5,7 @@
 // 查询：getUIText(key) 优先 mod 覆盖，缺省回退默认表，再无 → 原 key。
 // API：ctx.api.call('engine', 'uiText.get', key)
 
-import { modLoader } from './mod-loader'
+import { getCurrentMod } from './mod-state'
 
 export const DEFAULT_UI_TEXTS: Record<string, string> = {
   // 存档面板（erArk"神经连接柜"世界观词 → 默认通用中文）
@@ -40,7 +40,7 @@ export const DEFAULT_UI_TEXTS: Record<string, string> = {
 }
 
 export function getUIText(key: string): string {
-  const mod = modLoader.getMod()
+  const mod = getCurrentMod()
   const override = mod?.uiTexts?.[key]
   if (override !== undefined && override !== '') return override
   return DEFAULT_UI_TEXTS[key] ?? key

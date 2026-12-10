@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach } from 'vitest'
 import { getUIText, DEFAULT_UI_TEXTS } from './ui-text'
+import { setCurrentMod } from './mod-state'
 import { modLoader } from './mod-loader'
 
 // 注释：ui-text 测试——引擎默认通用中文，mod [ui_text] 覆盖优先，空值回退默认
 
 describe('ui-text', () => {
   beforeEach(async () => {
-    ;(modLoader as any).loadedMod = null
+    setCurrentMod(null)
   })
 
   it('无 mod 时返回引擎默认（通用中文，不含世界观词）', () => {

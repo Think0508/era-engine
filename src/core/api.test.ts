@@ -18,6 +18,24 @@ describe('api-system', () => {
     expect(result).toBe('Hello World')
   })
 
+  it('bind/bindSync 类型门面：嵌套路径拼成点号方法名', async () => {
+    // 同步实现（真实插件也这样注册）——ApiSystem.register 的静态签名按 async 声明，
+    // 测试里显式放宽以覆盖 callSync 门面。
+    apiSystem.register('typed', {
+      'nested.echo': ((v: number) => v + 1) as any,
+      plain: (() => 'ok') as any,
+    })
+    interface Typed {
+      nested: { echo(v: number): number }
+      plain(): string
+    }
+    const sync = apiSystem.bindSync<Typed>('typed')
+    expect(sync.nested.echo(1)).toBe(2)
+    expect(sync.plain()).toBe('ok')
+    const asyncFacade = apiSystem.bind<Typed>('typed')
+    expect(await asyncFacade.nested.echo(2)).toBe(3)
+  })
+
   it('should throw on duplicate method registration', () => {
     apiSystem.register('test', { greet: async () => {} })
     expect(() => apiSystem.register('test', { greet: async () => {} })).toThrow(
@@ -26,12 +44,12 @@ describe('api-system', () => {
   })
 
   it('should throw on non-existent namespace', async () => {
-    await expect(apiSystem.call('nonexistent', 'method')).rejects.toThrow()
+    await expect(apiSystem.call('nonexistent', 'method')).rejects.toThrow() // api-contract-ignore 负向测试
   })
 
   it('should throw on non-existent method', async () => {
     apiSystem.register('test', { greet: async () => {} })
-    await expect(apiSystem.call('test', 'nonexistent')).rejects.toThrow()
+    await expect(apiSystem.call('test', 'nonexistent')).rejects.toThrow() // api-contract-ignore 负向测试
   })
 
   it('should have engine core API available', async () => {

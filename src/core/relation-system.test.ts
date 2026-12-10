@@ -5,14 +5,18 @@
 // character API（setRelation 字符串档位 + removeRelation + relation:* 事件）
 
 import { describe, it, expect, beforeEach } from 'vitest'
-import { parseModData } from './mod-loader'
+import { parseModData } from './mod-parse'
+import { putDefinition } from './definition-registry'
 import { entitySystem } from './entity-system'
 import { errorReporter } from './error-reporter'
 import { gameContext } from './game-context'
 import { conditionRegistry } from './condition-registry'
 import { eventBus } from './event-bus'
 import { conditionEngine } from './condition-engine'
-import { resolveRelationPanel, resolveRelationAddress } from './relation-display'
+import { resolveRelationPanel, resolveRelationAddress } from '../plugins/character-system/relation-display'
+import {
+  applyRelationRuntime, getRelationDefinitions, loadRelationDefinitions, validateCharacterRelations,
+} from '../plugins/character-system/relation-load'
 import { onEnable as characterOnEnable } from '../plugins/character-system/index'
 
 const RELATIONS_TOML = `
@@ -38,7 +42,7 @@ address = { male = "丈夫", female = "妻子" }
 `
 
 function makeMod(rosterBody: string, relationsToml: string = RELATIONS_TOML): any {
-  return parseModData('test-mod', {
+  const rawTomlMap = {
     '/mods/test-mod/meta.toml': `
 [meta]
 id = "test-mod"
@@ -52,7 +56,13 @@ version = "1.0.0"
 `,
     '/mods/test-mod/definitions/relations.toml': relationsToml,
     '/mods/test-mod/characters/roster.toml': rosterBody,
-  })
+  }
+  const mod = parseModData('test-mod', rawTomlMap)
+  // 关系定义 owner = character-system：测试走真实 loader + 定义就绪后的注入/校验
+  putDefinition('relation', loadRelationDefinitions(rawTomlMap, 'test-mod'))
+  applyRelationRuntime(mod)
+  validateCharacterRelations(mod)
+  return mod
 }
 
 describe('关系系统 v2（mod-loader）', () => {
@@ -97,8 +107,6 @@ name = "乙"
     for (const [, char] of mod.entities.get('character') as Map<string, any>) {
       entitySystem.register('character', char.id, char)
     }
-    gameContext.setRelationGroups(mod.relationGroups)
-    conditionRegistry.setRelationData(mod.relationTypes, mod.relationGroups)
     const ctx = gameContext.getContext()
     // 单类型查询（类型名优先，不被聚合吞掉）
     expect(conditionEngine.evaluate('character.a.relations.b.any == 1', ctx)).toBe(true)
@@ -107,6 +115,20 @@ name = "乙"
     expect(conditionEngine.evaluate('character.a.relations.b.any_positive < 0', ctx)).toBe(true)
     // 带括号聚合仍工作
     expect(conditionEngine.evaluate('character.a.relations.b.any(group:g1) == true', ctx)).toBe(true)
+  })
+
+  it('未定义关系类型 → warning（owner 校验，2026-12-10 从 core 契约迁入）', () => {
+    makeMod(`
+[[roster]]
+id = "a"
+name = "甲"
+relations = { b = { "不存在的关系" = 1 } }
+[[roster]]
+id = "b"
+name = "乙"
+`)
+    const msgs = errorReporter.getErrors().map(e => e.message).join('\n')
+    expect(msgs).toContain('未定义的关系类型')
   })
 
   it('非法档位值 → errorReporter error（不静默）', () => {
@@ -124,9 +146,10 @@ name = "乙"
   })
 
   it('groups 展开：{ pair } 引用 → 引用该 pair 的全部已定义类型', () => {
-    const mod = makeMod('')
-    expect(mod.relationGroups['血亲']).toEqual(['父母子女（为大）', '父母子女（为小）'])
-    expect(mod.relationGroups['死对头']).toEqual(['仇人', '被仇'])
+    makeMod('')
+    const group = (name: string) => getRelationDefinitions().groups[name]
+    expect(group('血亲')).toEqual(['父母子女（为大）', '父母子女（为小）'])
+    expect(group('死对头')).toEqual(['仇人', '被仇'])
   })
 
   it('pair 引用不存在 → throw（阻止加载）', () => {
@@ -223,8 +246,6 @@ relations = { a = { "夫妻" = 1, "父母子女（为小）" = 1 } }
       entitySystem.register('character', char.id, char)
     }
     gameContext.setPlayer('player') // 须在角色注册之后
-    gameContext.setRelationGroups(mod.relationGroups)
-    conditionRegistry.setRelationData(mod.relationTypes, mod.relationGroups)
     return mod
   }
 
@@ -346,7 +367,7 @@ describe('关系系统 v2（character API + 事件）', () => {
     eventBus.on('relation:removed', (p: any) => { received.push({ event: 'relation:removed', payload: p }) })
     await eventBus.emit('relation:added', { character: 'a', target: 'b', type: '夫妻', sentiment: 1 })
     await eventBus.emit('relation:changed', { character: 'a', target: 'b', type: '夫妻', sentiment: 0 })
-    await eventBus.emit('relation:removed', { character: 'a', target: 'b', type: '夫妻' })
+    await eventBus.emit('relation:removed', { panel: null, address: null, character: 'a', target: 'b', type: '夫妻' })
     expect(received.map(r => r.event)).toEqual(['relation:added', 'relation:changed', 'relation:removed'])
     expect(received[0].payload.type).toBe('夫妻')
   })

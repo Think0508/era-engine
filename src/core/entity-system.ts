@@ -33,8 +33,9 @@ class EntitySystem {
     }
   }
 
-  get(type: string, id: string): EntityData | null {
-    return this.entities.get(type)?.get(id) ?? null
+  /** 泛型仅为调用方标注形状（默认 EntityData）：`get<CharacterEntity>('character', id)`。 */
+  get<T = EntityData>(type: string, id: string): T | null {
+    return (this.entities.get(type)?.get(id) as T | undefined) ?? null
   }
 
   // 注释：注销实体（通用机制）——运行时清理用（测试指令的临时实体、重建 NPC 等）；
@@ -46,9 +47,9 @@ class EntitySystem {
     return true
   }
 
-  getAll(type: string): EntityData[] {
+  getAll<T = EntityData>(type: string): T[] {
     const pool = this.entities.get(type)
-    return pool ? [...pool.values()] : []
+    return pool ? [...pool.values()] as T[] : []
   }
 
   getAllIds(type: string): string[] {

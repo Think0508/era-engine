@@ -128,14 +128,28 @@ class BindingResolver {
     pluginId: string,
     required: Record<string, RequiredAttr>,
     modName: string,
+    attributes?: Record<string, { type?: string }>,
   ): string[] {
     const errors: string[] = []
     const mapping = this.bindings.get(pluginId)
 
     for (const key of Object.keys(required)) {
-      if (!mapping || !(key in mapping)) {
+      const bound = mapping?.[key]
+      if (!bound) {
         errors.push(
           `模组 '${modName}' 缺少绑定：插件 '${pluginId}' 需要 '${key}'，请检查 bindings.toml`,
+        )
+        continue
+      }
+      if (!attributes) continue
+      const def = attributes[bound]
+      if (!def) {
+        errors.push(
+          `模组 '${modName}' 的绑定 '${pluginId}.${key}' 指向不存在的属性 '${bound}'`,
+        )
+      } else if (required[key].type && def.type && required[key].type !== def.type) {
+        errors.push(
+          `模组 '${modName}' 的绑定 '${pluginId}.${key}' 类型不匹配：插件要求 ${required[key].type}，属性 '${bound}' 是 ${def.type}`,
         )
       }
     }

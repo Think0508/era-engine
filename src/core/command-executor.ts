@@ -84,6 +84,11 @@ export function registerCommandHook(commandId: string, owner: string, handler: C
   commandHooks.set(commandId, list)
 }
 
+/** 测试/重启用：清空全部指令拦截器（插件在下一次启动重新注册）。 */
+export function clearAllCommandHooks(): void {
+  commandHooks.clear()
+}
+
 export function clearCommandHooks(owner: string): void {
   for (const [commandId, list] of commandHooks) {
     const remaining = list.filter(e => e.owner !== owner)

@@ -11,6 +11,14 @@ describe('event-bus', () => {
     expect(handler).toHaveBeenCalledWith({ participants: ['a', 'b'] })
   })
 
+  it('已知事件 payload 类型受约束（未登记事件保持宽松）', async () => {
+    eventBus.on('character:changed', () => {})
+    await eventBus.emit('character:changed', { id: 'x' })
+    // @ts-expect-error character:changed 的 payload 必须是 { id: string }
+    await eventBus.emit('character:changed', { foo: 1 })
+    await eventBus.emit('unknown:event', { anything: true })
+  })
+
   it('should support off', async () => {
     const handler = vi.fn()
     eventBus.on('test', handler)
@@ -70,16 +78,16 @@ describe('event-bus', () => {
   it('should support wildcard combat:*', async () => {
     const handler = vi.fn()
     eventBus.on('combat:*', handler)
-    await eventBus.emit('combat:start', {})
-    await eventBus.emit('combat:end', {})
+    await eventBus.emit('combat:test_a', {})
+    await eventBus.emit('combat:test_b', {})
     expect(handler).toHaveBeenCalledTimes(2)
   })
 
   it('should support global wildcard *', async () => {
     const handler = vi.fn()
     eventBus.on('*', handler)
-    await eventBus.emit('combat:start', {})
-    await eventBus.emit('item:added', {})
+    await eventBus.emit('combat:test_a', {})
+    await eventBus.emit('item:test_a', {})
     expect(handler).toHaveBeenCalledTimes(2)
   })
 

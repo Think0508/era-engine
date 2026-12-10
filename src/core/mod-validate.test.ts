@@ -4,7 +4,7 @@
 // 判定：parse 不 throw + errorReporter 无 severity=error；warning 打印供人工查看。
 
 import { describe, it, expect } from 'vitest'
-import { parseModData } from './mod-loader'
+import { parseModData } from './mod-parse'
 import { errorReporter } from './error-reporter'
 
 // 注释：eager 同步 glob（与 loadMod 组装逻辑一致）

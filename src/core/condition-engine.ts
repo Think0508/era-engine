@@ -6,7 +6,6 @@
 
 import type { GameContext } from './types'
 import { getEntityAttr } from './entity-utils'
-import { apiSystem } from './api'
 import { errorReporter } from './error-reporter'
 
 // ============ Tokenizer ============
@@ -323,6 +322,22 @@ function reorderBoolOperands(node: ExprNode): ExprNode {
 
 // ============ 值解析（resolveValue 语义移植，行为逐条对齐旧引擎）============
 
+// 注释：同步 API 调用器由 api.ts 注入（2026-12-09）——condition-engine 不能反向 import api，
+// 否则 core 内部成环。未注入时调用方按既有容错语义走默认值。
+type ApiCallSync = (namespace: string, method: string, ...args: any[]) => any
+let apiCallSync: ApiCallSync | null = null
+
+export function setApiCallSync(fn: ApiCallSync | null): void {
+  apiCallSync = fn
+}
+
+function callApiSync(namespace: string, method: string, ...args: any[]): any {
+  if (!apiCallSync) {
+    throw new Error(`条件引擎未配置同步 API 调用器，无法解析 '${namespace}.${method}'`)
+  }
+  return apiCallSync(namespace, method, ...args)
+}
+
 // 注释：代理域注册表（2026-08-17 counter-system）——插件注册的条件根域：解析时整段转发
 // 给插件 API（quest 域"core 特判 + apiSystem 转发"先例的通用化）。core 不认知域内具体
 // 内容，只做路由；转发失败/未注册 → undefined（走默认值机制，不阻断求值）。
@@ -346,7 +361,7 @@ function resolvePath(node: PathNode, ctx: GameContext): any {
       const proxy = proxyDomains.get(part)
       if (proxy) {
         try {
-          return apiSystem.callSync(proxy.namespace, proxy.method, parts.slice(i + 1), ctx)
+          return callApiSync(proxy.namespace, proxy.method, parts.slice(i + 1), ctx)
         } catch {
           return undefined
         }
@@ -384,7 +399,7 @@ function resolvePath(node: PathNode, ctx: GameContext): any {
         const field = parts[i + 2]
         if (field === 'status') {
           try {
-            return apiSystem.callSync('quest', 'getSceneStatus', sceneId)
+            return callApiSync('quest', 'getSceneStatus', sceneId)
           } catch {
             return undefined
           }
@@ -392,7 +407,7 @@ function resolvePath(node: PathNode, ctx: GameContext): any {
         if (field === 'var' && parts[i + 3] !== undefined) {
           const varKey = parts[i + 3]
           try {
-            const v = apiSystem.callSync('quest', 'getVar', sceneId, varKey)
+            const v = callApiSync('quest', 'getVar', sceneId, varKey)
             return v ?? undefined
           } catch {
             return undefined

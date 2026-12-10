@@ -17,12 +17,11 @@ import { entitySystem } from './entity-system'
 import { gameContext, gameTimeToTotalMinutes } from './game-context'
 import { resetPendingSpawns } from './spawn-system'
 import { eventBus } from './event-bus'
+import { getCurrentMod, setCurrentMod } from './mod-state'
+import { runDefinitionLoaders, clearDefinitionData, hasDefinitionLoaders, runPostDefinitionValidators, getDefinition } from './definition-registry'
 import { SELF_LOADED_DATA_DIRS } from './data-paths'
 import type { LoadedMod, RawTomlMap } from './mod-types'
-
-export * from './mod-types'
-export * from './mod-validate'
-export * from './mod-parse'
+import type { ModSource } from './mod-source'
 
 // Vite 要求 glob 字面量：以下两处与 data-paths 的契约一致
 // （PLUGIN_DEFAULT_GLOB / talkCommonDefaultRoot 仅作文档化常量，不能在 glob 处插值）
@@ -72,7 +71,12 @@ const scriptModules = import.meta.glob<string>('/mods/*/scripts/*.js', {
 // 必须同步登记，否则视为回归（见 mod-loader.test.ts B1 回归测试）。
 
 export class ModLoader {
-  private loadedMod: LoadedMod | null = null
+  // 注释：最近一次 loadMod 的原始 TOML 层与模组名——插件在 onLoad 注册定义 loader 后，
+  // 由 applyDefinitionLoaders 在 onEnable 之前补跑（2026-12-09 两阶段加载）。
+  private rawTomlMap: RawTomlMap | null = null
+  private loadedModName = ''
+  // 外部 TOML 覆盖源（Tauri 磁盘等）；null = 只用打包内容（Web/开发/测试默认）。
+  private modSource: ModSource | null = null
 
   // 注释：插件默认层 rawTomlMap 缓存（2026-08-11 全量超时优化）——
   // 插件默认数据（attributes/items/instructions 等）每次 loadMod 全量 await loader() 是
@@ -82,7 +86,28 @@ export class ModLoader {
   // 注：talk-common 口上层不在此缓存内（SELF_LOADED_DATA_DIRS 登记，B1 跳过）。
   private pluginDefaultCache = new Map<string, string>()
 
-  async loadMod(modName: string): Promise<LoadedMod> {
+  /** 注入/清除外部 TOML 覆盖源（每次启动只设一次；切换需重启）。 */
+  setModSource(source: ModSource | null): void {
+    this.modSource = source
+  }
+
+  /** 外部 TOML 源：列出前缀下的路径（无源 → 空）。供自加载数据的插件复用同一来源。 */
+  async listExternalModFiles(prefix: string): Promise<string[]> {
+    if (!this.modSource) return []
+    return this.modSource.list(prefix)
+  }
+
+  /** 外部 TOML 源：读取路径（无源/不存在 → null）。 */
+  async readExternalModFile(path: string): Promise<string | null> {
+    if (!this.modSource) return null
+    return this.modSource.read(path)
+  }
+
+  async loadMod(modName: string, modSource: ModSource | null = this.modSource): Promise<LoadedMod> {
+    // 本次加载的源对后续阶段（自加载数据的插件）同样可见。
+    this.modSource = modSource
+    // 新模组 = 新定义快照；避免未经过 boot 的调用读到上一个模组的定义。
+    clearDefinitionData()
     const rawTomlMap: RawTomlMap = {}
     // 注释：Layer 1——插件默认数据（优先级最低；缓存复用避免重复解析）
     for (const [path, loader] of Object.entries(pluginDefaultModules)) {
@@ -104,6 +129,14 @@ export class ModLoader {
         rawTomlMap[path] = await loader() as string
       }
     }
+    // 注释：Layer 4（可选）——外部磁盘 TOML 覆盖层（ADR-0032）。只覆盖文本，
+    // 不新增 mod 插件/资源/脚本；路径已由 ModSource 排序，保证覆盖顺序确定。
+    if (modSource) {
+      for (const path of await modSource.list(prefix)) {
+        const raw = await modSource.read(path)
+        if (raw !== null) rawTomlMap[path] = raw
+      }
+    }
     // 注释：加载 layout JSON 文件
     for (const [path, loader] of Object.entries(layoutModules)) {
       if (path.startsWith(prefix)) {
@@ -111,6 +144,8 @@ export class ModLoader {
       }
     }
     const mod = parseModData(modName, rawTomlMap)
+    this.rawTomlMap = rawTomlMap
+    this.loadedModName = modName
     // 注释：C3：加载 mod 自定义脚本（raw 文本，按文件名索引）——副作用区（glob 惰性加载
     // 需 await；parseModData 保持纯函数无 glob 副作用）。test-mod 无 scripts/ 目录时
     // glob 返回空对象，scripts 保持 parseModData 的空 Map
@@ -143,8 +178,19 @@ export class ModLoader {
       definitions: mod.attributes as Record<string, { compute?: string }>,
       scriptResolver: (fileName: string) => scripts.get(fileName),
       // 声明式来源（装备/被动技能/天赋的 attribute_mods）需要读 mod 定义——core 不能 import
-      // mod-loader（成环），故由这里注入定义快照。缺了它 = 声明式来源静默失效（恒等式）。
-      defs: { items: mod.items, abilities: mod.abilities, talentDefs: mod.talentDefs },
+      // mod-loader（成环），故由这里注入定义快照。items 用 getter：物品定义由 inventory-system
+      // 在插件 onLoad 之后加载，快照会在定义就绪前冻结。
+      defs: {
+        get items() {
+          return getDefinition<Record<string, any>>('item') ?? {}
+        },
+        get abilities() {
+          return getDefinition<Record<string, any>>('ability') ?? {}
+        },
+        get talentDefs() {
+          return getDefinition<Record<string, any>>('talent') ?? {}
+        },
+      },
       // 运行时修正的到期判定需要"当前游戏分钟"——core 不 import game-context，故在此注入。
       // ⚠️ 必须是**惰性闭包**（每次调用现读游戏时间）：快照一次会让所有运行时条目按 loadMod 那一刻
       //    判定到期，时间推进后 D3「到点自己消失」静默失效。
@@ -153,11 +199,12 @@ export class ModLoader {
     // 属性有效值层：mod 数据（重）加载 = 属性定义变更 → 所有实体的有效值缓存必须失效
     bumpDataVersion()
     conditionRegistry.registerFromBindings(mod.bindings)
-    // 注释：关系组注入（关系系统 v2）——条件引擎聚合路径 any(group:xxx) 求值用
-    gameContext.setRelationGroups(mod.relationGroups)
-    // 注释：关系数据注入条件注册器（聚合路径参数校验用）
-    conditionRegistry.setRelationData(mod.relationTypes, mod.relationGroups)
-    this.loadedMod = mod
+    // 注释：关系组/关系类型的运行时注入由 character-system 在定义加载后完成
+    // （post definition validator：gameContext + conditionRegistry）
+    setCurrentMod(mod)
+    // 注释：重载（测试/热更新）时 loader 已由上一轮插件注册，这里立即补齐定义；
+    // 首次启动时 loader 尚未注册（插件在 loadMod 之后加载），由 boot 的 afterLoad 阶段运行。
+    if (hasDefinitionLoaders()) this.applyDefinitionLoaders()
     // 注释：audit-i 修复——新模组加载 = 新世界边界：清空 spawn 激活记录
     // （processedIds 跨 loadMod 残留 → 同 id pending 在新世界永不激活，静默）。
     // 运行时调用无循环问题（spawn-system 顶层不访问 modLoader 实例）
@@ -191,14 +238,22 @@ export class ModLoader {
   // 无需重载静态数据）。mod.entities 因深拷贝注册保持纯净，可直接作重建来源）
   resetWorld(): void {
     entitySystem.clear()
-    const mod = this.loadedMod
+    const mod = getCurrentMod()
     if (mod) {
       this.registerEntities(mod)
     }
   }
 
   getMod(): LoadedMod | null {
-    return this.loadedMod
+    return getCurrentMod()
+  }
+
+  /** 插件 onLoad 之后、onEnable 之前运行插件注册的定义 loader 与跨类型校验。 */
+  applyDefinitionLoaders(): void {
+    const mod = getCurrentMod()
+    if (!mod || !this.rawTomlMap) return
+    runDefinitionLoaders(this.rawTomlMap, mod, this.loadedModName)
+    runPostDefinitionValidators(mod, this.loadedModName)
   }
 }
 

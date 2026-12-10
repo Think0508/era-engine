@@ -1,4 +1,4 @@
-import type { GameContext, LocationData, EntityData, GameTimeData } from './types'
+import type { GameContext, LocationData, CharacterEntity, GameTimeData } from './types'
 import { entitySystem } from './entity-system'
 import { eventBus } from './event-bus'
 import { errorReporter } from './error-reporter'
@@ -27,7 +27,7 @@ export function isPlayerChar(charId: string | null | undefined): boolean {
 }
 
 class GameContextManager {
-  private player: EntityData | null = null
+  private player: CharacterEntity | null = null
   private location: LocationData | null = null
   private time: GameTimeData = {
     minute: 0, hour: 8, day: 1, month: 1, year: 1
@@ -74,7 +74,7 @@ class GameContextManager {
   }
 
   setPlayer(charId: string): void {
-    this.player = entitySystem.get('character', charId)
+    this.player = entitySystem.get<CharacterEntity>('character', charId)
     if (!this.player) {
       throw new Error(`玩家角色 '${charId}' 不存在`)
     }

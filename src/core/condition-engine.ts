@@ -567,7 +567,7 @@ function truthy(val: any): boolean { return !!val }
 
 type PremiseHandler = (ctx: GameContext) => boolean | number
 
-// 模块级注册表（weightAllToOne 等模块函数共享；ConditionEngine 提供 API 封装）
+// 模块级注册表（模块函数共享；ConditionEngine 提供 API 封装）
 const enginePremises = new Map<string, PremiseHandler>()
 // 同一前提的注册次数——>1 即多 owner 冲突信号（占位覆盖真语义、别名、复制实现）。
 // 只计数不记来源：调用方不传来源也能发现冲突；mod override 属有意覆盖，注册时声明 intentional。
@@ -577,27 +577,6 @@ const premiseRegistrationCount = new Map<string, number>()
 // 权重消费方（npc-ai target-search / random-event，erArk `now_weight += premise_judge`）通用规范化
 export function premiseWeight(v: boolean | number): number {
   return typeof v === 'boolean' ? (v ? 1 : 0) : v
-}
-
-// 口上前提权重（erArk weight_all_to_1 语义，handle_premise/__init__.py:246-300）——
-// 数据格式约定（与 any() 聚合同性质，core 提供机制、不认知具体前提名）：
-//   high_N 前提 → 权重 +N；其余前提满足 → +1；任一不满足 → 0（整句淘汰）；空前提集 → 1
-export function weightAllToOne(premiseList: string[], ctx: GameContext): number {
-  if (!premiseList || premiseList.length === 0) return 1
-  let weight = 0
-  for (const id of premiseList) {
-    const key = id.toLowerCase()
-    const value = getPremiseValueInternal(id, ctx)
-    const ok = typeof value === 'boolean' ? value : value > 0
-    if (!ok) return 0
-    if (key.startsWith('high_')) {
-      const n = parseInt(key.slice(5), 10)
-      weight += Number.isFinite(n) ? n : 1
-    } else {
-      weight += 1
-    }
-  }
-  return weight
 }
 
 // 注释：从条件表达式中提取 premise(X) 命名引用（消费方做前提权重/校验用）

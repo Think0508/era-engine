@@ -29,9 +29,14 @@ function buildDialogueExecCtx(charId: string | null | undefined): { sourceId: st
 }
 
 // 注释：对话行插值统一走 narrative-system（短语变量 + 上下文角色/实体路径）。
-// 目标角色供 {character.*}/{target.*} 解析；目录未加载时 narrative 原样返回文本。
+// 解析的变量：{actor.*} = 对话角色；{target.*} = 玩家（对话角色是玩家时 = 玩家当前交互对象）；
+// {player.*} / {location.*} / {time.*} 来自全局上下文。旧 {character.*} 写法已退役。
 async function interpolateLine(text: string, charId?: string): Promise<string> {
-  return await apiSystem.call('narrative', 'interpolate', text, { target: charId }) as string
+  const player = gameContext.getContext().player as any
+  const targetId = charId
+    ? (charId === player?.id ? player?.target_character_id ?? undefined : player?.id)
+    : undefined
+  return await apiSystem.call('narrative', 'interpolate', text, { actor: charId, target: targetId }) as string
 }
 
 // 注释：对话运行时状态——当前在哪个 node

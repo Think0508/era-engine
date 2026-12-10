@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// RETIRED（2026-12-11）：一次性迁移脚本，已完成使命；旧 talk 系统已删除，保留仅作历史参考，不再维护。
 // 一次性迁移工具（Task 6）：扫描所有 TOML 中的口上场景引用，按旧 talk-common
 // behavior/ 目录分类，提议叙事事件 id。
 //   - trigger_dialogue 的 params.scene

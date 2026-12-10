@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// RETIRED（2026-12-11）：一次性迁移脚本，已完成使命；旧 talk 系统已删除，保留仅作历史参考，不再维护。
 // 一次性迁移工具（Task 6 fix round）：把已应用的 instruction:<scene> 事件串改成
 // scripts/narrative-event-map.json 里的新 id（如 instruction:time_stop_h → h:time_stop_h）。
 // 默认 dry-run（只打印将修改的文件）；--apply 才写盘。

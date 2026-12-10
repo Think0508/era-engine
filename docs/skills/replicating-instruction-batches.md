@@ -87,7 +87,7 @@ description: Use when continuing erArk instruction replication across batches �
 ## 7. 测试与验收
 
 - 单条测试必须含：效果链全 ID 数值断言（最终值）、前提矩阵、口上触发、无世界观残留、无 error。
-- 口上文件必须通过 `talk-common-data.test.ts` 全量校验（解析/前提注册/表达式校验）。
+- 叙事块事件/条件必须通过加载期校验（`npm test` 在 `game:plugins_loaded` 后跑 narrative lint：未声明事件/角色/参数、未注册字段/样式/effect）。
 - 批末（用户宣布）：`npm run typecheck` + `npm run test` 全绿；`npm run check:catalog` 通过；更新 master-todo 对应条目与 `completed-instructions.md`。
 
 ## 8. 常见坑

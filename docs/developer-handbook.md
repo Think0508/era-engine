@@ -82,7 +82,8 @@ mods/     内容模组——TOML数据，一次只启用一个
 |------|----------|---------------|------|
 | map-system | map:loaded | map | 移动/地图API/MapView渲染 |
 | character-system | characters:initialized | character | 角色位置初始化/AI移动/NPC生成/属性读写 |
-| dialogue-system | dialogue:ready | dialogue | 口上演出(triggerScene)/交互对话(startConversation) |
+| dialogue-system | dialogue:ready | dialogue | 交互对话(startConversation)/对话树运行时 |
+| narrative-system | narrative:ready | narrative | 口上/叙事演出(emit/explain/interpolate)/事件与短语注册表 |
 | effect-system | effects:ready | effect-system | 10核心effect类型/execute/target解析/depends_on/错误隔离 |
 | status-system | status:ready | status | apply/remove/tick/stack缩放/duration/condition字段 |
 | ability-progression | abilities:ready | abilities | gain_xp/升级/unlocks/getByTag/hasTag |

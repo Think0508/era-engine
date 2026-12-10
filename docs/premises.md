@@ -111,7 +111,6 @@ export function onEnable(ctx: PluginContext) {
 
 | 函数 | 语义 | 消费方 |
 |------|------|--------|
-| `weightAllToOne(premises, ctx)` | erArk weight_all_to_1：`high_N` → +N，其余满足 +1，任一不满足 → 0，空集 → 1 | NPC AI / 随机事件等前提权重竞争（叙事系统用显式 `weight`，不再走此机制） |
 | `premiseWeight(v)` | boolean → 1/0，number → 原值（求和规范化） | NPC AI 目标搜索、随机事件 |
 
 ## 校验（严格）

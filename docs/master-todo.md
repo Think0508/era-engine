@@ -41,18 +41,16 @@
 - [ ] 目标榨精 ability[77]：`calcSemenAmount` 因子 6 需要目标角色 ID 与 `abilities.榨精.level`
 - [ ] 精液存量检查：`calcSemenAmount` 因子 7，射精量不超过 `semen_point + extra_semen_point`
 - [ ] 衣物精液追踪（`cloth_semen`）：
-  - 涉及 h-ejaculation（射精时同步）、talk-common CVP 检查、clothing-system（容量/清洗）
+  - 涉及 h-ejaculation（射精时同步）、条件路径（`selected.cloth_semen.{slotName}.{索引}`）、clothing-system（容量/清洗）
   - 数据结构 `ch.cloth_semen[slotId] = [0, current_ml, level, total_ml]`（同 `body_semen`）
   - 条件路径 `selected.cloth_semen.{slotName}.{索引} > N`
   - 入口：射精时按部位关联的服装槽位增加精液；`update_semen_dirty` 对齐 erArk
   - 前置：clothing-system 完整（24 槽位）、服装精液扩散（`settle_semen_flow`）
-  - 背景：纸娃娃地文有 40 条 `CVP_A2_Dirty` 检查；MVP 先做全身污染计数（角色 `semen` 数字字段），成熟后再拆 `body_semen[部位]` / `cloth_semen[槽位]`
+  - 背景：旧纸娃娃地文曾有 40 条 `CVP_A2_Dirty` 检查（数据已删除）；MVP 先做全身污染计数（角色 `semen` 数字字段），成熟后再拆 `body_semen[部位]` / `cloth_semen[槽位]`
 
-### talk-common 天赋条件迁移（未确认完成）
+### ~~talk-common 天赋条件迁移~~（已关闭，2026-12-11）
 
-- 背景：纸娃娃数据引用约 223 个 erArk 天赋 ID（`CVP_A2_T|{id}`），未注册时被静默跳过。
-- 目标：体质类进 `talents.toml` 默认层；状态标记注册为条件捷径；全部注册后 `pickEntry` 才能精准匹配。
-- 完整 ID 对照表与实现步骤见 git 历史（旧 master-todo L2.12）。
+talk-common 及其纸娃娃数据已删除，本项不再需要迁移。现行叙事文本用 narrative 事件/短语，见 `docs/narrative-system.md`。
 
 ---
 
@@ -69,7 +67,7 @@
 - NPC H AI → H 内自动行动
 - 二段行为 → 绝顶/射精后连锁
 - 宝珠系统 → 23 种宝珠睡眠结算
-- 口上三层加权随机 → 通用/角色/特殊情境
+- 叙事块 priority/weight 选择（已由 narrative-system 实现）
 
 ### 引擎深化
 

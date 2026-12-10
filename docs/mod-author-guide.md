@@ -26,14 +26,14 @@ mods/武侠/
 │   ├── status-effects.toml   # 状态效果
 │   ├── equipment.toml        # 装备槽部位
 │   ├── calendar.toml         # 日历显示（月名/星期/时辰）
-│   ├── scene-dialogue.toml   # 场景通用口上
-│   └── character-dialogue.toml # 角色通用口上（fallback）
+│   ├── narrative/            # 叙事文本（narrative-events.toml / blocks/ / phrases/ / styles.toml）
 ├── templates/character/      # 角色模板（多级继承）
 ├── characters/
 │   ├── roster.toml           # 次要角色批量清单
 │   ├── npc.toml              # 路人NPC生成规则
-│   └── dialogue/{角色ID}/    # 角色专属口上+对话
-│       ├── dialogue.toml
+│   └── named/{角色ID}/       # 角色专属数据
+│       ├── base.toml          # 角色数据（可选）
+│       ├── narrative/        # 角色专属叙事（权重 ×10）
 │       └── conversations/    # 交互式对话树
 ├── maps/locations/           # 地点（平铺+parent）
 ├── quests/main/ + side/      # 任务（递归扫描子目录）
@@ -705,8 +705,8 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 | 物品 | `definitions/items.toml`（可拆 `definitions/items/`） | ✅ h-core 提供 H 物品默认（药物/玩具/避孕套） |
 | 状态效果 | `definitions/status-effects.toml` | ✅ h-core 提供通用 |
 | 关系类型 | `definitions/relations.toml` | ✅ h-core 提供好感度 |
-| 角色口上 | `characters/named/{ID}/dialogue.toml` | — |
-| 角色对话 | `characters/{ID}/conversations/{name}.toml`（或 `quests/*/conversations/`） | — |
+| 角色叙事 | `characters/named/{ID}/narrative/**`（blocks/phrases） | — |
+| 角色对话 | `characters/named/{ID}/conversations/{name}.toml`（或任务内嵌 `[[dialogues]]`） | — |
 | 地点 | `maps/locations/*.toml`（平铺+parent） | — |
 | 日历显示 | `definitions/calendar.toml` | — |
 | 主题 | `theme.toml`（CSS变量） | — |

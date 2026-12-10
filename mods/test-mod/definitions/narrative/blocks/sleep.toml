@@ -1,4 +1,4 @@
-# 睡觉（instruction:sleep）——迁移期间与指令默认口上并存；旧口上在 Task 8 删除。
+# 睡觉（instruction:sleep）。
 
 [[events]]
 id = "instruction:sleep"

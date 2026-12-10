@@ -3,7 +3,7 @@ import { errorReporter } from '../../core/error-reporter'
 import { loadNarrativeCatalog } from './load'
 
 const raw = (): Record<string, string> => ({
-  '/src/plugins/native-instructions/data/default/narrative/events.toml': `
+  '/src/plugins/native-instructions/data/default/narrative/narrative-events.toml': `
 [[events]]
 id = "instruction:rest"
 owner = "native-instructions"
@@ -51,7 +51,7 @@ describe('loadNarrativeCatalog', () => {
 
   it('重复事件声明报错，保留第一个', () => {
     const data = raw()
-    data['/mods/test-mod/definitions/narrative/events.toml'] = '[[events]]\nid = "instruction:rest"\nowner = "test-mod"\n'
+    data['/mods/test-mod/definitions/narrative/narrative-events.toml'] = '[[events]]\nid = "instruction:rest"\nowner = "test-mod"\n'
     const catalog = loadNarrativeCatalog(data, {} as any, 'test-mod')
     expect(catalog.events.get('instruction:rest')?.owner).toBe('native-instructions')
     expect(errorReporter.getErrors().some(e => e.message.includes("事件 'instruction:rest' 重复声明"))).toBe(true)

@@ -1,4 +1,4 @@
-# 休息（instruction:rest）——迁移期间与 scene-dialogue.toml 的 rest 行并存；旧文件在 Task 8 删除。
+# 休息（instruction:rest）。
 
 [[events]]
 id = "instruction:rest"

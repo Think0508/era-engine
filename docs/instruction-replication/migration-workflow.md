@@ -276,7 +276,7 @@ IN_TOILET_MAN → has_toilet
 - baseValue 必须查 `default.py` 确认（chat 的 53 好意=30、1515 体力=-30 等）
 - **time_cost 参与结算公式**（`base = tc + bv`）——耗时错误会连带数值错误，务必精确（§5）
 - CVE 效果（`CVE_A{1,2}_E|{id}_G_{n}`）：映射为条件经验效果，condition 里 `experience.{id}` 是**经验值**（累计次数），不是等级
-- 最后补 `{ type = "trigger_dialogue", params = { scene = "{指令id}" } }` 触发口上
+- 最后补 `{ type = "narrative_emit", params = { event = "{领域}:{指令id}" } }` 触发叙事文本（事件须已声明，见 docs/narrative-system.md）
 
 ### 8.1 公式映射参考（erArk → era-engine）
 
@@ -315,7 +315,7 @@ effects = [
   { type = "settle_favorability" },
   { type = "modify_attribute", params = { attr = "体力", value = -25 } },
   { type = "settle_state", params = { state = "羞耻", baseValue = 30 } },
-  { type = "trigger_dialogue", params = { scene = "stroke" } },
+  { type = "narrative_emit", params = { event = "instruction:stroke" } },
 ]
 ```
 

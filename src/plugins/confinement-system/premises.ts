@@ -4,7 +4,7 @@
 //   - 后注册覆盖（condition-engine registerPremise 语义）——confinement onEnable 注册覆盖 sleep-system 占位
 //   - 前提名大小写不敏感（引擎 lower 化）
 //   - 权重场景（NPC AI/随机事件）：返回 number 即权重（本插件前提返回 boolean 即可，
-//     消费方 weightAllToOne/premiseWeight 已做规范化）
+//     消费方 premiseWeight 已做规范化）
 //
 // 注册清单（erArk handle_premise 对照）：
 //   T_IMPRISONMENT_1/0     目标被监禁/未被监禁（erArk T_IMPRISONMENT）

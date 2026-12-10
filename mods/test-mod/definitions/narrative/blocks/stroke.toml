@@ -1,4 +1,4 @@
-# 身体接触（instruction:stroke）——迁移期间与指令默认口上并存；旧口上在 Task 8 删除。
+# 身体接触（instruction:stroke）。
 # speaker = "target"：日志带「测试NPC：」前缀（旧测试的角色轨断言语义）。
 
 [[events]]

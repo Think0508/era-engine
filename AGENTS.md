@@ -133,7 +133,7 @@ mods/武侠/
 │   ├── named/               # 重要角色：独立文件夹（50-100人）
 │   │   └── linghuchong/
 │   │       ├── base.toml
-│   │       ├── dialogue.toml      # 反应式口上（场景触发的短台词）
+│   │       ├── narrative/         # 叙事文本（blocks/phrases，docs/narrative-system.md）
 │   │       ├── conversations/     # 交互式对话（一个文件一个对话树）
 │   │       │   ├── talk_about_sword.toml
 │   │       │   └── daily_chat.toml

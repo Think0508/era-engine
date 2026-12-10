@@ -1,4 +1,4 @@
-# 淋浴（instruction:take_shower）——迁移期间与指令默认口上并存；旧口上在 Task 8 删除。
+# 淋浴（instruction:take_shower）。
 
 [[events]]
 id = "instruction:take_shower"

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// RETIRED（2026-12-11）：一次性迁移脚本，已完成使命；旧 talk 系统已删除，保留仅作历史参考，不再维护。
 // 一次性迁移工具（Task 6）：指令 TOML 的 trigger_dialogue → narrative_emit。
 //   type = "trigger_dialogue"  →  type = "narrative_emit"
 //   scene = "x"                →  event = "<narrative-event-map.json 映射，缺省 instruction:x>"

@@ -1,4 +1,4 @@
-# 听牢骚（instruction:listen_complaint）——迁移期间与指令默认口上并存；旧口上在 Task 8 删除。
+# 听牢骚（instruction:listen_complaint）。
 
 [[events]]
 id = "instruction:listen_complaint"

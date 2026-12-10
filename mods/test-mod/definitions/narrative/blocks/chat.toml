@@ -1,4 +1,4 @@
-# 聊天（instruction:chat）——迁移期间与 scene-dialogue.toml 的 chat 行并存；旧文件在 Task 8 删除。
+# 聊天（instruction:chat）。
 # 高权重（100）= 确定性口上：保证聊天端到端测试输出稳定。
 
 [[events]]

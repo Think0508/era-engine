@@ -1,4 +1,4 @@
-# 同行（instruction:follow / end_follow）——迁移期间与指令默认口上并存；旧口上在 Task 8 删除。
+# 同行（instruction:follow / end_follow）。
 
 [[events]]
 id = "instruction:follow"

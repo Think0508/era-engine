@@ -1,4 +1,4 @@
-# 基础触摸（instruction:touch_*）——迁移期间与指令默认口上并存；旧口上在 Task 8 删除。
+# 基础触摸（instruction:touch_*）。
 
 [[events]]
 id = "instruction:touch_head"

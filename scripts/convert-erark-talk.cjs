@@ -1,3 +1,4 @@
+// RETIRED（2026-12-11）：一次性迁移脚本，已完成使命；旧 talk 系统已删除，保留仅作历史参考，不再维护。
 /**
  * erArk 口上 CSV → scene-dialogue.toml 转换脚本
  * 读取 data/talk/ 下所有 CSV → 生成 scene-dialogue.toml

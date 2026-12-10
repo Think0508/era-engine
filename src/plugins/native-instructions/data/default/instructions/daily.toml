@@ -117,7 +117,7 @@ effects = [
   { type = "settle_state", params = { state = "羞耻", baseValue = 30 } },
   # 62 TARGET_ADD_SMALL_DISGUST：反感 +（time+5）× 反发刻印修正（default.py:3674-3695）
   { type = "settle_state", params = { state = "反感", baseValue = 5 } },
-  # 口上触发：scene='stroke'（erArk talk/daily/stroke.csv → talk-common behavior/daily/stroke.toml）
+  # 叙事触发：event = "instruction:stroke"
   { type = "narrative_emit", params = { event = "instruction:stroke" } },
 ]
 
@@ -152,8 +152,7 @@ effects = [
   # 玩家/目标 气力上限 20% 恢复（recover_permil rate=200）
   { type = "recover_permil", target = "self", params = { attr = "气力", rate = 200 } },
   { type = "recover_permil", target = "selected_optional", params = { attr = "气力", rate = 200 } },
-  # 口上触发：scene='rest'（erArk talk/daily/rest.csv → talk-common behavior/daily/rest.toml）
-  # target=selected_optional：有选中角色时走角色轨口上，无目标时静默走场景通用口上
+  # 叙事触发：event = "instruction:rest"（target=selected_optional：有选中角色时 target 为该角色，无目标时只有全局上下文）
   { type = "narrative_emit", target = "selected_optional", params = { event = "instruction:rest" } },
 ]
 # ═══ take_shower（1015）═══════════════════════════════════════════════
@@ -198,7 +197,7 @@ effects = [
   # 702 RECORD_SHOWER_TIME（default.py:9594-9612）
   { type = "record_shower_time", target = "self" },
   # 1751 FACILITY_DAMAGE_CHECK（default.py:2753-2784）——TODO：设施损坏/方舟基建专属，不搬
-  # 口上触发：scene='take_shower'（erArk data/talk/daily/take_shower.csv → talk-common behavior/daily/take_shower.toml）
+  # 叙事触发：event = "instruction:take_shower"
   { type = "narrative_emit", target = "self", params = { event = "instruction:take_shower" } },
 ]
 # ═══ follow（1019）═══════════════════════════════════════════════
@@ -226,7 +225,7 @@ tags = ["kind:social", "system:follow"]
 effects = [
   # 363 TARGET_INTELLIGENT_FOLLOW_ON：目标 is_follow=1（智能跟随）
   { type = "set_follow", target = "selected", params = { mode = 1 } },
-  # 口上触发：scene='follow'（erArk data/talk/daily/follow.csv → talk-common behavior/daily/follow.toml）
+  # 叙事触发：event = "instruction:follow"
   { type = "narrative_emit", target = "selected", params = { event = "instruction:follow" } },
 ]
 
@@ -254,7 +253,7 @@ tags = ["kind:social", "system:follow"]
 effects = [
   # 365 TARGET_INTELLIGENT_FOLLOW_OFF：目标 is_follow=0
   { type = "set_follow", target = "selected", params = { mode = 0 } },
-  # 口上触发：scene='end_follow'（erArk data/talk/daily/end_follow.csv → talk-common behavior/daily/end_follow.toml）
+  # 叙事触发：event = "instruction:end_follow"
   { type = "narrative_emit", target = "selected", params = { event = "instruction:end_follow" } },
 ]
 # ═══ listen_complaint（1024）═══════════════════════════════════════════════
@@ -300,7 +299,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "80", value = 1 } },
   # CVE_A1_E|80_G_1：自己 对话经验 +1
   { type = "h_experience", target = "self", params = { expId = "80", value = 1 } },
-  # 口上触发：scene='listen_complaint'（erArk data/talk/daily/listen_complaint.csv → talk-common behavior/daily/listen_complaint.toml）
+  # 叙事触发：event = "instruction:listen_complaint"
   { type = "narrative_emit", target = "selected", params = { event = "instruction:listen_complaint" } },
 ]
 # ═══ apologize（1023）═══════════════════════════════════════════════

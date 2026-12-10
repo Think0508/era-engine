@@ -196,6 +196,16 @@ value = "丰满的胸部"
 条件的字段路径与文本插值走**同一个解析器、同一份注册表**：
 `when = "target.体力 < 50"` 与 `text = "{target.name}累得直喘气"` 语义一致。
 
+### 对话树插值
+
+对话树（`dialogue-system`）的行文本通过 `narrative.interpolate` 插值，传入：
+
+- `actor` = 对话角色 → `{actor.*}`
+- `target` = 玩家；当对话角色是玩家时 = 玩家当前交互对象 → `{target.*}`
+- `player` / `location` / `time` 来自全局上下文
+
+旧的 `{character.*}` 写法已退役（当前对话数据不再使用）。
+
 ### 短语变量
 
 不带点的 `{word}` → 短语注册表；带点的 `{obj.prop}` → 上下文变量。
@@ -258,7 +268,7 @@ narrative.registerEventFilter(eventId, fn) // 事件过滤器；返回注销函�
 3. **写文本**：在对应层建 `blocks/**`（和需要的 `phrases/**`）。
 4. **再生成**：重跑 `npm run catalog:narrative`；CI/本地用
    `npm run check:narrative-catalog` 检查目录是否过期。
-5. **验证**：`npm test` + `npm run validate`（加载期校验会报未声明事件/角色/参数、未注册样式等）。
+5. **验证**：`npm test`（`game:plugins_loaded` 后自动跑 narrative lint，会报未声明事件/角色/参数、未注册样式等）+ `npm run check:narrative-catalog`。`npm run validate` 只跑 mod 数据校验，不覆盖叙事 lint。
 
 目录是**生成物**：不手写、不手工维护。
 
@@ -291,4 +301,4 @@ narrative.registerEventFilter(eventId, fn) // 事件过滤器；返回注销函�
 
 - 单元/集成：`src/plugins/narrative-system/**/*.test.ts`
 - 目录新鲜度：`npm run check:narrative-catalog`
-- 加载期校验：`npm test`（`game:plugins_loaded` 后自动跑）与 `npm run validate`
+- 加载期校验：`npm test`（`game:plugins_loaded` 后自动跑 narrative lint）。`npm run validate` 只跑 mod-validate 测试，不检查叙事数据。

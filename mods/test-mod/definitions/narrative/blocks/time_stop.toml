@@ -1,5 +1,4 @@
-# 时停指令口上（instruction:time_stop_* / carry_target）——迁移期间与 scene-dialogue.toml 并存；
-# 旧文件在 Task 8 删除。文本保留旧场景行的语义标记（h-time-stop 测试断言用）。
+# 时停指令口上（instruction:time_stop_* / carry_target）。文本保留旧场景行的语义标记（h-time-stop 测试断言用）。
 
 [[events]]
 id = "instruction:time_stop_on"

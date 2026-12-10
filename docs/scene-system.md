@@ -403,7 +403,7 @@ effects = [{ type = "..." }]       # 没有 next → 完成
 
 ### 1. `condition` 自动触发
 
-每次 `triggerScene` 调用时，引擎检查所有 scene 的 `condition`。满足条件且未开始未完成的 scene 自动开始。
+在 `location:enter` / `dialogue:end` / `combat:end` 等标准事件后（quest-system 监听并调用 `checkAutoStart`），引擎检查所有 scene 的 `condition`。满足条件且未开始未完成的 scene 自动开始。
 
 ```toml
 # events/first_meeting.toml
@@ -689,13 +689,13 @@ choices = [
 ```
 玩家走进华山正殿
   ↓
-triggerScene("enter") → condition 满足
+location:enter → quest.checkAutoStart() → condition 满足
   ↓
 quest-system.startScene("learn_sword")
   ↓
 执行 step1: type = "dialogue"
   ↓
-调 dialogue.startConversation("令狐冲", "teach_sword")
+调 dialogue.startConversation({ type = "character", character = "令狐冲", name = "teach_sword" })
   ↓
 加载 conversations/teach_sword.toml
   ↓
@@ -711,8 +711,8 @@ quest-system 检测到 → advanceToStep("learn_sword", "step2")
 | 谁 | 管什么 | 放在哪 |
 |----|--------|--------|
 | scene 文件 | 步骤流程：先对话→再去哪→给奖励 | `quests/` 或 `events/` |
-| conversation 文件 | 对话具体内容：说什么、选什么 | `characters/{id}/conversations/` |
-| scene_lines (口上) | 一句式反应："你好""再见"等 | `definitions/scene-dialogue.toml` |
+| conversation 文件 | 对话具体内容：说什么、选什么 | `characters/named/{id}/conversations/` |
+| narrative 块（一句式反应） | "你好""再见"等反应文本 | `narrative/blocks/**`（见 docs/narrative-system.md） |
 
 - Scene ID 全局唯一，不能跨 scene 引用 `step.id`（step.id 只在所属 scene 内有效）
 - `prerequisites` 引用的是其他 scene 的 `id`，不是 step ID

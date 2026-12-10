@@ -72,7 +72,7 @@ lines = [
 ]
 ```
 
-> 引擎已有的事件（如 `instruction:rest`、`character:greet`）不用重复声明，直接写块即可。
+> 事件必须先有声明（`narrative-events.toml`）：要么用某个插件/mod 已声明的事件，要么在自己的 mod 里声明。当前插件默认层只声明了 `h:unconscious_cum_on_body`；`instruction:rest` / `character:greet` 等目前只在 test-mod fixture 中声明。未声明事件的块会在加载期报错。
 
 短语变量（可复用的文本片断）：
 

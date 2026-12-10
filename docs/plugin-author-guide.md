@@ -66,8 +66,11 @@ export function onEnable(ctx: PluginContext): void {
     source: 'plugin:my-plugin',
     handler: async (execCtx) => {
       // execCtx.uiStore / execCtx.gameStore / execCtx.engine
-      // 执行完调口上
-      await ctx.api.call('dialogue', 'triggerScene', 'my-scene', execCtx.uiStore.selectedCharacterId)
+      // 执行完发叙事事件
+      await ctx.api.call('narrative', 'emit', 'instruction:my-action', {
+        actor: execCtx.sourceId ?? undefined,
+        target: execCtx.uiStore.selectedCharacterId ?? undefined,
+      })
     },
   })
 

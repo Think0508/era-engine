@@ -220,7 +220,7 @@ npc-ai setBehavior sleep 块，睡眠标记自动置位）。
 | 继续H判定 | 陷落等级三分支 | 恒继续（装睡） | 陷落系统未实装 |
 | 无意识二段行为 | second_behavior | 数据清零 + TODO | 二段行为机制未实装 |
 | 睡奸经验（120/121） | Experience_Relations 映射 | 未接入 | 随睡奸指令效果链批次 |
-| 装睡/醒来地文（7700+ 条） | 前提真语义已注册 | 端到端未接线 | ⚠️ 半成品（2026-08-11 第八轮）：前提注册/数据校验/守护测试全绿，但 orgasm 地文消费链未接线（h-core 绝顶结算只发 h:orgasm 事件、未调 talk-common 渲染）——B3-B6 指令批次 + orgasm 地文渲染范畴；前提侧届时无需改动 |
+| 装睡/醒来叙事文本 | 前提真语义已注册 | 端到端未接线 | ⚠️ 半成品（2026-08-11 第八轮）：前提注册/守护测试全绿，但 orgasm 叙事消费链未接线（h-core 绝顶结算只发 `h:orgasm` 事件、未发叙事事件）——B3-B6 指令批次 + orgasm 叙事渲染范畴；旧 talk-common 地文已删除，文本改走 narrative 块（待补） |
 | 吵醒恢复的 5 分钟窗口 | 完整嵌套结算流 | 时钟推进 + hourly 事件照发，嵌套 time_advanced 被重入守卫丢弃 | 5 分钟窗口的 H 判定/NPC 结算跳过（I3 偏差，量级小） |
 | 睡眠猥亵（5045） | 只设 unconscious_h=1+unnormal | 同 erArk（不开 H） | I5 修复（2026-08-11 移除 h_start_h——原实现让 5046 的 NOT_H 恒假） |
 | 睡觉指令效果 321 | 清 sp_flag.sleep 请求标记 | 不翻译 | I2 修复（2026-08-11：原误映射为清 sleeping 运行时标记）；玩家 sleeping 由 execution_start 置位 |

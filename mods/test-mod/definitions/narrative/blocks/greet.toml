@@ -1,5 +1,4 @@
-# 角色打招呼（character:greet）——迁移期间与 character-dialogue.toml 的 greet 行并存；
-# 旧文件在 Task 8 删除。两行条件互斥（好感度阈值），保证口上选择确定性（不靠随机）。
+# 角色打招呼（character:greet）。两行条件互斥（好感度阈值），保证口上选择确定性（不靠随机）。
 
 [[events]]
 id = "character:greet"

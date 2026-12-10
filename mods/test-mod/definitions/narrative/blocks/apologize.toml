@@ -1,5 +1,4 @@
-# 道歉（instruction:apologize / apologize_failed）——迁移期间与指令默认口上并存；
-# 旧口上在 Task 8 删除。
+# 道歉（instruction:apologize / apologize_failed）。
 
 [[events]]
 id = "instruction:apologize"

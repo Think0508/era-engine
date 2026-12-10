@@ -348,13 +348,13 @@ export function registerProxyDomain(domain: string, namespace: string, method: s
   proxyDomains.set(domain, { namespace, method })
 }
 
-function resolvePath(node: PathNode, ctx: GameContext): any {
+function resolvePath(node: PathNode, ctx: GameContext, strict = false): any {
   const parts = node.segments
   let current: any = ctx
 
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i]
-    if (current === null || current === undefined) return 0
+    if (current === null || current === undefined) return strict ? undefined : 0
 
     if (i === 0) {
       // 注释：代理域转发（counter-system 的 counters 根域等）——整段剩余路径交给插件求值
@@ -422,9 +422,9 @@ function resolvePath(node: PathNode, ctx: GameContext): any {
       const idx = parseInt(remaining[0])
       const isNumIdx = !isNaN(idx) && String(idx) === remaining[0]
       if (isNumIdx) {
-        if (remaining.length === 1) return current[idx] ?? 0
+        if (remaining.length === 1) return current[idx] === undefined ? (strict ? undefined : 0) : current[idx]
         current = current[idx]
-        if (current === undefined) return 0
+        if (current === undefined) return strict ? undefined : 0
         continue
       }
       if (remaining.length === 1) {
@@ -458,11 +458,11 @@ function resolvePath(node: PathNode, ctx: GameContext): any {
         } else if ('base' in current && typeof current.base === 'object') {
           current = getEntityAttr(current, part)
         } else {
-          return 0
+          return strict ? undefined : 0
         }
       }
     } else {
-      return 0
+      return strict ? undefined : 0
     }
   }
 
@@ -477,8 +477,9 @@ function resolvePath(node: PathNode, ctx: GameContext): any {
 /**
  * 解析单个路径表达式的值（供叙事插值等非表达式消费方复用同一套路径语义）。
  * 非单一路径（含运算符/函数）返回 undefined。
+ * strict：未知路径返回 undefined（不落条件求值的 0 默认值），供文本插值保留原文。
  */
-export function resolvePathValue(path: string, ctx: GameContext): unknown {
+export function resolvePathValue(path: string, ctx: GameContext, options: { strict?: boolean } = {}): unknown {
   let tokens: Token[]
   try {
     tokens = tokenize(path)
@@ -487,7 +488,7 @@ export function resolvePathValue(path: string, ctx: GameContext): unknown {
   }
   if (tokens.length !== 1 || tokens[0].type !== 'path') return undefined
   const segments = tokens[0].value.split('.')
-  return resolvePath({ kind: 'path', segments, isRoot: false }, ctx)
+  return resolvePath({ kind: 'path', segments, isRoot: false }, ctx, options.strict === true)
 }
 
 function extractAggregatePart(part: string): { kind: 'any' | 'any_positive' | 'any_negative'; args: string[] } | null {
@@ -669,26 +670,6 @@ class ConditionEngine {
     let ast = new Parser(tokens).parse()
     if (this.reorderEnabled) ast = reorderBoolOperands(ast)
     return ast
-  }
-
-  // 注释：A4——加载期 AST 预热（talk-common loadFromData 后传全部去重条件，
-  // 把首句口上的解析成本摊到加载期；解析失败加载期即上报（2026-08-23 审计——
-  // 原静默吞，非法条件要等到运行期求值才暴露；运行期去重上报保留）
-  warm(exprs: Iterable<string>): void {
-    for (const expr of exprs) {
-      try {
-        this.parseCached(expr)
-      } catch {
-        if (typeof expr === 'string' && expr.length > 0) {
-          errorReporter.reportDedup(`warm-parse|${expr}`, {
-            source: 'condition-engine',
-            severity: 'warning',
-            message: `条件表达式解析失败（运行期该条件会淘汰对应条目）：${expr}`,
-            suggestion: '检查表达式语法/字段路径；加载期即可见，不必等运行期触发',
-          })
-        }
-      }
-    }
   }
 
   private evaluateNode(node: ExprNode, ctx: GameContext): any {

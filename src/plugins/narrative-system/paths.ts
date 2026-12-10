@@ -1,4 +1,5 @@
 import type { NarrativeLayer } from './types'
+import { modNamedCharactersPrefix as coreNamedCharactersPrefix } from '../../core/data-paths'
 
 export const NARRATIVE_DEFAULT_RE = /^\/src\/plugins\/([^/]+)\/data\/default\/narrative\//
 
@@ -7,7 +8,7 @@ export function modNarrativePrefix(modName: string): string {
 }
 
 export function modNamedCharactersPrefix(modName: string): string {
-  return `/mods/${modName}/characters/named/`
+  return coreNamedCharactersPrefix(modName)
 }
 
 /** 路径 → 层；非叙事路径返回 null。 */

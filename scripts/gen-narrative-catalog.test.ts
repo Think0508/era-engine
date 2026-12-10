@@ -31,18 +31,26 @@ describe('gen-narrative-catalog', () => {
     expect(blocks.get('instruction:rest').map((b: any) => b.layer).sort()).toEqual(['default', 'mod'])
   })
 
-  it('collectEmitSources 关联 narrative_emit 与指令 id/文件', () => {
+  it('collectEmitSources 关联 narrative_emit 与指令 id/label、前提、effect 条件', () => {
     const sources = gen.collectEmitSources([
       {
         file: 'src/plugins/x/data/default/instructions/daily.toml', data: {
-          instructions: [{ id: 'rest', effects: [{ type: 'narrative_emit', params: { event: 'instruction:rest' } }] }],
+          instructions: [{
+            id: 'rest', label: '休息', premises: ['NOT_H'],
+            effects: [{ type: 'narrative_emit', condition: 'player.好感度 > 0', params: { event: 'instruction:rest' } }],
+          }],
           effect_blocks: { rest_chain: [{ type: 'narrative_emit', params: { event: 'instruction:rest' } }] },
         },
       },
     ])
-    expect([...sources.get('instruction:rest')]).toEqual([
-      'instruction:rest (src/plugins/x/data/default/instructions/daily.toml)',
-      'effect_block:rest_chain (src/plugins/x/data/default/instructions/daily.toml)',
+    expect(sources.get('instruction:rest')).toEqual([
+      {
+        source: 'instruction:rest「休息」(src/plugins/x/data/default/instructions/daily.toml)',
+        instruction: 'rest',
+        premises: ['NOT_H'],
+        condition: 'player.好感度 > 0',
+      },
+      { source: 'effect_block:rest_chain (src/plugins/x/data/default/instructions/daily.toml)' },
     ])
   })
 
@@ -60,15 +68,18 @@ describe('gen-narrative-catalog', () => {
     ])
   })
 
-  it('renderCatalog 零事件也稳定输出；无块事件标待补', () => {
+  it('renderCatalog 零事件也稳定输出；无块事件标待补并进汇总', () => {
     expect(gen.renderCatalog(new Map(), new Map(), new Map())).toContain('事件 0 个')
     const events = new Map([
       ['instruction:rest', { id: 'instruction:rest', owner: 'x', roles: ['target'], params: [], layers: new Set(['default']) }],
     ])
-    const sources = new Map([['instruction:rest', new Set(['instruction:rest (a.toml)'])]])
+    const sources = new Map([['instruction:rest', [{ source: 'instruction:rest (a.toml)' }]]])
     const md = gen.renderCatalog(events, new Map(), sources)
+    expect(md).toContain('## ⚠ 待补汇总（0 块事件）')
+    expect(md).toContain('- **x**（instruction）：`instruction:rest`')
     expect(md).toContain('## instruction:rest ⚠ 待补')
-    expect(md).toContain('- 触发来源: instruction:rest (a.toml)')
+    expect(md).toContain('- 输出去向: narrative_log')
+    expect(md).toContain('  - instruction:rest (a.toml)')
   })
 
   it('未声明事件：emit 引用但无 [[events]] 声明 → MD/JSON 均标 undeclared 并带来源', () => {
@@ -89,9 +100,10 @@ describe('gen-narrative-catalog', () => {
     const json = JSON.parse(gen.serializeCatalog(new Map(), new Map(), sources))
     expect(json.events).toContainEqual(expect.objectContaining({ id: 'instruction:ghost', undeclared: true, sourceCount: 2 }))
     expect(json.events[0].sources).toHaveLength(2)
+    expect(json.events[0].triggers).toHaveLength(2)
     // 已声明事件不重复出现在 undeclared 里
     const declared = new Map([['instruction:rest', { id: 'instruction:rest', layers: new Set(['default']) }]])
-    const declaredSources = new Map([['instruction:rest', new Set(['instruction:rest (a.toml)'])]])
+    const declaredSources = new Map([['instruction:rest', [{ source: 'instruction:rest (a.toml)' }]]])
     expect(gen.collectUndeclaredEvents(declared, declaredSources)).toEqual([])
   })
 
@@ -178,16 +190,5 @@ describe('gen-narrative-catalog', () => {
     const expected = build(narrativeFiles, instructionFiles)
     expect(build([...narrativeFiles].reverse(), [...instructionFiles].reverse())).toEqual(expected)
     expect(build([narrativeFiles[1], narrativeFiles[2], narrativeFiles[0]], [instructionFiles[1], instructionFiles[0]])).toEqual(expected)
-  })
-
-  it('buildLegacyRows 旧 scene → 旧文件 → 当前指令 → 拟映射事件', () => {
-    const rows = gen.buildLegacyRows(
-      [{ file: 'mods/m/definitions/scene-dialogue.toml', scenes: ['rest', 'greet'] }],
-      new Map([['rest', ['instruction:rest']]]),
-    )
-    expect(rows).toEqual([
-      { scene: 'rest', file: 'mods/m/definitions/scene-dialogue.toml', instructions: ['instruction:rest'], proposedEvent: 'instruction:rest' },
-      { scene: 'greet', file: 'mods/m/definitions/scene-dialogue.toml', instructions: [], proposedEvent: 'scene:greet' },
-    ])
   })
 })

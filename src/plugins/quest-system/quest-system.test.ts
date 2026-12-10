@@ -699,6 +699,33 @@ describe('quest-system combat 步骤推进（B3）', () => {
       commandRegistry.unregister('test_spar')
     })
 
+    it('game:execution_end 后检查 auto_start_condition（原口上管线 checkAutoStart 回归）', async () => {
+      const player = entitySystem.get('character', 'player') as any
+      const beforeHp = player.base['体力']
+      player.base['体力'] = 10
+      getQuests().set('auto_exec_quest', {
+        id: 'auto_exec_quest', title: '自动启动', type: 'event', display: 'hidden',
+        auto_start_condition: 'player.体力 > 50',
+        steps: [{ id: 's1', type: 'reward', effects: [] }],
+      })
+      commandRegistry.register({
+        id: 'test_autostart_cmd', label: '测试自动启动', group: 'character_commands', modes: ['exploration'],
+        handler: async () => { player.base['体力'] = 99 },
+      } as any)
+      try {
+        // 指令执行末 command-executor 发出 game:execution_end → quest-system 检查自动触发
+        await commandExecutor.execute('test_autostart_cmd', {
+          gameStore: { player: { id: 'player' } },
+          engine: { setExecutionState: () => {}, emit: (event: string, payload: any) => eventBus.emit(event, payload) },
+        } as any)
+        expect(await apiSystem.call('quest', 'getSceneStatus', 'auto_exec_quest')).toBe('active')
+      } finally {
+        commandRegistry.unregister('test_autostart_cmd')
+        getQuests().delete('auto_exec_quest')
+        player.base['体力'] = beforeHp
+      }
+    })
+
     it('dialogue_end 触发：与指定角色对话结束时启动场景', async () => {
       installTriggerQuest([{ type: 'dialogue_end', character: '李秋水' }])
       // 注释（偏离 brief 原文）：brief 未在此用例调 reindexTriggers——但 buildTriggerIndex

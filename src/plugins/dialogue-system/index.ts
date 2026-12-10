@@ -16,6 +16,7 @@ import { narrativeLog } from '../../core/narrative-log'
 import { commandRegistry } from '../../core/command-registry'
 import type { CommandDef } from '../../core/command-registry'
 import { apiSystem } from '../../core/api'
+import { errorReporter } from '../../core/error-reporter'
 import { registerDefinitionLoader, registerPostDefinitionValidator } from '../../core/definition-registry'
 import { parseConversationRef, resolveConversation } from '../../core/mod-types'
 import { validateDialogueData } from './validate'
@@ -143,7 +144,16 @@ export function onEnable(ctx: PluginContext): void {
       if (c.current_location !== locationId) continue
       if ((c.sp_flag?.unconscious_h ?? 0) >= 1) continue
       if ((c.character_text_version ?? 1) === 0) continue
-      await apiSystem.call('narrative', 'emit', 'character:greet', { target: c.id })
+      // 注释：逐角色隔离——单个过滤器/监听器抛错不中止其余角色的 greet
+      try {
+        await apiSystem.call('narrative', 'emit', 'character:greet', { target: c.id })
+      } catch (err) {
+        errorReporter.reportDedup(`greet|${c.id}`, {
+          source: 'dialogue-system', severity: 'warning',
+          message: `character:greet 发送失败（已跳过该角色）：${err instanceof Error ? err.message : String(err)}`,
+          suggestion: '检查 narrative-system 是否启用、character:greet 事件过滤器是否抛错',
+        })
+      }
     }
   })
 

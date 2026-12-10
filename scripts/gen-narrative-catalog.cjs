@@ -2,15 +2,16 @@
 // 叙事需求目录生成器（narrative content brief generator）
 //
 // 扫描三层叙事数据（默认层 / 通用层 / 角色层），汇总成 docs/generated/narrative-catalog.md/.json：
-//   - 每个事件：owner、说明、触发来源（关联 narrative_emit 的指令）、上下文角色/参数、
-//     各层块数与文件、条件维度并集、覆盖状态、文本组预览
+//   - 每个事件：owner、说明、输出去向（channel，默认 narrative_log）、触发来源
+//     （关联 narrative_emit 的指令 id/label、指令 premises、effect 级 condition）、
+//     上下文角色/参数、各层块数与文件、条件维度并集、覆盖状态、文本组预览
+//   - 顶部待补汇总：0 块事件按 owner/领域分组
 //   - 被 narrative_emit 引用但未在 [[events]] 声明的事件：undeclared=true + 引用来源（待补内容）
 //   - 变体归组：文本相同、只有条件不同的块归为一组，只列条件维度并集（不列排列组合）
 //
 // 用法：
 //   node scripts/gen-narrative-catalog.cjs               # 生成目录
 //   node scripts/gen-narrative-catalog.cjs --check       # 只校验不写盘（CI 用）
-//   node scripts/gen-narrative-catalog.cjs --legacy      # 额外生成旧口上映射 narrative-legacy-map.md
 // 退出码：1 = TOML 解析失败 / 目录过期（--check）
 const fs = require('node:fs')
 const path = require('node:path')
@@ -19,9 +20,7 @@ const TOML = require('@iarna/toml')
 const ROOT = path.resolve(__dirname, '..')
 const OUT_MD = path.join(ROOT, 'docs/generated/narrative-catalog.md')
 const OUT_JSON = path.join(ROOT, 'docs/generated/narrative-catalog.json')
-const LEGACY_MD = path.join(ROOT, 'docs/generated/narrative-legacy-map.md')
 const CHECK = process.argv.includes('--check')
-const LEGACY = process.argv.includes('--legacy')
 
 const toPosix = (p) => p.split(path.sep).join('/')
 const rel = (p) => toPosix(path.relative(ROOT, p))
@@ -67,7 +66,7 @@ function collectNarrativeFiles(files) {
   const sorted = [...files].sort((a, b) => compareText(a.file, b.file))
   for (const { file, layer, data } of sorted) {
     for (const e of data.events ?? []) {
-      if (!events.has(e.id)) events.set(e.id, { ...e, file, layers: new Set() })
+      if (!events.has(e.id)) events.set(e.id, { channel: 'narrative_log', ...e, file, layers: new Set() })
       events.get(e.id).layers.add(layer)
     }
     for (const b of data.blocks ?? []) {
@@ -79,35 +78,77 @@ function collectNarrativeFiles(files) {
   return { events, blocks }
 }
 
-/** 指令 TOML → eventId → Set<'instruction:id (file)' | 'effect_block:name (file)'> */
+/** 指令 TOML → eventId → 触发来源条目（指令 id/label、前提、effect 级条件） */
 function collectEmitSources(files) {
   const sources = new Map()
-  const visit = (effects, label, file) => {
+  const add = (event, entry) => {
+    const list = sources.get(event) ?? []
+    if (!list.some(e => e.source === entry.source)) list.push(entry)
+    sources.set(event, list)
+  }
+  const visit = (effects, label, file, meta) => {
     for (const effect of effects ?? []) {
       if (!effect || effect.type !== 'narrative_emit') continue
       const event = effect.params?.event
       if (!event) continue
-      const set = sources.get(event) ?? new Set()
-      set.add(`${label} (${file})`)
-      sources.set(event, set)
+      add(event, {
+        source: meta?.label ? `${label}「${meta.label}」(${file})` : `${label} (${file})`,
+        ...(meta?.id ? { instruction: meta.id } : {}),
+        ...(meta?.premises?.length ? { premises: [...meta.premises] } : {}),
+        ...(effect.condition ? { condition: effect.condition } : {}),
+      })
     }
   }
   for (const { file, data } of files) {
-    for (const instr of data.instructions ?? []) visit(instr.effects, `instruction:${instr.id}`, file)
-    for (const [name, effects] of Object.entries(data.effect_blocks ?? {})) visit(effects, `effect_block:${name}`, file)
+    for (const instr of data.instructions ?? []) {
+      visit(instr.effects, `instruction:${instr.id}`, file, {
+        id: instr.id, label: instr.label, premises: instr.premises,
+      })
+    }
+    for (const [name, effects] of Object.entries(data.effect_blocks ?? {})) {
+      visit(effects, `effect_block:${name}`, file, null)
+    }
   }
   return sources
 }
 
-/** 被 emit 引用但未在 [[events]] 声明的事件 → { id, undeclared, sourceCount, sources } */
+/** 被 emit 引用但未在 [[events]] 声明的事件 → { id, undeclared, sourceCount, sources, triggers } */
 function collectUndeclaredEvents(events, sources) {
   const out = []
-  for (const [id, set] of sources) {
+  for (const [id, list] of sources) {
     if (events.has(id)) continue
-    const list = [...set].sort(compareText)
-    out.push({ id, undeclared: true, sourceCount: list.length, sources: list })
+    const triggers = [...list].sort((a, b) => compareText(a.source, b.source))
+    out.push({
+      id, undeclared: true, sourceCount: triggers.length,
+      sources: triggers.map(t => t.source), triggers,
+    })
   }
   return out.sort((a, b) => compareText(a.id, b.id))
+}
+
+/** 0 块事件（含未声明）按 owner/领域分组（目录顶部待补汇总） */
+function pendingSummary(events, blocks, sources = new Map()) {
+  const rows = []
+  for (const [id, decl] of events) {
+    if ((blocks.get(id) ?? []).length > 0) continue
+    rows.push({ id, owner: decl.owner ?? '?', domain: id.split(':')[0] })
+  }
+  for (const entry of collectUndeclaredEvents(events, sources)) {
+    rows.push({ id: entry.id, owner: '未声明', domain: entry.id.split(':')[0] })
+  }
+  const groups = new Map()
+  for (const row of rows.sort((a, b) => compareText(a.id, b.id))) {
+    const key = `${row.owner}|${row.domain}`
+    const list = groups.get(key) ?? []
+    list.push(row.id)
+    groups.set(key, list)
+  }
+  return [...groups]
+    .sort(([a], [b]) => compareText(a, b))
+    .map(([key, ids]) => {
+      const [owner, domain] = key.split('|')
+      return { owner, domain, events: ids }
+    })
 }
 
 /** 条件里出现的字段路径 → { key, variantCount }（variantCount = 不同条件表达式数） */
@@ -164,6 +205,14 @@ function renderCatalog(events, blocks, sources = new Map()) {
   const undeclared = collectUndeclaredEvents(events, sources)
   const lines = ['# 叙事需求目录（生成物，勿手改）', '']
   lines.push(`> 由 \`npm run catalog:narrative\` 生成。事件 ${events.size} 个（${undeclared.length} 个未声明·待补）。`, '')
+  const pending = pendingSummary(events, blocks, sources)
+  if (pending.length) {
+    lines.push('## ⚠ 待补汇总（0 块事件）', '')
+    for (const group of pending) {
+      lines.push(`- **${group.owner}**（${group.domain}）：${group.events.map(id => `\`${id}\``).join('、')}`)
+    }
+    lines.push('')
+  }
   for (const [id, decl] of [...events].sort(([a], [b]) => compareText(a, b))) {
     const bs = [...(blocks.get(id) ?? [])].sort(compareBlocks)
     const groups = variantGroups(bs)
@@ -172,8 +221,18 @@ function renderCatalog(events, blocks, sources = new Map()) {
     lines.push(`## ${id} ${status}`, '')
     lines.push(`- owner: ${decl.owner ?? '?'}`)
     if (decl.description) lines.push(`- 说明: ${decl.description}`)
-    const source = [...(sources.get(id) ?? [])].sort(compareText).join(', ') || decl.source
-    if (source) lines.push(`- 触发来源: ${source}`)
+    lines.push(`- 输出去向: ${decl.channel ?? 'narrative_log'}`)
+    const triggers = [...(sources.get(id) ?? [])].sort((a, b) => compareText(a.source, b.source))
+    if (triggers.length) {
+      lines.push('- 触发来源:')
+      for (const t of triggers) {
+        lines.push(`  - ${t.source}`)
+        if (t.premises?.length) lines.push(`    - premises: ${t.premises.join(', ')}`)
+        if (t.condition) lines.push(`    - effect condition: ${t.condition}`)
+      }
+    } else if (decl.source) {
+      lines.push(`- 触发来源: ${decl.source}`)
+    }
     if (decl.roles?.length) lines.push(`- 上下文角色: ${decl.roles.join(', ')}`)
     if (decl.params?.length) lines.push(`- 参数: ${decl.params.join(', ')}`)
     lines.push(`- 文本组: ${groups.length}；块: ${bs.length}（默认 ${bs.filter(b => b.layer === 'default').length} / 通用 ${bs.filter(b => b.layer === 'mod').length} / 角色 ${bs.filter(b => b.layer === 'character').length}）`)
@@ -204,8 +263,16 @@ function renderCatalog(events, blocks, sources = new Map()) {
   for (const entry of undeclared) {
     lines.push(`## ${entry.id} ⚠ 未声明（被 ${entry.sourceCount} 处引用）`, '')
     lines.push(`- 状态: 未声明（待补）`)
-    const shown = entry.sources.slice(0, 5)
-    lines.push(`- 触发来源: ${shown.join(', ')}${entry.sources.length > shown.length ? ` …其余 ${entry.sources.length - shown.length} 处见 JSON` : ''}`)
+    lines.push('- 触发来源:')
+    const shown = entry.triggers.slice(0, 5)
+    for (const t of shown) {
+      lines.push(`  - ${t.source}`)
+      if (t.premises?.length) lines.push(`    - premises: ${t.premises.join(', ')}`)
+      if (t.condition) lines.push(`    - effect condition: ${t.condition}`)
+    }
+    if (entry.triggers.length > shown.length) {
+      lines.push(`  - …其余 ${entry.triggers.length - shown.length} 处见 JSON`)
+    }
     lines.push('')
   }
   return lines.join('\n')
@@ -214,7 +281,12 @@ function renderCatalog(events, blocks, sources = new Map()) {
 function serializeCatalog(events, blocks, sources = new Map()) {
   const declared = [...events.values()]
     .sort((a, b) => compareText(a.id, b.id))
-    .map(e => ({ ...e, layers: [...e.layers].sort(compareText) }))
+    .map(e => ({
+      ...e,
+      channel: e.channel ?? 'narrative_log',
+      triggers: [...(sources.get(e.id) ?? [])].sort((a, b) => compareText(a.source, b.source)),
+      layers: [...e.layers].sort(compareText),
+    }))
   const allEvents = [...declared, ...collectUndeclaredEvents(events, sources)]
     .sort((a, b) => compareText(a.id, b.id))
   return JSON.stringify({
@@ -225,78 +297,6 @@ function serializeCatalog(events, blocks, sources = new Map()) {
   }, null, 2)
 }
 
-function renderLegacyMap(rows) {
-  const lines = ['# 叙事旧口上映射（生成物，勿手改）', '']
-  const sceneCount = new Set(rows.map(r => r.scene)).size
-  const fileCount = new Set(rows.map(r => r.file)).size
-  lines.push(`> 由 \`npm run catalog:narrative -- --legacy\` 生成。旧 scene ${sceneCount} 个，来源文件 ${fileCount} 个。`, '')
-  lines.push('| 旧 scene | 旧文件 | 当前触发指令 | 拟映射事件 |')
-  lines.push('|---|---|---|---|')
-  const esc = (s) => String(s).replace(/\|/g, '\\|')
-  for (const row of [...rows].sort((a, b) => compareText(a.scene, b.scene) || compareText(a.file, b.file))) {
-    lines.push(`| ${esc(row.scene)} | ${esc(row.file)} | ${row.instructions.length ? row.instructions.map(esc).join('<br>') : '—'} | ${esc(row.proposedEvent)} |`)
-  }
-  lines.push('')
-  return lines.join('\n')
-}
-
-/** 旧口上来源（scene-dialogue / character-dialogue / 角色 dialogue / talk-common behavior） */
-function collectLegacySources() {
-  const out = []
-  const roots = [path.join(ROOT, 'src/plugins'), path.join(ROOT, 'mods')]
-  const unique = (list) => [...new Set(list)]
-  for (const root of roots) {
-    for (const file of walk(root)) {
-      const p = toPosix(file)
-      const base = path.basename(file)
-      const relFile = rel(file)
-      let scenes = []
-      if (base === 'scene-dialogue.toml' || base === 'character-dialogue.toml') {
-        const data = parseTomlFile(file)
-        scenes = unique([...(data.scene_lines ?? []), ...(data.character_lines ?? [])].map(e => e?.scene).filter(Boolean))
-      } else if (/\/characters\/named\/[^/]+\/dialogue\.toml$/.test(p)) {
-        const data = parseTomlFile(file)
-        scenes = unique((data.lines ?? []).map(e => e?.scene).filter(Boolean))
-      } else if (p.includes('/talk-common/behavior/')) {
-        const data = parseTomlFile(file)
-        scenes = [typeof data.variable === 'string' ? data.variable : base.replace(/\.toml$/, '')]
-      }
-      if (scenes.length) out.push({ file: relFile, scenes })
-    }
-  }
-  return out
-}
-
-/** 旧 scene → 当前触发它的指令（trigger_dialogue 的 params.scene） */
-function collectSceneInstructions(files) {
-  const map = new Map()
-  const visit = (effects, label) => {
-    for (const effect of effects ?? []) {
-      if (!effect || effect.type !== 'trigger_dialogue') continue
-      const scene = effect.params?.scene
-      if (!scene) continue
-      const list = map.get(scene) ?? []
-      if (!list.includes(label)) list.push(label)
-      map.set(scene, list)
-    }
-  }
-  for (const { data } of files) {
-    for (const instr of data.instructions ?? []) visit(instr.effects, `instruction:${instr.id}`)
-    for (const [name, effects] of Object.entries(data.effect_blocks ?? {})) visit(effects, `effect_block:${name}`)
-  }
-  return map
-}
-
-function buildLegacyRows(sources, sceneInstructions) {
-  const rows = []
-  for (const { file, scenes } of sources) {
-    for (const scene of scenes) {
-      const instructions = sceneInstructions.get(scene) ?? []
-      rows.push({ scene, file, instructions, proposedEvent: instructions[0] ?? `scene:${scene}` })
-    }
-  }
-  return rows
-}
 
 // ── 磁盘扫描 + 主流程 ──────────────────────────────────────────────────
 
@@ -341,11 +341,7 @@ function generate() {
   const emitters = collectEmitSources(instructionFiles)
   const md = renderCatalog(events, blocks, emitters)
   const json = serializeCatalog(events, blocks, emitters)
-  let legacyMd
-  if (LEGACY) {
-    legacyMd = renderLegacyMap(buildLegacyRows(collectLegacySources(), collectSceneInstructions(instructionFiles)))
-  }
-  return { md, json, legacyMd, eventCount: events.size }
+  return { md, json, eventCount: events.size }
 }
 
 function fileEquals(file, content) {
@@ -362,12 +358,11 @@ function main() {
     console.error(`[gen-narrative-catalog] ${err instanceof Error ? err.message : String(err)}`)
     process.exit(1)
   }
-  const { md, json, legacyMd, eventCount } = result
+  const { md, json, eventCount } = result
   if (CHECK) {
     const stale = []
     if (!fileEquals(OUT_MD, md)) stale.push(rel(OUT_MD))
     if (!fileEquals(OUT_JSON, json)) stale.push(rel(OUT_JSON))
-    if (LEGACY && !fileEquals(LEGACY_MD, legacyMd)) stale.push(rel(LEGACY_MD))
     if (stale.length) {
       console.error(`叙事目录过期：${stale.join('、')} 与数据不一致；运行 npm run catalog:narrative`)
       process.exit(1)
@@ -378,7 +373,6 @@ function main() {
   fs.mkdirSync(path.dirname(OUT_MD), { recursive: true })
   fs.writeFileSync(OUT_MD, md, 'utf8')
   fs.writeFileSync(OUT_JSON, json, 'utf8')
-  if (LEGACY) fs.writeFileSync(LEGACY_MD, legacyMd, 'utf8')
   console.log(`写入 ${rel(OUT_MD)}（事件 ${eventCount}）`)
 }
 
@@ -388,14 +382,11 @@ module.exports = {
   collectNarrativeFiles,
   collectEmitSources,
   collectUndeclaredEvents,
+  pendingSummary,
   conditionDimensions,
   variantGroups,
   renderCatalog,
   serializeCatalog,
-  renderLegacyMap,
-  collectLegacySources,
-  collectSceneInstructions,
-  buildLegacyRows,
 }
 
 if (require.main === module) main()

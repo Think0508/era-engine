@@ -39,7 +39,10 @@ export function resetNarrativeRuntime(): void {
 
 function resolveSpeakerName(speaker: string | undefined, ctx: ReturnType<typeof buildNarrativeContext>): string | null {
   if (!speaker || speaker === 'narrator') return null
-  const entity = (ctx as any)[speaker] ?? entitySystem.get('character', speaker)
+  // 注释：只认上下文自有角色键或真实角色实体（避免 speaker='name' 之类原型链键）
+  const entity = Object.prototype.hasOwnProperty.call(ctx, speaker)
+    ? (ctx as any)[speaker]
+    : entitySystem.get('character', speaker)
   if (!entity) return null
   return entity.name ?? entity.id ?? speaker
 }
@@ -59,10 +62,14 @@ export async function emitNarrative(eventId: string, input: NarrativeEmitInput =
   }
   if (block.effects?.length) {
     try {
+      // 注释：执行上下文来自已解析的叙事上下文（角色实体 → id），而不是原始 input：
+      // target/source 可能来自 input 或缺省回退（selectedCharacterId），统一以 ctx 为准。
+      const targetId = ctx.target?.id ?? null
+      const sourceId = ctx.source?.id ?? ctx.actor?.id ?? ctx.player?.id ?? null
       await apiSystem.call('effect-system', 'execute', block.effects, {
-        sourceId: ctx.player?.id ?? null,
-        _targetIds: input.target ? [input.target] : [],
-        uiStore: { selectedCharacterId: input.target ?? null },
+        sourceId,
+        _targetIds: targetId ? [targetId] : [],
+        uiStore: { selectedCharacterId: targetId },
       })
     } catch (err) {
       errorReporter.reportDedup(`narrative-effects|${block.file}`, {

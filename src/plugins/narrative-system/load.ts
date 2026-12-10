@@ -1,13 +1,15 @@
 import { errorReporter } from '../../core/error-reporter'
 import { parseFile } from '../../core/mod-parse/shared'
 import type { LoadedMod, RawTomlMap } from '../../core/mod-types'
+import type { StyledTalkDisplay } from '../../core/talk-display'
 import { classifyNarrativePath } from './paths'
 import type {
   NarrativeBlock, NarrativeCatalog, NarrativeEventDecl, NarrativeLayer, NarrativeLine,
 } from './types'
 
 const LAYER_ORDER: NarrativeLayer[] = ['default', 'mod', 'character']
-const LINE_KEYS = ['style', 'trigger', 'display', 'speed', 'pause', 'color', 'size', 'font'] as const
+// 注释：与 StyledTalkDisplay 对齐——新增展示字段时这里不补就编译失败（防静默丢字段）
+const LINE_KEYS: readonly (keyof StyledTalkDisplay)[] = ['style', 'trigger', 'display', 'speed', 'pause', 'color', 'size', 'font']
 
 function normalizeLine(raw: unknown): NarrativeLine | null {
   if (typeof raw === 'string') return { speaker: 'narrator', text: raw }

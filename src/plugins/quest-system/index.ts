@@ -236,6 +236,11 @@ export function onEnable(ctx: PluginContext): void {
   ctx.events.on('item:added', async (payload: any) => {
     await checkObjectives('collect_items', payload)
   })
+  // 注释：每条指令执行结束（game:execution_end）后检查 condition 自动触发。
+  // 原口上管线的 triggerScene 在每条指令后调用 checkAutoStart；该管线删除后由本监听补回。
+  ctx.events.on('game:execution_end', async () => {
+    await checkAutoStart()
+  })
   ctx.events.on('dialogue:end', async (payload: any) => {
     await checkObjectives('talk_to', { character: payload?.character })
     await checkAutoStart()

@@ -67,7 +67,6 @@ talk-common 及其纸娃娃数据已删除，本项不再需要迁移。现行�
 - NPC H AI → H 内自动行动
 - 二段行为 → 绝顶/射精后连锁
 - 宝珠系统 → 23 种宝珠睡眠结算
-- 叙事块 priority/weight 选择（已由 narrative-system 实现）
 
 ### 引擎深化
 

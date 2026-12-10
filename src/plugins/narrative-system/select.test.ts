@@ -29,10 +29,11 @@ describe('selectNarrativeBlock', () => {
     expect(r.block?.priority).toBe(10)
   })
 
-  it('角色专属层默认权重 ×10', () => {
+  it('角色专属层默认权重 ×10（rng=0.3 可区分有无倍率）', () => {
     const blocks = [block({ layer: 'mod' }), block({ layer: 'character' })]
-    expect(selectNarrativeBlock(catalog(blocks), 'e', ctx, () => 0).block?.layer).toBe('mod')
-    expect(selectNarrativeBlock(catalog(blocks), 'e', ctx, () => 0.99).block?.layer).toBe('character')
+    // mod=1, character=10 → 总权重 11，0.3×11=3.3 落在 character 区间 [1,11)；
+    // 若没有 ×10（总权重 2，0.3×2=0.6）会落在 mod 区间 [0,1)。
+    expect(selectNarrativeBlock(catalog(blocks), 'e', ctx, () => 0.3).block?.layer).toBe('character')
   })
 
   it('条件求值失败：跳过并上报', () => {

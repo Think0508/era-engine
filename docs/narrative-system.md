@@ -91,11 +91,14 @@ owner = "native-instructions"
 description = "执行「休息」指令后"
 roles = ["target", "location"]     # 该事件提供的上下文角色
 params = ["locationId"]            # 该事件携带的参数
+channel = "narrative_log"          # 可选：输出去向（默认 narrative_log）
 source = "native-instructions/instructions/daily.toml#rest"  # 供目录生成器展示
 ```
 
 - `roles` / `params` 用于加载期校验：文本引用了未声明的角色/参数 → warning。
+- `channel` 声明文本输出去向，供文案目录展示：`narrative_log`（默认）/ `fullscreen_output` / `dialogue_panel`。当前运行时统一写叙事日志，`channel` 是内容清单元数据。
 - `source` 可选，用于文案目录显示"谁发出这个事件"。
+- 事件声明文件名用 `narrative-events.toml`（见上）。
 
 ### 叙事块字段
 
@@ -148,7 +151,7 @@ lines = [
 | `size` | string | 无 | 字号（small / large 等，渲染层映射） |
 | `font` | string | 无 | 字体名 |
 
-优先级：`text` 内 BBCode > `style` > 行字段 > 默认值。渲染细节见 [dialogue-format.md](dialogue-format.md)。
+优先级：`text` 内 BBCode > 行字段 > `style` > 默认值（行字段覆盖样式）。渲染细节见 [dialogue-format.md](dialogue-format.md)。
 
 ### 短语变量
 
@@ -204,7 +207,7 @@ value = "丰满的胸部"
 - `target` = 玩家；当对话角色是玩家时 = 玩家当前交互对象 → `{target.*}`
 - `player` / `location` / `time` 来自全局上下文
 
-旧的 `{character.*}` 写法已退役（当前对话数据不再使用）。
+旧的 `{character.name}` 两段式上下文角色写法已退役（当前对话数据不再使用）；三段式实体路径 `{character.{id}.字段}` 仍然有效。
 
 ### 短语变量
 

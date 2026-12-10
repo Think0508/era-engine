@@ -8,6 +8,19 @@ import { getNarrativeCatalog } from './runtime'
 import { getStyles } from './styles'
 
 const ROLE_RE = /\{([a-zA-Z_][\w]*)\./g
+// 已注册的条件根（resolvePath 内建）——其余事件角色根校验前归一化为 target.（= character.{id}）
+const CONTEXT_ROOTS = new Set(['player', 'location', 'time', 'game', 'character', 'params', 'selected', 'target'])
+
+/** 把事件角色根（actor/source/speaker/…）归一化为已注册的 target. 根，再交给条件注册表校验。 */
+function normalizeRoleRoots(expr: string, roles: string[]): string {
+  let out = expr
+  for (const role of new Set([...roles, 'target', 'speaker'])) {
+    if (CONTEXT_ROOTS.has(role)) continue
+    const escaped = role.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    out = out.replace(new RegExp(`\\b${escaped}\\.`, 'g'), 'target.')
+  }
+  return out
+}
 
 export interface NarrativeLintStats { errors: number; warnings: number }
 
@@ -24,7 +37,7 @@ export function validateNarrativeData(): NarrativeLintStats {
     const params = new Set(decl?.params ?? [])
     for (const block of blocks) {
       if (block.when) {
-        const { ok, unknown } = conditionRegistry.validateExpression(block.when)
+        const { ok, unknown } = conditionRegistry.validateExpression(normalizeRoleRoots(block.when, decl?.roles ?? []))
         if (!ok) {
           errorReporter.reportDedup(`narrative-lint|${block.file}|when`, {
             source: 'narrative-system', severity: 'error', file: block.file,

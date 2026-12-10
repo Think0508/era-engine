@@ -21,7 +21,7 @@ export function resolveLineDisplay(line: StyledTalkDisplay): Record<string, any>
   const resolved: Record<string, any> = {}
   // 注释：先查 [styles] 注册表（白名单过滤——注册表可能含任意键，只摊渲染字段，
   // 与 talk-common pickDisplayFields 同口径；speaker 子表对象也会被滤掉避免污染）
-  if (line.style && styles[line.style]) {
+  if (line.style && Object.prototype.hasOwnProperty.call(styles, line.style)) {
     for (const [k, v] of Object.entries(styles[line.style])) {
       if (DISPLAY_KEYS.has(k) && v !== undefined) resolved[k] = v
     }

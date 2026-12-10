@@ -1,35 +1,55 @@
 {
   "events": [
     {
+      "channel": "narrative_log",
       "id": "character:follow_tired",
-      "owner": "test-mod",
-      "description": "跟随者体力不支自动解除跟随",
+      "owner": "follow-system",
+      "description": "跟随者疲劳自动解除同行",
       "roles": [
         "target"
       ],
-      "file": "mods/test-mod/definitions/narrative/blocks/follow_tired.toml",
+      "source": "follow-system/index.ts#fatigue",
+      "file": "src/plugins/follow-system/data/default/narrative/narrative-events.toml",
       "layers": [
-        "mod"
-      ]
+        "default"
+      ],
+      "triggers": []
     },
     {
+      "channel": "narrative_log",
       "id": "character:greet",
-      "owner": "test-mod",
-      "description": "角色打招呼",
+      "owner": "dialogue-system",
+      "description": "进入地点时对在场角色的问候（无意识/文本版本 0 的角色跳过）",
       "roles": [
         "target"
       ],
-      "file": "mods/test-mod/definitions/narrative/blocks/greet.toml",
+      "source": "dialogue-system/index.ts#location:enter",
+      "file": "src/plugins/dialogue-system/data/default/narrative/narrative-events.toml",
       "layers": [
-        "mod"
-      ]
+        "default"
+      ],
+      "triggers": []
     },
     {
       "id": "h:anal_beads",
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:anal_beads (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:anal_beads「塞入肛门拉珠」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:anal_beads「塞入肛门拉珠」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "anal_beads",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_ANAL_BEADS",
+            "TARGET_ANUS_EMPTY",
+            "PENIS_NOT_IN_TARGET_ANAL"
+          ]
+        }
       ]
     },
     {
@@ -37,7 +57,20 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:anal_beads_off (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:anal_beads_off「拔出肛门拉珠」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:anal_beads_off「拔出肛门拉珠」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "anal_beads_off",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_ANAL_BEADS",
+            "TARGET_NOW_ANAL_BEADS"
+          ]
+        }
       ]
     },
     {
@@ -45,7 +78,18 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:anal_caress (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:anal_caress「手指插入(A)」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:anal_caress「手指插入(A)」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "anal_caress",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -53,7 +97,22 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+        "instruction:back_anal_sex「后背位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_anal_sex「后背位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)",
+          "instruction": "back_anal_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_GE_1",
+            "POSITION_BACK",
+            "PENIS_IN_TARGET_ANAL",
+            "TARGET_ANUS_EMPTY"
+          ]
+        }
       ]
     },
     {
@@ -61,7 +120,24 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+        "instruction:back_cervix_sex「后背位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_cervix_sex「后背位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)",
+          "instruction": "back_cervix_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_GE_1",
+            "POSITION_BACK",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_WOMB_DILATE_GE_3",
+            "WAIST_TECHNIQUE_GE_5",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -69,7 +145,20 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_hug_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+        "instruction:back_hug_anal_sex「背面抱位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_hug_anal_sex「背面抱位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)",
+          "instruction": "back_hug_anal_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "TARGET_ANUS_EMPTY",
+            "POSITION_BACK_HUG"
+          ]
+        }
       ]
     },
     {
@@ -77,7 +166,23 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_hug_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+        "instruction:back_hug_cervix_sex「背面抱位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_hug_cervix_sex「背面抱位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)",
+          "instruction": "back_hug_cervix_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "POSITION_BACK_HUG",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_WOMB_DILATE_GE_3",
+            "WAIST_TECHNIQUE_GE_5",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -85,7 +190,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_hug_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+        "instruction:back_hug_sex「背面抱位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_hug_sex「背面抱位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)",
+          "instruction": "back_hug_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "POSITION_BACK_HUG",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -93,7 +212,23 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_hug_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+        "instruction:back_hug_womb_sex「背面抱位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_hug_womb_sex「背面抱位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)",
+          "instruction": "back_hug_womb_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "POSITION_BACK_HUG",
+            "PENIS_IN_TARGET_WOMB",
+            "TARGET_WOMB_DILATE_GE_5",
+            "WAIST_TECHNIQUE_GE_7",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -101,7 +236,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_lay_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+        "instruction:back_lay_anal_sex「背面卧位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_lay_anal_sex「背面卧位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)",
+          "instruction": "back_lay_anal_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_3",
+            "POSITION_BACK_LIE",
+            "TARGET_ANUS_EMPTY"
+          ]
+        }
       ]
     },
     {
@@ -109,7 +258,24 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_lay_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+        "instruction:back_lay_cervix_sex「背面卧位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_lay_cervix_sex「背面卧位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)",
+          "instruction": "back_lay_cervix_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_3",
+            "POSITION_BACK_LIE",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_WOMB_DILATE_GE_3",
+            "WAIST_TECHNIQUE_GE_5",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -117,7 +283,22 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_lay_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+        "instruction:back_lay_sex「背面卧位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_lay_sex「背面卧位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)",
+          "instruction": "back_lay_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_3",
+            "POSITION_BACK_LIE",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -125,7 +306,24 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_lay_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+        "instruction:back_lay_womb_sex「背面卧位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_lay_womb_sex「背面卧位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)",
+          "instruction": "back_lay_womb_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_3",
+            "POSITION_BACK_LIE",
+            "PENIS_IN_TARGET_WOMB",
+            "TARGET_WOMB_DILATE_GE_5",
+            "WAIST_TECHNIQUE_GE_7",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -133,7 +331,23 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_riding_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+        "instruction:back_riding_anal_sex「背面骑乘位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_riding_anal_sex「背面骑乘位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)",
+          "instruction": "back_riding_anal_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_BONDAGE",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_3",
+            "POSITION_BACK_RIDE",
+            "PENIS_IN_TARGET_ANAL",
+            "TARGET_ANUS_EMPTY"
+          ]
+        }
       ]
     },
     {
@@ -141,7 +355,25 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_riding_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+        "instruction:back_riding_cervix_sex「背面骑乘位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_riding_cervix_sex「背面骑乘位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)",
+          "instruction": "back_riding_cervix_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_BONDAGE",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_3",
+            "POSITION_BACK_RIDE",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_WOMB_DILATE_GE_3",
+            "WAIST_TECHNIQUE_GE_5",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -149,7 +381,23 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_riding_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+        "instruction:back_riding_sex「背面骑乘位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_riding_sex「背面骑乘位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)",
+          "instruction": "back_riding_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_BONDAGE",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_3",
+            "POSITION_BACK_RIDE",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -157,7 +405,25 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_riding_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+        "instruction:back_riding_womb_sex「背面骑乘位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_riding_womb_sex「背面骑乘位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)",
+          "instruction": "back_riding_womb_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_BONDAGE",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_3",
+            "POSITION_BACK_RIDE",
+            "PENIS_IN_TARGET_WOMB",
+            "TARGET_WOMB_DILATE_GE_5",
+            "WAIST_TECHNIQUE_GE_7",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -165,7 +431,22 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_seat_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+        "instruction:back_seat_anal_sex「背面座位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_seat_anal_sex「背面座位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)",
+          "instruction": "back_seat_anal_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_GE_1",
+            "POSITION_BACK_SEAT",
+            "PENIS_IN_TARGET_ANAL",
+            "TARGET_ANUS_EMPTY"
+          ]
+        }
       ]
     },
     {
@@ -173,7 +454,24 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_seat_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+        "instruction:back_seat_cervix_sex「背面座位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_seat_cervix_sex「背面座位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)",
+          "instruction": "back_seat_cervix_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_GE_1",
+            "POSITION_BACK_SEAT",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_WOMB_DILATE_GE_3",
+            "WAIST_TECHNIQUE_GE_5",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -181,7 +479,22 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_seat_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+        "instruction:back_seat_sex「背面座位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_seat_sex「背面座位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)",
+          "instruction": "back_seat_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_GE_1",
+            "POSITION_BACK_SEAT",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -189,7 +502,24 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_seat_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+        "instruction:back_seat_womb_sex「背面座位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_seat_womb_sex「背面座位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)",
+          "instruction": "back_seat_womb_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_GE_1",
+            "POSITION_BACK_SEAT",
+            "PENIS_IN_TARGET_WOMB",
+            "TARGET_WOMB_DILATE_GE_5",
+            "WAIST_TECHNIQUE_GE_7",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -197,7 +527,22 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+        "instruction:back_sex「背后位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_sex「背后位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)",
+          "instruction": "back_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_GE_1",
+            "POSITION_BACK",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -205,7 +550,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_stand_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+        "instruction:back_stand_anal_sex「背面立位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_stand_anal_sex「背面立位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)",
+          "instruction": "back_stand_anal_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "POSITION_BACK_STAND",
+            "PENIS_IN_TARGET_ANAL",
+            "TARGET_ANUS_EMPTY"
+          ]
+        }
       ]
     },
     {
@@ -213,7 +572,23 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_stand_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+        "instruction:back_stand_cervix_sex「背面立位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_stand_cervix_sex「背面立位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)",
+          "instruction": "back_stand_cervix_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "POSITION_BACK_STAND",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_WOMB_DILATE_GE_3",
+            "WAIST_TECHNIQUE_GE_5",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -221,7 +596,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_stand_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+        "instruction:back_stand_sex「背面立位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_stand_sex「背面立位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)",
+          "instruction": "back_stand_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "POSITION_BACK_STAND",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -229,7 +618,23 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_stand_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+        "instruction:back_stand_womb_sex「背面立位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_stand_womb_sex「背面立位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)",
+          "instruction": "back_stand_womb_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "POSITION_BACK_STAND",
+            "PENIS_IN_TARGET_WOMB",
+            "TARGET_WOMB_DILATE_GE_5",
+            "WAIST_TECHNIQUE_GE_7",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -237,7 +642,24 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:back_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+        "instruction:back_womb_sex「后背位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:back_womb_sex「后背位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)",
+          "instruction": "back_womb_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_GE_1",
+            "POSITION_BACK",
+            "PENIS_IN_TARGET_WOMB",
+            "TARGET_WOMB_DILATE_GE_5",
+            "WAIST_TECHNIQUE_GE_7",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -245,7 +667,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:birth_control_pills_after (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:birth_control_pills_after「事后避孕药」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:birth_control_pills_after「事后避孕药」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "birth_control_pills_after",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_BIRTH_CONTROL_PILLS_AFTER"
+          ]
+        }
       ]
     },
     {
@@ -253,7 +687,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:birth_control_pills_before (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:birth_control_pills_before「事前避孕药」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:birth_control_pills_before「事前避孕药」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "birth_control_pills_before",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_BIRTH_CONTROL_PILLS_BEFORE"
+          ]
+        }
       ]
     },
     {
@@ -261,7 +707,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:blowjob (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+        "instruction:blowjob「口交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:blowjob「口交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)",
+          "instruction": "blowjob",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_GAG",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -269,7 +727,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:body_lubricant (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:body_lubricant「润滑液」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:body_lubricant「润滑液」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "body_lubricant",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_BODY_LUBRICANT"
+          ]
+        }
       ]
     },
     {
@@ -277,7 +747,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:bondage (src/plugins/native-instructions/data/default/instructions/sex-sm.toml)"
+        "instruction:bondage「绳艺」(src/plugins/native-instructions/data/default/instructions/sex-sm.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:bondage「绳艺」(src/plugins/native-instructions/data/default/instructions/sex-sm.toml)",
+          "instruction": "bondage",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_BONDAGE"
+          ]
+        }
       ]
     },
     {
@@ -285,7 +767,18 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:breast_caress (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:breast_caress「胸爱抚」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:breast_caress「胸爱抚」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "breast_caress",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -293,7 +786,18 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:breast_sucking (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:breast_sucking「舔吸乳头」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:breast_sucking「舔吸乳头」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "breast_sucking",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -301,7 +805,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:clean_blowjob (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+        "instruction:clean_blowjob「清洁口交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:clean_blowjob「清洁口交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)",
+          "instruction": "clean_blowjob",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_GAG",
+            "TARGET_IS_H",
+            "PL_PENIS_SEMEN_DIRTY",
+            "NOW_NOT_CONDOM"
+          ]
+        }
       ]
     },
     {
@@ -309,7 +827,18 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:clit_caress (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:clit_caress「阴蒂爱抚」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:clit_caress「阴蒂爱抚」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "clit_caress",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -317,7 +846,20 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:clit_clamp_off (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:clit_clamp_off「取下阴蒂夹」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:clit_clamp_off「取下阴蒂夹」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "clit_clamp_off",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_CLIT_CLAMP",
+            "TARGET_NOW_CLIT_CLAMP"
+          ]
+        }
       ]
     },
     {
@@ -325,7 +867,20 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:clit_clamp_on (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:clit_clamp_on「戴上阴蒂夹」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:clit_clamp_on「戴上阴蒂夹」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "clit_clamp_on",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_CLIT_CLAMP",
+            "TARGET_NOT_CLIT_CLAMP"
+          ]
+        }
       ]
     },
     {
@@ -333,7 +888,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:clit_love_egg (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:clit_love_egg「阴蒂跳蛋」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:clit_love_egg「阴蒂跳蛋」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "clit_love_egg",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_LOVE_EGG"
+          ]
+        }
       ]
     },
     {
@@ -341,7 +908,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:clomid (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:clomid「排卵促进药」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:clomid「排卵促进药」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "clomid",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_CLOMID"
+          ]
+        }
       ]
     },
     {
@@ -349,7 +928,18 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:cunnilingus (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:cunnilingus「舔阴」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:cunnilingus「舔阴」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "cunnilingus",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -357,7 +947,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:deep_throat (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+        "instruction:deep_throat「深喉插入」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:deep_throat「深喉插入」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)",
+          "instruction": "deep_throat",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_GAG",
+            "TARGET_IS_H",
+            "PENIS_IN_TARGET_MOUTH_OR_DEEP_THROAT",
+            "TARGET_TECHNIQUE_GE_5_OR_UNCONSCIOUS"
+          ]
+        }
       ]
     },
     {
@@ -365,7 +969,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:electric_message_stick (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:electric_message_stick「电动按摩棒」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:electric_message_stick「电动按摩棒」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "electric_message_stick",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_ELECTRIC_MESSAGE_STICK"
+          ]
+        }
       ]
     },
     {
@@ -373,7 +989,22 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:exhibitionism_sex_end (src/plugins/h-exposure/data/default/instructions/sex.toml)"
+        "instruction:exhibitionism_sex_end「结束露出」(src/plugins/h-exposure/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:exhibitionism_sex_end「结束露出」(src/plugins/h-exposure/data/default/instructions/sex.toml)",
+          "instruction": "exhibitionism_sex_end",
+          "premises": [
+            "HAVE_TARGET",
+            "TARGET_IS_H",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_IN_HIDDEN_SEX_MODE",
+            "TARGET_EXHIBITIONISM_SEX_MODE_GE_1",
+            "GROUP_SEX_MODE_OFF",
+            "IS_H"
+          ]
+        }
       ]
     },
     {
@@ -381,7 +1012,18 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:external_womb_massage (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:external_womb_massage「体外子宫按摩」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:external_womb_massage「体外子宫按摩」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "external_womb_massage",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -389,7 +1031,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:face_hug_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+        "instruction:face_hug_anal_sex「对面抱位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:face_hug_anal_sex「对面抱位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)",
+          "instruction": "face_hug_anal_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "TARGET_ANUS_EMPTY",
+            "PENIS_IN_TARGET_ANAL",
+            "POSITION_FACE_HUG"
+          ]
+        }
       ]
     },
     {
@@ -397,7 +1053,23 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:face_hug_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+        "instruction:face_hug_cervix_sex「对面抱位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:face_hug_cervix_sex「对面抱位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)",
+          "instruction": "face_hug_cervix_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "POSITION_FACE_HUG",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_WOMB_DILATE_GE_3",
+            "WAIST_TECHNIQUE_GE_5",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -405,7 +1077,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:face_hug_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+        "instruction:face_hug_sex「对面抱位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:face_hug_sex「对面抱位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)",
+          "instruction": "face_hug_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "POSITION_FACE_HUG",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -413,7 +1099,23 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:face_hug_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+        "instruction:face_hug_womb_sex「对面抱位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:face_hug_womb_sex「对面抱位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)",
+          "instruction": "face_hug_womb_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "POSITION_FACE_HUG",
+            "PENIS_IN_TARGET_WOMB",
+            "TARGET_WOMB_DILATE_GE_5",
+            "WAIST_TECHNIQUE_GE_7",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -421,7 +1123,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:face_lay_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+        "instruction:face_lay_anal_sex「对面卧位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:face_lay_anal_sex「对面卧位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)",
+          "instruction": "face_lay_anal_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_3",
+            "POSITION_FACE_LIE",
+            "TARGET_ANUS_EMPTY"
+          ]
+        }
       ]
     },
     {
@@ -429,7 +1145,24 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:face_lay_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+        "instruction:face_lay_cervix_sex「对面卧位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:face_lay_cervix_sex「对面卧位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)",
+          "instruction": "face_lay_cervix_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_3",
+            "POSITION_FACE_LIE",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_WOMB_DILATE_GE_3",
+            "WAIST_TECHNIQUE_GE_5",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -437,7 +1170,22 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:face_lay_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+        "instruction:face_lay_sex「对面卧位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:face_lay_sex「对面卧位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)",
+          "instruction": "face_lay_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_3",
+            "POSITION_FACE_LIE",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -445,7 +1193,24 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:face_lay_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+        "instruction:face_lay_womb_sex「对面卧位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:face_lay_womb_sex「对面卧位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)",
+          "instruction": "face_lay_womb_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_3",
+            "POSITION_FACE_LIE",
+            "PENIS_IN_TARGET_WOMB",
+            "TARGET_WOMB_DILATE_GE_5",
+            "WAIST_TECHNIQUE_GE_7",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -453,7 +1218,18 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:face_rub (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+        "instruction:face_rub「阴茎蹭脸」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:face_rub「阴茎蹭脸」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)",
+          "instruction": "face_rub",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -461,7 +1237,22 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:face_seat_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+        "instruction:face_seat_anal_sex「对面座位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:face_seat_anal_sex「对面座位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)",
+          "instruction": "face_seat_anal_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "TARGET_ANUS_EMPTY",
+            "POSITION_FACE_SEAT",
+            "PENIS_IN_TARGET_ANAL",
+            "LOCATION_FURNITURE_GE_1"
+          ]
+        }
       ]
     },
     {
@@ -469,7 +1260,24 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:face_seat_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+        "instruction:face_seat_cervix_sex「对面座位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:face_seat_cervix_sex「对面座位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)",
+          "instruction": "face_seat_cervix_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_GE_1",
+            "POSITION_FACE_SEAT",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_WOMB_DILATE_GE_3",
+            "WAIST_TECHNIQUE_GE_5",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -477,7 +1285,22 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:face_seat_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+        "instruction:face_seat_sex「对面座位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:face_seat_sex「对面座位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)",
+          "instruction": "face_seat_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_GE_1",
+            "POSITION_FACE_SEAT",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -485,7 +1308,24 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:face_seat_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+        "instruction:face_seat_womb_sex「对面座位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:face_seat_womb_sex「对面座位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)",
+          "instruction": "face_seat_womb_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_GE_1",
+            "POSITION_FACE_SEAT",
+            "PENIS_IN_TARGET_WOMB",
+            "TARGET_WOMB_DILATE_GE_5",
+            "WAIST_TECHNIQUE_GE_7",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -493,7 +1333,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:face_stand_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+        "instruction:face_stand_anal_sex「对面立位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:face_stand_anal_sex「对面立位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)",
+          "instruction": "face_stand_anal_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "POSITION_FACE_STAND",
+            "PENIS_IN_TARGET_ANAL",
+            "TARGET_ANUS_EMPTY"
+          ]
+        }
       ]
     },
     {
@@ -501,7 +1355,23 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:face_stand_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+        "instruction:face_stand_cervix_sex「对面立位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:face_stand_cervix_sex「对面立位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)",
+          "instruction": "face_stand_cervix_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "POSITION_FACE_STAND",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_WOMB_DILATE_GE_3",
+            "WAIST_TECHNIQUE_GE_5",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -509,7 +1379,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:face_stand_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+        "instruction:face_stand_sex「对面立位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:face_stand_sex「对面立位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)",
+          "instruction": "face_stand_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "POSITION_FACE_STAND",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -517,7 +1401,23 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:face_stand_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+        "instruction:face_stand_womb_sex「对面立位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:face_stand_womb_sex「对面立位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)",
+          "instruction": "face_stand_womb_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "POSITION_FACE_STAND",
+            "PENIS_IN_TARGET_WOMB",
+            "TARGET_WOMB_DILATE_GE_5",
+            "WAIST_TECHNIQUE_GE_7",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -525,7 +1425,18 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:finger_insertion (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:finger_insertion「手指插入(V)」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:finger_insertion「手指插入(V)」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "finger_insertion",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -533,7 +1444,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:focus_blowjob (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+        "instruction:focus_blowjob「真空口交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:focus_blowjob「真空口交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)",
+          "instruction": "focus_blowjob",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_GAG",
+            "TARGET_IS_H",
+            "PENIS_IN_TARGET_MOUTH_OR_DEEP_THROAT",
+            "TARGET_TECHNIQUE_GE_5"
+          ]
+        }
       ]
     },
     {
@@ -541,7 +1466,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:footjob (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+        "instruction:footjob「足交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:footjob「足交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)",
+          "instruction": "footjob",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "TARGET_TECHNIQUE_GE_3"
+          ]
+        }
       ]
     },
     {
@@ -549,7 +1486,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:gag_off (src/plugins/native-instructions/data/default/instructions/sex-sm.toml)"
+        "instruction:gag_off「摘下口球」(src/plugins/native-instructions/data/default/instructions/sex-sm.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:gag_off「摘下口球」(src/plugins/native-instructions/data/default/instructions/sex-sm.toml)",
+          "instruction": "gag_off",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "IN_HUMILIATION_ROOM_OR_DR_ROOM",
+            "TARGET_NOW_GAG",
+            "HAVE_GAG"
+          ]
+        }
       ]
     },
     {
@@ -557,7 +1508,22 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:gag_on (src/plugins/native-instructions/data/default/instructions/sex-sm.toml)"
+        "instruction:gag_on「戴上口球」(src/plugins/native-instructions/data/default/instructions/sex-sm.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:gag_on「戴上口球」(src/plugins/native-instructions/data/default/instructions/sex-sm.toml)",
+          "instruction": "gag_on",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "IN_HUMILIATION_ROOM_OR_DR_ROOM",
+            "TARGET_NOT_GAG",
+            "HAVE_GAG",
+            "PENIS_NOT_IN_TARGET_MOUTH"
+          ]
+        }
       ]
     },
     {
@@ -565,7 +1531,24 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:h_end (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:h_end「结束H」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:h_end「结束H」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "h_end",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_PLAYER_DAUGHTER",
+            "T_IMPRISONMENT_0",
+            "T_UNCONSCIOUS_FLAG_0",
+            "TARGET_NOT_IN_HIDDEN_SEX_MODE",
+            "TARGET_NOT_IN_EXHIBITIONISM_SEX_MODE",
+            "GROUP_SEX_MODE_OFF",
+            "IS_H"
+          ]
+        }
       ]
     },
     {
@@ -573,7 +1556,22 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:hand_blowjob (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+        "instruction:hand_blowjob「手交口交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:hand_blowjob「手交口交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)",
+          "instruction": "hand_blowjob",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_GAG",
+            "TARGET_IS_H",
+            "PENIS_IN_TARGET_MOUTH_OR_HAND",
+            "TARGET_NOT_BONDAGE",
+            "TARGET_TECHNIQUE_GE_3"
+          ]
+        }
       ]
     },
     {
@@ -581,7 +1579,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:handjob (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+        "instruction:handjob「手交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:handjob「手交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)",
+          "instruction": "handjob",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_BONDAGE",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -589,7 +1599,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:hidden_sex_end (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:hidden_sex_end「结束隐奸」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:hidden_sex_end「结束隐奸」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "hidden_sex_end",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_HIDDEN_SEX_MODE_GE_1",
+            "TARGET_NOT_IN_EXHIBITIONISM_SEX_MODE",
+            "GROUP_SEX_MODE_OFF",
+            "IS_H"
+          ]
+        }
       ]
     },
     {
@@ -597,7 +1621,20 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:kiss_h (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:kiss_h「接吻」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:kiss_h「接吻」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "kiss_h",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_GAG",
+            "PENIS_NOT_IN_T_MOUSE",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -605,7 +1642,18 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:legjob (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+        "instruction:legjob「腿交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:legjob「腿交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)",
+          "instruction": "legjob",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -613,7 +1661,18 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:lick_anal (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:lick_anal「舔肛」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:lick_anal「舔肛」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "lick_anal",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -621,7 +1680,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:make_lick_anal (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:make_lick_anal「命令对方舔自己肛门」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:make_lick_anal「命令对方舔自己肛门」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "make_lick_anal",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_BONDAGE",
+            "TARGET_NOT_GAG",
+            "T_NORMAL_5_6_OR_UNCONSCIOUS_FLAG_4_7",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -629,7 +1702,20 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:make_masturebate (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:make_masturebate「命令对方自慰」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:make_masturebate「命令对方自慰」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "make_masturebate",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_BONDAGE",
+            "T_NORMAL_5_6_OR_UNCONSCIOUS_FLAG_4_7",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -637,7 +1723,18 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:making_out (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:making_out「身体爱抚」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:making_out「身体爱抚」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "making_out",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -645,7 +1742,20 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:nipple_clamp_off (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:nipple_clamp_off「取下乳头夹」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:nipple_clamp_off「取下乳头夹」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "nipple_clamp_off",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_NIPPLE_CLAMP",
+            "TARGET_NOW_NIPPLE_CLAMP"
+          ]
+        }
       ]
     },
     {
@@ -653,7 +1763,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:nipple_clamp_on (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:nipple_clamp_on「戴上乳头夹」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:nipple_clamp_on「戴上乳头夹」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "nipple_clamp_on",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_NIPPLE_CLAMP",
+            "TARGET_NOT_MILKING_MACHINE",
+            "TARGET_NOT_NIPPLE_CLAMP"
+          ]
+        }
       ]
     },
     {
@@ -661,7 +1785,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:nipples_love_egg (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:nipples_love_egg「乳头跳蛋」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:nipples_love_egg「乳头跳蛋」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "nipples_love_egg",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_LOVE_EGG"
+          ]
+        }
       ]
     },
     {
@@ -669,7 +1805,22 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:normal_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+        "instruction:normal_anal_sex「正常位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:normal_anal_sex「正常位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)",
+          "instruction": "normal_anal_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_GE_1",
+            "POSITION_NORMAL",
+            "PENIS_IN_TARGET_ANAL",
+            "TARGET_ANUS_EMPTY"
+          ]
+        }
       ]
     },
     {
@@ -677,7 +1828,24 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:normal_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+        "instruction:normal_cervix_sex「正常位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:normal_cervix_sex「正常位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)",
+          "instruction": "normal_cervix_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_GE_1",
+            "POSITION_NORMAL",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_WOMB_DILATE_GE_3",
+            "WAIST_TECHNIQUE_GE_5",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -685,7 +1853,22 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:normal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+        "instruction:normal_sex「正常位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:normal_sex「正常位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)",
+          "instruction": "normal_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_GE_1",
+            "POSITION_NORMAL",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -693,7 +1876,24 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:normal_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+        "instruction:normal_womb_sex「正常位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:normal_womb_sex「正常位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)",
+          "instruction": "normal_womb_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_GE_1",
+            "POSITION_NORMAL",
+            "PENIS_IN_TARGET_WOMB",
+            "TARGET_WOMB_DILATE_GE_5",
+            "WAIST_TECHNIQUE_GE_7",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -701,7 +1901,18 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:open_anus (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:open_anus「掰开肛门观察」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:open_anus「掰开肛门观察」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "open_anus",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -709,7 +1920,18 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:open_labia (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:open_labia「掰开阴唇观察」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:open_labia「掰开阴唇观察」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "open_labia",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -717,7 +1939,20 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:orgasm_edge_off (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:orgasm_edge_off「绝顶解放」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:orgasm_edge_off「绝顶解放」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "orgasm_edge_off",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "TIME_STOP_OFF",
+            "TARGET_ORGASM_EDGE"
+          ]
+        }
       ]
     },
     {
@@ -725,7 +1960,20 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:orgasm_edge_on (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:orgasm_edge_on「绝顶寸止」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:orgasm_edge_on「绝顶寸止」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "orgasm_edge_on",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "TIME_STOP_OFF",
+            "TARGET_NOT_ORGASM_EDGE"
+          ]
+        }
       ]
     },
     {
@@ -733,7 +1981,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:paizuri (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+        "instruction:paizuri「乳交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:paizuri「乳交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)",
+          "instruction": "paizuri",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_BONDAGE",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -741,7 +2001,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:philter (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:philter「媚药」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:philter「媚药」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "philter",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_PHILTER"
+          ]
+        }
       ]
     },
     {
@@ -749,7 +2021,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:pull_out_penis (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:pull_out_penis「拔出阴茎」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:pull_out_penis「拔出阴茎」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "pull_out_penis",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "DR_HAVE_SEX_POSITION_OR_PENIS_IN_T_ANYPART"
+          ]
+        }
       ]
     },
     {
@@ -757,7 +2041,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:put_condom (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:put_condom「戴上避孕套」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:put_condom「戴上避孕套」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "put_condom",
+          "premises": [
+            "TARGET_IS_H",
+            "T_NPC_NOT_ACTIVE_H",
+            "NOW_NOT_CONDOM",
+            "HAVE_CONDOM"
+          ]
+        }
       ]
     },
     {
@@ -765,7 +2061,20 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:remote_toy_level_up_in_h (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:remote_toy_level_up_in_h「调高玩具档位」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:remote_toy_level_up_in_h「调高玩具档位」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "remote_toy_level_up_in_h",
+          "premises": [
+            "HAVE_TARGET",
+            "TARGET_IS_H",
+            "TARGET_HAVE_SEX_TOY",
+            "TARGET_NOW_SEX_TOY_ON",
+            "TARGET_NOW_SEX_TOY_NOT_STRONG"
+          ]
+        }
       ]
     },
     {
@@ -773,7 +2082,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:remote_toy_off_in_h (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:remote_toy_off_in_h「遥控关闭玩具」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:remote_toy_off_in_h「遥控关闭玩具」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "remote_toy_off_in_h",
+          "premises": [
+            "HAVE_TARGET",
+            "TARGET_IS_H",
+            "TARGET_HAVE_SEX_TOY",
+            "TARGET_NOW_SEX_TOY_ON"
+          ]
+        }
       ]
     },
     {
@@ -781,7 +2102,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:remote_toy_on_in_h (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:remote_toy_on_in_h「遥控启动玩具」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:remote_toy_on_in_h「遥控启动玩具」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "remote_toy_on_in_h",
+          "premises": [
+            "HAVE_TARGET",
+            "TARGET_IS_H",
+            "TARGET_HAVE_SEX_TOY",
+            "TARGET_NOW_SEX_TOY_OFF"
+          ]
+        }
       ]
     },
     {
@@ -789,7 +2122,23 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:riding_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+        "instruction:riding_anal_sex「对面骑乘位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:riding_anal_sex「对面骑乘位肛交」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)",
+          "instruction": "riding_anal_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_BONDAGE",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_3",
+            "POSITION_FACE_RIDE",
+            "PENIS_IN_TARGET_ANAL",
+            "TARGET_ANUS_EMPTY"
+          ]
+        }
       ]
     },
     {
@@ -797,7 +2146,25 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:riding_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+        "instruction:riding_cervix_sex「对面骑乘位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:riding_cervix_sex「对面骑乘位子宫口姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)",
+          "instruction": "riding_cervix_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_BONDAGE",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_3",
+            "POSITION_FACE_RIDE",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_WOMB_DILATE_GE_3",
+            "WAIST_TECHNIQUE_GE_5",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -805,7 +2172,23 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:riding_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+        "instruction:riding_sex「对面骑乘位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:riding_sex「对面骑乘位」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)",
+          "instruction": "riding_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_BONDAGE",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_3",
+            "POSITION_FACE_RIDE",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -813,7 +2196,25 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:riding_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+        "instruction:riding_womb_sex「对面骑乘位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:riding_womb_sex「对面骑乘位子宫姦」(src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)",
+          "instruction": "riding_womb_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_BONDAGE",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_3",
+            "POSITION_FACE_RIDE",
+            "PENIS_IN_TARGET_WOMB",
+            "TARGET_WOMB_DILATE_GE_5",
+            "WAIST_TECHNIQUE_GE_7",
+            "TARGET_NOT_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -821,7 +2222,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:rub_buttock (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+        "instruction:rub_buttock「素股」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:rub_buttock「素股」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)",
+          "instruction": "rub_buttock",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_BONDAGE",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -829,7 +2242,24 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:sixty_nine (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+        "instruction:sixty_nine「六九式」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:sixty_nine「六九式」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)",
+          "instruction": "sixty_nine",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_GAG",
+            "TARGET_IS_H",
+            "LOCATION_FURNITURE_3",
+            "PENIS_IN_TARGET_MOUTH_OR_DEEP_THROAT",
+            "TECHNIQUE_GE_3",
+            "TARGET_NOT_BONDAGE",
+            "TARGET_TECHNIQUE_GE_3"
+          ]
+        }
       ]
     },
     {
@@ -837,7 +2267,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:sleep_obscenity (src/plugins/sleep-system/data/default/instructions/obscenity.toml)"
+        "instruction:sleep_obscenity「睡眠猥亵」(src/plugins/sleep-system/data/default/instructions/obscenity.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:sleep_obscenity「睡眠猥亵」(src/plugins/sleep-system/data/default/instructions/obscenity.toml)",
+          "instruction": "sleep_obscenity",
+          "premises": [
+            "HAVE_TARGET",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "T_ACTION_SLEEP",
+            "T_UNCONSCIOUS_FLAG_0",
+            "TIRED_LE_74"
+          ]
+        }
       ]
     },
     {
@@ -845,7 +2289,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:sleeping_pills (src/plugins/sleep-system/data/default/instructions/sex.toml)"
+        "instruction:sleeping_pills「安眠药」(src/plugins/sleep-system/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:sleeping_pills「安眠药」(src/plugins/sleep-system/data/default/instructions/sex.toml)",
+          "instruction": "sleeping_pills",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_SLEEPING_PILLS"
+          ]
+        }
       ]
     },
     {
@@ -853,7 +2309,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:stimulate_g_point (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+        "instruction:stimulate_g_point「刺激G点」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:stimulate_g_point「刺激G点」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)",
+          "instruction": "stimulate_g_point",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_NOT_VIBRATOR_INSERTION",
+            "WAIST_TECHNIQUE_GE_3"
+          ]
+        }
       ]
     },
     {
@@ -861,7 +2331,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:stimulate_sigmoid_colon (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+        "instruction:stimulate_sigmoid_colon「玩弄s状结肠」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:stimulate_sigmoid_colon「玩弄s状结肠」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)",
+          "instruction": "stimulate_sigmoid_colon",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "TARGET_ANUS_EMPTY",
+            "PENIS_IN_TARGET_ANAL",
+            "TECHNIQUE_GE_3"
+          ]
+        }
       ]
     },
     {
@@ -869,7 +2353,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:stimulate_vagina (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+        "instruction:stimulate_vagina「隔着刺激阴道」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:stimulate_vagina「隔着刺激阴道」(src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)",
+          "instruction": "stimulate_vagina",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "TARGET_ANUS_EMPTY",
+            "PENIS_IN_TARGET_ANAL",
+            "TECHNIQUE_GE_3"
+          ]
+        }
       ]
     },
     {
@@ -877,7 +2375,19 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:stop_endure (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:stop_endure「停止忍耐」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:stop_endure「停止忍耐」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "stop_endure",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "PL_ENDURE_ORGASM_COUNT_GE_1"
+          ]
+        }
       ]
     },
     {
@@ -885,7 +2395,20 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:stop_sleep_obscenity (src/plugins/sleep-system/data/default/instructions/obscenity.toml)"
+        "instruction:stop_sleep_obscenity「停止睡眠猥亵」(src/plugins/sleep-system/data/default/instructions/obscenity.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:stop_sleep_obscenity「停止睡眠猥亵」(src/plugins/sleep-system/data/default/instructions/obscenity.toml)",
+          "instruction": "stop_sleep_obscenity",
+          "premises": [
+            "HAVE_TARGET",
+            "NOT_H",
+            "T_ACTION_SLEEP",
+            "T_UNCONSCIOUS_FLAG_1",
+            "TIRED_LE_74"
+          ]
+        }
       ]
     },
     {
@@ -893,7 +2416,18 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:take_condom_out (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:take_condom_out「摘掉避孕套」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:take_condom_out「摘掉避孕套」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "take_condom_out",
+          "premises": [
+            "TARGET_IS_H",
+            "T_NPC_NOT_ACTIVE_H",
+            "NOW_CONDOM"
+          ]
+        }
       ]
     },
     {
@@ -901,7 +2435,20 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:time_stop_h (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)"
+        "instruction:time_stop_h「时停奸」(src/plugins/h-time-stop/data/default/instructions/time_stop.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:time_stop_h「时停奸」(src/plugins/h-time-stop/data/default/instructions/time_stop.toml)",
+          "instruction": "time_stop_h",
+          "premises": [
+            "HAVE_TARGET",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "T_UNCONSCIOUS_FLAG_3",
+            "TIRED_LE_74"
+          ]
+        }
       ]
     },
     {
@@ -909,7 +2456,22 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:tits_blowjob (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+        "instruction:tits_blowjob「乳交口交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:tits_blowjob「乳交口交」(src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)",
+          "instruction": "tits_blowjob",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_NOT_GAG",
+            "TARGET_IS_H",
+            "PENIS_IN_TARGET_MOUTH_OR_BREAST",
+            "TARGET_NOT_BONDAGE",
+            "TARGET_TECHNIQUE_GE_3"
+          ]
+        }
       ]
     },
     {
@@ -917,10 +2479,22 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:twiddle_nipples (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:twiddle_nipples「玩弄乳头」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:twiddle_nipples「玩弄乳头」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "twiddle_nipples",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "h:unconscious_cum_on_body",
       "owner": "h-npc-ai",
       "description": "无意识 H 醒来时发现身上的精液（按部位与精液量分级）",
@@ -935,14 +2509,28 @@
       "file": "src/plugins/h-npc-ai/data/default/narrative/narrative-events.toml",
       "layers": [
         "default"
-      ]
+      ],
+      "triggers": []
     },
     {
       "id": "h:unconscious_h",
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:unconscious_h (src/plugins/sleep-system/data/default/instructions/obscenity.toml)"
+        "instruction:unconscious_h「无意识奸」(src/plugins/sleep-system/data/default/instructions/obscenity.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:unconscious_h「无意识奸」(src/plugins/sleep-system/data/default/instructions/obscenity.toml)",
+          "instruction": "unconscious_h",
+          "premises": [
+            "HAVE_TARGET",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "T_UNCONSCIOUS_FLAG",
+            "TIRED_LE_74"
+          ]
+        }
       ]
     },
     {
@@ -950,7 +2538,18 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:unconscious_h_end (src/plugins/sleep-system/data/default/instructions/sex.toml)"
+        "instruction:unconscious_h_end「结束无意识奸」(src/plugins/sleep-system/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:unconscious_h_end「结束无意识奸」(src/plugins/sleep-system/data/default/instructions/sex.toml)",
+          "instruction": "unconscious_h_end",
+          "premises": [
+            "HAVE_TARGET",
+            "T_UNCONSCIOUS_FLAG_1",
+            "TIRED_LE_74"
+          ]
+        }
       ]
     },
     {
@@ -958,7 +2557,18 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:undress (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:undress「脱衣服」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:undress「脱衣服」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "undress",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H"
+          ]
+        }
       ]
     },
     {
@@ -966,7 +2576,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:vibrator_insertion (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:vibrator_insertion「插入震动棒」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:vibrator_insertion「插入震动棒」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "vibrator_insertion",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_VIBRATOR",
+            "TARGET_NOT_VIBRATOR_INSERTION",
+            "PENIS_NOT_IN_TARGET_VAGINA_OR_WOMB"
+          ]
+        }
       ]
     },
     {
@@ -974,7 +2598,21 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:vibrator_insertion_anal (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:vibrator_insertion_anal「肛门插入震动棒」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:vibrator_insertion_anal「肛门插入震动棒」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "vibrator_insertion_anal",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_VIBRATOR",
+            "TARGET_ANUS_EMPTY",
+            "PENIS_NOT_IN_TARGET_ANAL"
+          ]
+        }
       ]
     },
     {
@@ -982,7 +2620,20 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:vibrator_insertion_anal_off (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:vibrator_insertion_anal_off「拔出肛门震动棒」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:vibrator_insertion_anal_off「拔出肛门震动棒」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "vibrator_insertion_anal_off",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_VIBRATOR",
+            "TARGET_NOW_VIBRATOR_INSERTION_ANAL"
+          ]
+        }
       ]
     },
     {
@@ -990,7 +2641,20 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:vibrator_insertion_off (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+        "instruction:vibrator_insertion_off「拔出震动棒」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:vibrator_insertion_off「拔出震动棒」(src/plugins/native-instructions/data/default/instructions/sex-item.toml)",
+          "instruction": "vibrator_insertion_off",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "HAVE_VIBRATOR",
+            "TARGET_NOW_VIBRATOR_INSERTION"
+          ]
+        }
       ]
     },
     {
@@ -998,7 +2662,16 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:wait_5_min_in_h (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+        "instruction:wait_5_min_in_h「等待五分钟」(src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:wait_5_min_in_h「等待五分钟」(src/plugins/native-instructions/data/default/instructions/sex.toml)",
+          "instruction": "wait_5_min_in_h",
+          "premises": [
+            "IS_H"
+          ]
+        }
       ]
     },
     {
@@ -1006,10 +2679,25 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:womb_os_caress (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+        "instruction:womb_os_caress「玩弄子宫口」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:womb_os_caress「玩弄子宫口」(src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)",
+          "instruction": "womb_os_caress",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NPC_NOT_ACTIVE_H",
+            "TARGET_IS_H",
+            "PENIS_IN_TARGET_VAGINA_OR_WOMB",
+            "TARGET_NOT_VIBRATOR_INSERTION",
+            "WAIST_TECHNIQUE_GE_4"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:apologize",
       "owner": "test-mod",
       "description": "道歉成功",
@@ -1019,9 +2707,11 @@
       "file": "mods/test-mod/definitions/narrative/blocks/apologize.toml",
       "layers": [
         "mod"
-      ]
+      ],
+      "triggers": []
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:apologize_failed",
       "owner": "test-mod",
       "description": "道歉失败",
@@ -1031,14 +2721,31 @@
       "file": "mods/test-mod/definitions/narrative/blocks/apologize.toml",
       "layers": [
         "mod"
-      ]
+      ],
+      "triggers": []
     },
     {
       "id": "instruction:ask_exhibitionism_sex",
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:ask_exhibitionism_sex (src/plugins/h-exposure/data/default/instructions/obscenity.toml)"
+        "instruction:ask_exhibitionism_sex「邀请露出」(src/plugins/h-exposure/data/default/instructions/obscenity.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:ask_exhibitionism_sex「邀请露出」(src/plugins/h-exposure/data/default/instructions/obscenity.toml)",
+          "instruction": "ask_exhibitionism_sex",
+          "premises": [
+            "HAVE_TARGET",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "EXHIBITIONISM_SEX_MODE_0",
+            "NO_TARGET_OR_TARGET_CAN_COOPERATE",
+            "TIRED_LE_84",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
     },
     {
@@ -1046,10 +2753,25 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:ask_target_sleep (src/plugins/sleep-system/data/default/instructions/daily.toml)"
+        "instruction:ask_target_sleep「让对方去睡觉」(src/plugins/sleep-system/data/default/instructions/daily.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:ask_target_sleep「让对方去睡觉」(src/plugins/sleep-system/data/default/instructions/daily.toml)",
+          "instruction": "ask_target_sleep",
+          "premises": [
+            "HAVE_TARGET",
+            "NOT_H",
+            "TARGET_TIRED_GE_75",
+            "T_NORMAL_1",
+            "T_NORMAL_2",
+            "T_NORMAL_6"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:carry_target",
       "owner": "test-mod",
       "description": "搬运时停目标",
@@ -1059,9 +2781,25 @@
       "file": "mods/test-mod/definitions/narrative/blocks/time_stop.toml",
       "layers": [
         "mod"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:carry_target「搬运对方」(src/plugins/h-time-stop/data/default/instructions/time_stop.toml)",
+          "instruction": "carry_target",
+          "premises": [
+            "INTERMEDIATE_TIME_STOP",
+            "NOT_H",
+            "TIME_STOP_ON",
+            "NOT_CARRY_ANYBODY_IN_TIME_STOP",
+            "PL_NOT_BAGGING_CHARA",
+            "HAVE_TARGET",
+            "TIRED_LE_84"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:chat",
       "owner": "test-mod",
       "description": "聊天成功",
@@ -1071,9 +2809,11 @@
       "file": "mods/test-mod/definitions/narrative/blocks/chat.toml",
       "layers": [
         "mod"
-      ]
+      ],
+      "triggers": []
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:chat_failed",
       "owner": "test-mod",
       "description": "聊天失败",
@@ -1083,17 +2823,34 @@
       "file": "mods/test-mod/definitions/narrative/blocks/chat.toml",
       "layers": [
         "mod"
-      ]
+      ],
+      "triggers": []
     },
     {
       "id": "instruction:embrace",
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:embrace (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+        "instruction:embrace「拥抱」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:embrace「拥抱」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)",
+          "instruction": "embrace",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NORMAL_56_OR_UNCONSCIOUS_FLAG",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "TIRED_LE_74",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:end_follow",
       "owner": "test-mod",
       "description": "结束同行",
@@ -1103,9 +2860,26 @@
       "file": "mods/test-mod/definitions/narrative/blocks/follow.toml",
       "layers": [
         "mod"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:end_follow「结束同行」(src/plugins/native-instructions/data/default/instructions/daily.toml)",
+          "instruction": "end_follow",
+          "premises": [
+            "HAVE_TARGET",
+            "NO_TARGET_OR_TARGET_CAN_COOPERATE",
+            "TARGET_IS_FOLLOW",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "TIRED_LE_84",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:follow",
       "owner": "test-mod",
       "description": "邀请同行",
@@ -1115,6 +2889,22 @@
       "file": "mods/test-mod/definitions/narrative/blocks/follow.toml",
       "layers": [
         "mod"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:follow「邀请同行」(src/plugins/native-instructions/data/default/instructions/daily.toml)",
+          "instruction": "follow",
+          "premises": [
+            "HAVE_TARGET",
+            "NO_TARGET_OR_TARGET_CAN_COOPERATE",
+            "TARGET_NOT_FOLLOW",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "TIRED_LE_84",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
     },
     {
@@ -1122,7 +2912,22 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:hand_in_hand (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+        "instruction:hand_in_hand「牵手」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:hand_in_hand「牵手」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)",
+          "instruction": "hand_in_hand",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NORMAL_56_OR_UNCONSCIOUS_FLAG",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "TIRED_LE_74",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
     },
     {
@@ -1130,7 +2935,23 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:kiss (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+        "instruction:kiss「亲吻」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:kiss「亲吻」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)",
+          "instruction": "kiss",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NORMAL_56_OR_UNCONSCIOUS_FLAG",
+            "PENIS_NOT_IN_T_MOUSE",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "TIRED_LE_74",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
     },
     {
@@ -1138,10 +2959,27 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:lap_pillow (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+        "instruction:lap_pillow「膝枕」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:lap_pillow「膝枕」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)",
+          "instruction": "lap_pillow",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NORMAL_56_OR_UNCONSCIOUS_FLAG",
+            "PLACE_FURNITURE_GE_1",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "TIRED_LE_74",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:listen_complaint",
       "owner": "test-mod",
       "description": "听牢骚",
@@ -1151,6 +2989,23 @@
       "file": "mods/test-mod/definitions/narrative/blocks/listen_complaint.toml",
       "layers": [
         "mod"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:listen_complaint「听牢骚」(src/plugins/native-instructions/data/default/instructions/daily.toml)",
+          "instruction": "listen_complaint",
+          "premises": [
+            "HAVE_TARGET",
+            "TARGET_ABD_OR_ANGRY_MOOD",
+            "TARGET_NOT_ANGRY_WITH_PLAYER",
+            "NO_TARGET_OR_TARGET_CAN_COOPERATE",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "TIRED_LE_84",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
     },
     {
@@ -1158,19 +3013,51 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:raise_skirt (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+        "instruction:raise_skirt「掀起裙子」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:raise_skirt「掀起裙子」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)",
+          "instruction": "raise_skirt",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NORMAL_56_OR_UNCONSCIOUS_FLAG",
+            "TARGET_WEAR_SKIRT",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "TIRED_LE_84",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:rest",
       "owner": "test-mod",
       "description": "休息",
       "file": "mods/test-mod/definitions/narrative/blocks/rest.toml",
       "layers": [
         "mod"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:rest「休息」(src/plugins/native-instructions/data/default/instructions/daily.toml)",
+          "instruction": "rest",
+          "premises": [
+            "NO_TARGET_OR_TARGET_CAN_COOPERATE_OR_IMPRISONMENT_1",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "TIRED_LE_84",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:sleep",
       "owner": "test-mod",
       "description": "睡觉",
@@ -1180,9 +3067,22 @@
       "file": "mods/test-mod/definitions/narrative/blocks/sleep.toml",
       "layers": [
         "mod"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:sleep「睡觉」(src/plugins/sleep-system/data/default/instructions/daily.toml)",
+          "instruction": "sleep",
+          "premises": [
+            "IN_DORMITORY_OR_HOTEL",
+            "NOT_H",
+            "TIME_STOP_OFF",
+            "TIRED_GE_75_OR_SLEEP_TIME_OR_HP_1"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:stop_carry_target",
       "owner": "test-mod",
       "description": "放下搬运目标",
@@ -1192,9 +3092,23 @@
       "file": "mods/test-mod/definitions/narrative/blocks/time_stop.toml",
       "layers": [
         "mod"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:stop_carry_target「停止搬运对方」(src/plugins/h-time-stop/data/default/instructions/time_stop.toml)",
+          "instruction": "stop_carry_target",
+          "premises": [
+            "INTERMEDIATE_TIME_STOP",
+            "NOT_H",
+            "TIME_STOP_ON",
+            "TARGET_IS_CARRIED_IN_TIME_STOP",
+            "TIRED_LE_84"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:stroke",
       "owner": "test-mod",
       "description": "身体接触",
@@ -1204,9 +3118,25 @@
       "file": "mods/test-mod/definitions/narrative/blocks/stroke.toml",
       "layers": [
         "mod"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:stroke「身体接触」(src/plugins/native-instructions/data/default/instructions/daily.toml)",
+          "instruction": "stroke",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NORMAL_56_OR_UNCONSCIOUS_FLAG",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "TIRED_LE_74",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:take_shower",
       "owner": "test-mod",
       "description": "淋浴",
@@ -1216,33 +3146,85 @@
       "file": "mods/test-mod/definitions/narrative/blocks/take_shower.toml",
       "layers": [
         "mod"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:take_shower「淋浴」(src/plugins/native-instructions/data/default/instructions/daily.toml)",
+          "instruction": "take_shower",
+          "premises": [
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "TIRED_LE_84",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:time_stop_off",
       "owner": "test-mod",
       "description": "解除时停",
       "file": "mods/test-mod/definitions/narrative/blocks/time_stop.toml",
       "layers": [
         "mod"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:time_stop_off「时间重新流动」(src/plugins/h-time-stop/data/default/instructions/time_stop.toml)",
+          "instruction": "time_stop_off",
+          "premises": [
+            "PRIMARY_TIME_STOP",
+            "NOT_H",
+            "TIME_STOP_ON",
+            "TIRED_LE_84"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:time_stop_off_in_h",
       "owner": "test-mod",
       "description": "H 中解除时停",
       "file": "mods/test-mod/definitions/narrative/blocks/time_stop.toml",
       "layers": [
         "mod"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:time_stop_off_in_h「在H中取消时停」(src/plugins/h-time-stop/data/default/instructions/time_stop.toml)",
+          "instruction": "time_stop_off_in_h",
+          "premises": [
+            "PRIMARY_TIME_STOP",
+            "IS_H",
+            "TIME_STOP_ON",
+            "TIRED_LE_84"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:time_stop_on",
       "owner": "test-mod",
       "description": "发动时停",
       "file": "mods/test-mod/definitions/narrative/blocks/time_stop.toml",
       "layers": [
         "mod"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:time_stop_on「时间停止流动」(src/plugins/h-time-stop/data/default/instructions/time_stop.toml)",
+          "instruction": "time_stop_on",
+          "premises": [
+            "PRIMARY_TIME_STOP",
+            "TIME_STOP_OFF",
+            "SANITY_POINT_G_0",
+            "TIRED_LE_84"
+          ]
+        }
       ]
     },
     {
@@ -1250,10 +3232,26 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:touch_anus (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+        "instruction:touch_anus「手指插入（A）」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:touch_anus「手指插入（A）」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)",
+          "instruction": "touch_anus",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NORMAL_56_OR_UNCONSCIOUS_FLAG",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "TIRED_LE_74",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:touch_breast",
       "owner": "test-mod",
       "description": "摸胸",
@@ -1263,9 +3261,25 @@
       "file": "mods/test-mod/definitions/narrative/blocks/touch.toml",
       "layers": [
         "mod"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:touch_breast「摸胸」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)",
+          "instruction": "touch_breast",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NORMAL_56_OR_UNCONSCIOUS_FLAG",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "TIRED_LE_74",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:touch_buttocks",
       "owner": "test-mod",
       "description": "摸臀",
@@ -1275,6 +3289,21 @@
       "file": "mods/test-mod/definitions/narrative/blocks/touch.toml",
       "layers": [
         "mod"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:touch_buttocks「摸屁股」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)",
+          "instruction": "touch_buttocks",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NORMAL_56_OR_UNCONSCIOUS_FLAG",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "TIRED_LE_74",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
     },
     {
@@ -1282,10 +3311,26 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:touch_clitoris (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+        "instruction:touch_clitoris「阴蒂爱抚」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:touch_clitoris「阴蒂爱抚」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)",
+          "instruction": "touch_clitoris",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NORMAL_56_OR_UNCONSCIOUS_FLAG",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "TIRED_LE_74",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
     },
     {
+      "channel": "narrative_log",
       "id": "instruction:touch_head",
       "owner": "test-mod",
       "description": "摸头",
@@ -1295,6 +3340,21 @@
       "file": "mods/test-mod/definitions/narrative/blocks/touch.toml",
       "layers": [
         "mod"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:touch_head「摸头」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)",
+          "instruction": "touch_head",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NORMAL_56_OR_UNCONSCIOUS_FLAG",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "TIRED_LE_74",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
     },
     {
@@ -1302,8 +3362,41 @@
       "undeclared": true,
       "sourceCount": 1,
       "sources": [
-        "instruction:touch_vagina (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+        "instruction:touch_vagina「手指插入（V）」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:touch_vagina「手指插入（V）」(src/plugins/native-instructions/data/default/instructions/obscenity.toml)",
+          "instruction": "touch_vagina",
+          "premises": [
+            "HAVE_TARGET",
+            "T_NORMAL_56_OR_UNCONSCIOUS_FLAG",
+            "NOT_H",
+            "NOT_SHOW_NON_H_IN_HIDDEN_SEX",
+            "TIRED_LE_74",
+            "HP_G_1",
+            "DRUNK_LEVEL_NOT_3"
+          ]
+        }
       ]
+    },
+    {
+      "channel": "narrative_log",
+      "id": "location:enter",
+      "owner": "dialogue-system",
+      "description": "进入地点后的场景旁白",
+      "roles": [
+        "location"
+      ],
+      "params": [
+        "locationId"
+      ],
+      "source": "dialogue-system/index.ts#location:enter",
+      "file": "src/plugins/dialogue-system/data/default/narrative/narrative-events.toml",
+      "layers": [
+        "default"
+      ],
+      "triggers": []
     }
   ],
   "blocks": [

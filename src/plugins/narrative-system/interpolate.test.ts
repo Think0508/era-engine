@@ -39,6 +39,9 @@ describe('interpolate', () => {
   it('未知变量与转义花括号保留原样', () => {
     const c = catalog([])
     expect(interpolate('{unknown}', ctx, c)).toBe('{unknown}')
+    // strict：已解析对象上的未知属性也保留原文（不落条件求值的 0 默认值）
+    expect(interpolate('{target.name}', ctx, c)).toBe(target.name)
+    expect(interpolate('{target.no_such_field}', ctx, c)).toBe('{target.no_such_field}')
     expect(interpolate('\\{breast_s}', ctx, c)).toBe('{breast_s}')
   })
 

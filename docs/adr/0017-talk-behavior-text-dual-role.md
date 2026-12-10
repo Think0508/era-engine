@@ -99,6 +99,6 @@
 - 本引擎：`src/plugins/dialogue-system/index.ts`（triggerSceneInternal，T3 混合率 + 兜底守卫）、
   `src/plugins/talk-common-system/engine.ts`（getBehaviorText / replaceAll）、
   `src/core/mod-types.ts`（HConfigTalk：common_mix_rate / behavior_text_enabled / situations）
-- 文档：`docs/dialogue-format.md` §七、`docs/talk-common-system.md`（给 Mod 作者的指南）
+- 文档：`docs/dialogue-format.md`（现行展示格式）、`docs/narrative-system.md`（旧口上系统已删除，现行叙事文本系统）
 - 测试：`src/plugins/talk-common-behavior.test.ts`（T3 混合 + 总开关/rate=0/旁白排除 4 例）
 - 既有复刻 spec：`docs/superpowers/specs/2026-08-08-talk-system-replication-design.md`（T3）

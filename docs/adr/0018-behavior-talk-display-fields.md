@@ -56,7 +56,7 @@ context = "整条口上走整体修饰，行内仍可叠加 BBCode。"
 - API：`talk-common` 新增 `getTextEntry`；`getText` 语义不变（纯文本视图）。
 - 数据：行为词条新增 8 个可选字段；存量文件不受影响（缺省 = 原行为）。
 - 测试：`talk-common-display.test.ts`（engine 级：归一化透传/幂等、getTextEntry、parts 组合取 A 段）、`color.test.ts`（#AARRGGBB→rgba）；既有 talk-common/dialogue/指令链回归 53 例全绿。
-- 文档：`docs/dialogue-format.md` §七、`docs/talk-common-system.md` 字段表/API、`tools/talk-common-editor/README.md`。
+- 文档：`docs/dialogue-format.md`（现行展示格式）、`docs/narrative-system.md`（旧口上系统已删除，现行叙事文本系统）。
 
 ## 备选方案（否决）
 

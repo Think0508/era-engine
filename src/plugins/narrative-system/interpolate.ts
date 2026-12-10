@@ -28,7 +28,7 @@ function interpolateInner(
   const replaced = protectedText.replace(/\{([^{}]+)\}/g, (match, body: string) => {
     const key = body.trim()
     if (key.includes('.')) {
-      const value = resolvePathValue(key, ctx as any)
+      const value = resolvePathValue(key, ctx as any, { strict: true })
       return value === undefined || value === null ? match : String(value)
     }
     const phrase = catalog.phrases.get(key)

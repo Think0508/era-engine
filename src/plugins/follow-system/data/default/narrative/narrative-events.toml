@@ -1,0 +1,8 @@
+# follow-system 代码发出的事件。
+
+[[events]]
+id = "character:follow_tired"
+owner = "follow-system"
+description = "跟随者疲劳自动解除同行"
+roles = ["target"]
+source = "follow-system/index.ts#fatigue"

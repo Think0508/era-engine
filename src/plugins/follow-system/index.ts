@@ -38,6 +38,13 @@ function getFollowModeById(charId: string): number {
   return (char.sp_flag.is_follow ?? 0) as number
 }
 
+/** 仅「API 未注册」属可选集成（narrative-system 未启用）；其他错误必须照报。 */
+function isApiUnavailable(err: unknown, namespace: string): boolean {
+  const msg = err instanceof Error ? err.message : String(err)
+  return msg.includes(`API namespace '${namespace}' does not exist`) ||
+    msg.includes(`API method '${namespace}.`)
+}
+
 // 注释：写角色跟随模式——唯一写入点（指令效果/hidden 直写除外，见 TODO）
 // 事件规则：0→非0 发 follow:started {character, mode}；非0→0 发 follow:ended {character, reason}；
 // 1↔2↔4 之间切换只发 character:changed（不重复 started）
@@ -146,13 +153,12 @@ async function runFollowAi(): Promise<void> {
       try {
         await apiSystem.call('narrative', 'emit', 'character:follow_tired', { target: c.id })
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
         // narrative-system 未启用属可选集成；真实错误照报
-        if (!msg.includes('narrative')) {
+        if (!isApiUnavailable(err, 'narrative')) {
           errorReporter.report({
             source: 'follow-system',
             severity: 'warning',
-            message: `触发叙事事件 'character:follow_tired' 失败：${msg}`,
+            message: `触发叙事事件 'character:follow_tired' 失败：${err instanceof Error ? err.message : String(err)}`,
             suggestion: '检查 narrative-system 是否启用、事件数据是否正确',
           })
         }
@@ -281,13 +287,15 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
         return id ? getFollowModeById(id) !== 0 : false
       })
       unregisterGreetFilter = typeof off === 'function' ? off : null
-    } catch {
-      errorReporter.report({
-        source: 'follow-system',
-        severity: 'warning',
-        message: `注册 character:greet 事件过滤器失败（narrative-system 未就绪）`,
-        suggestion: '跟随者到达时仍会打招呼（口上抑制未生效）',
-      })
+    } catch (err) {
+      if (!isApiUnavailable(err, 'narrative')) {
+        errorReporter.report({
+          source: 'follow-system',
+          severity: 'warning',
+          message: `注册 character:greet 事件过滤器失败：${err instanceof Error ? err.message : String(err)}`,
+          suggestion: '跟随者到达时仍会打招呼（口上抑制未生效）',
+        })
+      }
     }
   }
 }

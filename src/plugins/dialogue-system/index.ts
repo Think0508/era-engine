@@ -173,12 +173,14 @@ export function onEnable(ctx: PluginContext): void {
     // 注释：场景通用口上（event="location:enter"）
     await apiSystem.call('narrative', 'emit', 'location:enter', { params: { locationId } })
     // 注释：遍历在场角色 → 对每个发 character:greet
+    // 保留旧 talk 管线策略：无意识（时停/睡眠/催眠）与 character_text_version=0 的角色不打招呼
     for (const char of entitySystem.getAll('character')) {
       const c = char as any
       if (c.id === gameContext.getContext().player?.id) continue // 注释：跳过玩家
-      if (c.current_location === locationId) {
-        await apiSystem.call('narrative', 'emit', 'character:greet', { target: c.id })
-      }
+      if (c.current_location !== locationId) continue
+      if ((c.sp_flag?.unconscious_h ?? 0) >= 1) continue
+      if ((c.character_text_version ?? 1) === 0) continue
+      await apiSystem.call('narrative', 'emit', 'character:greet', { target: c.id })
     }
   })
 

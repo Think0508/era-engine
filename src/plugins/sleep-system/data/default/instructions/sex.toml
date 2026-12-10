@@ -18,7 +18,7 @@ effects = [
   { type = "h_end_h", params = {} },
   # 目标恢复清醒（unconscious_h = 0 + unnormal 清 + sleeping 清）
   { type = "unconscious_h_clear", params = {}, target = "selected" },
-  { type = "narrative_emit", params = { event = "instruction:unconscious_h_end" } },
+  { type = "narrative_emit", params = { event = "h:unconscious_h_end" } },
 ]
 
 [[instructions]]

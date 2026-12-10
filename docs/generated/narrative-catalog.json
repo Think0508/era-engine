@@ -25,6 +25,998 @@
       ]
     },
     {
+      "id": "h:anal_beads",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:anal_beads (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:anal_beads_off",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:anal_beads_off (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:anal_caress",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:anal_caress (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:back_anal_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ]
+    },
+    {
+      "id": "h:back_cervix_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ]
+    },
+    {
+      "id": "h:back_hug_anal_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_hug_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ]
+    },
+    {
+      "id": "h:back_hug_cervix_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_hug_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ]
+    },
+    {
+      "id": "h:back_hug_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_hug_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ]
+    },
+    {
+      "id": "h:back_hug_womb_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_hug_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ]
+    },
+    {
+      "id": "h:back_lay_anal_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_lay_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ]
+    },
+    {
+      "id": "h:back_lay_cervix_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_lay_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ]
+    },
+    {
+      "id": "h:back_lay_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_lay_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ]
+    },
+    {
+      "id": "h:back_lay_womb_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_lay_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ]
+    },
+    {
+      "id": "h:back_riding_anal_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_riding_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ]
+    },
+    {
+      "id": "h:back_riding_cervix_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_riding_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ]
+    },
+    {
+      "id": "h:back_riding_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_riding_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ]
+    },
+    {
+      "id": "h:back_riding_womb_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_riding_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ]
+    },
+    {
+      "id": "h:back_seat_anal_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_seat_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ]
+    },
+    {
+      "id": "h:back_seat_cervix_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_seat_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ]
+    },
+    {
+      "id": "h:back_seat_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_seat_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ]
+    },
+    {
+      "id": "h:back_seat_womb_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_seat_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ]
+    },
+    {
+      "id": "h:back_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ]
+    },
+    {
+      "id": "h:back_stand_anal_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_stand_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ]
+    },
+    {
+      "id": "h:back_stand_cervix_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_stand_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ]
+    },
+    {
+      "id": "h:back_stand_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_stand_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ]
+    },
+    {
+      "id": "h:back_stand_womb_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_stand_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ]
+    },
+    {
+      "id": "h:back_womb_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:back_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ]
+    },
+    {
+      "id": "h:birth_control_pills_after",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:birth_control_pills_after (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:birth_control_pills_before",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:birth_control_pills_before (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:blowjob",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:blowjob (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ]
+    },
+    {
+      "id": "h:body_lubricant",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:body_lubricant (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:bondage",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:bondage (src/plugins/native-instructions/data/default/instructions/sex-sm.toml)"
+      ]
+    },
+    {
+      "id": "h:breast_caress",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:breast_caress (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:breast_sucking",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:breast_sucking (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:clean_blowjob",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:clean_blowjob (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ]
+    },
+    {
+      "id": "h:clit_caress",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:clit_caress (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:clit_clamp_off",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:clit_clamp_off (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:clit_clamp_on",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:clit_clamp_on (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:clit_love_egg",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:clit_love_egg (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:clomid",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:clomid (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:cunnilingus",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:cunnilingus (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:deep_throat",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:deep_throat (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ]
+    },
+    {
+      "id": "h:electric_message_stick",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:electric_message_stick (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:exhibitionism_sex_end",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:exhibitionism_sex_end (src/plugins/h-exposure/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:external_womb_massage",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:external_womb_massage (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:face_hug_anal_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:face_hug_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ]
+    },
+    {
+      "id": "h:face_hug_cervix_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:face_hug_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ]
+    },
+    {
+      "id": "h:face_hug_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:face_hug_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ]
+    },
+    {
+      "id": "h:face_hug_womb_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:face_hug_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ]
+    },
+    {
+      "id": "h:face_lay_anal_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:face_lay_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ]
+    },
+    {
+      "id": "h:face_lay_cervix_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:face_lay_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ]
+    },
+    {
+      "id": "h:face_lay_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:face_lay_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ]
+    },
+    {
+      "id": "h:face_lay_womb_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:face_lay_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ]
+    },
+    {
+      "id": "h:face_rub",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:face_rub (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ]
+    },
+    {
+      "id": "h:face_seat_anal_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:face_seat_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ]
+    },
+    {
+      "id": "h:face_seat_cervix_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:face_seat_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ]
+    },
+    {
+      "id": "h:face_seat_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:face_seat_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ]
+    },
+    {
+      "id": "h:face_seat_womb_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:face_seat_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ]
+    },
+    {
+      "id": "h:face_stand_anal_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:face_stand_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ]
+    },
+    {
+      "id": "h:face_stand_cervix_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:face_stand_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ]
+    },
+    {
+      "id": "h:face_stand_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:face_stand_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ]
+    },
+    {
+      "id": "h:face_stand_womb_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:face_stand_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ]
+    },
+    {
+      "id": "h:finger_insertion",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:finger_insertion (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:focus_blowjob",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:focus_blowjob (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ]
+    },
+    {
+      "id": "h:footjob",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:footjob (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ]
+    },
+    {
+      "id": "h:gag_off",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:gag_off (src/plugins/native-instructions/data/default/instructions/sex-sm.toml)"
+      ]
+    },
+    {
+      "id": "h:gag_on",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:gag_on (src/plugins/native-instructions/data/default/instructions/sex-sm.toml)"
+      ]
+    },
+    {
+      "id": "h:h_end",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:h_end (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:hand_blowjob",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:hand_blowjob (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ]
+    },
+    {
+      "id": "h:handjob",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:handjob (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ]
+    },
+    {
+      "id": "h:hidden_sex_end",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:hidden_sex_end (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:kiss_h",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:kiss_h (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:legjob",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:legjob (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ]
+    },
+    {
+      "id": "h:lick_anal",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:lick_anal (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:make_lick_anal",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:make_lick_anal (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:make_masturebate",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:make_masturebate (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:making_out",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:making_out (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:nipple_clamp_off",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:nipple_clamp_off (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:nipple_clamp_on",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:nipple_clamp_on (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:nipples_love_egg",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:nipples_love_egg (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:normal_anal_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:normal_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ]
+    },
+    {
+      "id": "h:normal_cervix_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:normal_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ]
+    },
+    {
+      "id": "h:normal_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:normal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ]
+    },
+    {
+      "id": "h:normal_womb_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:normal_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ]
+    },
+    {
+      "id": "h:open_anus",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:open_anus (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:open_labia",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:open_labia (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:orgasm_edge_off",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:orgasm_edge_off (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:orgasm_edge_on",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:orgasm_edge_on (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:paizuri",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:paizuri (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ]
+    },
+    {
+      "id": "h:philter",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:philter (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:pull_out_penis",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:pull_out_penis (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:put_condom",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:put_condom (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:remote_toy_level_up_in_h",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:remote_toy_level_up_in_h (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:remote_toy_off_in_h",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:remote_toy_off_in_h (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:remote_toy_on_in_h",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:remote_toy_on_in_h (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:riding_anal_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:riding_anal_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ]
+    },
+    {
+      "id": "h:riding_cervix_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:riding_cervix_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-cervix.toml)"
+      ]
+    },
+    {
+      "id": "h:riding_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:riding_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ]
+    },
+    {
+      "id": "h:riding_womb_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:riding_womb_sex (src/plugins/native-instructions/data/default/instructions/sex-insert-womb.toml)"
+      ]
+    },
+    {
+      "id": "h:rub_buttock",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:rub_buttock (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ]
+    },
+    {
+      "id": "h:sixty_nine",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:sixty_nine (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ]
+    },
+    {
+      "id": "h:sleep_obscenity",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:sleep_obscenity (src/plugins/sleep-system/data/default/instructions/obscenity.toml)"
+      ]
+    },
+    {
+      "id": "h:sleeping_pills",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:sleeping_pills (src/plugins/sleep-system/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:stimulate_g_point",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:stimulate_g_point (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ]
+    },
+    {
+      "id": "h:stimulate_sigmoid_colon",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:stimulate_sigmoid_colon (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ]
+    },
+    {
+      "id": "h:stimulate_vagina",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:stimulate_vagina (src/plugins/native-instructions/data/default/instructions/sex-insert-a.toml)"
+      ]
+    },
+    {
+      "id": "h:stop_endure",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:stop_endure (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:stop_sleep_obscenity",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:stop_sleep_obscenity (src/plugins/sleep-system/data/default/instructions/obscenity.toml)"
+      ]
+    },
+    {
+      "id": "h:take_condom_out",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:take_condom_out (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:time_stop_h",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:time_stop_h (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)"
+      ]
+    },
+    {
+      "id": "h:tits_blowjob",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:tits_blowjob (src/plugins/native-instructions/data/default/instructions/sex-wait-upon.toml)"
+      ]
+    },
+    {
+      "id": "h:twiddle_nipples",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:twiddle_nipples (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:unconscious_h",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:unconscious_h (src/plugins/sleep-system/data/default/instructions/obscenity.toml)"
+      ]
+    },
+    {
+      "id": "h:unconscious_h_end",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:unconscious_h_end (src/plugins/sleep-system/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:undress",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:undress (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:vibrator_insertion",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:vibrator_insertion (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:vibrator_insertion_anal",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:vibrator_insertion_anal (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:vibrator_insertion_anal_off",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:vibrator_insertion_anal_off (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:vibrator_insertion_off",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:vibrator_insertion_off (src/plugins/native-instructions/data/default/instructions/sex-item.toml)"
+      ]
+    },
+    {
+      "id": "h:wait_5_min_in_h",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:wait_5_min_in_h (src/plugins/native-instructions/data/default/instructions/sex.toml)"
+      ]
+    },
+    {
+      "id": "h:womb_os_caress",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:womb_os_caress (src/plugins/native-instructions/data/default/instructions/sex-insert-v.toml)"
+      ]
+    },
+    {
+      "id": "instruction:ask_exhibitionism_sex",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:ask_exhibitionism_sex (src/plugins/h-exposure/data/default/instructions/obscenity.toml)"
+      ]
+    },
+    {
+      "id": "instruction:ask_target_sleep",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:ask_target_sleep (src/plugins/sleep-system/data/default/instructions/daily.toml)"
+      ]
+    },
+    {
+      "id": "instruction:carry_target",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:carry_target (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)"
+      ]
+    },
+    {
       "id": "instruction:chat",
       "owner": "test-mod",
       "description": "聊天成功",
@@ -49,12 +1041,180 @@
       ]
     },
     {
+      "id": "instruction:embrace",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:embrace (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ]
+    },
+    {
+      "id": "instruction:end_follow",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:end_follow (src/plugins/native-instructions/data/default/instructions/daily.toml)"
+      ]
+    },
+    {
+      "id": "instruction:follow",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:follow (src/plugins/native-instructions/data/default/instructions/daily.toml)"
+      ]
+    },
+    {
+      "id": "instruction:hand_in_hand",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:hand_in_hand (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ]
+    },
+    {
+      "id": "instruction:kiss",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:kiss (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ]
+    },
+    {
+      "id": "instruction:lap_pillow",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:lap_pillow (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ]
+    },
+    {
+      "id": "instruction:listen_complaint",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:listen_complaint (src/plugins/native-instructions/data/default/instructions/daily.toml)"
+      ]
+    },
+    {
+      "id": "instruction:raise_skirt",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:raise_skirt (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ]
+    },
+    {
       "id": "instruction:rest",
       "owner": "test-mod",
       "description": "休息",
       "file": "mods/test-mod/definitions/narrative/blocks/rest.toml",
       "layers": [
         "mod"
+      ]
+    },
+    {
+      "id": "instruction:sleep",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:sleep (src/plugins/sleep-system/data/default/instructions/daily.toml)"
+      ]
+    },
+    {
+      "id": "instruction:stop_carry_target",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:stop_carry_target (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)"
+      ]
+    },
+    {
+      "id": "instruction:stroke",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:stroke (src/plugins/native-instructions/data/default/instructions/daily.toml)"
+      ]
+    },
+    {
+      "id": "instruction:take_shower",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:take_shower (src/plugins/native-instructions/data/default/instructions/daily.toml)"
+      ]
+    },
+    {
+      "id": "instruction:time_stop_off",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:time_stop_off (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)"
+      ]
+    },
+    {
+      "id": "instruction:time_stop_off_in_h",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:time_stop_off_in_h (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)"
+      ]
+    },
+    {
+      "id": "instruction:time_stop_on",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:time_stop_on (src/plugins/h-time-stop/data/default/instructions/time_stop.toml)"
+      ]
+    },
+    {
+      "id": "instruction:touch_anus",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:touch_anus (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ]
+    },
+    {
+      "id": "instruction:touch_breast",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:touch_breast (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ]
+    },
+    {
+      "id": "instruction:touch_buttocks",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:touch_buttocks (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ]
+    },
+    {
+      "id": "instruction:touch_clitoris",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:touch_clitoris (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ]
+    },
+    {
+      "id": "instruction:touch_head",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:touch_head (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
+      ]
+    },
+    {
+      "id": "instruction:touch_vagina",
+      "undeclared": true,
+      "sourceCount": 1,
+      "sources": [
+        "instruction:touch_vagina (src/plugins/native-instructions/data/default/instructions/obscenity.toml)"
       ]
     }
   ],

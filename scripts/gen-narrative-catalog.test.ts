@@ -71,6 +71,30 @@ describe('gen-narrative-catalog', () => {
     expect(md).toContain('- 触发来源: instruction:rest (a.toml)')
   })
 
+  it('未声明事件：emit 引用但无 [[events]] 声明 → MD/JSON 均标 undeclared 并带来源', () => {
+    const sources = gen.collectEmitSources([
+      {
+        file: 'src/plugins/x/data/default/instructions/a.toml',
+        data: { instructions: [{ id: 'rest', effects: [{ type: 'narrative_emit', params: { event: 'instruction:ghost' } }] }] },
+      },
+      {
+        file: 'src/plugins/x/data/default/instructions/b.toml',
+        data: { instructions: [{ id: 'wait', effects: [{ type: 'narrative_emit', params: { event: 'instruction:ghost' } }] }] },
+      },
+    ])
+    const md = gen.renderCatalog(new Map(), new Map(), sources)
+    expect(md).toContain('## instruction:ghost ⚠ 未声明（被 2 处引用）')
+    expect(md).toContain('a.toml')
+    expect(md).toContain('1 个未声明·待补')
+    const json = JSON.parse(gen.serializeCatalog(new Map(), new Map(), sources))
+    expect(json.events).toContainEqual(expect.objectContaining({ id: 'instruction:ghost', undeclared: true, sourceCount: 2 }))
+    expect(json.events[0].sources).toHaveLength(2)
+    // 已声明事件不重复出现在 undeclared 里
+    const declared = new Map([['instruction:rest', { id: 'instruction:rest', layers: new Set(['default']) }]])
+    const declaredSources = new Map([['instruction:rest', new Set(['instruction:rest (a.toml)'])]])
+    expect(gen.collectUndeclaredEvents(declared, declaredSources)).toEqual([])
+  })
+
   it('parseTomlFile 解析失败时抛出带文件名与原因的错误（主流程据此退出码 1）', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'narrative-catalog-'))
     const file = path.join(dir, 'broken.toml')

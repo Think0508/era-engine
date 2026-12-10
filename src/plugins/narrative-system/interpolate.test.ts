@@ -17,7 +17,7 @@ function catalog(phrases: [string, { when?: string; value: string }[]][]): Narra
 describe('interpolate', () => {
   beforeEach(() => errorReporter.clear())
   // conditionEngine 的 target 根路径 = selectedCharacterId + getEntity（生产环境由 buildNarrativeContext 提供）
-  const target = { name: '小师妹', 体型: 1 }
+  const target = { name: '小师妹', bodySize: 1 }
   const ctx = {
     target,
     selectedCharacterId: 'npc1',
@@ -27,7 +27,7 @@ describe('interpolate', () => {
 
   it('先短语后上下文变量，可嵌套', () => {
     const c = catalog([
-      ['breast_s', [{ when: 'target.体型 == 1', value: '平坦的胸部' }, { value: '丰满的胸部' }]],
+      ['breast_s', [{ when: 'target.bodySize == 1', value: '平坦的胸部' }, { value: '丰满的胸部' }]],
       ['nested', [{ value: '外层{breast_s}' }]],
     ])
     // 两个条目都满足条件时按权重随机；注入固定 rng 使断言确定（0 → 必选首项）
@@ -51,9 +51,9 @@ describe('interpolate', () => {
   })
 
   it('when 求值失败：告警并跳过该条目（不静默）', () => {
-    const c = catalog([['broken', [{ when: 'target.体型 ==', value: '坏条件' }, { value: '兜底' }]]])
+    const c = catalog([['broken', [{ when: 'target.bodySize ==', value: '坏条件' }, { value: '兜底' }]]])
     expect(interpolate('{broken}', ctx, c)).toBe('兜底')
-    const err = errorReporter.getErrors().find(e => e.message.includes('target.体型 =='))
+    const err = errorReporter.getErrors().find(e => e.message.includes('target.bodySize =='))
     expect(err).toBeDefined()
     expect(err?.severity).toBe('warning')
     expect(err?.file).toBe('test.toml')

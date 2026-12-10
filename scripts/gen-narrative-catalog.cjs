@@ -4,6 +4,7 @@
 // 扫描三层叙事数据（默认层 / 通用层 / 角色层），汇总成 docs/generated/narrative-catalog.md/.json：
 //   - 每个事件：owner、说明、触发来源（关联 narrative_emit 的指令）、上下文角色/参数、
 //     各层块数与文件、条件维度并集、覆盖状态、文本组预览
+//   - 被 narrative_emit 引用但未在 [[events]] 声明的事件：undeclared=true + 引用来源（待补内容）
 //   - 变体归组：文本相同、只有条件不同的块归为一组，只列条件维度并集（不列排列组合）
 //
 // 用法：
@@ -98,6 +99,17 @@ function collectEmitSources(files) {
   return sources
 }
 
+/** 被 emit 引用但未在 [[events]] 声明的事件 → { id, undeclared, sourceCount, sources } */
+function collectUndeclaredEvents(events, sources) {
+  const out = []
+  for (const [id, set] of sources) {
+    if (events.has(id)) continue
+    const list = [...set].sort(compareText)
+    out.push({ id, undeclared: true, sourceCount: list.length, sources: list })
+  }
+  return out.sort((a, b) => compareText(a.id, b.id))
+}
+
 /** 条件里出现的字段路径 → { key, variantCount }（variantCount = 不同条件表达式数） */
 function conditionDimensions(blocks) {
   const dims = new Map()
@@ -149,8 +161,9 @@ function compareBlocks(a, b) {
 }
 
 function renderCatalog(events, blocks, sources = new Map()) {
+  const undeclared = collectUndeclaredEvents(events, sources)
   const lines = ['# 叙事需求目录（生成物，勿手改）', '']
-  lines.push(`> 由 \`npm run catalog:narrative\` 生成。事件 ${events.size} 个。`, '')
+  lines.push(`> 由 \`npm run catalog:narrative\` 生成。事件 ${events.size} 个（${undeclared.length} 个未声明·待补）。`, '')
   for (const [id, decl] of [...events].sort(([a], [b]) => compareText(a, b))) {
     const bs = [...(blocks.get(id) ?? [])].sort(compareBlocks)
     const groups = variantGroups(bs)
@@ -188,14 +201,24 @@ function renderCatalog(events, blocks, sources = new Map()) {
     if (groups.length > 5) lines.push(`  - …其余 ${groups.length - 5} 组见 JSON`)
     lines.push('')
   }
+  for (const entry of undeclared) {
+    lines.push(`## ${entry.id} ⚠ 未声明（被 ${entry.sourceCount} 处引用）`, '')
+    lines.push(`- 状态: 未声明（待补）`)
+    const shown = entry.sources.slice(0, 5)
+    lines.push(`- 触发来源: ${shown.join(', ')}${entry.sources.length > shown.length ? ` …其余 ${entry.sources.length - shown.length} 处见 JSON` : ''}`)
+    lines.push('')
+  }
   return lines.join('\n')
 }
 
-function serializeCatalog(events, blocks) {
+function serializeCatalog(events, blocks, sources = new Map()) {
+  const declared = [...events.values()]
+    .sort((a, b) => compareText(a.id, b.id))
+    .map(e => ({ ...e, layers: [...e.layers].sort(compareText) }))
+  const allEvents = [...declared, ...collectUndeclaredEvents(events, sources)]
+    .sort((a, b) => compareText(a.id, b.id))
   return JSON.stringify({
-    events: [...events.values()]
-      .sort((a, b) => compareText(a.id, b.id))
-      .map(e => ({ ...e, layers: [...e.layers].sort(compareText) })),
+    events: allEvents,
     blocks: [...blocks]
       .sort(([a], [b]) => compareText(a, b))
       .map(([event, list]) => ({ event, blocks: [...list].sort(compareBlocks) })),
@@ -317,7 +340,7 @@ function generate() {
   const instructionFiles = collectInstructionFiles()
   const emitters = collectEmitSources(instructionFiles)
   const md = renderCatalog(events, blocks, emitters)
-  const json = serializeCatalog(events, blocks)
+  const json = serializeCatalog(events, blocks, emitters)
   let legacyMd
   if (LEGACY) {
     legacyMd = renderLegacyMap(buildLegacyRows(collectLegacySources(), collectSceneInstructions(instructionFiles)))
@@ -364,6 +387,7 @@ module.exports = {
   fileEquals,
   collectNarrativeFiles,
   collectEmitSources,
+  collectUndeclaredEvents,
   conditionDimensions,
   variantGroups,
   renderCatalog,

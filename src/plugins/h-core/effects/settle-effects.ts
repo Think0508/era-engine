@@ -402,7 +402,7 @@ export function registerSettleEffects(): void {
   // 嵌套执行用副本 ctx（executeEffects 会 Object.assign 覆盖 _targetIds/settlement）
   // 口上场景（2026-08-17）：success_event/fail_event 可选参数——对应 erArk CHAT/CHAT_FAILED
   // 双 behavior 各自的叙事事件；fail_event 缺省 = 无（失败不触发失败口上事件，大多数指令默认成功）；
-  // 二者均缺省 = 不触发（向后兼容外部 trigger_dialogue 用法）
+  // 二者均缺省 = 不触发。
   effectTypeRegistry.register('chat_settle', async (_p: any, execCtx: any) => {
     const targetIds = execCtx._targetIds as string[]
     const targetId = targetIds[0]

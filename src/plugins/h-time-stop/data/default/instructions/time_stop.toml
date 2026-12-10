@@ -104,5 +104,5 @@ tags = ["system:time_stop"]
 premises = ["HAVE_TARGET", "NOT_H", "NOT_SHOW_NON_H_IN_HIDDEN_SEX", "T_UNCONSCIOUS_FLAG_3", "TIRED_LE_74"]
 effects = [
   { type = "h_start_h", params = {} },
-  { type = "narrative_emit", params = { event = "instruction:time_stop_h" } },
+  { type = "narrative_emit", params = { event = "h:time_stop_h" } },
 ]

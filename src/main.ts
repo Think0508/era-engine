@@ -5,24 +5,18 @@ import { createPinia } from 'pinia'
 import { parse as parseTOML } from '@iarna/toml'
 import './style.css'
 import App from './App.vue'
-import { modLoader } from './core/mod-loader'
 import { gameContext } from './core/game-context'
-import { entitySystem } from './core/entity-system'
-import { eventBus } from './core/event-bus'
-import { apiSystem } from './core/api'
-import { commandRegistry } from './core/command-registry'
-import { bindingResolver } from './core/binding-resolver'
-import { conditionRegistry } from './core/condition-registry'
-import { PluginManager } from './core/plugin-manager'
-import { discoverPlugins, loadModPlugins, warnMissingPluginTomls } from './core/plugin-discovery'
+import { bootEngine } from './core/boot'
 import { EngineUIBridge } from './ui/engine-ui-bridge'
 import { themeManager } from './ui/theme/theme-manager'
 import { registerNativeCommands } from './ui/native-commands'
 import { useGameStore } from './ui/stores/game-store'
 import { useUIStore } from './ui/stores/ui-store'
+import { getEquipmentSlots } from './plugins/inventory-system/load'
 import { errorReporter } from './core/error-reporter'
 import { saveGame, autoSave } from './core/save-system'
 import configRaw from '../era-engine.config.toml?raw'
+import { createTauriModSource, getTauriModsDir } from './platform/tauri-mod-source'
 
 // 注释：读取活跃模组（era-engine.config.toml active_mod 为缺省；localStorage
 // 'era-engine:active-mod' 为运行时覆盖——切换模组界面写入后 reload）
@@ -121,10 +115,18 @@ async function main(): Promise<void> {
     return
   }
 
-  // 注释：2. 加载活跃模组（loadMod 内部已注册 characters + locations 到 entity-system）
-  await modLoader.loadMod(activeModName)
-  const mod = modLoader.getMod()
-  if (!mod) throw new Error('模组加载失败')
+  // 注释：2. 启动核心（loadMod → 上下文 → 插件生命周期）——与测试基座共用 src/core/boot.ts。
+  // 外部磁盘 TOML 覆盖层只在 Tauri 下存在（ADR-0032）；Web/测试返回 null = 只用打包内容。
+  const modSource = await createTauriModSource()
+  if (modSource) {
+    try {
+      const dir = await getTauriModsDir()
+      if (dir) console.info(`[mods] 外部 mod 目录：${dir}`)
+    } catch (err) {
+      console.warn('读取外部 mod 目录失败（继续使用打包内容）：', err)
+    }
+  }
+  const { mod } = await bootEngine(activeModName, { reset: false, modSource })
 
   // 注释：2.5 加载画面素材（方案 B，2026-08-10）——mod meta.toml 声明 loading_video/loading_image
   // 路径相对 mod 根（如 "assets/loading.gif"）；未声明 → 保持 index.html 的闪烁文字 fallback（不报错）。
@@ -151,36 +153,8 @@ async function main(): Promise<void> {
     }
   }
 
-  // 注释：3. 加载 bindings
-  bindingResolver.loadBindings(mod.bindings)
-
-  // 注释：4. 注册 condition fields
-  conditionRegistry.clear()
-  conditionRegistry.registerFromAttributes(mod.attributes)
-  conditionRegistry.registerFromBindings(mod.bindings)
-
-  // 注释：6. 设置玩家和起始地点（mod meta.toml 声明，缺省兜底）
-  gameContext.setPlayer(mod.playerCharacter ?? 'player')
-  const startLoc = entitySystem.get('location', mod.startingLocation ?? '') as any
-  if (startLoc) {
-    gameContext.setLocation(startLoc)
-  } else {
-    // 注释：mod 未声明起始地点或地点不存在 → 取第一个地点兜底
-    const firstLoc = mod.locations.values().next().value as any
-    if (firstLoc) gameContext.setLocation(firstLoc)
-  }
-
-  // 注释：7. 创建 PluginManager 并发现引擎插件
-  const pluginManager = new PluginManager(apiSystem, eventBus, commandRegistry)
-
-  // 注释：插件发现唯一实现（main.ts 与测试基座共用）：
-  // eager glob 只此一处，避免 plugin.toml 同时 eager/lazy 触发 INEFFECTIVE_DYNAMIC_IMPORT
-  const discovery = discoverPlugins()
-  warnMissingPluginTomls(discovery)
-  const modPlugins = await loadModPlugins(activeModName)
-
-  // 注释：8. 加载插件（onLoad → onEnable，含 data_dependencies topo-sort）
-  await pluginManager.loadPlugins(discovery.enginePlugins, modPlugins)
+  // 注释：3. 起始地点（bootEngine 已按 mod meta 设置；此处只取 id 供 UI 刷新）
+  const startLocationId = gameContext.getContext().location?.id ?? 'town_square'
 
   // 注释：9. 加载主题
   try {
@@ -194,15 +168,15 @@ async function main(): Promise<void> {
   bridge.start()
   bridge.syncInitialState()
 
-  // 注释：11. 同步 mod 的 calendar/equipmentSlots + 刷新当前地点角色
+  // 注释：11. 同步 calendar/装备槽位 + 刷新当前地点角色
   const gameStore = useGameStore(pinia)
   gameStore.setCalendar(mod.calendar ? {
     month_names: mod.calendar.month_names,
     weekday_names: mod.calendar.weekday_names,
     hour_names: mod.calendar.hour_names,
   } : null)
-  gameStore.setEquipmentSlots(mod.equipmentSlots)
-  bridge.refreshCharactersAtLocation(startLoc?.id ?? 'town_square')
+  gameStore.setEquipmentSlots(getEquipmentSlots())
+  bridge.refreshCharactersAtLocation(startLocationId)
 
   // 注释：12. 注册非插件覆盖的原生指令（audit-d I-5 修复：原 cheatCommands=true/setTheme('modern')
   // 调试默认值进生产——作弊指令现默认关闭（@ 前缀指令被 CommandBar 过滤），主题走 mod 主题+用户偏好）

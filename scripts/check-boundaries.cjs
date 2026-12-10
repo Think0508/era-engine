@@ -8,6 +8,8 @@
  *      的 [meta] dependencies / extends 中声明了 B
  *   3. src/plugins 不得 import mods
  *   4. 插件依赖不得成环
+ *   5. src/plugins 不得 import src/ui（依赖方向只能是 ui → plugins）
+ *   6. src/ui 不得 import src/plugins、mods（UI 只能经公共 API / game-store 访问游戏数据）
  *
  * 测试文件（*.test.ts）不在检查范围：集成测试必须能同时接线多个插件。
  * 用法：node scripts/check-boundaries.cjs
@@ -86,11 +88,14 @@ function ownerOf(rel) {
 function checkFile(file, violations) {
   const rel = relPosix(file)
   const owner = ownerOf(rel)
-  if (owner.kind !== 'core' && owner.kind !== 'plugin') return
+  if (owner.kind !== 'core' && owner.kind !== 'plugin' && owner.kind !== 'ui') return
   const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/)
   lines.forEach((line, i) => {
     // 注释行不参与（避免把「禁止 import ...」之类的说明当成真实 import）
     if (/^\s*(\/\/|\*)/.test(line)) return
+    // 类型 import 运行时被擦除，不构成层依赖（与 core 内部环检查同口径）。
+    // 约定：纯类型导入一律写 `import type` / `export type`。
+    if (/^\s*(import|export)\s+type\b/.test(line)) return
     const m = line.match(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/)
     if (!m) return
     const target = resolveImport(file, m[1])
@@ -132,10 +137,110 @@ function checkFile(file, violations) {
         suggestion: '插件只消费通过模组加载器传入的数据',
       })
     }
+    if (owner.kind === 'plugin' && targetOwner.kind === 'ui') {
+      violations.push({
+        at,
+        rule: '插件不得 import ui 层',
+        target: targetRel,
+        suggestion: '依赖方向只能是 ui → plugins；插件通过 API/事件通知 UI',
+      })
+    }
+    if (owner.kind === 'ui' && targetOwner.kind === 'plugin') {
+      violations.push({
+        at,
+        rule: 'ui 不得直接 import 插件内部',
+        target: targetRel,
+        suggestion: '经公共 API（apiSystem.call/callSync）或 game-store 镜像访问游戏数据',
+      })
+    }
+    if (owner.kind === 'ui' && targetRel.startsWith('mods/')) {
+      violations.push({
+        at,
+        rule: 'ui 不得 import mod',
+        target: targetRel,
+        suggestion: 'UI 只消费引擎/插件提供的运行时数据',
+      })
+    }
   })
 }
 
-/** 插件依赖成环检查（沿 [meta] extends + dependencies 走图） */
+/**
+ * core 内部 import 环检查（2026-12-09）。
+ * 规则：src/core 内部的运行时 import 图不得有 size>1 的强连通分量或自环。
+ * 只统计运行时 import；`import type` / `export type` 被类型擦除，不算。
+ * 说明：`import { type A, type B }` 这类混合语句无法静态区分，按运行时边保守处理。
+ */
+function checkCoreCycles(violations) {
+  const coreDir = path.join(SRC, 'core')
+  if (!fs.existsSync(coreDir)) return
+  const files = walk(coreDir)
+  const known = new Set(files.map((f) => relPosix(f)))
+  const graph = new Map()
+  for (const file of files) {
+    const from = relPosix(file)
+    const targets = new Set()
+    const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/)
+    for (const line of lines) {
+      // 注释行不参与（文档里的 import 示例不是真实依赖）
+      if (/^\s*(\/\/|\*|\/\*)/.test(line)) continue
+      if (/^\s*(import|export)\s+type\b/.test(line)) continue
+      const m = line.match(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/)
+      if (!m) continue
+      const target = resolveImport(file, m[1])
+      if (!target) continue
+      const targetRel = relPosix(target)
+      if (known.has(targetRel)) targets.add(targetRel)
+    }
+    graph.set(from, [...targets])
+  }
+
+  // Tarjan SCC
+  let nextIndex = 0
+  const stack = []
+  const onStack = new Set()
+  const indices = new Map()
+  const low = new Map()
+  const components = []
+  const strongConnect = (v) => {
+    indices.set(v, nextIndex)
+    low.set(v, nextIndex)
+    nextIndex++
+    stack.push(v)
+    onStack.add(v)
+    for (const w of graph.get(v) || []) {
+      if (!indices.has(w)) {
+        strongConnect(w)
+        low.set(v, Math.min(low.get(v), low.get(w)))
+      } else if (onStack.has(w)) {
+        low.set(v, Math.min(low.get(v), indices.get(w)))
+      }
+    }
+    if (low.get(v) === indices.get(v)) {
+      const comp = []
+      let w
+      do {
+        w = stack.pop()
+        onStack.delete(w)
+        comp.push(w)
+      } while (w !== v)
+      if (comp.length > 1) components.push(comp)
+    }
+  }
+  for (const v of graph.keys()) if (!indices.has(v)) strongConnect(v)
+  for (const [v, targets] of graph) if (targets.includes(v)) components.push([v])
+
+  for (const comp of components) {
+    const sorted = [...comp].sort()
+    violations.push({
+      at: 'src/core',
+      rule: 'core 内部 import 成环',
+      target: sorted.join(' -> '),
+      suggestion: '把共享部分抽成叶子模块（类型/状态/纯函数），或改为注册式注入；不要让门面模块反向依赖消费者',
+    })
+  }
+}
+
+/** 插件依赖成环检查：import 依赖（extends/dependencies）与 data_dependencies 合并成一张图 */
 function checkDependencyCycles(violations) {
   const pluginsDir = path.join(SRC, 'plugins')
   if (!fs.existsSync(pluginsDir)) return
@@ -143,24 +248,51 @@ function checkDependencyCycles(violations) {
     .readdirSync(pluginsDir, { withFileTypes: true })
     .filter((e) => e.isDirectory() && fs.existsSync(path.join(pluginsDir, e.name, 'plugin.toml')))
     .map((e) => e.name)
+  const docCache = new Map()
+  const readDoc = (name) => {
+    if (!docCache.has(name)) {
+      docCache.set(name, TOML.parse(fs.readFileSync(path.join(pluginsDir, name, 'plugin.toml'), 'utf8')))
+    }
+    return docCache.get(name)
+  }
+  const provides = new Map()
+  for (const name of names) {
+    for (const capability of readDoc(name).data_dependencies?.provides || []) {
+      if (!provides.has(capability)) provides.set(capability, [])
+      provides.get(capability).push(name)
+    }
+  }
+  const graph = new Map()
+  for (const name of names) {
+    const out = new Set(declaredDependencies(name))
+    for (const capability of readDoc(name).data_dependencies?.depends_on || []) {
+      for (const provider of provides.get(capability) || []) out.add(provider)
+    }
+    graph.set(name, [...out].filter((dep) => names.includes(dep)))
+  }
+
   const visited = new Set()
   const stack = []
+  const reported = new Set()
   const visit = (name) => {
     if (visited.has(name)) return
     const at = stack.indexOf(name)
     if (at !== -1) {
-      violations.push({
-        at: `src/plugins/${name}/plugin.toml`,
-        rule: '插件依赖存在环',
-        target: [...stack.slice(at), name].join(' -> '),
-        suggestion: '断开环：共用部分下沉 core，或改为运行时 API/事件通信',
-      })
+      const chain = [...stack.slice(at), name]
+      const key = [...new Set(chain)].sort().join(',')
+      if (!reported.has(key)) {
+        reported.add(key)
+        violations.push({
+          at: `src/plugins/${name}/plugin.toml`,
+          rule: '插件依赖存在环（import 依赖 + data_dependencies 合并图）',
+          target: chain.join(' -> '),
+          suggestion: '断开环：共用部分下沉 core，或把其中一条改为运行时软服务（apiSystem.has 守卫）',
+        })
+      }
       return
     }
     stack.push(name)
-    for (const dep of declaredDependencies(name)) {
-      if (fs.existsSync(path.join(pluginsDir, dep, 'plugin.toml'))) visit(dep)
-    }
+    for (const dep of graph.get(name) || []) visit(dep)
     stack.pop()
     visited.add(name)
   }
@@ -169,6 +301,7 @@ function checkDependencyCycles(violations) {
 
 const violations = []
 checkDependencyCycles(violations)
+checkCoreCycles(violations)
 for (const file of walk(SRC)) checkFile(file, violations)
 
 if (violations.length === 0) {

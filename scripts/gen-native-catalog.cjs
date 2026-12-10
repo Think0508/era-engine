@@ -108,7 +108,7 @@ panel = { big_male = "X", big_female = "X", small_male = "x", small_female = "x"
 
 [groups]               # 新增关系组（元素 = 类型名 或 { pair = "词表" }）
 "新组" = ["已定义类型", { pair = "parent_child" }]`,
-    note: `h-core/data/default/relations.toml ·
+    note: `character-system/data/default/relations.toml ·
 关系有向，端对×端；groups 引用未定义 pair/类型 → 校验报错；mod 可覆盖/新增`,
   },
 

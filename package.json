@@ -19,6 +19,7 @@
     "scan:attrs": "node scripts/scan-attr-refs.cjs",
     "scan:erark": "node scripts/scan-erark-defs.cjs",
     "check:boundaries": "node scripts/check-boundaries.cjs",
+    "check:api": "node scripts/check-api-contract.cjs",
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
     "format": "prettier --write",
@@ -26,6 +27,7 @@
   },
   "dependencies": {
     "@iarna/toml": "^2.2.5",
+    "@tauri-apps/api": "^2.13.0",
     "@vueuse/core": "^14.3.0",
     "dexie": "^4.4.4",
     "pinia": "^3.0.4",

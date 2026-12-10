@@ -19,6 +19,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run check:boundaries
+      - run: npm run check:api
       - run: npm test
       - run: npm run check:catalog
       - run: npm run validate

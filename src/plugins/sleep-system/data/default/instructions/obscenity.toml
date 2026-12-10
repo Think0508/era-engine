@@ -17,7 +17,7 @@ premises = ["HAVE_TARGET", "NOT_H", "NOT_SHOW_NON_H_IN_HIDDEN_SEX", "T_ACTION_SL
 effects = [
   # 目标 unconscious_h = 1（睡眠）+ unnormal bit5,6
   { type = "unconscious_h_set", params = { level = 1 }, target = "selected" },
-  { type = "trigger_dialogue", params = { scene = "sleep_obscenity" } },
+  { type = "narrative_emit", params = { event = "instruction:sleep_obscenity" } },
 ]
 
 [[instructions]]
@@ -31,7 +31,7 @@ premises = ["HAVE_TARGET", "NOT_H", "T_ACTION_SLEEP", "T_UNCONSCIOUS_FLAG_1", "T
 effects = [
   # A1 修复：wake=false——只清无意识奸标记，目标继续睡（行为=SLEEP 保留；清醒判定靠 sleeping）
   { type = "unconscious_h_clear", params = { wake = false }, target = "selected" },
-  { type = "trigger_dialogue", params = { scene = "stop_sleep_obscenity" } },
+  { type = "narrative_emit", params = { event = "instruction:stop_sleep_obscenity" } },
 ]
 
 [[instructions]]
@@ -44,5 +44,5 @@ priority = 50
 premises = ["HAVE_TARGET", "NOT_H", "NOT_SHOW_NON_H_IN_HIDDEN_SEX", "T_UNCONSCIOUS_FLAG", "TIRED_LE_74"]
 effects = [
   { type = "h_start_h", params = {} },
-  { type = "trigger_dialogue", params = { scene = "unconscious_h" } },
+  { type = "narrative_emit", params = { event = "instruction:unconscious_h" } },
 ]

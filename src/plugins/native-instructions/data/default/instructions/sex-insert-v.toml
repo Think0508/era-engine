@@ -90,7 +90,7 @@ effects = [
   { type = "pain_by_part", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "normal_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:normal_sex" } },
 ]
 
 # ═══ back_sex（6304）═══════════════════════════════════════════════
@@ -132,7 +132,7 @@ effects = [
   { type = "pain_by_part", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_sex" } },
 ]
 
 # ═══ riding_sex（6305）═══════════════════════════════════════════════
@@ -174,7 +174,7 @@ effects = [
   { type = "pain_by_part", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "riding_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:riding_sex" } },
 ]
 
 # ═══ back_riding_sex（6306）═══════════════════════════════════════════
@@ -216,7 +216,7 @@ effects = [
   { type = "pain_by_part", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_riding_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_riding_sex" } },
 ]
 
 # ═══ face_seat_sex（6307）═════════════════════════════════════════════
@@ -258,7 +258,7 @@ effects = [
   { type = "pain_by_part", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "face_seat_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:face_seat_sex" } },
 ]
 
 # ═══ back_seat_sex（6308）═════════════════════════════════════════════
@@ -300,7 +300,7 @@ effects = [
   { type = "pain_by_part", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_seat_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_seat_sex" } },
 ]
 
 # ═══ face_stand_sex（6309）════════════════════════════════════════════
@@ -346,7 +346,7 @@ effects = [
   { type = "pain_by_part", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "face_stand_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:face_stand_sex" } },
 ]
 
 # ═══ back_stand_sex（6310）════════════════════════════════════════════
@@ -392,7 +392,7 @@ effects = [
   { type = "pain_by_part", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_stand_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_stand_sex" } },
 ]
 
 # ═══ face_hug_sex（6311）═════════════════════════════════════════════
@@ -438,7 +438,7 @@ effects = [
   { type = "pain_by_part", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "face_hug_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:face_hug_sex" } },
 ]
 
 # ═══ back_hug_sex（6312）═════════════════════════════════════════════
@@ -482,7 +482,7 @@ effects = [
   { type = "pain_by_part", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_hug_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_hug_sex" } },
 ]
 
 # ═══ face_lay_sex（6313）═════════════════════════════════════════════
@@ -524,7 +524,7 @@ effects = [
   { type = "pain_by_part", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "face_lay_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:face_lay_sex" } },
 ]
 
 # ═══ back_lay_sex（6314）═════════════════════════════════════════════
@@ -566,7 +566,7 @@ effects = [
   { type = "pain_by_part", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_lay_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_lay_sex" } },
 ]
 
 # ═══ stimulate_g_point（6315）════════════════════════════════════════
@@ -606,7 +606,7 @@ effects = [
   { type = "pain_by_part", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "stimulate_g_point" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:stimulate_g_point" } },
 ]
 
 # ═══ womb_os_caress（6316）═══════════════════════════════════════════
@@ -651,5 +651,5 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "68", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "60", value = 1 } },
   { type = "sex_insert", target = "selected", params = { part = "vagina" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "womb_os_caress" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:womb_os_caress" } },
 ]

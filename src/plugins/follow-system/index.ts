@@ -8,7 +8,7 @@
 //   - 强制跟随（2）：每游戏小时强制移动到玩家位置（judge_character_follow ==2）
 //   - 疲劳自动解除（judge_character_tired_sleep）：可选绑定 hp ≤1 → 解除 + follow_tired 口上
 //   - 离线归零：角色离线（character:offline）→ 解除（reason=offline）
-//   - 口上抑制：跟随者到达不打招呼（dialogue registerSceneCharFilter('greet')，talk.py:56）
+//   - 口上抑制：跟随者到达不打招呼（narrative registerEventFilter('character:greet')，talk.py:56）
 
 import { conditionEngine } from '../../core/condition-engine'
 import type { PluginContext } from '../../core/types'
@@ -28,8 +28,8 @@ export type FollowEndReason = 'instruction' | 'fatigue' | 'offline'
 // 注释：跟随模式合法区间（3 已移除，仅 0-2/4 可用）
 const VALID_MODES = new Set([0, 1, 2, 4])
 
-// 注释：greet 过滤器只注册一次（onEnable 重复执行/HMR 不重复注册）
-let greetFilterRegistered = false
+// 注释：greet 事件过滤器只注册一次（onEnable 重复执行/HMR 不重复注册）；注销函数由 reset 调用
+let unregisterGreetFilter: (() => void) | null = null
 
 // 注释：读角色跟随模式
 function getFollowModeById(charId: string): number {
@@ -142,10 +142,21 @@ async function runFollowAi(): Promise<void> {
     if (hp !== null && hp !== undefined && Number(hp) <= 1) {
       narrativeLog.write(`${c.name ?? c.id} 太累了，无法继续跟随`, 'system', 'follow-system')
       endFollow(c.id, 'fatigue')
-      // 注释：口上场景 follow_tired——mod 可写反应式口上（无则静默）
+      // 注释：叙事事件 character:follow_tired——mod 可写反应式口上（无则静默）
       try {
-        await apiSystem.call('dialogue', 'triggerScene', 'follow_tired', c.id)
-      } catch { /* dialogue 未就绪，跳过 */ }
+        await apiSystem.call('narrative', 'emit', 'character:follow_tired', { target: c.id })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err)
+        // narrative-system 未启用属可选集成；真实错误照报
+        if (!msg.includes('narrative')) {
+          errorReporter.report({
+            source: 'follow-system',
+            severity: 'warning',
+            message: `触发叙事事件 'character:follow_tired' 失败：${msg}`,
+            suggestion: '检查 narrative-system 是否启用、事件数据是否正确',
+          })
+        }
+      }
       continue
     }
 
@@ -160,8 +171,8 @@ async function runFollowAi(): Promise<void> {
 
 // 注释：onLoad——注册效果类型 + 前提
 export function onLoad(_ctx: PluginContext): void {
-  // 测试/重启用：greet 过滤器的一次性注册标志（过滤器本体由 dialogue-system 的重置清空）
-  registerResettable({ id: 'plugin:follow-system', scopes: ['test'], reset: () => { greetFilterRegistered = false } })
+  // 测试/重启用：greet 事件过滤器的注销（过滤器本体在 narrative-system 的运行时状态里）
+  registerResettable({ id: 'plugin:follow-system', scopes: ['test'], reset: () => { unregisterGreetFilter?.(); unregisterGreetFilter = null } })
   // 注释：set_follow——设置跟随模式（指令效果链用；等价 erArk 效果 363/365）
   effectTypeRegistry.register('set_follow', async (params: any, execCtx: any) => {
     // 注释：mode 必填——缺省默认 0 会把"邀请同行"静默变成"结束同行"（复刻批次漏写参数的陷阱）
@@ -258,20 +269,23 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
     }
   })
 
-  // 注释：注册 greet 过滤器——跟随者到达不打招呼（erArk talk.py:56 NOT_FOLLOW）
+  // 注释：注册 character:greet 事件过滤器——跟随者到达不打招呼（erArk talk.py:56 NOT_FOLLOW）
   // 必须 await：apiSystem.call 返回 Promise，同步 try/catch 捕不到拒绝（unhandled rejection）
-  // 失败不置位 flag——HMR/重载后可重试
-  if (!greetFilterRegistered) {
+  // 失败不置位——HMR/重载后可重试
+  // 注：is_follow 存于 sp_flag（setFollowMode 唯一写入点）；过滤器语义与旧 greet 场景过滤器一致
+  //（非 0 跟随模式均抑制），不限于模式 1。
+  if (!unregisterGreetFilter) {
     try {
-      await ctx.api.call('dialogue', 'registerSceneCharFilter', 'greet', (charId: string) => {
-        return getFollowModeById(charId) !== 0
+      const off = await ctx.api.call('narrative', 'registerEventFilter', 'character:greet', (eventCtx: any) => {
+        const id = eventCtx?.target?.id
+        return id ? getFollowModeById(id) !== 0 : false
       })
-      greetFilterRegistered = true
+      unregisterGreetFilter = typeof off === 'function' ? off : null
     } catch {
       errorReporter.report({
         source: 'follow-system',
         severity: 'warning',
-        message: `注册 greet 过滤器失败（dialogue-system 未就绪）`,
+        message: `注册 character:greet 事件过滤器失败（narrative-system 未就绪）`,
         suggestion: '跟随者到达时仍会打招呼（口上抑制未生效）',
       })
     }

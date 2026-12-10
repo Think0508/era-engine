@@ -31,7 +31,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "52", value = 1 } },
   # TODO(panel)：BONDAGE 面板未实现，当前默认双手缚（id=1）
   { type = "bind", target = "selected", params = { bondageId = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "bondage" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:bondage" } },
 ]
 
 # ═══ gag_on（6506）═════════════════════════════════════════════════
@@ -58,7 +58,7 @@ effects = [
   { type = "settle_state", params = { state = "恐怖", baseValue = 10 } },
   { type = "h_experience", target = "selected", params = { expId = "51", value = 1 } },
   { type = "toy_equip", target = "selected", params = { slot = 14, itemId = "口球" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "gag_on" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:gag_on" } },
 ]
 
 # ═══ gag_off（6507）═════════════════════════════════════════════════
@@ -84,5 +84,5 @@ effects = [
   { type = "settle_trust" },
   { type = "settle_state", params = { state = "恐怖", baseValue = 10 } },
   { type = "toy_unequip", target = "selected", params = { slot = 14 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "gag_off" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:gag_off" } },
 ]

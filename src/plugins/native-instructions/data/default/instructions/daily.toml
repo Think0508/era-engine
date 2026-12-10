@@ -77,8 +77,8 @@ tags = ["kind:play", "system:h-core"]
 effects = [
   # erArk handle_chat（handle_instruct.py:455-465）：talk_count > 发起者话术技能+1 → 失败链，否则成功链
   # talk_count 时间衰减与 +1 由 chat_settle 内部处理（复刻 settle_behavior.py:560-581）
-  # 成败口上（2026-08-17）：success_scene/fail_scene = erArk CHAT/CHAT_FAILED 双 behavior 口上
-  { type = "chat_settle", params = { fail_effects = "chat_fail_chain", success_effects = "chat_success_chain", success_scene = "chat", fail_scene = "chat_failed" } },
+  # 成败叙事事件（2026-08-17，Task 6 迁移）：success_event/fail_event = erArk CHAT/CHAT_FAILED 双 behavior 口上
+  { type = "chat_settle", params = { fail_effects = "chat_fail_chain", success_effects = "chat_success_chain", success_event = "instruction:chat", fail_event = "instruction:chat_failed" } },
 ]
 
 # ═══ stroke（1005）═══════════════════════════════════════════════════
@@ -118,7 +118,7 @@ effects = [
   # 62 TARGET_ADD_SMALL_DISGUST：反感 +（time+5）× 反发刻印修正（default.py:3674-3695）
   { type = "settle_state", params = { state = "反感", baseValue = 5 } },
   # 口上触发：scene='stroke'（erArk talk/daily/stroke.csv → talk-common behavior/daily/stroke.toml）
-  { type = "trigger_dialogue", params = { scene = "stroke" } },
+  { type = "narrative_emit", params = { event = "instruction:stroke" } },
 ]
 
 # ═══ rest（1012）═══════════════════════════════════════════════════
@@ -154,7 +154,7 @@ effects = [
   { type = "recover_permil", target = "selected_optional", params = { attr = "气力", rate = 200 } },
   # 口上触发：scene='rest'（erArk talk/daily/rest.csv → talk-common behavior/daily/rest.toml）
   # target=selected_optional：有选中角色时走角色轨口上，无目标时静默走场景通用口上
-  { type = "trigger_dialogue", target = "selected_optional", params = { scene = "rest" } },
+  { type = "narrative_emit", target = "selected_optional", params = { event = "instruction:rest" } },
 ]
 # ═══ take_shower（1015）═══════════════════════════════════════════════
 # erArk InstructConfig.csv:38 + Behavior_Data.csv:21（duration=30） + Behavior_Effect.csv:20
@@ -199,7 +199,7 @@ effects = [
   { type = "record_shower_time", target = "self" },
   # 1751 FACILITY_DAMAGE_CHECK（default.py:2753-2784）——TODO：设施损坏/方舟基建专属，不搬
   # 口上触发：scene='take_shower'（erArk data/talk/daily/take_shower.csv → talk-common behavior/daily/take_shower.toml）
-  { type = "trigger_dialogue", target = "self", params = { scene = "take_shower" } },
+  { type = "narrative_emit", target = "self", params = { event = "instruction:take_shower" } },
 ]
 # ═══ follow（1019）═══════════════════════════════════════════════
 # erArk InstructConfig.csv:42 + Behavior_Data.csv:24（behavior cid 115，duration=5）
@@ -227,7 +227,7 @@ effects = [
   # 363 TARGET_INTELLIGENT_FOLLOW_ON：目标 is_follow=1（智能跟随）
   { type = "set_follow", target = "selected", params = { mode = 1 } },
   # 口上触发：scene='follow'（erArk data/talk/daily/follow.csv → talk-common behavior/daily/follow.toml）
-  { type = "trigger_dialogue", target = "selected", params = { scene = "follow" } },
+  { type = "narrative_emit", target = "selected", params = { event = "instruction:follow" } },
 ]
 
 # ═══ end_follow（1020）═══════════════════════════════════════════════
@@ -255,7 +255,7 @@ effects = [
   # 365 TARGET_INTELLIGENT_FOLLOW_OFF：目标 is_follow=0
   { type = "set_follow", target = "selected", params = { mode = 0 } },
   # 口上触发：scene='end_follow'（erArk data/talk/daily/end_follow.csv → talk-common behavior/daily/end_follow.toml）
-  { type = "trigger_dialogue", target = "selected", params = { scene = "end_follow" } },
+  { type = "narrative_emit", target = "selected", params = { event = "instruction:end_follow" } },
 ]
 # ═══ listen_complaint（1024）═══════════════════════════════════════════════
 # erArk InstructConfig.csv:47 + Behavior_Data.csv:28（behavior cid 119，duration=45）
@@ -301,7 +301,7 @@ effects = [
   # CVE_A1_E|80_G_1：自己 对话经验 +1
   { type = "h_experience", target = "self", params = { expId = "80", value = 1 } },
   # 口上触发：scene='listen_complaint'（erArk data/talk/daily/listen_complaint.csv → talk-common behavior/daily/listen_complaint.toml）
-  { type = "trigger_dialogue", target = "selected", params = { scene = "listen_complaint" } },
+  { type = "narrative_emit", target = "selected", params = { event = "instruction:listen_complaint" } },
 ]
 # ═══ apologize（1023）═══════════════════════════════════════════════
 # erArk InstructConfig.csv:46 + Behavior_Data.csv:26-27（behavior cid 117/118，duration=60）
@@ -327,7 +327,7 @@ premises = ["HAVE_TARGET", "TARGET_ANGRY_WITH_PLAYER", "NO_TARGET_OR_TARGET_CAN_
 tags = ["kind:social", "system:h-core"]
 effects = [
   # handle_apologize 特殊减怒 + 成败分支（handle_instruct.py:964-974）
-  { type = "apologize_settle", target = "selected", params = { success_effects = "apologize_success_chain", fail_effects = "apologize_fail_chain", success_scene = "apologize", fail_scene = "apologize_failed" } },
+  { type = "apologize_settle", target = "selected", params = { success_effects = "apologize_success_chain", fail_effects = "apologize_fail_chain", success_event = "instruction:apologize", fail_event = "instruction:apologize_failed" } },
 ]
 # ═══ ask_target_rest（1021）═══════════════════════════════════════════════
 # erArk InstructConfig.csv:44 + handle_instruct.py:939-946（无 Behavior_Effect 链；

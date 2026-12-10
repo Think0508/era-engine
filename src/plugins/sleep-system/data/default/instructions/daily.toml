@@ -45,7 +45,7 @@ effects = [
   #   add_small_semen_point 效果由 sleep-system 注册）
   { type = "add_small_semen_point", params = {}, target = "self" },
   # 1751 FACILITY_DAMAGE_CHECK——TODO(sleep-system)：设施损坏检查（方舟世界观专属，不搬）
-  { type = "trigger_dialogue", params = { scene = "sleep" }, target = "self" },
+  { type = "narrative_emit", params = { event = "instruction:sleep" }, target = "self" },
 ]
 
 [[instructions]]
@@ -60,5 +60,5 @@ premises = ["HAVE_TARGET", "NOT_H", "TARGET_TIRED_GE_75", "T_NORMAL_1", "T_NORMA
 # 睡到 wake_hour 6:00）——setBehavior 发 npc:behavior_started(type=sleep) → 睡眠标记自动置位
 effects = [
   { type = "ask_sleep", params = {}, target = "selected" },
-  { type = "trigger_dialogue", params = { scene = "ask_target_sleep" } },
+  { type = "narrative_emit", params = { event = "instruction:ask_target_sleep" } },
 ]

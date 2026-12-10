@@ -23,5 +23,5 @@ premises = ["HAVE_TARGET", "TARGET_IS_H", "T_NPC_NOT_ACTIVE_H", "TARGET_NOT_IN_H
 effects = [
   # 结束 H（526/528/404/631 引擎封装；露出模式清除由 h:end 监听统一处理）
   { type = "h_end_h", params = {} },
-  { type = "trigger_dialogue", params = { scene = "exhibitionism_sex_end" } },
+  { type = "narrative_emit", params = { event = "instruction:exhibitionism_sex_end" } },
 ]

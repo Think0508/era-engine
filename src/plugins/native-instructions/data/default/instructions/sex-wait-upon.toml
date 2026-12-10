@@ -38,7 +38,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "30", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "41", value = 1 } },
   { type = "sex_insert", target = "selected", params = { part = "hand", countable = false } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "handjob" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:handjob" } },
 ]
 
 # ═══ blowjob（6602）═══════════════════════════════════════════════
@@ -80,7 +80,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "153", value = 1 } },
   { type = "first_time_check", target = "selected", params = { key = "virgin_M" } },
   { type = "sex_insert", target = "selected", params = { part = "mouth", countable = false } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "blowjob" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:blowjob" } },
 ]
 
 # ═══ paizuri（6603）═══════════════════════════════════════════════
@@ -119,7 +119,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "30", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "43", value = 1 } },
   { type = "sex_insert", target = "selected", params = { part = "breast", countable = false } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "paizuri" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:paizuri" } },
 ]
 
 # ═══ footjob（6604）═══════════════════════════════════════════════
@@ -154,7 +154,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "30", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "44", value = 1 } },
   { type = "sex_insert", target = "selected", params = { part = "foot", countable = false } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "footjob" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:footjob" } },
 ]
 
 # ═══ rub_buttock（6607）════════════════════════════════════════════
@@ -191,7 +191,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "4", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "30", value = 1 } },
   { type = "sex_insert", target = "selected", params = { part = "leg", countable = false } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "rub_buttock" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:rub_buttock" } },
 ]
 
 # ═══ hand_blowjob（6608）═══════════════════════════════════════════
@@ -232,7 +232,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "153", value = 1 } },
   { type = "first_time_check", target = "selected", params = { key = "virgin_M" } },
   { type = "sex_insert", target = "selected", params = { part = "mouth", countable = false } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "hand_blowjob" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:hand_blowjob" } },
 ]
 
 # ═══ tits_blowjob（6609）═══════════════════════════════════════════
@@ -275,7 +275,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "153", value = 1 } },
   { type = "first_time_check", target = "selected", params = { key = "virgin_M" } },
   { type = "sex_insert", target = "selected", params = { part = "mouth", countable = false } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "tits_blowjob" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:tits_blowjob" } },
 ]
 
 # ═══ focus_blowjob（6610）══════════════════════════════════════════
@@ -315,7 +315,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "153", value = 1 } },
   { type = "first_time_check", target = "selected", params = { key = "virgin_M" } },
   { type = "sex_insert", target = "selected", params = { part = "mouth", countable = false } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "focus_blowjob" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:focus_blowjob" } },
 ]
 
 # ═══ deep_throat（6611）════════════════════════════════════════════
@@ -358,7 +358,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "153", value = 1 } },
   { type = "first_time_check", target = "selected", params = { key = "virgin_M" } },
   { type = "sex_insert", target = "selected", params = { part = "deep_throat", countable = false } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "deep_throat" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:deep_throat" } },
 ]
 
 # ═══ clean_blowjob（6612）══════════════════════════════════════════
@@ -400,7 +400,7 @@ effects = [
   { type = "first_time_check", target = "selected", params = { key = "virgin_M" } },
   { type = "sex_insert", target = "selected", params = { part = "mouth", countable = false } },
   { type = "just_shoot_off", target = "self" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "clean_blowjob" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:clean_blowjob" } },
 ]
 
 # ═══ sixty_nine（6613）═════════════════════════════════════════════
@@ -443,7 +443,7 @@ effects = [
   { type = "h_experience", target = "self", params = { expId = "153", value = 1 } },
   { type = "first_time_check", target = "selected", params = { key = "virgin_M" } },
   { type = "sex_insert", target = "selected", params = { part = "mouth", countable = false } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "sixty_nine" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:sixty_nine" } },
 ]
 
 # ═══ legjob（6614）═════════════════════════════════════════════════
@@ -478,7 +478,7 @@ effects = [
   { type = "pl_p_adjust", target = "self", params = { skill = "足技" } },
   { type = "h_experience", target = "selected", params = { expId = "30", value = 1 } },
   { type = "sex_insert", target = "selected", params = { part = "leg", countable = false } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "legjob" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:legjob" } },
 ]
 
 # ═══ face_rub（6616）═══════════════════════════════════════════════
@@ -513,5 +513,5 @@ effects = [
   { type = "pl_p_adjust", target = "self", params = {} },
   { type = "h_experience", target = "selected", params = { expId = "30", value = 1 } },
   { type = "sex_insert", target = "selected", params = { part = "face", countable = false } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "face_rub" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:face_rub" } },
 ]

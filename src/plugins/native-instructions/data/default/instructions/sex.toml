@@ -19,7 +19,7 @@ premises = ["HAVE_TARGET", "T_NPC_NOT_ACTIVE_H", "TARGET_NOT_PLAYER_DAUGHTER", "
 tags = ["system:h-core"]
 effects = [
   { type = "h_end_h", target = "self" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "h_end" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:h_end" } },
 ]
 
 # ═══ hidden_sex_end（6006）═══════════════════════════════════════════════
@@ -39,7 +39,7 @@ tags = ["system:h-hidden", "system:h-core"]
 effects = [
   { type = "hidden_sex_clear", params = { target = "target" } },
   { type = "h_end_h", target = "self" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "hidden_sex_end" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:hidden_sex_end" } },
 ]
 
 # ═══ orgasm_edge_on（6013）═══════════════════════════════════════════════
@@ -57,7 +57,7 @@ premises = ["HAVE_TARGET", "T_NPC_NOT_ACTIVE_H", "TARGET_IS_H", "TIME_STOP_OFF",
 tags = ["system:h-core"]
 effects = [
   { type = "orgasm_edge_on", target = "selected" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "orgasm_edge_on" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:orgasm_edge_on" } },
 ]
 
 # ═══ orgasm_edge_off（6014）═══════════════════════════════════════════════
@@ -75,7 +75,7 @@ premises = ["HAVE_TARGET", "T_NPC_NOT_ACTIVE_H", "TARGET_IS_H", "TIME_STOP_OFF",
 tags = ["system:h-core"]
 effects = [
   { type = "orgasm_edge_off", target = "selected" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "orgasm_edge_off" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:orgasm_edge_off" } },
 ]
 # ═══ wait_5_min_in_h（6001）═══════════════════════════════════════════════
 # erArk InstructConfig.csv + handle_instruct.py:1450-1464（无其他在 H 角色 → 转结束 H；否则等待 5 分钟）
@@ -92,7 +92,7 @@ premises = ["IS_H"]
 tags = ["system:h-core"]
 effects = [
   { type = "wait_5_min_in_h", target = "self" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "wait_5_min_in_h" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:wait_5_min_in_h" } },
 ]
 
 # ═══ undress（6009）═══════════════════════════════════════════════
@@ -110,7 +110,7 @@ premises = ["HAVE_TARGET", "T_NPC_NOT_ACTIVE_H", "TARGET_IS_H"]
 tags = ["system:h-core", "system:clothing"]
 effects = [
   { type = "cloth_remove_all", target = "selected" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "undress" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:undress" } },
 ]
 
 # ═══ pull_out_penis（6019）═══════════════════════════════════════════════
@@ -130,7 +130,7 @@ premises = ["HAVE_TARGET", "T_NPC_NOT_ACTIVE_H", "TARGET_IS_H", "DR_HAVE_SEX_POS
 tags = ["system:h-core"]
 effects = [
   { type = "pull_out_penis", target = "selected" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "pull_out_penis" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:pull_out_penis" } },
 ]
 
 # ═══ stop_endure（6020）═══════════════════════════════════════════════
@@ -148,7 +148,7 @@ premises = ["HAVE_TARGET", "T_NPC_NOT_ACTIVE_H", "TARGET_IS_H", "PL_ENDURE_ORGAS
 tags = ["system:h-core", "system:h-ejaculation"]
 effects = [
   { type = "stop_endurance_shoot", target = "self" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "stop_endure" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:stop_endure" } },
 ]
 
 # ═══ philter（6102）═══════════════════════════════════════════════
@@ -185,7 +185,7 @@ effects = [
   { type = "remove_item", target = "self", params = { itemId = "媚药", count = 1 } },
   # 1002 TARGET_ADD_HUGE_DESIRE_AND_SUBMIT：目标欲情/屈服巨量增加，欲望值=100
   { type = "apply_aphrodisiac", target = "selected" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "philter" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:philter" } },
 ]
 
 # ═══ clomid（6107）═══════════════════════════════════════════════
@@ -224,7 +224,7 @@ effects = [
   { type = "remove_item", target = "self", params = { itemId = "排卵促进药", count = 1 } },
   # 1008 TARGET_ADD_PREGNANCY_CHANCE：目标 body_item[10] = 排卵促进药状态
   { type = "target_add_ovulation_promoting_drug", target = "selected" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "clomid" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:clomid" } },
 ]
 
 # ═══ birth_control_pills_before（6108）═══════════════════════════════════════
@@ -260,7 +260,7 @@ effects = [
   { type = "remove_item", target = "self", params = { itemId = "事前避孕药", count = 1 } },
   # 1009 TARGET_NO_PREGNANCY_NEXT_DAY：目标 body_item[11] = 事前避孕药状态（30 天）
   { type = "target_add_contraceptive_before", target = "selected" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "birth_control_pills_before" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:birth_control_pills_before" } },
 ]
 
 # ═══ birth_control_pills_after（6109）═══════════════════════════════════════
@@ -298,7 +298,7 @@ effects = [
   { type = "remove_item", target = "self", params = { itemId = "事后避孕药", count = 1 } },
   # 1010 TARGET_NO_PREGNANCY_FROM_LAST_H：目标 body_item[12] = 事后避孕药状态
   { type = "target_add_contraceptive_after", target = "selected" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "birth_control_pills_after" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:birth_control_pills_after" } },
 ]
 
 # ═══ making_out（6201）═══════════════════════════════════════════════
@@ -329,7 +329,7 @@ effects = [
   { type = "tech_adjust", target = "selected", params = { part = "皮肤" } },
   { type = "h_experience", target = "selected", params = { expId = "0", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "41", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "making_out" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:making_out" } },
 ]
 
 # ═══ breast_caress（6203）═══════════════════════════════════════════════
@@ -360,7 +360,7 @@ effects = [
   { type = "tech_adjust", target = "selected", params = { part = "胸部" } },
   { type = "h_experience", target = "selected", params = { expId = "1", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "41", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "breast_caress" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:breast_caress" } },
 ]
 
 # ═══ twiddle_nipples（6204）═══════════════════════════════════════════════
@@ -391,7 +391,7 @@ effects = [
   { type = "tech_adjust", target = "selected", params = { part = "胸部" } },
   { type = "h_experience", target = "selected", params = { expId = "1", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "41", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "twiddle_nipples" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:twiddle_nipples" } },
 ]
 
 # ═══ breast_sucking（6205）═══════════════════════════════════════════════
@@ -422,7 +422,7 @@ effects = [
   { type = "tech_adjust", target = "selected", params = { part = "胸部" } },
   { type = "h_experience", target = "selected", params = { expId = "1", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "42", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "breast_sucking" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:breast_sucking" } },
 ]
 
 # ═══ clit_caress（6206）═══════════════════════════════════════════════
@@ -453,7 +453,7 @@ effects = [
   { type = "tech_adjust", target = "selected", params = { part = "阴蒂" } },
   { type = "h_experience", target = "selected", params = { expId = "2", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "41", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "clit_caress" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:clit_caress" } },
 ]
 
 # ═══ open_labia（6207）═══════════════════════════════════════════════
@@ -484,7 +484,7 @@ effects = [
   { type = "tech_adjust", target = "selected", params = { part = "阴蒂" } },
   { type = "h_experience", target = "selected", params = { expId = "2", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "41", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "open_labia" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:open_labia" } },
 ]
 
 # ═══ cunnilingus（6209）═══════════════════════════════════════════════
@@ -518,7 +518,7 @@ effects = [
   { type = "h_experience", target = "self", params = { expId = "42", value = 1 } },
   # erArk 源链重复 CVE_A1_E|42_G_1 → 按逐条不合并原则保留两条
   { type = "h_experience", target = "self", params = { expId = "42", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "cunnilingus" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:cunnilingus" } },
 ]
 
 # ═══ finger_insertion（6211）═══════════════════════════════════════════════
@@ -553,7 +553,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "4", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "65", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "41", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "finger_insertion" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:finger_insertion" } },
 ]
 
 # ═══ external_womb_massage（6213）═══════════════════════════════════════════════
@@ -587,7 +587,7 @@ effects = [
   { type = "tech_adjust", target = "selected", params = { part = "子宫" } },
   { type = "h_experience", target = "selected", params = { expId = "7", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "41", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "external_womb_massage" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:external_womb_massage" } },
 ]
 
 # ═══ open_anus（6208）═══════════════════════════════════════════════
@@ -618,7 +618,7 @@ effects = [
   { type = "tech_adjust", target = "selected", params = { part = "后穴" } },
   { type = "h_experience", target = "selected", params = { expId = "5", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "41", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "open_anus" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:open_anus" } },
 ]
 
 # ═══ lick_anal（6210）═══════════════════════════════════════════════
@@ -649,7 +649,7 @@ effects = [
   { type = "tech_adjust", target = "selected", params = { part = "后穴" } },
   { type = "h_experience", target = "selected", params = { expId = "5", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "42", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "lick_anal" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:lick_anal" } },
 ]
 
 # ═══ anal_caress（6212）═══════════════════════════════════════════════
@@ -684,7 +684,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "5", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "66", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "41", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "anal_caress" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:anal_caress" } },
 ]
 
 # ═══ make_masturebate（6215）═══════════════════════════════════════════════
@@ -719,7 +719,7 @@ effects = [
   { type = "settle_state", params = { state = "羞耻", baseValue = 30 } },
   { type = "settle_state", params = { state = "反感", baseValue = 5 } },
   { type = "h_experience", target = "selected", params = { expId = "41", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "make_masturebate" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:make_masturebate" } },
 ]
 
 # ═══ make_lick_anal（6216）═══════════════════════════════════════════════
@@ -755,7 +755,7 @@ effects = [
   { type = "pl_p_adjust", target = "self", params = {} },
   { type = "h_experience", target = "selected", params = { expId = "30", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "42", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "make_lick_anal" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:make_lick_anal" } },
 ]
 
 # ═══ kiss_h（6202）═══════════════════════════════════════════════
@@ -793,5 +793,5 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "153", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "153", value = 1 } },
   { type = "cancel_penis_in_face_or_mouth", target = "selected" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "kiss_h" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:kiss_h" } },
 ]

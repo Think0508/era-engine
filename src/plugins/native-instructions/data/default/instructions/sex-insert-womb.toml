@@ -64,7 +64,7 @@ effects = [
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "子宫" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "normal_womb_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:normal_womb_sex" } },
 ]
 
 # ═══ back_womb_sex（erark Behavior 对应位置 2，cid 6334）═
@@ -111,7 +111,7 @@ effects = [
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "子宫" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_womb_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_womb_sex" } },
 ]
 
 # ═══ riding_womb_sex（erark Behavior 对应位置 3，cid 6335）═
@@ -158,7 +158,7 @@ effects = [
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "子宫" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "riding_womb_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:riding_womb_sex" } },
 ]
 
 # ═══ back_riding_womb_sex（erark Behavior 对应位置 4，cid 6336）═
@@ -205,7 +205,7 @@ effects = [
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "子宫" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_riding_womb_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_riding_womb_sex" } },
 ]
 
 # ═══ face_seat_womb_sex（erark Behavior 对应位置 5，cid 6337）═
@@ -252,7 +252,7 @@ effects = [
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "子宫" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "face_seat_womb_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:face_seat_womb_sex" } },
 ]
 
 # ═══ back_seat_womb_sex（erark Behavior 对应位置 6，cid 6338）═
@@ -299,7 +299,7 @@ effects = [
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "子宫" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_seat_womb_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_seat_womb_sex" } },
 ]
 
 # ═══ face_stand_womb_sex（erark Behavior 对应位置 7，cid 6339）═
@@ -350,7 +350,7 @@ effects = [
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "子宫" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "face_stand_womb_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:face_stand_womb_sex" } },
 ]
 
 # ═══ back_stand_womb_sex（erark Behavior 对应位置 8，cid 6340）═
@@ -401,7 +401,7 @@ effects = [
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "子宫" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_stand_womb_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_stand_womb_sex" } },
 ]
 
 # ═══ face_hug_womb_sex（erark Behavior 对应位置 9，cid 6341）═
@@ -450,7 +450,7 @@ effects = [
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "子宫" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "face_hug_womb_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:face_hug_womb_sex" } },
 ]
 
 # ═══ back_hug_womb_sex（erark Behavior 对应位置 10，cid 6342）═
@@ -499,7 +499,7 @@ effects = [
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "子宫" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_hug_womb_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_hug_womb_sex" } },
 ]
 
 # ═══ face_lay_womb_sex（erark Behavior 对应位置 11，cid 6343）═
@@ -546,7 +546,7 @@ effects = [
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "子宫" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "face_lay_womb_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:face_lay_womb_sex" } },
 ]
 
 # ═══ back_lay_womb_sex（erark Behavior 对应位置 12，cid 6344）═
@@ -593,6 +593,6 @@ effects = [
   { type = "feel_by_sex", params = { part = "阴道" } },
   { type = "feel_by_sex", params = { part = "子宫" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "膣技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_lay_womb_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_lay_womb_sex" } },
 ]
 

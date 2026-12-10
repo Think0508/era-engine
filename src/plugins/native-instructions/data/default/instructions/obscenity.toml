@@ -44,7 +44,7 @@ effects = [
   # 62 TARGET_ADD_SMALL_DISGUST：反感 +（time+5）
   { type = "settle_state", params = { state = "反感", baseValue = 5 } },
   # 口上触发
-  { type = "trigger_dialogue", target = "selected", params = { scene = "touch_head" } },
+  { type = "narrative_emit", target = "selected", params = { event = "instruction:touch_head" } },
 ]
 
 # ═══ touch_breast（5003）═══════════════════════════════════════════════
@@ -84,7 +84,7 @@ effects = [
   # CVE_A1_E|41_G_1：自己经验 41 +1
   { type = "h_experience", target = "self", params = { expId = "41", value = 1 } },
   # 口上触发
-  { type = "trigger_dialogue", target = "selected", params = { scene = "touch_breast" } },
+  { type = "narrative_emit", target = "selected", params = { event = "instruction:touch_breast" } },
 ]
 
 # ═══ touch_buttocks（5004）═══════════════════════════════════════════════
@@ -126,7 +126,7 @@ effects = [
   # CVE_A2_E|0_G_1：对方经验 0 +1
   { type = "h_experience", target = "selected", params = { expId = "0", value = 1 } },
   # 口上触发
-  { type = "trigger_dialogue", target = "selected", params = { scene = "touch_buttocks" } },
+  { type = "narrative_emit", target = "selected", params = { event = "instruction:touch_buttocks" } },
 ]
 # ═══ hand_in_hand（5012）═══════════════════════════════════════════════
 # erArk Behavior_Data.csv（cid 301，duration=10）+ Behavior_Effect.csv（21-11-12-22-52-55-62）
@@ -154,7 +154,7 @@ effects = [
   { type = "settle_state", params = { state = "恭顺", baseValue = 30 } },
   { type = "settle_state", params = { state = "快乐", baseValue = 30 } },
   { type = "settle_state", params = { state = "反感", baseValue = 5 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "hand_in_hand" } },
+  { type = "narrative_emit", target = "selected", params = { event = "instruction:hand_in_hand" } },
 ]
 
 # ═══ embrace（5013）═══════════════════════════════════════════════
@@ -184,7 +184,7 @@ effects = [
   { type = "settle_state", params = { state = "快乐", baseValue = 30 } },
   { type = "settle_state", params = { state = "羞耻", baseValue = 30 } },
   { type = "settle_state", params = { state = "反感", baseValue = 5 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "embrace" } },
+  { type = "narrative_emit", target = "selected", params = { event = "instruction:embrace" } },
 ]
 
 # ═══ lap_pillow（5015）═══════════════════════════════════════════════
@@ -214,7 +214,7 @@ effects = [
   { type = "settle_state", params = { state = "先导", baseValue = 30 } },
   { type = "settle_state", params = { state = "羞耻", baseValue = 30 } },
   { type = "settle_state", params = { state = "反感", baseValue = 5 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "lap_pillow" } },
+  { type = "narrative_emit", target = "selected", params = { event = "instruction:lap_pillow" } },
 ]
 
 # ═══ kiss（5014）═══════════════════════════════════════════════
@@ -252,7 +252,7 @@ effects = [
   { type = "h_experience", target = "self", params = { expId = "40", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "153", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "153", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "kiss" } },
+  { type = "narrative_emit", target = "selected", params = { event = "instruction:kiss" } },
 ]
 
 # ═══ raise_skirt（5016）═══════════════════════════════════════════════
@@ -281,7 +281,7 @@ effects = [
   { type = "settle_state", params = { state = "羞耻", baseValue = 30 } },
   { type = "settle_state", params = { state = "反感", baseValue = 5 } },
   { type = "cloth_set_visible", target = "selected", params = { slot = "内裤", visible = true } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "raise_skirt" } },
+  { type = "narrative_emit", target = "selected", params = { event = "instruction:raise_skirt" } },
 ]
 
 # ═══ touch_clitoris（5024）═══════════════════════════════════════════════
@@ -315,7 +315,7 @@ effects = [
   { type = "tech_adjust", target = "selected", params = { part = "阴蒂" } },
   { type = "h_experience", target = "selected", params = { expId = "2", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "41", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "touch_clitoris" } },
+  { type = "narrative_emit", target = "selected", params = { event = "instruction:touch_clitoris" } },
 ]
 
 # ═══ touch_vagina（5025）═══════════════════════════════════════════════
@@ -351,7 +351,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "4", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "65", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "41", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "touch_vagina" } },
+  { type = "narrative_emit", target = "selected", params = { event = "instruction:touch_vagina" } },
 ]
 
 # ═══ touch_anus（5026）═══════════════════════════════════════════════
@@ -387,5 +387,5 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "5", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "66", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "41", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "touch_anus" } },
+  { type = "narrative_emit", target = "selected", params = { event = "instruction:touch_anus" } },
 ]

@@ -1,0 +1,12 @@
+# 跟随者疲劳（character:follow_tired）——迁移期间与 talk-common/daily 的 follow_tired 并存；
+# 旧口上文件在 Task 8 删除。
+
+[[events]]
+id = "character:follow_tired"
+owner = "test-mod"
+description = "跟随者体力不支自动解除跟随"
+roles = ["target"]
+
+[[blocks]]
+event = "character:follow_tired"
+lines = ["{target.name}跟不上你了，先歇一会儿。"]

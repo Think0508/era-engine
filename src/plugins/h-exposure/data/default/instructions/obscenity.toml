@@ -37,5 +37,5 @@ effects = [
   # CVE_A1_E|34_G_1 / CVE_A2_E|34_G_1：双方 露出经验(34) +1
   { type = "h_experience", params = { expId = "34", value = 1 }, target = "self" },
   { type = "h_experience", params = { expId = "34", value = 1 }, target = "selected" },
-  { type = "trigger_dialogue", params = { scene = "ask_exhibitionism_sex" } },
+  { type = "narrative_emit", params = { event = "instruction:ask_exhibitionism_sex" } },
 ]

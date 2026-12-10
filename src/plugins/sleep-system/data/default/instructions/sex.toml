@@ -18,7 +18,7 @@ effects = [
   { type = "h_end_h", params = {} },
   # 目标恢复清醒（unconscious_h = 0 + unnormal 清 + sleeping 清）
   { type = "unconscious_h_clear", params = {}, target = "selected" },
-  { type = "trigger_dialogue", params = { scene = "unconscious_h_end" } },
+  { type = "narrative_emit", params = { event = "instruction:unconscious_h_end" } },
 ]
 
 [[instructions]]
@@ -49,5 +49,5 @@ effects = [
   { type = "remove_item", target = "self", params = { itemId = "安眠药", count = 1 } },
   # 1007 TARGET_ADD_TIRED_TO_SLEEP：目标疲劳=160、熟睡=100、body_item[9] 8h、入睡
   { type = "target_add_tired_to_sleep", target = "selected" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "sleeping_pills" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:sleeping_pills" } },
 ]

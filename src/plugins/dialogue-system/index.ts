@@ -15,7 +15,6 @@ import type { Conversation, ConversationNode, ConversationRef } from '../../core
 import { entitySystem } from '../../core/entity-system'
 import { gameContext } from '../../core/game-context'
 import { narrativeLog } from '../../core/narrative-log'
-import { modLoader } from '../../core/mod-loader'
 import { commandRegistry } from '../../core/command-registry'
 import type { CommandDef } from '../../core/command-registry'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
@@ -160,7 +159,7 @@ export function onEnable(ctx: PluginContext): void {
   }
   ctx.commands.register(talkCmd)
 
-  // 注释：监听 location:enter → 触发 enter/greet 口上
+  // 注释：监听 location:enter → 发出 enter/greet 叙事事件
   // 2026-08-15 复查 I-2：时停中瞬移（含自动时停移动循环）跳过 enter/greet 口上——
   // ① 自动移动的"完全静默"承诺（enter 场景 charId=null 不受 T5 无意识屏蔽，会泄漏文本）
   // ② 时停中世界冻结，进入地点的场景描述与冻结角色的 greet 均无意义。
@@ -171,16 +170,14 @@ export function onEnable(ctx: PluginContext): void {
     if (tsActive) return
     const locationId = payload?.to
     if (!locationId) return
-    // 注释：场景通用口上（scene="enter" 或 scene=locationId）
-    await triggerSceneInternal('enter')
-    // 注释：遍历在场角色 → 对每个调 triggerScene('greet', charId)
-    const mod = modLoader.getMod()
-    if (!mod) return
+    // 注释：场景通用口上（event="location:enter"）
+    await apiSystem.call('narrative', 'emit', 'location:enter', { params: { locationId } })
+    // 注释：遍历在场角色 → 对每个发 character:greet
     for (const char of entitySystem.getAll('character')) {
       const c = char as any
       if (c.id === gameContext.getContext().player?.id) continue // 注释：跳过玩家
       if (c.current_location === locationId) {
-        await triggerSceneInternal('greet', c.id)
+        await apiSystem.call('narrative', 'emit', 'character:greet', { target: c.id })
       }
     }
   })

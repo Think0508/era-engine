@@ -82,7 +82,7 @@ effects = [
   { type = "pain_by_part", params = { part = "后穴" } },
   { type = "feel_by_sex", params = { part = "后穴" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "肛技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "normal_anal_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:normal_anal_sex" } },
 ]
 
 # ═══ back_anal_sex（6348）════════════════════════════════════════════
@@ -124,7 +124,7 @@ effects = [
   { type = "pain_by_part", params = { part = "后穴" } },
   { type = "feel_by_sex", params = { part = "后穴" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "肛技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_anal_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_anal_sex" } },
 ]
 
 # ═══ riding_anal_sex（6349）══════════════════════════════════════════
@@ -166,7 +166,7 @@ effects = [
   { type = "pain_by_part", params = { part = "后穴" } },
   { type = "feel_by_sex", params = { part = "后穴" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "肛技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "riding_anal_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:riding_anal_sex" } },
 ]
 
 # ═══ back_riding_anal_sex（6350）══════════════════════════════════════
@@ -208,7 +208,7 @@ effects = [
   { type = "pain_by_part", params = { part = "后穴" } },
   { type = "feel_by_sex", params = { part = "后穴" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "肛技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_riding_anal_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_riding_anal_sex" } },
 ]
 
 # ═══ face_seat_anal_sex（6351）════════════════════════════════════════
@@ -250,7 +250,7 @@ effects = [
   { type = "pain_by_part", params = { part = "后穴" } },
   { type = "feel_by_sex", params = { part = "后穴" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "肛技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "face_seat_anal_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:face_seat_anal_sex" } },
 ]
 
 # ═══ back_seat_anal_sex（6352）════════════════════════════════════════
@@ -292,7 +292,7 @@ effects = [
   { type = "pain_by_part", params = { part = "后穴" } },
   { type = "feel_by_sex", params = { part = "后穴" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "肛技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_seat_anal_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_seat_anal_sex" } },
 ]
 
 # ═══ face_stand_anal_sex（6353）═══════════════════════════════════════
@@ -338,7 +338,7 @@ effects = [
   { type = "pain_by_part", params = { part = "后穴" } },
   { type = "feel_by_sex", params = { part = "后穴" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "肛技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "face_stand_anal_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:face_stand_anal_sex" } },
 ]
 
 # ═══ back_stand_anal_sex（6354）═══════════════════════════════════════
@@ -384,7 +384,7 @@ effects = [
   { type = "pain_by_part", params = { part = "后穴" } },
   { type = "feel_by_sex", params = { part = "后穴" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "肛技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_stand_anal_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_stand_anal_sex" } },
 ]
 
 # ═══ face_hug_anal_sex（6355）═════════════════════════════════════════
@@ -428,7 +428,7 @@ effects = [
   { type = "pain_by_part", params = { part = "后穴" } },
   { type = "feel_by_sex", params = { part = "后穴" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "肛技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "face_hug_anal_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:face_hug_anal_sex" } },
 ]
 
 # ═══ back_hug_anal_sex（6356）═════════════════════════════════════════
@@ -472,7 +472,7 @@ effects = [
   { type = "pain_by_part", params = { part = "后穴" } },
   { type = "feel_by_sex", params = { part = "后穴" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "肛技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_hug_anal_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_hug_anal_sex" } },
 ]
 
 # ═══ face_lay_anal_sex（6357）═════════════════════════════════════════
@@ -514,7 +514,7 @@ effects = [
   { type = "pain_by_part", params = { part = "后穴" } },
   { type = "feel_by_sex", params = { part = "后穴" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "肛技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "face_lay_anal_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:face_lay_anal_sex" } },
 ]
 
 # ═══ back_lay_anal_sex（6358）═════════════════════════════════════════
@@ -556,7 +556,7 @@ effects = [
   { type = "pain_by_part", params = { part = "后穴" } },
   { type = "feel_by_sex", params = { part = "后穴" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "肛技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "back_lay_anal_sex" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:back_lay_anal_sex" } },
 ]
 
 # ═══ stimulate_sigmoid_colon（6359）═══════════════════════════════════
@@ -596,7 +596,7 @@ effects = [
   { type = "pain_by_part", params = { part = "后穴" } },
   { type = "feel_by_sex", params = { part = "后穴" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "肛技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "stimulate_sigmoid_colon" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:stimulate_sigmoid_colon" } },
 ]
 
 # ═══ stimulate_vagina（6360）══════════════════════════════════════════
@@ -638,5 +638,5 @@ effects = [
   { type = "pain_by_part", params = { part = "后穴" } },
   { type = "feel_by_sex", params = { part = "后穴" } },
   { type = "pl_p_adjust", target = "self", params = { skill = "肛技" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "stimulate_vagina" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:stimulate_vagina" } },
 ]

@@ -91,7 +91,8 @@ export function registerAngerEffects(): void {
 
   // ── apologize_settle——道歉专用结算（= erArk handle_apologize，handle_instruct.py:958-975）──
   // 先按话术技能减目标愤怒：value = int(10 + adjust×10)；随后 target 愤怒 ≤30 → 成功链，
-  // 否则失败链。链由 TOML params 传入（success_effects/fail_effects），与 chat_settle 同款。
+  // 否则失败链。链由 TOML params 传入（success_effects/fail_effects），与 chat_settle 同款；
+  // 成败叙事事件由 success_event/fail_event 传入。
   effectTypeRegistry.register('apologize_settle', async (_p: any, execCtx: any) => {
     const targetIds = execCtx._targetIds as string[]
     const targetId = targetIds[0]
@@ -119,20 +120,16 @@ export function registerAngerEffects(): void {
         _timeCost: execCtx._timeCost ?? 0,
       })
     }
-    const scene = success ? _p.success_scene : _p.fail_scene
-    if (scene) {
+    const eventId = success ? _p.success_event : _p.fail_event
+    if (eventId) {
       try {
-        await apiSystem.call('dialogue', 'triggerScene', scene, targetId)
+        await apiSystem.call('narrative', 'emit', eventId, { actor: srcId ?? undefined, target: targetId })
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        if (!msg.includes('dialogue') && !msg.includes('未注册')) {
-          errorReporter.report({
-            source: 'h-core',
-            severity: 'warning',
-            message: `apologize_settle 触发口上场景 '${scene}' 失败：${msg}`,
-            suggestion: '检查 dialogue-system 插件是否启用、scene 数据是否存在',
-          })
-        }
+        errorReporter.report({
+          source: 'h-core', severity: 'warning',
+          message: `apologize_settle 触发叙事事件 '${eventId}' 失败：${err instanceof Error ? err.message : String(err)}`,
+          suggestion: '检查 narrative-system 插件是否启用、事件是否已声明',
+        })
       }
     }
     return true

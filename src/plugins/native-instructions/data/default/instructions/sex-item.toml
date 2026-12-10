@@ -28,7 +28,7 @@ effects = [
   { type = "settle_state", params = { state = "反感", baseValue = 5 } },
   { type = "remove_item", target = "self", params = { itemId = "润滑液", count = 1 } },
   { type = "apply_lubricant", target = "selected" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "body_lubricant" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:body_lubricant" } },
 ]
 
 # ═══ put_condom（6402）═════════════════════════════════════════════
@@ -50,7 +50,7 @@ effects = [
   { type = "settle_state", params = { state = "羞耻", baseValue = 30 } },
   { type = "remove_item", target = "self", params = { itemId = "避孕套", count = 1 } },
   { type = "wear_condom", target = "self" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "put_condom" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:put_condom" } },
 ]
 
 # ═══ take_condom_out（6403）═════════════════════════════════════════
@@ -70,7 +70,7 @@ tags = ["system:h-core", "system:h-ejaculation"]
 effects = [
   { type = "settle_hp_mp", target = "self", params = { hpValue = -1, mpValue = 0, degree = 0 } },
   { type = "take_condom_off", target = "self" },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "take_condom_out" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:take_condom_out" } },
 ]
 
 # ═══ nipples_love_egg（6405）════════════════════════════════════════
@@ -100,7 +100,7 @@ effects = [
   { type = "tech_adjust", target = "selected", params = { part = "胸部" } },
   { type = "h_experience", target = "selected", params = { expId = "1", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "51", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "nipples_love_egg" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:nipples_love_egg" } },
 ]
 
 # ═══ nipple_clamp_on（6406）═════════════════════════════════════════
@@ -134,7 +134,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "1", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "51", value = 1 } },
   { type = "toy_equip", target = "selected", params = { slot = 0, flag = "nipple_clamp", itemId = "乳头夹", level = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "nipple_clamp_on" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:nipple_clamp_on" } },
 ]
 
 # ═══ nipple_clamp_off（6407）═════════════════════════════════════════
@@ -153,7 +153,7 @@ premises = ["HAVE_TARGET", "T_NPC_NOT_ACTIVE_H", "TARGET_IS_H", "HAVE_NIPPLE_CLA
 tags = ["system:h-core", "system:h-toy"]
 effects = [
   { type = "toy_unequip", target = "selected", params = { slot = 0, flag = "nipple_clamp" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "nipple_clamp_off" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:nipple_clamp_off" } },
 ]
 
 # ═══ clit_love_egg（6408）═══════════════════════════════════════════
@@ -183,7 +183,7 @@ effects = [
   { type = "tech_adjust", target = "selected", params = { part = "阴蒂" } },
   { type = "h_experience", target = "selected", params = { expId = "2", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "51", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "clit_love_egg" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:clit_love_egg" } },
 ]
 
 # ═══ clit_clamp_on（6409）═══════════════════════════════════════════
@@ -217,7 +217,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "2", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "51", value = 1 } },
   { type = "toy_equip", target = "selected", params = { slot = 1, flag = "clit_clamp", itemId = "阴蒂夹", level = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "clit_clamp_on" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:clit_clamp_on" } },
 ]
 
 # ═══ clit_clamp_off（6410）═══════════════════════════════════════════
@@ -236,7 +236,7 @@ premises = ["HAVE_TARGET", "T_NPC_NOT_ACTIVE_H", "TARGET_IS_H", "HAVE_CLIT_CLAMP
 tags = ["system:h-core", "system:h-toy"]
 effects = [
   { type = "toy_unequip", target = "selected", params = { slot = 1, flag = "clit_clamp" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "clit_clamp_off" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:clit_clamp_off" } },
 ]
 
 # ═══ electric_message_stick（6411）═══════════════════════════════════
@@ -266,7 +266,7 @@ effects = [
   { type = "tech_adjust", target = "selected", params = { part = "阴蒂" } },
   { type = "h_experience", target = "selected", params = { expId = "2", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "51", value = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "electric_message_stick" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:electric_message_stick" } },
 ]
 
 # ═══ vibrator_insertion（6412）═══════════════════════════════════════
@@ -300,7 +300,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "4", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "51", value = 1 } },
   { type = "toy_equip", target = "selected", params = { slot = 2, flag = "vibrator_insertion", itemId = "V震动棒", level = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "vibrator_insertion" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:vibrator_insertion" } },
 ]
 
 # ═══ vibrator_insertion_off（6415）═══════════════════════════════════
@@ -319,7 +319,7 @@ premises = ["HAVE_TARGET", "T_NPC_NOT_ACTIVE_H", "TARGET_IS_H", "HAVE_VIBRATOR",
 tags = ["system:h-core", "system:h-toy"]
 effects = [
   { type = "toy_unequip", target = "selected", params = { slot = 2, flag = "vibrator_insertion" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "vibrator_insertion_off" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:vibrator_insertion_off" } },
 ]
 
 # ═══ vibrator_insertion_anal（6416）══════════════════════════════════
@@ -353,7 +353,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "1", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "51", value = 1 } },
   { type = "toy_equip", target = "selected", params = { slot = 3, flag = "vibrator_insertion_anal", itemId = "A震动棒", level = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "vibrator_insertion_anal" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:vibrator_insertion_anal" } },
 ]
 
 # ═══ vibrator_insertion_anal_off（6419）══════════════════════════════
@@ -372,7 +372,7 @@ premises = ["HAVE_TARGET", "T_NPC_NOT_ACTIVE_H", "TARGET_IS_H", "HAVE_VIBRATOR",
 tags = ["system:h-core", "system:h-toy"]
 effects = [
   { type = "toy_unequip", target = "selected", params = { slot = 3, flag = "vibrator_insertion_anal" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "vibrator_insertion_anal_off" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:vibrator_insertion_anal_off" } },
 ]
 
 # ═══ anal_beads（6420）══════════════════════════════════════════════
@@ -405,7 +405,7 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "1", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "51", value = 1 } },
   { type = "toy_equip", target = "selected", params = { slot = 7, flag = "anal_beads", itemId = "肛门拉珠" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "anal_beads" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:anal_beads" } },
 ]
 
 # ═══ anal_beads_off（6421）══════════════════════════════════════════
@@ -424,7 +424,7 @@ premises = ["HAVE_TARGET", "T_NPC_NOT_ACTIVE_H", "TARGET_IS_H", "HAVE_ANAL_BEADS
 tags = ["system:h-core", "system:h-toy"]
 effects = [
   { type = "toy_unequip", target = "selected", params = { slot = 7, flag = "anal_beads" } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "anal_beads_off" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:anal_beads_off" } },
 ]
 
 # ═══ remote_toy_on_in_h（6426）═══════════════════════════════════════
@@ -444,7 +444,7 @@ premises = ["HAVE_TARGET", "TARGET_IS_H", "TARGET_HAVE_SEX_TOY", "TARGET_NOW_SEX
 tags = ["system:h-core", "system:h-toy"]
 effects = [
   { type = "vibrator_set", target = "selected", params = { level = 1 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "remote_toy_on_in_h" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:remote_toy_on_in_h" } },
 ]
 
 # ═══ remote_toy_off_in_h（6427）══════════════════════════════════════
@@ -463,7 +463,7 @@ premises = ["HAVE_TARGET", "TARGET_IS_H", "TARGET_HAVE_SEX_TOY", "TARGET_NOW_SEX
 tags = ["system:h-core", "system:h-toy"]
 effects = [
   { type = "vibrator_set", target = "selected", params = { level = 0 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "remote_toy_off_in_h" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:remote_toy_off_in_h" } },
 ]
 
 # ═══ remote_toy_level_up_in_h（6428）═════════════════════════════════
@@ -483,5 +483,5 @@ premises = ["HAVE_TARGET", "TARGET_IS_H", "TARGET_HAVE_SEX_TOY", "TARGET_NOW_SEX
 tags = ["system:h-core", "system:h-toy"]
 effects = [
   { type = "vibrator_set", target = "selected", params = { level = 3 } },
-  { type = "trigger_dialogue", target = "selected", params = { scene = "remote_toy_level_up_in_h" } },
+  { type = "narrative_emit", target = "selected", params = { event = "h:remote_toy_level_up_in_h" } },
 ]

@@ -21,7 +21,7 @@
 |------|----------|------|
 | 权重 | `weight = N` | 静态权重（等价 erArk CVP_Weight 固定）；缺省 = 前提权重（无条件=1） |
 | 前提权重 | `condition = "premise(high_5)"` | high_N 前提贡献权重 N；其余满足前提各 +1 |
-| 专属加权 | — | 角色专属口上（characters/dialogue/）权重 ×10 |
+| 专属加权 | — | 角色专属口上（characters/named/{id}/）权重 ×10 |
 | 情境加权 | hConfig `[[talk.situations]]` | 前提集命中 → ×multiplier（默认 9 类 ×5） |
 | 版本化 | `version = N` | 行版本；角色实体 `character_text_version` 选版（0=不启用） |
 | 无意识屏蔽 | — | 目标无意识（时停）时，无 unconscious 前提的口上淘汰 |
@@ -444,3 +444,14 @@ const context: any = {
 3. **样式解析**：`dialogue-system` 的 `resolveLineDisplay(line)`——查 `[styles]` 注册表（插件默认基座 + 活跃 mod）→ 行级/词条字段覆盖 → 产出 LogDisplay；早退条件是**全部**展示字段均为空（仅 color/size/font 也生效，2026-08-23 修复）。
 4. **行内 BBCode**：`FormattedText` / `TypewriterText` 共用 `ui/utils/bbcode-parser.ts`（块级先、行内后，扁平化分段）；`ui/utils/color.ts` 的 `toCssColor()` 统一转换 `#AARRGGBB`。
 5. 事件/任务系统的叙事文本同样经 `narrativeLog.write` 输出，命中同一渲染管线（不做独立实现）。
+
+## 十一、加载期校验（dialogue-system，2026-12-10）
+
+口上/对话数据在 `game:plugins_loaded`（全部 premise / condition field / effect type 注册完）后全量校验一次，
+错误进 `errorReporter`（带文件/行/建议），不再等到运行时"跳过该行"：
+
+- 口上行：`text`/`scene` 必填；`condition` 的字段路径与 `premise(X)` 必须已注册；
+  `style` 必须在样式表存在；`trigger`/`display`/`speed`/`pause`/`color` 取值合法；
+  `effects[].type` 必须已注册（未注册 → warning，执行时会被跳过）。
+- 对话树：`Conversation.condition` 与选项 `condition` 同样校验。
+- 校验只报告、不阻断 mod 加载（与运行时"不崩口上"的语义一致）。

@@ -222,7 +222,7 @@ panel = { big_male = "X", big_female = "X", small_male = "x", small_female = "x"
 "新组" = ["已定义类型", { pair = "parent_child" }]
 ```
 
-> 归属/注意：h-core/data/default/relations.toml ·
+> 归属/注意：character-system/data/default/relations.toml ·
 关系有向，端对×端；groups 引用未定义 pair/类型 → 校验报错；mod 可覆盖/新增
 
 ### 关系类型 types（1）

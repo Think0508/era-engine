@@ -40,3 +40,5 @@ ctx.api.call('status', 'remove', charId, statusId)          → void
 ## Override 规则
 
 状态定义遵循三层数据 override（`docs/mod-override.md`）。插件默认在 `src/plugins/*/data/default/` 提供通用状态，mod 同名 ID 覆盖或新增。
+
+定义类型 `status_effect` 的 schema/loader/校验归本插件（`src/plugins/status-system/types.ts`、`load.ts`，经 `definition-registry` 在两阶段加载中注册）；`LoadedMod` 不再携带状态定义字段。

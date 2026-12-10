@@ -17,7 +17,7 @@
 | [0010-confinement-hpmp-bindings.md](0010-confinement-hpmp-bindings.md) | 监禁系统：hp/mp 经绑定系统读取（ADR 0010） | 未标注 |
 | [0011-confinement-content-ownership.md](0011-confinement-content-ownership.md) | 监禁系统：地点/道具/数据归属（ADR 0011） | 未标注 |
 | [0012-confinement-escape-and-pursuit.md](0012-confinement-escape-and-pursuit.md) | 监禁系统：逃脱结算形式与追捕委托（ADR 0012） | 未标注 |
-| [0013-era-baseline-is-core.md](0013-era-baseline-is-core.md) | era-baseline 属于核心层（ADR 0013） | 未标注 |
+| [0013-era-baseline-is-core.md](0013-era-baseline-is-core.md) | era-baseline 属于核心层（ADR 0013） | 部分被 0031 收窄 |
 | [0014-exposure-system-replication.md](0014-exposure-system-replication.md) | 露出系统复刻与成就结构契约（ADR 0014） | 未标注 |
 | [0015-time-stop-talent-gating.md](0015-time-stop-talent-gating.md) | ADR-0015: 时停素质门槛 — 彻底无门槛（erArk 分级设计未实装） | 未标注 |
 | [0016-counter-system.md](0016-counter-system.md) | ADR-0016: 计数器系统（counter-system）— 独立插件 + 混合边界 + 声明式事件驱动 | 未标注 |
@@ -35,6 +35,9 @@
 | [0028-male-four-body-features.md](0028-male-four-body-features.md) | ADR-0028：男性四量模型（身高/体重/肩宽/体脂率；18 岁成熟、不对称 ACG 尾部、BMI/BFP 软校验） | accepted |
 | [0029-acg-fantasy-female-body-model.md](0029-acg-fantasy-female-body-model.md) | ADR-0029：ACG 幻想女角色身材模型（双模式 + 统一 canonical 字段 + 年龄驱动成长 + 可选人设先验） | accepted |
 | [0030-acg-archetype-class-bias.md](0030-acg-archetype-class-bias.md) | ADR-0030：ACG 人设先验 = 生成偏置区间 + 数值区间判定（无档位） | accepted |
+| [0031-juel-and-need-settlement-ownership.md](0031-juel-and-need-settlement-ownership.md) | ADR-0031：宝珠转换与 need 求值归 ability-progression（收窄 0013） | accepted |
+| [0032-startup-disk-mod-loading.md](0032-startup-disk-mod-loading.md) | ADR-0032：启动时从磁盘加载 mod TOML（覆盖层、仅 Tauri、重启生效） | accepted |
+| [0033-runtime-state-registry.md](0033-runtime-state-registry.md) | ADR-0033：全局可变状态登记表 + 分域 reset + 二次启动指纹 | accepted |
 
 ## 说明
 

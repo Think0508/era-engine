@@ -276,7 +276,7 @@ damage_output → damage_on_target → damage_mitigate → −防御 → damage_
 | `apply_poison`（武侠规则集） | 先算毒功面板的 M 快照，再以 `{percent: 1%气血上限, flat: 0.1×M}` 挂载 |
 | `apply_element`（武侠规则集） | 冰火相消：挂本元素 → 清自己身上层数 **≤ 本次层数**的对立毒 → 引爆对方对立毒（按层数结算一次并清除） |
 
-插件可用 `ctx.api.call('combat','registerApply', name, fn)` 注册自己的施加器。
+插件可用 `ctx.api.call('combat','registerRuleSet', { id, appliers: { [name]: fn } })` 注册自己的施加器。
 
 ## 公式中间量通道（13 个）
 
@@ -478,9 +478,11 @@ float_mul / defense_value / final_damage / is_attack_skill`
 ctx.api.call('combat', 'getCombatState')
     → 战斗快照；combatants[id].effects[] = 效果区里的**战斗状态**
       （name / stack / remainingTurns / category / trigger / value / growth / origin / originId）
-ctx.api.call('combat', 'registerHook', name, fn)
-ctx.api.call('combat', 'registerAction', name, fn)         # 战斗动作
-ctx.api.call('combat', 'registerApply', name, fn)          # 施加器
+ctx.api.call('combat', 'registerRuleSet', { id, hooks, actions, appliers })
+    # 子插件扩展的唯一入口：
+    #   hooks    = { 钩子名: fn }   覆盖型同名后者胜；链式钩子按注册顺序
+    #   actions  = { 动作名: fn }   战斗动作（同名覆盖，热重载安全）
+    #   appliers = { 施加器名: fn } zone 条目的 apply
 ctx.api.call('combat', 'resolveEffect', raw)               # {ok, entry} | {ok:false, error}
 ctx.api.call('combat', 'mountEffect', entityId, effectId, {sourceId, params, value, turns})
 ctx.api.call('combat', 'mountResolved', entityId, entry, {sourceId, value, turns})

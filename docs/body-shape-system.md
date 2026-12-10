@@ -1076,7 +1076,7 @@ age_mature = 18
 - 肩宽 `age_start=0`、`age_mature=18`；0/1 因子相同；1–5 推论；18 起成人。
 - `阶段`/`是否成年` 由 `growthStage(age, growth)` 派生；不在 payload/数据里存。
 
-- 加载：`mod-parse/body-shape.ts` 的 `loadBodyShape()` 插件默认层 + mod `definitions/body-shape.toml` **字段级 deepMerge（mod 胜出）**；合并「增改不删」。
+- 加载：本插件的 `load.ts` 的 `loadBodyShape()`（onLoad 注册进 core 的定义注册表，boot 在 onEnable 前运行）；插件默认层 + mod `definitions/body-shape.toml` **字段级 deepMerge（mod 胜出）**；合并「增改不删」。
 - 校验：model/fallback/generation/growth 的结构/语义错误 → 加载期 error（带文件路径）；权重和≈1、sd>0、边界 min<max、因子覆盖 age_start..age_mature 等；阴道同强度校验（比例>0、外段 0<k≤1、成长因子覆盖 0..12）；身高同强度校验（基准>0、main_sd>0、尾部/主体边界、成长因子覆盖 0..15）；体重同强度校验（基准>0、main_sd>0、尾部/主体边界、成长因子覆盖 0..18）；体脂率同强度校验（基准>0、main_sd>0、尾部/主体边界、成长因子覆盖 0..16）；肩宽同强度校验（基准>0、main_sd>0、尾部/主体边界、成长因子覆盖 0..18）。
 
 ## 存储与分层
@@ -1344,7 +1344,44 @@ ACG：`体态模式`(string)、`发育偏移`(number)、`胸臀偏移`(number)�
 - `hgt_0..N-1`：身高档。
 - `jj_0~3`：由 body-shape-system 注册，读 `getPenisSizeRank`（当前正常最大档；无镜像，每次求值实时读 canonical 数据）。
 
-## API（`ctx.api.call('body-shape', ...)`）
+## API
+
+运行时公共 API（`ctx.api.call('body-shape', ...)`）只有两个：
+
+| 方法 | 说明 |
+|---|---|
+| `getSnapshot(charId, { only? })` | 一次取全身体快照：`{ id, mode, sex, age, height, weight, bodyFat, shoulder, circumference, leg, penis, penisSizeRank, vagina, excitement, bust, hip, growthTiming }`（各维度为对应 metrics 或 null）。`only` = 只计算列出的字段（其余 null），热路径单项读取用 |
+| `resolvePath(segments, ctx)` | 条件代理 `body_shape.*` 的转发目标（一般不用手调） |
+
+### 读取方式怎么选（2026-12-10）
+
+| 场景 | 用法 | 说明 |
+|---|---|---|
+| 一次要多项（UI 面板 / 结算汇总） | `getSnapshot(charId)` | 计算全部维度；字段是 metrics 对象 |
+| 热路径只要一项 | `getSnapshot(charId, { only: ['penisSizeRank'] })` | 只算请求维度；未请求字段为 null |
+| TOML 条件 / 单字段判定 | `body_shape.{charId}.身高`（引擎走 `resolvePath`） | 只解析该字段，返回扁平标量 |
+| 身体系统内部算法 / 测试 | `bodyShapeQuery.*`（`query.ts`） | 内部库面，非跨插件契约 |
+
+```ts
+// 1) 全量快照：一组相关数据
+const snap = apiSystem.callSync('body-shape', 'getSnapshot', charId)
+const bust = snap?.circumference?.胸围 ?? null
+
+// 2) 投影：只要一项时避免全维度计算
+const rank = apiSystem.callSync(
+  'body-shape', 'getSnapshot', charId, { only: ['penisSizeRank'] },
+)?.penisSizeRank ?? null
+
+// 3) 条件路径（写 TOML 时）：
+//    body_shape.{charId}.阴茎.当前长度 >= 120
+```
+
+> 快照字段是结构化 metrics（如 `snap.height?.当前身高`）；`resolvePath` 返回扁平标量。
+> 需要“一组相关数据”用快照，需要“一个标量”优先条件路径或投影。
+
+### 低层库面 `bodyShapeQuery`（测试/插件内部）
+
+下表是完整逐字段库面，从插件模块导出供算法测试与内部使用，**不是**跨插件稳定契约。
 
 | 方法 | 说明 |
 |---|---|

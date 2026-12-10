@@ -33,3 +33,5 @@ ctx.api.call('set', 'getActiveSets', charId)  → string[]（激活的套装 ID 
 ## Override 规则
 
 套装定义遵循三层 override（`docs/mod-override.md`）。插件可提供默认套装数据，mod 同名 ID 覆盖或新增套装。
+
+定义类型 `set` 的 schema/loader 归本插件（`src/plugins/set-system/types.ts`、`load.ts`，经 `definition-registry` 在两阶段加载中注册）；`LoadedMod` 不再携带套装定义字段。

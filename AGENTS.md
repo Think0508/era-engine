@@ -84,7 +84,7 @@ src/
 │   ├── error-reporter.ts     # 统一错误上报
 │   ├── types.ts              # 所有核心接口定义（PluginContext/GameContext等）
 │   └── api.ts               # 对外公共API注册器
-├── plugins/                 # 通用玩法插件（多套可并存，模组按需启用；以下仅示例，完整 35 个以目录为准）
+├── plugins/                 # 通用玩法插件（多套可并存，模组按需启用；以下仅示例，完整 34 个以目录为准）
 │   ├── combat-base/         # 回合制战斗骨架（HP扣减、事件钩子；依赖 status-system）
 │   ├── status-system/       # 状态效果系统（独立插件：中毒/醉意/buff等，战斗内外都用）
 │   ├── ability-progression/ # 能力升级系统（XP/等级/unlocks，独立插件，战斗外副职也用）
@@ -161,17 +161,18 @@ mods/武侠/
 
 
 ## 初始化与加载顺序（严格遵循）
-阶段1之后的开发必须按此顺序初始化引擎：
+唯一实现：`src/core/boot.ts` 的 `bootEngine()`（`main.ts` 与测试基座共用）。
 1. TOML 解析器初始化（加载 `@iarna/toml`）
-2. 插件管理器扫描 `src/plugins/` 下所有含 `plugin.toml` 的目录 → 执行各插件 `onLoad`
-3. 模组加载器读取活跃模组的 `meta.toml` → 校验插件依赖（含semver）→ 缺少依赖则精准报错
-4. 加载模组专属插件（`mods/[模组名]/plugins/` 下含 `plugin.toml` 的目录，执行 `onLoad`）
-5. 加载模组 `definitions/` → 模板继承深合并 → 实体系统注册
-6. 加载模组 `bindings.toml` → 校验所有启用插件所需属性都已绑定 → 缺绑定则精准报错
-7. 条件注册器汇总所有条件字段 → 生成 `可用条件属性手册.md`（详见 `docs/developer-handbook.md`「条件字段动态收集与手册生成」）
-8. 加载角色/地图/物品/任务等模组内容数据（加载时校验 condition 字段）
-9. 执行插件 `onEnable`（子插件在父插件之后）
-10. Vue 应用挂载 → Pinia store 初始化 → 首场景渲染
+2. 模组加载器读取活跃模组：`meta.toml` → `definitions/` → 模板继承深合并 → 实体注册 → `bindings.toml` → 条件字段注册
+3. 设置玩家角色（`meta.player_character`）与起始地点（`starting_location` ?? 第一个地点）
+4. 插件发现：扫描 `src/plugins/` 与 `mods/[模组名]/plugins/` 下所有含 `plugin.toml` 的目录
+5. 插件 `onLoad`（按 `extends` + `data_dependencies` 排序；可注册定义 loader）
+6. 运行插件注册的定义 loader（`definition-registry`，如 body-shape）
+7. 插件 `onEnable`（同一顺序；失败 = 禁用该插件 + 精准报错，不阻断启动）
+8. 校验模组依赖（semver）与启用插件的必需属性绑定 → 缺依赖/缺绑定则精准报错
+9. 主题加载 → UI bridge → Pinia store 初始化 → Vue 挂载 → 首场景渲染
+
+> 插件的 `onLoad` 在模组数据加载**之后**执行；需要模组数据才能注册的校验器由插件在 `onLoad` 中补跑（如 `revalidateCharacterContract`）。
 
 ---
 

@@ -207,7 +207,7 @@ body_side = "female"          # 喜欢的部位锚定身体侧：own/partner/fem
 **口上 = 演出**——几乎所有指令执行后触发口上。三层优先级：
 1. 场景通用（`scene-dialogue.toml`）——地点/环境描述
 2. 角色通用（`character-dialogue.toml`）——无专属时的 fallback
-3. 角色专属（`characters/dialogue/{ID}/dialogue.toml`）——定制台词
+3. 角色专属（`characters/named/{ID}/dialogue.toml`）——定制台词
 
 **文字格式（BBCode 行内标记）**——作用于口上文本内部（可与样式名叠加）：
 - `**加粗**` `*斜体*` `~~删除线~~` `||spoiler（黑框点击展开）||`
@@ -439,7 +439,7 @@ lines = ["一阵风吹过，树叶沙沙作响。"]
 
 | 简写 | 含义 | 对应文件 |
 |------|------|---------|
-| `character:令狐冲/teach_sword` | 角色专属对话 | `characters/named/令狐冲/conversations/teach_sword.toml`（旧结构 `characters/dialogue/{ID}/` 仍兼容） |
+| `character:令狐冲/teach_sword` | 角色专属对话 | `characters/named/令狐冲/conversations/teach_sword.toml` |
 | `global:common_victory` | 全局共享对话 | `conversations/common_victory.toml` |
 | `quest:第一章/intro` | 任务专属对话 | `quests/**/conversations/第一章/intro.toml` |
 | `event:酒馆/偶遇` | 事件专属对话 | `events/**/conversations/酒馆/偶遇.toml` |
@@ -703,7 +703,7 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 | 物品 | `definitions/items.toml`（可拆 `definitions/items/`） | ✅ h-core 提供 H 物品默认（药物/玩具/避孕套） |
 | 状态效果 | `definitions/status-effects.toml` | ✅ h-core 提供通用 |
 | 关系类型 | `definitions/relations.toml` | ✅ h-core 提供好感度 |
-| 角色口上 | `characters/dialogue/{ID}/dialogue.toml` | — |
+| 角色口上 | `characters/named/{ID}/dialogue.toml` | — |
 | 角色对话 | `characters/{ID}/conversations/{name}.toml`（或 `quests/*/conversations/`） | — |
 | 地点 | `maps/locations/*.toml`（平铺+parent） | — |
 | 日历显示 | `definitions/calendar.toml` | — |

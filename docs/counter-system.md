@@ -279,9 +279,7 @@ initial_fields = { semen = "base.初始体内精液量" }
 
 ## 九、引用语义与加载时序（mod 扩展边界）——为什么 mod 新字段可以被计数器自由引用
 
-**加载时序**：`counters.toml`（插件默认层 `data/default/` **+ mod `definitions/`**）与 mod 的
-attributes/abilities 等内容**全部在同一次 `loadMod` 里解析合并**（mod-parse 统一处理，同 id mod 胜出）。
-**不存在"计数器先加载、mod 后加载"——它们本来就在同一批**。
+**加载时序**：`counters.toml`（插件默认层 `data/default/` **+ mod `definitions/`**）由 counter-system 在 `onLoad` 注册、boot 在 `onEnable` 之前合并（同 id mod 胜出）；attributes/abilities 等仍由 `loadMod` 解析。两者都在进入游戏前完成，所以 mod 新增字段仍可被计数器引用。
 
 **引用语义**：计数器对外部字段的引用是**运行时读取**，**不做加载期存在性校验**：
 
@@ -310,7 +308,7 @@ mod 新字段卡死在原生校验里，正是你担心的反面）。兜底：�
 
 ## 十、测试覆盖
 
-`src/plugins/counter-system/counter-system.test.ts`（27 例）覆盖：声明加载、惰性创建、事件驱动
+`src/plugins/counter-system/counter-system.test.ts` 覆盖：声明加载、惰性创建、事件驱动
 （h:start 双侧 h_partners / h:shoot 分组表）、初始值（list + 分组表 __meta：荡妇 10+1=11 /
 黄蓉具名去重 / 正交组合）、视图求值（sum/map/source/relation/count）、条件路径（代理域 +
 `count()` + `.real`）、pending 半成品、**扩展便利性实测（加字段/加计数器纯 TOML）**、

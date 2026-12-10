@@ -1,6 +1,6 @@
 # era-engine 文档索引
 
-> **唯一入口。** 一个主题只保留一份权威文档；历史计划与一次性报告已删除（git 历史可查）。
+> **唯一入口。** 一个主题只保留一份权威文档；历史计划与一次性报告归档在 `archive/`（git 历史可查）。
 > `docs/adr/` 是决策记录（为什么），`docs/skills/` 是操作技能，`docs/instruction-replication/` 是指令复刻工作区。
 > 待办事项只看 `docs/master-todo.md`。
 
@@ -8,6 +8,7 @@
 |------|----------|
 | **总览与开发流程** | |
 | 开发者交接手册 | [developer-handbook.md](developer-handbook.md) |
+| 三层所有权契约（数据/状态/schema 归谁） | [ownership.md](ownership.md) |
 | era-engine 汇总 TODO | [master-todo.md](master-todo.md) |
 | 插件作者指南 | [plugin-author-guide.md](plugin-author-guide.md) |
 | Mod 作者指南 | [mod-author-guide.md](mod-author-guide.md) |
@@ -72,7 +73,6 @@
 | `skills/` | 可复用操作技能（含指令复刻检查清单） |
 | `instruction-replication/` | 指令复刻的规划、状态与 SOP |
 | `agents/` | 代理配置说明（issue tracker / triage labels / domain docs） |
-| `tools/` | 工具设计文档 |
 | `reference/` | 外部参考资料 |
 | `superpowers/specs/` | 设计规格存档（仍被 ADR/代码引用的保留） |
 | `archive/` | **非权威**：历史/派生/未引用文档，不要作为开发依据（见 `archive/README.md`） |

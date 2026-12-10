@@ -31,7 +31,7 @@
 "仇人" = { kind = "relation", reverse = "被仇" }
 "被仇" = { kind = "relation", reverse = "仇人" }
 
-[pairs]   # 称呼词表——h-core 内置 parent_child/sibling/grandparent/teacher_student/
+[pairs]   # 称呼词表——character-system 内置 parent_child/sibling/grandparent/teacher_student/
           # master_servant/spouse/lover；mod 可覆盖/新增
 [pairs.parent_child]
 panel = { big_male = "父", big_female = "母", small_male = "子", small_female = "女" }

@@ -25,7 +25,7 @@ A dotted path expression used in TOML `condition` fields (e.g. `player.气血 < 
 _Avoid_: contains operator, ... syntax, function calls in conditions
 
 **Developer handbook**:
-An auto-generated reference set, rebuilt at startup, covering every registry in the engine: condition handbook (condition paths), binding handbook (required/optional attribute bindings), effect handbook (registered effect types with params and source), event handbook (all available events with payload and source), command handbook (registered commands with ID/label/modes/source), mode handbook (all registered mode IDs), slot handbook (UI slot names and locations per layout), attribute handbook (all attribute definitions with display flag). Handbooks are used internally for validation (a TOML reference to an unknown effect/event/command produces a load-time error).
+An auto-generated reference set, rebuilt at startup, covering every registry in the engine: condition handbook (condition paths), binding handbook (required/optional attribute bindings), effect handbook (registered effect types with params and source), event handbook (all available events with payload and source), command handbook (registered commands with ID/label/modes/source), mode handbook (all registered mode IDs), attribute handbook (all attribute definitions with display flag). Handbooks are used internally for validation (a TOML reference to an unknown effect/event/command produces a load-time error).
 _Avoid_: In-game handbook browser, runtime handbook UI
 
 **Active mod**:
@@ -57,11 +57,11 @@ An extended sequence run before the game enters IDLE, fully defined by the mod i
 _Avoid_: Hardcoded creation screen, engine-defined character sheet layout, single-path creation
 
 **Initialization sequence**:
-The startup process: (1) read config → (2) discover all plugins (scan src/plugins/ + mods/[mod]/plugins/) → (3) all plugins onLoad (API registration, event listeners) → (4) check dependencies (full dep tree, semver) → (5) load mod definitions + resolve templates → (6) load bindings.toml → (7) register condition fields → (8) load content data in dependency order (plugins declare `data_dependencies.provides` and `data_dependencies.depends_on` in plugin.toml; engine topo-sorts; MVP hardcodes: maps → items → characters → quests → NPC spawns; two-pass: load all entities then validate cross-references) → (9) onEnable for plugins in the dependency tree only → (10) Vue mount.
-_Avoid_: Checking deps before discovering mod plugins, onEnable for unused plugins
+The startup process: (1) read config → (2) load mod data (meta → definitions → templates → entity registration → bindings → condition fields) → (3) set player character and starting location → (4) discover all plugins (scan src/plugins/ + mods/[mod]/plugins/) → (5) all plugins onLoad, ordered by extends + data_dependencies → (6) all plugins onEnable in the same order (a failure disables that plugin and reports precisely) → (7) validate mod dependencies (semver) and required attribute bindings → (8) theme load → UI bridge → Pinia stores → Vue mount.
+_Avoid_: Checking deps before discovering mod plugins, implicit load order that differs from the docs, onEnable limited to a dependency subtree
 
 **Plugin lifecycle**:
-Two-phase initialization. `onLoad` is the declaration phase (declare required attributes, condition fields, event listeners) — runs before mod data is loaded. `onEnable` is the activation phase (register APIs, UI slots, start gameplay logic) — runs after all mod data is loaded and validated.
+Two-phase initialization. `onLoad` is the declaration phase (declare required attributes, condition fields, event listeners) — it runs after mod data is loaded and before any plugin's `onEnable`. `onEnable` is the activation phase (register APIs, start gameplay logic) — runs after all plugins' `onLoad`, in dependency order.
 _Avoid_: Single-phase init, overlapping phases
 
 **Computed attribute**:
@@ -109,7 +109,7 @@ Modes are managed as a stack. Entering a mode pushes it; exiting pops it. Exampl
 _Avoid_: Paused/resumed modes, unbounded mode stack, mode without owner
 
 **Full-screen text layout**:
-A layout activated during the EXECUTING state. Shows only the narrative log (no NPC bar, no command bar, no location panel). When execution completes and the game returns to IDLE, the appropriate mode-specific layout is restored. Layout switching is driven by two factors: (state × mode). Exploration mode in IDLE → exploration layout. Combat mode in IDLE → combat layout (combatant status + log + combat commands). Any mode in EXECUTING → full-screen text layout. Layouts are registered via the same slot system and are switchable.
+A layout activated during the EXECUTING state. Shows only the narrative log (no NPC bar, no command bar, no location panel). When execution completes and the game returns to IDLE, the appropriate mode-specific layout is restored. Layout switching is driven by two factors: (state × mode), plus the user's theme choice. Exploration mode in IDLE → exploration layout. Combat mode in IDLE → combat layout (combatant status + log + combat commands). Any mode in EXECUTING → full-screen text layout.
 _Avoid_: Always-visible game UI, hardcoded show/hide toggles per element, layout tied to state only (misses mode)
 
 **Save slots**:

@@ -45,7 +45,7 @@
 - 形状 = **condition 表达式**（复用条件引擎，加载期校验字段路径；写错字段会在加载期报文件名+行号）。
 - 作用域：`selected.` 指**修炼者本人**（口诀：门槛里的 `selected.` = 正在练这本秘籍的人），`player.` 指玩家。
 - 整本门槛写 `requires`；某层额外门槛写 `[[manuals.X.layer_requires]]`（`layer` + `condition`）。
-- 条件引擎的字段都在《可用条件属性手册》里——不知道能写什么就查手册。
+- 条件引擎的字段见 `docs/attributes-system.md` 与 `docs/premises.md`。
 
 ### 2.3 经验
 
@@ -273,12 +273,13 @@ ctx.api.call('internal', 'slots', charId)                // → { used, total, u
 |---|---|
 | 插件入口（effect/API/事件注册） | `src/plugins/manual-system/index.ts` |
 | 定义读取与反向索引 | `src/plugins/manual-system/context.ts` |
+| 定义 schema / loader / getter | `src/plugins/manual-system/types.ts`、`load.ts` |
 | 进度/上限/修炼/发放/授予/同步 | `src/plugins/manual-system/manual.ts` |
 | 内功装配 | `src/plugins/manual-system/internal.ts` |
 | 击败经验与首杀账本 | `src/plugins/manual-system/economy.ts` |
 | 技能经验/层数钳制/补升 | `src/plugins/manual-system/skills.ts` |
 | 默认属性与配置 | `src/plugins/manual-system/data/default/attributes.toml`、`manual-config.toml` |
-| 加载期校验 | `src/core/mod-validate.ts` 的 `validateManualDefs` / `validateAbilityXpGrowth` |
+| 加载期校验 | `src/plugins/manual-system/validate.ts`（`validateManualDefs` / `validateManualAccess`）/ `src/core/mod-validate.ts` 的 `validateAbilityXpGrowth` |
 | 属性层装配来源 | `src/core/attribute-eval.ts`（`equipped_mods`） |
 | UI | `src/ui/components/ManualPanel.vue`、`CharacterPanel.vue`（已修炼内功/秘籍） |
 | 测试 | `src/plugins/manual-system/manual-system.test.ts`、`manual-validate.test.ts` |

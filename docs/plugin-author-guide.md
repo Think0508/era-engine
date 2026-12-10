@@ -44,8 +44,8 @@ location_commands = [
 import type { PluginContext } from '../../core/types'
 
 export function onLoad(ctx: PluginContext): void {
-  // 声明期：注册 API、声明条件字段、监听事件
-  // 此时 mod 数据未加载
+  // 声明期：注册条件字段/校验器、监听事件
+  // 注意：onLoad 在 mod 数据加载之后执行（bootEngine：loadMod → onLoad → onEnable）
 }
 
 export function onEnable(ctx: PluginContext): void {
@@ -81,10 +81,32 @@ export function onEnable(ctx: PluginContext): void {
 
 ## 生命周期
 
-``onLoad（声明期）→ mod 数据加载 → onEnable（开张期）``
+``loadMod（模组数据）→ onLoad（声明期）→ onEnable（开张期）``
 
-- onLoad：注册 effect type、监听事件、声明条件字段（mod 数据未加载）
-- onEnable：调用 API、注册指令、注册前提（mod 数据已加载）
+- onLoad：注册 effect type、监听事件、声明条件字段（mod 数据已加载）
+- onEnable：调用 API、注册指令、注册前提
+
+## 定义类型（数据 schema 归插件）
+
+插件可以在 `onLoad` 注册自己的定义类型；boot 会在全部 `onLoad` 之后、`onEnable` 之前运行它：
+
+```typescript
+import { registerDefinitionLoader, getDefinition } from '../../core/definition-registry'
+
+export function onLoad(): void {
+  registerDefinitionLoader({
+    type: 'my_def',
+    owner: 'my-plugin',
+    load: (rawTomlMap, mod, modName) => parseMyDefs(rawTomlMap, modName),
+  })
+}
+
+export function onEnable(): void {
+  const def = getDefinition<MyDef>('my_def')
+}
+```
+
+实例：`body-shape-system` 的 `load.ts` + `index.ts` 的 `onLoad`。
 
 ## 插件继承（extends）
 
@@ -92,7 +114,7 @@ export function onEnable(ctx: PluginContext): void {
 [meta]
 extends = "combat-base"   # 最多继承一个父插件
 ```
-- 自动继承父插件的 required_attributes 和事件监听
+- 子插件可通过 `ctx.parent.api` 调用父插件 API；`required_attributes` 与事件监听目前**不**自动继承（见 `docs/master-todo.md`）
 - onEnable 时 `ctx.parent.api` 可访问父插件注册的 API
 - 加载顺序：父 onLoad → 子 onLoad → 父 onEnable → 子 onEnable
 
@@ -102,10 +124,33 @@ extends = "combat-base"   # 最多继承一个父插件
 |------|--------|------|
 | 事件总线 | `ctx.events.on/off/emit` | async 串行，优先级，通配符 `combat:*` |
 | 公共 API | `ctx.api.call('namespace', 'method', ...args)` | 调其他插件的 API |
+| 类型门面 | `apiSystem.bind<T>('ns')` / `bindSync<T>('ns')` | owner 导出纯类型，消费方 `import type`（不产生运行时依赖） |
 | 注册 API | `ctx.api.register('namespace', { method: fn })` | 暴露你的能力 |
 | 指令注册 | `ctx.commands.register(cmd)` / `unregister(id)` | 动态注册指令 |
 | 父插件 API | `ctx.parent.api` | extends 时可用 |
-| 游戏状态 | `ctx.gameState` | 当前地点/玩家/时间（只读快照） |
+| 游戏状态 | `gameContext.getContext()` | 当前地点/玩家/时间（只读快照） |
+
+## 类型门面（2026-12-10）
+
+字符串 API 的运行时契约由 `npm run check:api` 静态检查；需要编译期参数/返回类型时，用 `bind`：
+
+```typescript
+// owner 插件：只导出类型（api-types.ts），不含运行时 import
+export interface AbilityApi {
+  getLevel(charId: string, abilityId: string): number
+  // ...
+}
+
+// 消费方：类型 import 会被擦除，不构成插件依赖
+import type { AbilityApi } from '../ability-progression/api-types'
+const abilities = apiSystem.bindSync<AbilityApi>('abilities')
+const level = abilities.getLevel(charId, '华山剑法')   // 参数/返回都有类型
+```
+
+- `bind` 走 `call`（返回 Promise）；`bindSync` 走 `callSync`（仅同步实现的方法）。
+- 方法名与接口属性一一对应；运行时 namespace/method 仍是字符串，由 owner 注册。
+- `import type` / `export type` 不参与 `check-boundaries`（运行时被擦除）；普通 import 仍受依赖声明约束。
+- 现有范例：`ability-progression/api-types.ts` 的 `AbilityApi`。
 
 ## 核心引擎 API（ctx.api.call('engine', ...))
 
@@ -126,10 +171,15 @@ extends = "combat-base"   # 最多继承一个父插件
 | `getSaveMemory(modId?)` | `(string?)` | 读取存档界面记忆 `{ lastSavePage, lastSaveId }`（localStorage 设备级，按 mod 隔离） |
 | `setSaveMemory(mem, modId?)` | `(object, string?)` | 写入存档界面记忆（数字槽保存后由面板调用，对齐 erArk save_info.json） |
 | `uiText.get(key)` | `(string)` | 世界观文案查询（mod `[ui_text]` 覆盖 → 引擎默认 → 原 key） |
-| `abilities.getByTag(charId, tag)` | `(string, string)` | 角色带指定 tag 的能力列表 `[{id, level, xp}]`（mod 无此 tag → `[]`；docs/combat-system.md 标准 API，2026-08-14 补） |
-| `abilities.hasTag(charId, tag)` | `(string, string)` | 角色是否有带指定 tag 的能力（boolean） |
+| `abilities.getDefinitions()` | `()` | 能力定义表 `Record<string, AbilityDef>`（UI 展示用） |
+| `abilities.settleJuel(charId)` | `(string)` | 睡眠宝珠转换（状态值→宝珠+清零+反感抵消），返回叙事文本行 `string[]` |
 | `premises.register(id, handler, opts?)` | `(string, fn, { intentional?: boolean }?)` | 注册命名前提（mod 插件自定义前提，不依赖 h-core）。同一前提被重复注册会报 `premise-dup` 警告；有意覆盖/镜像传 `{ intentional: true }` |
 | `premises.evaluate(ids, ctx)` | `(string[], ctx)` | 前提数组求值（全部 truthy 才 true） |
+| `premises.getRegisteredIds()` | `()` | 已注册前提 id 列表（调试/校验用） |
+
+> API 字符串契约由 `npm run check:api` 静态检查（TypeScript AST 扫描 `register` 注册点与 `call/callSync` 调用点，
+> 覆盖 `src/` 与 `mods/`）。新增/重命名 API 后必须跑；有意的负向测试用 `// api-contract-ignore` 标注；
+> 动态注册（展开对象/变量）会被跳过并在输出里提示。
 
 ## 插件 API 速查
 
@@ -192,6 +242,7 @@ ctx.api.call('random-event', 'clearPending')                                // �
 #### character — 角色服务
 
 ```typescript
+ctx.api.call('character', 'getRelationGroups')                // → Record<string, string[]>（关系组展开表；UI/聚合条件用）
 ctx.api.call('character', 'getCharactersAt', locationId)      // → EntityData[]
 ctx.api.call('character', 'getLocation', charId)              // → string | null
 ctx.api.call('character', 'getAttribute', charId, attr)       // → any（走命名空间搜索）
@@ -219,16 +270,15 @@ ctx.api.call('character', 'spawnCharacter', templateId, atLocation, overrides?) 
 #### body-shape — 身体特征（2026-11）
 
 ```typescript
-ctx.api.call('body-shape', 'getPenisMetrics', charId)          // → 全部字段（成年基准/当前/硬度/档名/阶段…）| null
-ctx.api.call('body-shape', 'resolvePenis', charId, s?)          // → 纯查询、零写入，可传假想 S
-ctx.api.call('body-shape', 'getPenisSizeRank', charId)          // → 当前正常最大档 0–3（jj_/pain-adjust 用）| null
-ctx.api.call('body-shape', 'getBodyAtAge', charId, age)         // → 任意年龄只读快照（各维度完整 metrics）| null
-ctx.api.call('body-shape', 'setPenisBase', charId, patch)       // → 写五个初始量；发 character:changed
-ctx.api.call('body-shape', 'getVaginaMetrics', charId, state?)  // → 静息/兴奋/当前 | null
-ctx.api.call('body-shape', 'getHeight' | 'getWeight' | 'getBodyFat' | 'getShoulder' | 'getLegLength' | 'getCircumferenceMetrics', charId)
-ctx.api.call('body-shape', 'adjust', charId, field, delta)      // → 改成年基准；发 body-shape:adjusted
-ctx.api.call('body-shape', 'getExcitement' | 'setExcitement', ...)
+ctx.api.call('body-shape', 'getSnapshot', charId, { only? })    // → BodySnapshot | null
+//   一次取全：mode/sex/age/height/weight/bodyFat/shoulder/circumference/leg/
+//   penis/penisSizeRank/vagina/excitement/bust/hip/growthTiming
+//   only: 只计算指定字段（其余 null）——热路径只读单项时用，避免全维度计算
+ctx.api.call('body-shape', 'resolvePath', segments, ctx)        // 条件代理 body_shape.* 的转发目标（一般不用手调）
 ```
+
+> 低层逐字段 getter/setter 仍以 `bodyShapeQuery` 从插件模块导出，供算法测试与插件内部使用；
+> 它们不再是跨插件的运行时 API 契约（避免几十个字段变成稳定接口）。
 
 - 儿童只存**成年基准**：当前值 = 成年基准 × 年龄因子（读时派生）。`set*Base` 写基准，`set*Current` 把孩子当前值反算成基准。
 - 条件走代理域 `body_shape.*`；完整方法表（数十个）见 `docs/body-shape-system.md` §API。
@@ -311,6 +361,9 @@ ctx.api.call('counter-system', 'views')                                // → �
 #### abilities — 能力
 
 ```typescript
+ctx.api.call('abilities', 'getDefinitions')                   // → Record<string, AbilityDef>（能力定义表；UI 展示用）
+ctx.api.call('abilities', 'settleJuel', charId)               // → string[]（睡眠宝珠转换：状态值→宝珠+清零
+                                                              //   +反感抵消；返回叙事文本行。sleep-system 调用）
 ctx.api.call('abilities', 'getByTag', charId, tag)            // → {id, level, xp}[]
 ctx.api.call('abilities', 'hasTag', charId, tag)              // → boolean
 ctx.api.call('abilities', 'getLevel', charId, abilityId)      // → number
@@ -364,6 +417,7 @@ ctx.api.call('internal', 'slots', charId)                     // → { used, tot
 #### inventory — 背包物品
 
 ```typescript
+ctx.api.call('inventory', 'getEquipmentSlots')                // → EquipmentSlot[]（装备槽定义；UI 初始化用）
 ctx.api.call('inventory', 'addItem', charId, itemId, count)   // → void
 ctx.api.call('inventory', 'removeItem', charId, itemId, count)// → boolean（成功 true；物品不存在/数量不足/角色不存在 false）
 ctx.api.call('inventory', 'useItem', charId, itemId, targetId?)// → Promise<boolean>（consume 默认 true 先扣 1，数量不足
@@ -382,7 +436,7 @@ ctx.api.call('set', 'checkSets', charId)                      // → Promise<voi
 ctx.api.call('set', 'getActiveSets', charId)                  // → string[]（激活的套装 ID 列表）
 ```
 
-#### hunger — 饥饿系统
+#### hunger-system — 饥饿系统
 
 ```typescript
 ctx.api.call('hunger-system', 'getHunger', charId)            // → number（当前饥饿值）
@@ -399,7 +453,12 @@ ctx.api.call('hunger-system', 'getDigestion', charId)         // → number（�
 ```typescript
 ctx.api.call('combat', 'getCombatContext')                    // → CombatContext | null
 ctx.api.call('combat', 'getCombatState')                      // → 快照（含 stats/channels/effects）
-ctx.api.call('combat', 'registerHook', hookName, handler)     // → void（handler 可返回 number 或 {value, parts}）
+ctx.api.call('combat', 'registerRuleSet', {
+  id: 'my-ruleset',                                            // 归属/诊断
+  hooks: { hookName: handler },                                // 公式/生命周期钩子（可返回 number 或 {value, parts}）
+  actions: { myAction: handler },                              // 自定义战斗动作（同名覆盖）
+  appliers: { myApply: handler },                              // zone 条目的施加器
+})                                                             // → void（子插件扩展的唯一入口）
 ctx.api.call('combat', 'addZoneEffect', entityId, partial)    // → void（modify_stat / modify_channel / …）
 // 运行时实例：src/plugins/combat-base/effect-instance.ts
 //   ZoneEffect（效果区状态） / SkillEffectEntry（相位词条）
@@ -421,10 +480,8 @@ ctx.api.call('combat', 'getFormulaHistory', n?)                // → FormulaRec
 ctx.api.call('combat', 'clearFormulaHistory')
 ctx.api.call('combat', 'setFormulaDetail', on)                // 明细写入叙事日志
 ctx.api.call('combat', 'getFormulaDetail')                    // → boolean
-// 战斗动作 / 施加器扩展（子插件）
-ctx.api.call('combat', 'registerAction', name, handler)        // → void（自定义战斗动作，重复注册覆盖）
+// 已注册的动作/施加器名（数据校验/UI 用）
 ctx.api.call('combat', 'getBattleActionNames')                 // → string[]
-ctx.api.call('combat', 'registerApply', name, handler)         // → void（zone 条目的施加器）
 ctx.api.call('combat', 'getApplyNames')                        // → string[]
 // 效果条目解析 / 挂载
 ctx.api.call('combat', 'resolveEffect', raw)                   // → { ok, entry } | { ok:false, error }
@@ -549,7 +606,7 @@ ctx.api.call('h-core', 'settleState', charId, state, baseValue, timeCost, opts?)
 ctx.api.call('h-core', 'getFavoriteList', charId, kind)        // → { id, name, score }[]（kind: 'positions' | 'parts'）
 ctx.api.call('h-core', 'describeFavorites', charId)             // → string（喜好的可读描述）
 ctx.api.call('h-core', 'getAvailableSexPositions', sexType?)   // → 可用体位（h-config + 腰技 + 家具等级）
-// h_state 生命周期（唯一 owner = h-core；其他插件禁止整体赋值/清空，字段写入须先在 H_STATE 声明）
+// h_state 生命周期（唯一 owner = h-core；其他插件禁止整体赋值或字段直写）
 ctx.api.call('h-core', 'getHState', charId)                    // → H_STATE | null（只读，不创建）
 ctx.api.call('h-core', 'ensureHState', charId, init?)           // → H_STATE | null（缺失时创建并合并 init）
 ctx.api.call('h-core', 'patchHState', charId, patch)            // → boolean（仅已存在时合并字段）
@@ -671,7 +728,7 @@ ctx.api.call('h-npc-ai', 'exitHBlock', charId)                // → void（置 
 无意识H（睡奸结算/醒来判定/恢复流程）详见 `docs/sleep-system.md` §7。
 调教助手（sex_assist，confinement-system 协同 H）详见 `docs/confinement-system.md` §八。
 
-#### confinement-system — 监禁调教（2026-08-14）
+#### confinement — 监禁调教（插件 id: confinement-system，2026-08-14）
 
 ```typescript
 ctx.api.call('confinement', 'becomePrisoner', charId)         // → Promise<void>（成为囚犯——投牢/追捕归还）
@@ -795,31 +852,35 @@ ctx.api.call('engine', 'premises.getRegisteredIds')            // → string[]
 
 ## 标准事件（你可以监听或发出）
 
+> payload 的类型契约在 `src/core/event-types.ts` 的 `GameEventMap`（下表与之保持一致，错误 payload 由 TS 拦截）。
+> 未登记的事件保持宽松；插件事件用 `declare module` 扩展该接口即可获得类型。
+
 | 事件 | 发出者 | 参数 | 说明 |
 |------|--------|------|------|
-| location:enter | game-context | `{ to, from? }` | 玩家进入地点 |
-| location:leave | game-context | `{ from, to? }` | 玩家离开地点 |
+| location:enter | game-context | `{ to, from }` | 玩家进入地点 |
+| location:leave | game-context | `{ from }` | 玩家离开地点 |
 | game:hour_changed | game-context | `{ hour, minute }` | 每小时 |
-| game:new_day | game-context | `{ day, month, year }` | 每天开始时 |
+| game:new_day | game-context | `{ day, reason }` | 每天开始时 |
 | game:night_start | game-context | `{ hour }` | 夜晚开始（默认 22:00） |
-| game:mode_changed | game-context | `{ mode, stack }` | 模式栈变化 |
+| game:mode_changed | game-context | `{ mode, action: 'enter' \| 'exit' }` | 模式栈变化 |
 | game:execution_start | command-executor | `{ commandId }` | 指令执行开始 |
-| game:execution_end | command-executor | `{ commandId }` | 指令执行结束 |
-| game:wake_up | game-context | `{}` | 玩家起床 |
-| character:registered | entity-system | `{ characters: [{id, data}] }` | 角色注册（微任务批量合并；插件做幂等初始化，如属性写入方） |
-| character:changed | character-system | `{ charId, attr, oldVal, newVal }` | 角色属性变化 |
-| character:ability_up | ability-progression | `{ charId, abilityId, newLevel }` | 能力升级 |
-| dialogue:start | dialogue-system | `{ character, conversationId }` | 对话开始 |
-| dialogue:line | dialogue-system | `{ speaker, text }` | 对话行输出 |
-| dialogue:end | dialogue-system | `{ character, conversationId }` | 对话结束 |
+| game:execution_end | command-executor | `{ commandId, timeCost }` | 指令执行结束 |
+| game:load | save-system | `{}` | 读档完成 |
+| game:wake_up | game-context | `{}` | 玩家起床（未登记类型） |
+| character:registered | entity-system | `{ characters: {id, data}[] }` | 角色注册（微任务批量合并；插件做幂等初始化，如属性写入方） |
+| character:changed | 多来源 | `{ id }` | 角色数据变化（属性/位置/物品等） |
+| character:ability_up | ability-progression | `{ character, ability, newLevel }` | 能力升级 |
+| dialogue:start | dialogue-system | `{ ref, conversationId }` | 对话开始 |
+| dialogue:line | dialogue-system | `{ speaker, text, style? }` | 对话行输出 |
+| dialogue:end | dialogue-system | `{ character, conversationId }` | 对话结束（character 可为 null） |
 | combat:start | combat-base | `{ participants }` | 战斗开始 |
-| combat:turn | combat-base | `{ actor, action, target, result }` | 战斗回合（NPC 与玩家都发） |
+| combat:turn | combat-base | `{ actor, action, skillId, target, result }` | 战斗回合（NPC 与玩家都发） |
 | combat:skill_used | combat-base | `{ actor, skillId, level, target, result }` | **真的用出了**一次主动技能（内力已扣、行动未被作废；命中与否都发）。谁积累技能经验由监听方决定（manual-system 的闸门：玩家/在队） |
 | combat:end | combat-base | `{ winner, outcome, participants, enemies }` | 战斗结束（`enemies` = 本场敌方实体 ID，含已阵亡者——击破经验结算用） |
-| item:added | inventory-system | `{ charId, itemId, count }` | 物品添加 |
-| item:removed | inventory-system | `{ charId, itemId, count }` | 物品移除 |
-| item:used | inventory-system | `{ charId, itemId, targetId }` | 物品使用 |
-| narrative:written | narrative-log | `{ text, type, source }` | 日志条目写入 |
+| item:added | inventory-system | `{ character, itemId, count }` | 物品添加 |
+| item:removed | inventory-system | `{ character, itemId, count }` | 物品移除 |
+| item:used | inventory-system | `{ character, itemId, targetId? }` | 物品使用 |
+| narrative:written | narrative-log | `{ text, type, source }` | 日志条目写入（未登记类型） |
 
 你的插件自定义事件必须加插件名前缀（`myplugin:xxx`），防止冲突。标准事件不加前缀。
 

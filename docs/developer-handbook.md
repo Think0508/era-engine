@@ -16,6 +16,8 @@
 | H | ✅ | H 系统（h-core/射精/妊娠/第一次/露出/刻印）|
 | 11-15 | ✅ | MVP→发布（@命令/存档/沙箱/角色创建/PWA）|
 
+> 上表是历史阶段记录；当前未完成项只看 `docs/master-todo.md`。
+
 ## 设计理念（类 era，不是复刻 era）
 
 本游戏从 era 迁移而来，但底层是重新设计的。判断新设计时看这些原则：
@@ -42,7 +44,7 @@ mods/     内容模组——TOML数据，一次只启用一个
 ```
 
 **铁律**：
-1. 三层绝对分离：core 不认识任何属性名/字段名/分类名
+1. 三层绝对分离：core 不认具体 mod/世界观专属属性名（通用底层属性如体力/精力由 `entity-utils.ts` 的 `ATTR` 常量登记，ADR-0013）
 2. 依赖方向单向（core ← plugins ← mods）——插件只能 import `plugin.toml` 中声明过的依赖；运行时通信优先走 `ctx.api.call()` 或事件总线
 3. 属性名禁止硬编码——走绑定系统或 entity-utils.ts 常量
 4. 每个插件必须有完整的 API 文档（`docs/plugin-author-guide.md`）
@@ -70,6 +72,7 @@ mods/     内容模组——TOML数据，一次只启用一个
 | narrative-log | core/narrative-log.ts | 叙事日志存储+淘汰 |
 | error-reporter | core/error-reporter.ts | 统一错误上报 |
 | data-dependencies | core/data-dependencies.ts | 插件数据依赖topo-sort |
+| definition-registry | core/definition-registry.ts | 插件拥有的定义类型注册表（onLoad 注册，boot 在 onEnable 前运行） |
 
 > 📋 **原生词条速查**：引擎原生默认数据（天赋/关系/能力/属性/状态/物品/束缚/实绩/装备槽/天赋获得规则）的完整清单、数量与"新增词条"模板见 `docs/native-entries-catalog.md`（`npm run gen:catalog` 自动生成 + `npm run check:catalog` 校验查重/悬空引用）。
 
@@ -93,6 +96,8 @@ mods/     内容模组——TOML数据，一次只启用一个
 | h-first-time | first-time:ready | h-first-time | 处女/初次标记/剧痛惩罚 |
 | h-exposure | exposure:ready | h-exposure | 4级露出/被发现处理 |
 | h-mark | mark:ready | h-mark | 7刻印升级/降级/修正查询 |
+
+> 完整插件清单以 `src/plugins/` 目录为准（当前 34 个）；本表只列核心插件。
 
 > 武侠 mod 的 `combat-wuxia` 是 mod 专属插件（extends combat-base，provides `combat-wuxia:ready`），
 > 只在加载该 mod 时启用，不在引擎插件表里。
@@ -147,15 +152,14 @@ mods/     内容模组——TOML数据，一次只启用一个
 
 | 命令 | 内容 | 实测 |
 |------|------|------|
-| `npm run test:unit` | 60 个单元文件（core 机制/纯函数/插件隔离用例），**日常内循环用这个** | ~20s / 715 用例 |
-| `npm run test:integration` | 92 个重集成文件（真实引擎+mod 数据装载） | ~105s / 1346 用例 |
-| `npm run test` | 全量（= 两层之和） | ~125s / 2061 用例 |
+| `npm run test:unit` | 单元文件（core 机制/纯函数/插件隔离用例），**日常内循环用这个** | 当前 95 个文件 |
+| `npm run test:integration` | 重集成文件（真实引擎+mod 数据装载） | 当前 83 个文件 |
+| `npm run test` | 全量（= 两层之和） | 当前 178 个文件 |
 | `npm run test:tiers` | 只打印分层清单与数量（排查用） | 即时 |
 | `npm run validate` | 数据文件独立校验（脱离游戏） | ~数秒 |
 
-> 分层不是"跳过测试"：`test:unit` + `test:integration` = 全量。分层前全量约 506s，
-> 其中测试逻辑本身仅 46s——瓶颈是重集成文件各自冷启动装载 44MB 口上数据；
-> 2026-09-11 惰性加载改造后全量约 120s（详见 `docs/talk-common-system.md` 惰性加载模型）。
+> 数量以 `npm run test:tiers` 实测为准（文档不记易漂移的用例数）。分层不是"跳过测试"：
+> `test:unit` + `test:integration` = 全量。
 
 ### 测试基座与插件发现（2026-12-08）
 
@@ -163,6 +167,14 @@ mods/     内容模组——TOML数据，一次只启用一个
 - 自定义 boot 流程：`loadAllTestPlugins()` 只负责「创建 PluginManager + 发现全部引擎插件 + loadPlugins」，测试自己完成 mod 加载与上下文准备。
 - 插件发现只有一份实现：`src/core/plugin-discovery.ts` 的 `discoverPlugins()`；禁止在 main/测试里再写 `import.meta.glob('/src/plugins/...')`。
 - 三层边界：`npm run check:boundaries`（`scripts/check-boundaries.cjs`）。跨插件 import 只允许指向 `plugin.toml` 中声明过的依赖（`dependencies`/`extends`），未声明或成环即失败。
+- API 字符串契约：`npm run check:api`（`scripts/check-api-contract.cjs`）静态比对 `register` 与 `call/callSync`。
+
+### 全局状态与重置（2026-12-10）
+
+- core 的可变状态统一登记在 `src/core/core-resettables.ts`，按域执行：`resetRuntime('boot' | 'test' | 'mod-switch')`。
+- **新增全局状态必须在登记表声明 reset 与适用域**，不要新增裸模块变量却不登记。
+- 验收：`src/core/runtime-registry.test.ts` 的同进程二次启动指纹（boot → 指纹 → `resetRuntime('test')` → boot → 指纹一致）。
+- 插件在 `onLoad` 用 `registerResettable({ id: 'plugin:xxx', ... })` 登记自己的 once 标志；二次启动指纹已覆盖全部 API namespace 与事件监听。
 
 ## 下一步
 
@@ -275,8 +287,11 @@ const data = TOML.parse(rawToml)
 
 `src/core/mod-parse/index.ts` 只做编排；每个数据类型一个 loader：
 `meta / attributes / characters / maps / world-config / conversations / items / definitions /
-body-shape / styles / scenes / runtime-data`，共享 `shared.ts`（TOML 解析与三层合并）与
+styles / scenes / runtime-data`，共享 `shared.ts`（TOML 解析与三层合并）与
 `schema.ts`（手写零依赖结构校验）。
+
+插件拥有自己的数据类型时，在 `onLoad` 向 `src/core/definition-registry.ts` 注册 loader；
+boot 在全部 onLoad 之后、onEnable 之前运行它（例：body-shape-system 的 `load.ts`）。
 
 边界校验只检查 TOML 结构（类型/必填/数组元素），语义校验仍在 `mod-validate.ts` 与各 loader。
 校验失败通过 `errorReporter` 报 **文件 + TOML 键路径 + 原因 + 建议**，并跳过该条目
@@ -330,29 +345,20 @@ type EntityData = Record<string, any>
 
 ---
 
-### 条件字段动态收集与手册生成
+### 条件字段动态收集与手册
 
-引擎启动时按以下顺序收集所有可用条件字段：
+引擎在加载期把以下来源汇入 `conditionRegistry`（内存中的唯一目录）：
 
-1. **扫描模组 `attributes.toml`** → 每个属性自动生成条件路径：
-   - `player.{属性名}`（用于玩家）
-   - `character.{角色ID}.{属性名}`（用于NPC）
-   - 路径类型、运算符自动推断
+1. **模组 `attributes.toml`** → 每个属性生成条件路径（`player.{属性名}`、`character.{角色ID}.{属性名}` 等）
+2. **插件 `condition_fields`** → 插件在 `plugin.toml` 中声明的字段（插件 onEnable 时登记）
+3. **`bindings.toml`** → 每个绑定生成条件路径（`player.hp` 等价于 `player.气血`）
+4. **引擎内置基础字段**：`location.*`、`game.time.*`、`quest.{任务ID}.status` 等
 
-2. **扫描插件 `condition_fields`** → 每个插件在 `plugin.toml` 中声明的字段加入字典
+`condition-registry.ts` 可以 `generateManual()` 生成 Markdown 手册，但**浏览器端不能在项目根目录写文件**，所以启动时不会生成 `可用条件属性手册.md`。需要手册时在开发环境调用该方法（或运行 `condition-registry.test.ts` 查看输出）。
 
-3. **扫描 `bindings.toml`** → 每个绑定自动生成条件路径（`player.hp` 等价于 `player.气血`）
+**校验**：加载含 `condition` 字段的 TOML 时，引擎检查路径是否已在 `conditionRegistry` 中注册；未知字段精准报错（文件+行号+字段名+建议）。
 
-4. **引擎内置基础字段**（固定存在）：
-   - `location.id`（string）、`location.type`（string）、`location.tags`（string[]）、`location.parent`（string|null）、`location.name`（string 显示名，2026-08-25 注册；改名敏感，稳定性判定优先 `location.id`）
-   - `game.time.hour`（number 0-23）、`game.time.day`（number）、`game.time.month`（number）
-   - `quest.{任务ID}.status`（string：`not_started`/`active`/`completed`）
-
-系统将以上全部汇总，自动生成 `可用条件属性手册.md`（表格格式，含字段路径/类型/运算符/说明/来源），放在项目根目录。
-
-**校验**：加载任何含有 `condition` 字段的TOML文件时，引擎检查条件中的字段路径是否在手册中存在。不存在则精准报错（文件+行号+不存在的字段名+建议查看手册）。
-
-**换模组后**：引擎重新走完整收集流程，生成属于新模组的手册。
+**换模组后**：`loadMod` 清空并重新注册，目录始终对应当前模组。
 
 ---
 
@@ -533,24 +539,22 @@ effects = [{type = "exit_mode", params = {}}]
 ```
 打开游戏
   ↓
-引擎初始化（10步，后台）
-  ↓
-active_mod 为空？ 
-  ├─ 是 → 显示「模组选择」界面（列出所有可用 mod）
-  └─ 否 → 加载指定 mod
-  ↓
-显示「标题界面」（引擎提供，mod 只提供标题文字/图片）：
-  ┌─────────────────┐
-  │    {mod.title}   │
-  │                   │
-  │  [新的冒险]       │
-  │  [继续冒险]       │ ← 有存档时显示
-  │  [设置]           │
-  │  [切换模组]       │
-  └─────────────────┘
-  ↓
-[新的冒险] → 角色创建流程 → 进入游戏
-[继续冒险] → 存档列表 → 选择 → 读档 → 进入游戏
+读取 active_mod（localStorage 覆盖 > era-engine.config.toml）
+  ├─ 空 → 只挂载「模组选择」界面（选中后写入 localStorage 并 reload）
+  └─ 有 → bootEngine（8 步：loadMod → 上下文 → 插件 onLoad/onEnable → 依赖/绑定校验）
+        ↓
+        显示「标题界面」（引擎提供，mod 只提供标题文字/图片）：
+        ┌─────────────────┐
+        │    {mod.title}   │
+        │                   │
+        │  [新的冒险]       │
+        │  [继续冒险]       │ ← 有存档时显示
+        │  [设置]           │
+        │  [切换模组]       │
+        └─────────────────┘
+        ↓
+        [新的冒险] → 角色创建流程 → 进入游戏
+        [继续冒险] → 存档列表 → 选择 → 读档 → 进入游戏
 ```
 
 mod 的 `meta.toml` 可声明标题信息：

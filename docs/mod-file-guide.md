@@ -217,7 +217,7 @@
 | 字段 | 必填 | 说明 |
 |------|------|------|
 | `scene` | ✅ | 场景（greet/hurt/farewell…） |
-| `condition` | — | 条件（字段用「可用条件属性手册」） |
+| `condition` | — | 条件（字段见 `docs/attributes-system.md` / `docs/premises.md`） |
 | `text` | ✅ | 台词 |
 
 多条同 scene 且条件满足 → 随机选一条。通用 fallback：`definitions/character-dialogue.toml`。

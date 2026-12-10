@@ -144,3 +144,5 @@ ctx.api.call('abilities', 'registerXpCurveProvider', fn)  → void
 ## Override 规则
 
 能力定义遵循三层 override（`docs/mod-override.md`）。插件提供默认能力（含 erArk 升级路径），mod definitions/ 覆盖或新增。升级数据（ability-upgrades.toml）同样三层可覆盖。
+
+定义类型 `ability` / `talent` 的 schema/loader/校验归本插件（`src/plugins/ability-progression/types.ts`、`load.ts`、`validate.ts`，经 `definition-registry` 在两阶段加载中注册）；`LoadedMod` 不再携带 `abilities` / `talentDefs`。

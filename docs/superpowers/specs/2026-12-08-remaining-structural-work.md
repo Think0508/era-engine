@@ -5,7 +5,7 @@
 > 设计约束、验收标准、必须先回答的开放问题**。
 >
 > 交接方式：一个工作流一个会话。会话开始先读本文件 + 对应 `docs/<system>.md`，
-> 用 `writing-plans` 产出该工作流的实施计划（`docs/superpowers/plans/YYYY-MM-DD-<name>.md`），
+> 用 `writing-plans` 产出该工作流的实施计划（归档于 `docs/archive/superpowers-plans/`），
 > 再执行。完成一个工作流后在「状态」里更新。
 
 ## 状态

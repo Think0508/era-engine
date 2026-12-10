@@ -14,7 +14,7 @@
   │     → triggerSceneInternal(scene, charId)
   │         ├── scene-dialogue.toml（旁白，无条件）
   │         ├── character-dialogue.toml（角色通用 fallback）
-  │         └── characters/dialogue/{id}/dialogue.toml（角色专属）
+  │         └── characters/named/{id}/dialogue.toml（角色专属）
   │
   ├── effects 里有 start_conversation
   │     → 对话树（多轮、有玩家选择、可分支）
@@ -100,7 +100,7 @@ scene-dialogue.toml（旁白/环境）
   ↑ 低于
 character-dialogue.toml（角色通用 fallback）
   ↑ 低于
-characters/dialogue/{角色ID}/dialogue.toml（角色专属）
+characters/named/{角色ID}/dialogue.toml（角色专属）
 ```
 
 > **原生默认层（2026-08-17）**：角色通用 fallback 之后还有一层插件默认口上——
@@ -143,7 +143,7 @@ text = "{character.name}看着你休息。"
 ```
 
 ```toml
-# characters/dialogue/令狐冲/dialogue.toml（角色专属）
+# characters/named/令狐冲/dialogue.toml（角色专属）
 [[lines]]
 scene = "rest"
 condition = "player.好感度 >= 60"
@@ -281,7 +281,7 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
     文字写在：
       环境描述 → scene-dialogue.toml
       角色通用 → character-dialogue.toml
-      角色专属 → characters/dialogue/{id}/dialogue.toml
+      角色专属 → characters/named/{id}/dialogue.toml
 
 多轮对话（有分支、有选择）
   → effects 里加 { type = "start_conversation" }

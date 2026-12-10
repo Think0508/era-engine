@@ -44,6 +44,8 @@ src/plugins/npc-ai-system/
 
 ## 3. 数据格式
 
+定义类型 `ai_target` / `ai_behavior` / `ai_work_type` / `ai_entertainment_type` 的 schema/loader 归本插件（`types.ts` / `load.ts`，经 `definition-registry` 在两阶段加载中注册）；`LoadedMod` 不再携带这些字段。
+
 ### 3.1 行为规格（ai-behaviors.toml）
 
 插件默认层 `src/plugins/npc-ai-system/data/default/ai-behaviors.toml`，mod 在 `mods/{mod}/definitions/ai-behaviors.toml` 覆盖/新增（字段级 deepMerge）。

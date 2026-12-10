@@ -91,6 +91,8 @@ Mod 只需写想覆盖的字段：
 child_time_cost = 8
 ```
 
+定义类型 `move_config` 的 schema/loader 归本插件（`src/plugins/map-system/types.ts`、`load.ts`，经 `definition-registry` 在两阶段加载中注册）；`LoadedMod` 不再携带 `moveConfig`。
+
 ## 可达性算法（getReachable）
 
 从当前地点出发，综合三种来源：

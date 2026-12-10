@@ -9,7 +9,7 @@
 
 | 兼容层 | 位置 | 新架构替代 | 状态 / 删除条件 |
 |--------|------|-----------|----------------|
-| 指令 `type` / `sub_type` 别名 | `core/instruction-loader.ts`、`core/mod-types.ts` | `category` / `sub_category` | ✅ 已删（2026-12-08） |
+| 指令 `type` / `sub_type` 别名 | `plugins/h-core/instruction-loader.ts`、`core/mod-types.ts` | `category` / `sub_category` | ✅ 已删（2026-12-08） |
 | `h_state.condom` 镜像 | `h-core/effects/body-item-effects.ts`、`h-core/premise/premise-instruct.ts` | `body_items['13'].active` | ✅ 已删（2026-12-08） |
 | hunger `use` 字符串 schema | `hunger-system/index.ts` | `use` 数组 | ✅ 已删（2026-12-08） |
 | `h-core/settle/position.ts` 旧体位喜好 | h-core | `favorite.positions` 分数 | ✅ 已删（2026-12-08） |

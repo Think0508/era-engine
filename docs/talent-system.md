@@ -130,6 +130,8 @@ gain = { condition = "player.talents.剑术精通 >= 5", replace = "剑术精通
 
 同层同名 ID → 加载时报错。跨层同名 → 高覆盖低。
 
+定义类型 `talent` 的 schema/loader/校验归 `ability-progression` 插件（`src/plugins/ability-progression/`）；core 只提供 `definition-registry` 与加载阶段。
+
 **新增天赋**：直接在 `definitions/talents.toml` 加新的 `[talents."新ID"]` 即可。
 
 **删除插件默认天赋**：在 `definitions/talents.toml` 中写 `"插件天赋ID" = null`。

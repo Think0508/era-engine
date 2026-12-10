@@ -91,28 +91,7 @@ h-hidden（隐奸）: registerPremise('EXPECTED', handlerHidden)  ← 覆盖，�
 
 ## Mod 自定义前提
 
-Mod 作者可在 `definitions/premises.toml` 中用条件表达式定义新前提，无需写插件代码：
-
-```toml
-# mods/武侠/definitions/premises.toml
-[[premises]]
-id = "CLOUD_SECT_DISCIPLES_GE_5"
-description = "当前地点有 ≥5 名青云门弟子"
-condition = "location.characters_by_faction.青云门 >= 5"
-
-[[premises]]
-id = "IN_SWORD_VALLEY"
-description = "位于剑谷"
-condition = "location.id == 'sword_valley'"
-```
-
-**机制**：
-- 每条前提的 `condition` 字段是一个标准条件表达式（与 `condition` 字段语法一致，可嵌套 `premise(X)` 引用）
-- 引擎加载时自动编译为命名前提注册（handler = 表达式求值闭包）
-- 与代码注册同表，统一覆盖语义（mod 可覆盖插件默认前提）
-- 循环引用（A 引用 B、B 引用 A）由求时检测兜底（未知前提抛错）
-
-**复杂前提**（无法用条件表达式表达的），需要写 mod 专属插件：
+当前引擎**没有**加载 `definitions/premises.toml` 的机制。Mod 想定义新前提，目前只有一条路：写 mod 专属插件，在 `onEnable` 里通过 engine API 注册（复杂前提同理）：
 
 ```typescript
 // mods/武侠/plugins/my-premises/index.ts
@@ -123,6 +102,8 @@ export function onEnable(ctx: PluginContext) {
   })
 }
 ```
+
+用条件表达式定义前提的 TOML 形式是未实现的设计草案，不要写进 mod 数据。
 
 ## 权重语义（消费方策略）
 

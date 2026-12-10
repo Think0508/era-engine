@@ -30,12 +30,12 @@ core（通用数值，不认知睡眠语义）：
                         疲劳 2 倍削减 + 熟睡值积累 + 体力/气力公式恢复
                       + settleDailyReset（导出——daily_reset 标记属性归零）
   game-context.ts     minutesUntilHour(hour) / advanceToHour(hour) 跨天原语
-  mod-loader.ts       HInstruction.settle_mode / advance_to_hour + LoadedMod.sleepConfig
+  mod-loader.ts       HInstruction.settle_mode / advance_to_hour
   command-executor.ts settle_mode 字段驱动（rest/sleep）+ advance_to_hour 时长计算
 
 sleep-system（本插件）：
   指令数据（sleep/ask_target_sleep + 睡奸系 5 条）
-  默认数据（sleep.toml：plan_to_wake_time/plan_to_sleep_time/睡眠等级阈值）
+  sleep.toml（load.ts：plan_to_wake_time/plan_to_sleep_time/睡眠等级阈值；定义注册表 owner）
   前提注册（12 条族）
   状态管理（sleep-state.ts：sp_flag.sleeping/unnormal_flag/睡眠等级）
   updateSleepAll()（update-sleep.ts——update_sleep 对全员）

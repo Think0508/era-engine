@@ -928,7 +928,8 @@ git commit -m "feat(narrative): priority/weight selection with explain output"
 
 **Interfaces:**
 - Consumes: `selectNarrativeBlock`、`interpolate`、`buildNarrativeContext`
-- Produces: API namespace `narrative`：`emit(eventId, input?)`、`explain(eventId, input?)`、`interpolate(text, input?)`、`listEvents()`
+- Produces: API namespace `narrative`：`emit(eventId, input?)`、`explain(eventId, input?)`、`interpolate(text, input?)`、`listEvents()`、`registerEventFilter(eventId, filter)`
+- Produces: `registerEventFilter(eventId, filter): () => void`（emit 前过滤，任一 filter 返回 true 则跳过）
 - Produces: effect type `narrative_emit`，params `{ event: string, params?: object }`
 - Produces: `emitNarrative(eventId, input?): Promise<void>`
 
@@ -978,6 +979,7 @@ describe('emitNarrative', () => {
   beforeEach(() => {
     errorReporter.clear()
     narrativeLog.clear()
+    entitySystem.unregister('character', 'npc_1')
     entitySystem.register('character', 'npc_1', { name: '小师妹' } as any)
   })
 
@@ -1028,6 +1030,27 @@ export function getNarrativeCatalog(): NarrativeCatalog | undefined {
   return getDefinition<NarrativeCatalog>('narrative_catalog')
 }
 
+const eventFilters = new Map<string, Array<(ctx: ReturnType<typeof buildNarrativeContext>) => boolean>>()
+
+/** 注册事件过滤器（插件用，如 follow-system 让跟随者不打招呼）；返回注销函数。 */
+export function registerEventFilter(
+  eventId: string,
+  filter: (ctx: ReturnType<typeof buildNarrativeContext>) => boolean,
+): () => void {
+  const list = eventFilters.get(eventId) ?? []
+  list.push(filter)
+  eventFilters.set(eventId, list)
+  return () => {
+    const current = eventFilters.get(eventId)
+    const index = current?.indexOf(filter) ?? -1
+    if (current && index >= 0) current.splice(index, 1)
+  }
+}
+
+export function resetNarrativeRuntime(): void {
+  eventFilters.clear()
+}
+
 function resolveSpeakerName(speaker: string | undefined, ctx: ReturnType<typeof buildNarrativeContext>): string | null {
   if (!speaker || speaker === 'narrator') return null
   const entity = (ctx as any)[speaker] ?? entitySystem.get('character', speaker)
@@ -1039,6 +1062,7 @@ export async function emitNarrative(eventId: string, input: NarrativeEmitInput =
   const catalog = getNarrativeCatalog()
   if (!catalog) return
   const ctx = buildNarrativeContext(input)
+  if (eventFilters.get(eventId)?.some(filter => filter(ctx))) return
   const { block } = selectNarrativeBlock(catalog, eventId, ctx)
   if (!block) return
   for (const line of block.lines) {
@@ -1095,7 +1119,7 @@ import { registerDefinitionLoader } from '../../core/definition-registry'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { loadNarrativeCatalog } from './load'
 import { loadStyles } from './styles'
-import { emitNarrative, explainNarrative, listNarrativeEvents } from './runtime'
+import { emitNarrative, explainNarrative, listNarrativeEvents, registerEventFilter, resetNarrativeRuntime } from './runtime'
 import { buildNarrativeContext } from './context'
 import { interpolate } from './interpolate'
 import { getNarrativeCatalog } from './runtime'
@@ -1108,7 +1132,7 @@ export function onLoad(_ctx: PluginContext): void {
   registerResettable({
     id: 'plugin:narrative-system',
     scopes: ['test'],
-    reset: () => { lintListenerRegistered = false },
+    reset: () => { lintListenerRegistered = false; resetNarrativeRuntime() },
   })
   registerDefinitionLoader({ type: 'style', owner: 'narrative-system', load: (raw, _mod, modName) => loadStyles(raw, modName) })
   registerDefinitionLoader({ type: 'narrative_catalog', owner: 'narrative-system', load: (raw, mod, modName) => loadNarrativeCatalog(raw, mod, modName) })
@@ -1134,6 +1158,7 @@ export function onEnable(ctx: PluginContext): void {
       return catalog ? interpolate(text, buildNarrativeContext(input ?? {}), catalog) : text
     },
     listEvents: async () => listNarrativeEvents(),
+    registerEventFilter: async (eventId: string, filter: (ctx: any) => boolean) => registerEventFilter(eventId, filter),
   })
 }
 ```
@@ -1265,14 +1290,9 @@ export function validateNarrativeData(): NarrativeLintStats {
         }
       }
       block.lines.forEach((line, i) => {
-        for (const match of line.text.matchAll(ROLE_RE)) {
-          const root = match[1]
-          if (['player', 'location', 'time', 'game', 'character', 'params'].includes(root)) {
-            if (root === 'params' && !params.has(match[0].split('.')[1]?.replace(/\}.*/, '') ?? '')) {
-              // params 的具体键在下方单独检查
-            }
-            continue
-          }
+        const roots = new Set([...line.text.matchAll(ROLE_RE)].map(m => m[1]))
+        for (const root of roots) {
+          if (['player', 'location', 'time', 'game', 'character', 'params'].includes(root)) continue
           if (!roles.has(root)) {
             errorReporter.reportDedup(`narrative-lint|${block.file}|role|${root}`, {
               source: 'narrative-system', severity: 'warning', file: block.file,
@@ -1281,6 +1301,15 @@ export function validateNarrativeData(): NarrativeLintStats {
             })
             warnings++
           }
+        }
+        for (const match of line.text.matchAll(/\{params\.([\w\u4e00-\u9fa5]+)/g)) {
+          if (params.has(match[1])) continue
+          errorReporter.reportDedup(`narrative-lint|${block.file}|param|${match[1]}`, {
+            source: 'narrative-system', severity: 'warning', file: block.file,
+            message: `第 ${i + 1} 行引用了事件 '${eventId}' 未声明的参数 '${match[1]}'`,
+            suggestion: `在 events.toml 的 params 中加入 "${match[1]}"，或修正文本`,
+          })
+          warnings++
         }
         if (line.style && !styles[line.style]) {
           errorReporter.reportDedup(`narrative-lint|${block.file}|style|${line.style}`, {
@@ -1572,15 +1601,15 @@ let changed = 0
 for (const file of walk(path.join(ROOT, 'src/plugins'))) {
   if (!file.includes('/instructions/')) continue
   const original = fs.readFileSync(file, 'utf8')
-  const next = original.replace(/\{\s*([^{}]*?)type\s*=\s*"trigger_dialogue"([^{}]*?)\}/g, (whole, pre, post) => {
-    const sceneMatch = post.match(/scene\s*=\s*"([^"]+)"/)
-    if (!sceneMatch) return whole
+  const next = original.split('\n').map(line => {
+    if (!line.includes('type = "trigger_dialogue"')) return line
+    const sceneMatch = line.match(/scene\s*=\s*"([^"]+)"/)
+    if (!sceneMatch) return line
     const event = MAP[sceneMatch[1]] ?? `instruction:${sceneMatch[1]}`
-    const rewritten = (pre + post)
-      .replace(/type\s*=\s*"trigger_dialogue"/, 'type = "narrative_emit"')
+    return line
+      .replace('type = "trigger_dialogue"', 'type = "narrative_emit"')
       .replace(/scene\s*=\s*"([^"]+)"/, `event = "${event}"`)
-    return `{${rewritten}}`
-  })
+  }).join('\n')
   if (next !== original) {
     changed++
     if (APPLY) fs.writeFileSync(file, next)
@@ -1598,6 +1627,9 @@ Expected: 列出将被修改的指令文件；确认没有把非 `trigger_dialog
 Run: `node scripts/migrate-trigger-dialogue.cjs --apply`
 Run: `git diff --stat src/plugins`
 Expected: 只有 instructions TOML 的变化；每处 `scene = "x"` 变成 `event = "…"`。
+
+Run: `Select-String -Path src/plugins/**/*.toml -Pattern 'trigger_dialogue'`
+Expected: 0 处（若仍有，说明存在跨行 inline table 或遗漏，手工处理后再继续）。
 
 - [ ] **Step 5: 迁移 chat/apologize 的成败口上参数**
 
@@ -1650,7 +1682,17 @@ for (const char of entitySystem.getAll('character')) {
 }
 ```
 
-跟随者不打招呼的过滤器改为通用事件过滤器：在 Task 4 的 API 中已有 `registerEventFilter(eventId, filter)` 的占位；本步在 `narrative-system` 实现它（Map<string, Array<(ctx) => boolean>>，emit 前检查，任一返回 true 则跳过），`follow-system` 注册到 `character:greet`。
+跟随者不打招呼的过滤器改为通用事件过滤器（Task 4 已实现 `registerEventFilter`）。`follow-system` 在 onEnable 注册：
+
+```ts
+try {
+  await apiSystem.call('narrative', 'registerEventFilter', 'character:greet', (ctx: any) => ctx.target?.is_follow === 1)
+} catch {
+  // narrative-system 未启用：不注册，不影响 follow 本身
+}
+```
+
+（返回的注销函数按 follow-system 现有生命周期保存/调用。）
 
 - [ ] **Step 7: 同步 test-mod 的 scene 数据并跑测试**
 
@@ -1682,15 +1724,17 @@ git commit -m "refactor(narrative): migrate instruction and code emitters to nar
 - Consumes: `NarrativeLine`、`interpolate`、`resolveLineDisplay`、`narrative.emit`
 - Produces: 对话树 `lines` 支持 `string | { speaker?; text; style?; … }`
 
-- [ ] **Step 1: 写对话树混合行测试**
+- [ ] **Step 1: 写行归一化测试**
 
-在 `conversation-runtime` 现有测试文件中新增：
+在 `src/plugins/dialogue-system/conversation-load.test.ts` 新增（`normalizeConversationLine` 需从 `conversation-load.ts` 导出）：
 
 ```ts
-it('对话节点支持字符串与行对象混合，行对象样式生效', async () => {
-  // 用 getConversations 可注入的测试数据启动一个包含
-  // lines = ["旁白", { speaker = "narrator", text = "慢出的旁白", display = "typewriter", speed = 40 }]
-  // 的节点，断言两条日志文本与第二条 _display.display === 'typewriter'
+import { normalizeConversationLine } from './conversation-load'
+
+it('字符串归一为 narrator 行，对象保留展示字段', () => {
+  expect(normalizeConversationLine('旁白')).toEqual({ speaker: 'narrator', text: '旁白' })
+  expect(normalizeConversationLine({ text: '慢出', display: 'typewriter', speed: 40 }))
+    .toEqual({ text: '慢出', display: 'typewriter', speed: 40, speaker: 'narrator' })
 })
 ```
 

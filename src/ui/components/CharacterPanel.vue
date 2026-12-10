@@ -2,8 +2,11 @@
 import { ref, computed } from 'vue'
 import { useGameStore } from '../stores/game-store'
 import { useUIStore } from '../stores/ui-store'
-import { modLoader } from '../../core/mod-loader'
+import { getCurrentMod } from '../../core/mod-state'
 import { apiSystem } from '../../core/api'
+import type { AbilityApi } from '../../plugins/ability-progression/api-types'
+
+const abilities = apiSystem.bindSync<AbilityApi>('abilities')
 import CollapsibleSection from './CollapsibleSection.vue'
 
 const props = withDefaults(defineProps<{
@@ -15,6 +18,15 @@ const props = withDefaults(defineProps<{
 
 const gameStore = useGameStore()
 const uiStore = useUIStore()
+
+// 能力定义经插件 API 读取（UI 不直接 import 插件内部模块）；插件未加载 → 空表。
+function abilityDefs(): Record<string, any> {
+  try {
+    return abilities.getDefinitions() ?? {}
+  } catch {
+    return {}
+  }
+}
 
 const character = computed(() => {
   if (props.target === 'player') return gameStore.player
@@ -48,11 +60,11 @@ const coreAttrs = computed(() => {
 function groupedByTag(tag: string) {
   return computed(() => {
     const char = character.value
-    const mod = modLoader.getMod()
-    if (!char?.abilities || !mod?.abilities) return []
+    if (!char?.abilities) return []
+    const defs = abilityDefs()
     const result: { label: string; level: number }[] = []
     for (const [name, val] of Object.entries(char.abilities as Record<string, any>)) {
-      const def = mod.abilities[name]
+      const def = defs[name]
       if (!def?.tags?.includes(tag)) continue
       if (def.display === false) continue // 2026-08-11：display=false 的能力不在面板显示
       const level = typeof val === 'number' ? val : (val?.level ?? 0)
@@ -69,10 +81,9 @@ const markAttrs = groupedByTag('h_mark')           // 刻印
 // 性技术（从 abilities.toml 中读取带 technique tag 的能力）
 // 其他技能（排除 ABL 和性技术后的剩余能力）
 const techniqueNames = computed(() => {
-  const mod = modLoader.getMod()
-  if (!mod?.abilities) return new Set<string>()
+  const defs = abilityDefs()
   const names = new Set<string>()
-  for (const [name, def] of Object.entries(mod.abilities)) {
+  for (const [name, def] of Object.entries(defs)) {
     if (Array.isArray(def.tags) && def.tags.includes('technique')) names.add(name)
   }
   return names
@@ -81,7 +92,7 @@ const techniqueNames = computed(() => {
 function filterAbilities(isTechnique: boolean) {
   return computed(() => {
     const char = character.value
-    const mod = modLoader.getMod()
+    const mod = getCurrentMod()
     if (!char?.abilities || !mod) return []
     const ablNames = new Set(Object.entries(mod.attributes)
       .filter(([, d]) => d.category === 'ability').map(([n]) => n))
@@ -89,7 +100,7 @@ function filterAbilities(isTechnique: boolean) {
     const result: { label: string; level: number }[] = []
     for (const [name, val] of Object.entries(char.abilities as Record<string, any>)) {
       if (ablNames.has(name)) continue
-      const def = mod.abilities[name]
+      const def = abilityDefs()[name]
       if (def?.display === false) continue // 2026-08-11：display=false 不在面板显示
       const isTech = tech.has(name)
       if (isTech !== isTechnique) continue
@@ -113,11 +124,10 @@ const PASSIVE_KINDS = ['内功', '护体', '轻功', '异术'] as const
 function listPassivesByKind(kind: string): { label: string; level: number }[] {
   void refreshTick.value
   const char = character.value as any
-  const mod = modLoader.getMod() as any
-  if (!char?.abilities || !mod?.abilities) return []
+  if (!char?.abilities) return []
   const out: { label: string; level: number }[] = []
   for (const [name, val] of Object.entries(char.abilities as Record<string, any>)) {
-    const def = mod.abilities[name]
+    const def = abilityDefs()[name]
     if (!def || def.type !== 'passive' || def.passive_kind !== kind) continue
     if (def.display === false) continue
     const level = typeof val === 'number' ? val : (val?.level ?? 0)
@@ -135,7 +145,7 @@ const passiveSections = computed(() =>
 const refreshTick = ref(0)
 
 function isEquippable(abilityId: string): boolean {
-  const def = modLoader.getMod()?.abilities?.[abilityId] as any
+  const def = abilityDefs()[abilityId] as any
   return Array.isArray(def?.equipped_mods) && def.equipped_mods.length > 0
 }
 
@@ -159,7 +169,7 @@ const internalSlots = computed(() => {
 const manualProgress = computed(() => {
   void refreshTick.value
   const ch = character.value as any
-  const mod = modLoader.getMod()
+  const mod = getCurrentMod()
   const out: { label: string; level: number; cap: number }[] = []
   for (const [manualId, entry] of Object.entries(ch?.manuals ?? {}) as [string, any][]) {
     const def = (mod as any)?.manuals?.[manualId]

@@ -5,7 +5,7 @@
 
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import type { EntityData, LocationData, GameTimeData } from '../../core/types'
+import type { CharacterEntity, LocationData, GameTimeData } from '../../core/types'
 import type { LogDisplay } from '../../core/narrative-log'
 
 // 注释：LogEntry 与 core narrative-log 的 LogEntry 对应（_display 复用 core LogDisplay，2026-08-23 收敛）
@@ -34,7 +34,7 @@ export interface CalendarConfig {
   hour_names?: string[]
 }
 
-// 注释：EquipmentSlot 与 mod-loader 的 EquipmentSlot 对应
+// 注释：EquipmentSlot 与 inventory-system 的 EquipmentSlot 对应
 export interface EquipmentSlot {
   id: string
   name: string
@@ -46,13 +46,13 @@ const DEFAULT_WEATHER: WeatherData = { name: '晴', temperature: 20 }
 const MAX_LOG_ENTRIES = 1000
 
 export const useGameStore = defineStore('game', () => {
-  const player = ref<EntityData | null>(null)
+  const player = ref<CharacterEntity | null>(null)
   const location = ref<LocationData | null>(null)
   const time = ref<GameTimeData>({ ...DEFAULT_TIME })
   const modeStack = ref<string[]>(['exploration'])
   const executionState = ref<'IDLE' | 'EXECUTING'>('IDLE')
   const timeStopActive = ref(false)
-  const charactersAtLocation = ref<EntityData[]>([])
+  const charactersAtLocation = ref<CharacterEntity[]>([])
   const narrativeLogEntries = ref<LogEntry[]>([])
   const historyLog = ref<LogEntry[]>([])
   const weather = ref<WeatherData>({ ...DEFAULT_WEATHER })
@@ -65,7 +65,7 @@ export const useGameStore = defineStore('game', () => {
   const isIdle = computed(() => executionState.value === 'IDLE')
 
   // Actions
-  function setPlayer(e: EntityData | null) {
+  function setPlayer(e: CharacterEntity | null) {
     player.value = e
   }
   function setLocation(loc: LocationData | null) {
@@ -90,7 +90,7 @@ export const useGameStore = defineStore('game', () => {
   function setTimeStopActive(v: boolean) {
     timeStopActive.value = v
   }
-  function setCharactersAtLocation(chars: EntityData[]) {
+  function setCharactersAtLocation(chars: CharacterEntity[]) {
     charactersAtLocation.value = chars
   }
   function addLogEntry(entry: LogEntry) {

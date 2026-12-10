@@ -6,7 +6,7 @@
 import { computed } from 'vue'
 import { useGameStore } from '../stores/game-store'
 import { useUIStore } from '../stores/ui-store'
-import { modLoader } from '../../core/mod-loader'
+import { getCurrentMod } from '../../core/mod-state'
 import { getEntityAttr } from '../../core/entity-utils'
 import { getLevel } from '../../core/entity-utils'
 import CollapsibleSection from './CollapsibleSection.vue'
@@ -28,7 +28,7 @@ interface ParamItem {
 }
 
 const parameterGroups = computed(() => {
-  const mod = modLoader.getMod()
+  const mod = getCurrentMod()
   if (!mod) return []
   const char = selectedCharacter.value
   if (!char) return []

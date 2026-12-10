@@ -12,7 +12,7 @@ import { computed, ref } from 'vue'
 import { useGameStore } from '../stores/game-store'
 import { useUIStore } from '../stores/ui-store'
 import { resolveAsset } from '../utils/asset-resolver'
-import { modLoader } from '../../core/mod-loader'
+import { getCurrentMod } from '../../core/mod-state'
 import { getEntityAttr } from '../../core/entity-utils'
 
 const gameStore = useGameStore()
@@ -64,7 +64,7 @@ const sidebarButtons = [
 const parameterBars = computed(() => {
   const char = displayCharacter.value
   if (!char) return []
-  const mod = modLoader.getMod()
+  const mod = getCurrentMod()
   if (!mod) return []
   const charSex = (char.base?.['性别'] ?? 0) as number
   const bars: { label: string; value: number; level: number }[] = []

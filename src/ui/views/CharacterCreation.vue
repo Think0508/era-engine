@@ -7,11 +7,8 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useGameStore } from '../stores/game-store'
-import { gameContext } from '../../core/game-context'
-import { entitySystem } from '../../core/entity-system'
-import { modLoader } from '../../core/mod-loader'
-import { apiSystem } from '../../core/api'
 import { errorReporter } from '../../core/error-reporter'
+import { initWorldAndEnter } from '../services/character-creation'
 import GameButton from '../components/GameButton.vue'
 
 const emit = defineEmits<{
@@ -82,7 +79,9 @@ function completeCreation(): void {
   // ⚠️ 2026-08-14 第六轮审计：void 调用必须 catch——内部异常否则变
   // unhandledrejection → 触发全局崩溃存档（创建流程失败不属崩溃场景）。
   // 失败仍进入游戏（世界可能半初始化——极罕见路径，好于卡死在创建界面）
-  void initWorldAndEnter().catch((e: any) => {
+  void initWorldAndEnter(creationData, gameStore)
+    .then(() => emit('complete'))
+    .catch((e: any) => {
     errorReporter.report({
       source: 'character-creation',
       severity: 'error',
@@ -92,58 +91,6 @@ function completeCreation(): void {
   })
 }
 
-async function initWorldAndEnter(): Promise<void> {
-  // 注释：core 初始化（真实 mod 数据——替代原 mock 桩）
-  const mod = modLoader.getMod()
-  gameContext.reset()
-  // 注释：⚠️ 2026-08-14 第四轮审查——干净世界：entitySystem.clear + 从 mod 初始数据
-  // 重建（"退出到标题→新游戏"场景：原实现直接取 entitySystem.get 拿到的是旧会话
-  // 污染实体——新游戏带着上次的移动/物品/状态）
-  modLoader.resetWorld()
-  const playerId = mod?.playerCharacter ?? 'player'
-  const playerEntity = entitySystem.get('character', playerId) as any
-  if (playerEntity) {
-    if (creationData.name && creationData.name !== '玩家') {
-      playerEntity.name = creationData.name
-    }
-    gameContext.setPlayer(playerId)
-  }
-  const startLoc = mod?.startingLocation
-    ? entitySystem.get('location', mod.startingLocation)
-    : null
-  const loc = startLoc ?? mod?.locations.values().next().value ?? null
-  if (loc) gameContext.setLocation(loc as any)
-  gameContext.setTime({ minute: 0, hour: 8, day: 1, month: 1, year: 1 })
-  // 注释：⚠️ 2026-08-14 第五轮审查——reset 清掉了关系组（聚合条件 any(group:xxx) 需要）；
-  // resetWorld 不重设 → 新游戏后关系组聚合条件失效。补回
-  gameContext.setRelationGroups(mod?.relationGroups ?? {})
-  // 注释：⚠️ 2026-08-14 第五轮审查——世界重建后 NPC 位置重新分配（character-system 的
-  // initLocations API——onEnable 只跑一次，resetWorld 后 NPC current_location 全空，
-  // 不重跑则新游戏 NPC 全部消失）。插件未就绪时静默跳过。
-  // await 保证位置分配先于下方角色列表过滤（否则列表仍为空）
-  try {
-    await apiSystem.call('character', 'initLocations')
-  } catch {
-    // 注释：API 不可用（插件未加载）静默
-  }
-
-  // 注释：Pinia 同步（与 bridge 同源——core 是 source of truth）
-  const ctx = gameContext.getContext()
-  gameStore.setPlayer(ctx.player ? JSON.parse(JSON.stringify(ctx.player)) : null)
-  gameStore.setLocation(ctx.location)
-  gameStore.setTime(ctx.time)
-  const chars = entitySystem.getAll('character').filter(c => (c as any).current_location === ctx.location?.id)
-  gameStore.setCharactersAtLocation(JSON.parse(JSON.stringify(chars)))
-  gameStore.setCalendar(mod?.calendar ? {
-    month_names: mod.calendar.month_names,
-    weekday_names: mod.calendar.weekday_names,
-    hour_names: mod.calendar.hour_names,
-  } : null)
-  gameStore.setEquipmentSlots(mod?.equipmentSlots ?? [])
-  // 注释：进入每日菜单（第一天起床菜单）
-  gameStore.pushMode('daily_menu')
-  emit('complete')
-}
 </script>
 
 <template>

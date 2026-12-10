@@ -2,7 +2,7 @@
 // 单例模式，引擎启动时加载 mod theme，运行时可切换 UI 主题和深色模式
 
 import { injectTheme, removeTheme, type ThemeConfig } from './theme-loader'
-import { modLoader } from '../../core/mod-loader'
+import { getCurrentMod } from '../../core/mod-state'
 
 export type UITheme = 'era' | 'modern'
 export type ColorScheme = 'light' | 'dark'
@@ -13,9 +13,9 @@ class ThemeManager {
   private currentColorScheme: ColorScheme = 'light'
 
   // 注释：加载 mod 的 theme.toml 并注入 CSS 变量
-  // modId 参数用于日志/错误报告，当前从 modLoader.getMod() 获取已解析数据
+  // modId 参数用于日志/错误报告，当前从 getCurrentMod() 获取已解析数据
   async loadModTheme(_modId: string): Promise<void> {
-    const mod = modLoader.getMod()
+    const mod = getCurrentMod()
     if (!mod) {
       // 注释：mod 未加载，跳过主题注入
       return

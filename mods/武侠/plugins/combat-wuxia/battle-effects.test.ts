@@ -15,12 +15,13 @@ import { eventBus } from '../../../../src/core/event-bus'
 import { gameContext } from '../../../../src/core/game-context'
 import { narrativeLog } from '../../../../src/core/narrative-log'
 import { bindingResolver } from '../../../../src/core/binding-resolver'
-import { modLoader } from '../../../../src/core/mod-loader'
+import { setCurrentMod } from '../../../../src/core/mod-state'
+import { putDefinition } from '../../../../src/core/definition-registry'
 import { apiSystem } from '../../../../src/core/api'
 import { effectTypeRegistry } from '../../../../src/core/effect-type-registry'
 import { __resetCombatModule } from '../../../../src/plugins/combat-base/index'
 import { classifyEffect, resolveEffectRef } from '../../../../src/plugins/combat-base/effect-entry'
-import type { BattleEffectDef } from '../../../../src/core/mod-types'
+import type { BattleEffectDef } from '../../../../src/plugins/combat-base/def-types'
 import { onLoad as wuxiaOnLoad, onEnable as wuxiaOnEnable, validateBattleData } from './index'
 import { onLoad as baseOnLoad, onEnable as baseOnEnable } from '../../../../src/plugins/combat-base/index'
 
@@ -184,7 +185,9 @@ async function bootWithSkill(
   const mod = wuxiaMod({}) as any
   mod.abilities[skillId] = skill
   for (const [id, def] of Object.entries(opts.extraAbilities ?? {})) mod.abilities[id] = def
-  ;(modLoader as any).loadedMod = mod
+  setCurrentMod(mod)
+  putDefinition('battle_effect', (mod as any).battleEffects)
+  putDefinition('ability', mod.abilities)
   entitySystem.register('character', 'player', {
     id: 'player', name: '玩家',
     base: {
@@ -207,8 +210,7 @@ async function bootWithSkill(
   wuxiaOnEnable(makeMockCtx())
   await apiSystem.call('combat', 'start', ['enemy'], ['player'])
   apiSystem.callSync('combat', 'setRng', () => 0.2)   // 必中（准头比 180:120 → 108%）、不暴击
-  await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
-  await apiSystem.call('combat', 'registerHook', 'crit_rate', () => 0)   // 排除暴击干扰
+  await apiSystem.call('combat', 'registerRuleSet', { id: 'test', hooks: { float_mul: () => 1.0, crit_rate: () => 0 } })   // 固定浮动、排除暴击
 }
 
 /** 插件上下文桩（与 combat-base.test.ts 同构：api/commands/events 真接到全局注册表） */

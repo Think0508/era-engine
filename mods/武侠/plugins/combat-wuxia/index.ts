@@ -38,6 +38,8 @@ import {
 } from './formula'
 import type { ChannelBag, CharStyleValues } from './formula'
 import { displayNameOf, resolveEffectRef, scaleValue, valueAmount, POINT_STATS, STAT_KEYS } from '../../../../src/plugins/combat-base/effect-entry'
+import { getBattleEffects } from '../../../../src/plugins/combat-base/load'
+import { getTalents, getAbilities } from '../../../../src/plugins/ability-progression/load'
 import type { ResolvedEffect } from '../../../../src/plugins/combat-base/effect-entry'
 
 // ── 常量与面板 ──────────────────────────────────────────────────────────
@@ -154,18 +156,17 @@ export function onEnable(ctx: PluginContext): void {
     if (typeof fromParent === 'function') return fromParent.bind(parentCombat)
     return (...args: any[]) => apiSystem.callSync('combat', name, ...args)
   }
-  if (!apiSystem.has('combat', 'registerHook') && typeof parentCombat?.registerHook !== 'function') {
+  if (!apiSystem.has('combat', 'registerRuleSet') && typeof parentCombat?.registerRuleSet !== 'function') {
     errorReporter.report({
       source: 'combat-wuxia', severity: 'error',
       message: 'combat-base 未注册 combat API（extends 链断裂），combat-wuxia 公式未接线',
     })
     return
   }
-  const registerHook = combatMethod('registerHook') as (name: string, handler: any) => void
-  const combatApi = {
-    registerAction: combatMethod('registerAction'),
-    registerApply: combatMethod('registerApply'),
-  }
+  const registerRuleSet = combatMethod('registerRuleSet') as (rules: any) => void
+  // 规则集收集：钩子/动作/施加器最后一次性注册（combat.registerRuleSet 是唯一入口）。
+  const hooks: Record<string, (hctx: any) => any> = {}
+  const hook = (name: string, handler: (hctx: any) => any): void => { hooks[name] = handler }
 
   // ── 公式通道注册（中间量；mod 数据按名引用，combat-base 只存不解释）──
   for (const def of WUXIA_CHANNEL_DEFS) {
@@ -181,14 +182,14 @@ export function onEnable(ctx: PluginContext): void {
 
   // ── 公式钩子覆盖（override 型，子插件独占）──
   // 先攻 = 轻功系数（通道「先攻」可加成）
-  registerHook('initiative', (hctx: any) => {
+  hook('initiative', (hctx: any) => {
     const base = readNum(hctx.sourceId, '轻功系数')
     const bag: ChannelBag | undefined = hctx.channels?.source
     const value = applyChannel(base, channelOf(bag, CH.INIT))
     return { value, parts: { 轻功系数: base, 先攻: value } }
   })
   // 命中率 = 90 + (准头比率−0.5)×180 + 攻方命中 − 守方闪避 + 通道（不截断）
-  registerHook('hit_rate', (hctx: any) => {
+  hook('hit_rate', (hctx: any) => {
     const channels = hctx.channels ?? { source: {}, target: {} }
     const result = computeHitRate({
       attacker: {
@@ -205,13 +206,13 @@ export function onEnable(ctx: PluginContext): void {
     })
     return result
   })
-  registerHook('base_damage', wuxiaBaseDamage)
-  registerHook('crit_rate', (hctx: any) => {
+  hook('base_damage', wuxiaBaseDamage)
+  hook('crit_rate', (hctx: any) => {
     return readNum(hctx.source.entityId, '福缘') / 5 + (hctx.source.stats?.crit_rate ?? 0)
   })
-  registerHook('crit_mul', (hctx: any) => 1.5 + (hctx.source.stats?.crit_mul ?? 0))
+  hook('crit_mul', (hctx: any) => 1.5 + (hctx.source.stats?.crit_mul ?? 0))
   // 浮动：0.9–1.1 随机；通道「浮动系数」可 set 1.0（稳定）/ percent 放大
-  registerHook('float_mul', (hctx: any) => {
+  hook('float_mul', (hctx: any) => {
     const base = 0.9 + (hctx.combat?.rng ?? Math.random)() * 0.2
     const bag: ChannelBag | undefined = hctx.channels?.source
     const value = applyChannel(base, channelOf(bag, CH.FLOAT))
@@ -219,7 +220,7 @@ export function onEnable(ctx: PluginContext): void {
   })
   // 攻击技判定：显式 attack=false（增益/架势技）｜有 power（标准系）｜
   // 气功/异术且存在伤害脚本（脚本即伤害来源，无 power 字段）
-  registerHook('is_attack_skill', (hctx: any) => {
+  hook('is_attack_skill', (hctx: any) => {
     const d = hctx.skill
     if (!d) return false
     if (typeof d.attack === 'boolean') return d.attack
@@ -230,7 +231,7 @@ export function onEnable(ctx: PluginContext): void {
     return false
   })
   // 防御值 = (根骨×0.8 + 定力×0.5) × (1 + defense_mult) → 通道「防御」(set 0 = 无视防御)
-  registerHook('defense_value', (hctx: any) => {
+  hook('defense_value', (hctx: any) => {
     const base = defenseBase(readNum(hctx.target.entityId, '根骨'), readNum(hctx.target.entityId, '定力'))
     const mult = (hctx.target.stats?.defense_mult ?? 0)
     const bag: ChannelBag | undefined = hctx.channels?.target
@@ -244,7 +245,7 @@ export function onEnable(ctx: PluginContext): void {
 
   // 最终伤害 = 扣防御后的值 → 通道「最终伤害」（这是"最终伤害 ×0.5 / +N 点"的落点）
   // 攻守双方的修正**合并后只应用一次**（flat/percent 相加、set 后者覆盖），保证多个来源可预测叠加
-  registerHook('final_damage', (hctx: any) => {
+  hook('final_damage', (hctx: any) => {
     const base = typeof hctx.input === 'number' ? hctx.input : 0
     const merged = mergeBagsLocal(hctx.channels?.source ?? {}, hctx.channels?.target ?? {})
     const value = Math.max(0, Math.round(applyChannel(base, channelOf(merged, CH.FINAL))))
@@ -252,19 +253,22 @@ export function onEnable(ctx: PluginContext): void {
   })
 
   // ── 编译钩子（链式）：被动技能 + 战斗天赋 → 效果区 ──
-  registerHook('combatant_init', compileCombatant)
+  hook('combatant_init', compileCombatant)
   // ── 动态技能指令（玩家/队友回合挂载，回合结束/战斗结束卸载）──
-  registerHook('turn_start', syncSkillCommands)
-  registerHook('turn_end', clearSkillCommands)
+  hook('turn_start', syncSkillCommands)
+  hook('turn_end', clearSkillCommands)
   ctx.events.on('combat:end', () => clearSkillCommands())
 
   // ── 毒 / 冰火：施加器（zone 型条目的 apply 字段引用它们）─────────────────
   // apply_poison ：命中后算 M（施加时快照）再挂毒状态（层数由词条 stacks 决定）
   // poison_dot   ：毒状态的结算动作（该角色行动前发作）
   // apply_element：火毒/寒毒——挂本元素 + 清自己对立毒（层数 ≤ 本次）+ 引爆对方对立毒
-  combatApi.registerApply('apply_poison', applyPoisonApply)
-  combatApi.registerApply('apply_element', applyElementApply)
-  combatApi.registerAction('poison_dot', poisonDotAction)
+  registerRuleSet({
+    id: 'combat-wuxia',
+    hooks,
+    actions: { poison_dot: poisonDotAction },
+    appliers: { apply_poison: applyPoisonApply, apply_element: applyElementApply },
+  })
 
   // ── API ──
   ctx.api.register('combat-wuxia', {
@@ -279,7 +283,7 @@ export function onEnable(ctx: PluginContext): void {
       const mp = combatState?.combatants?.[charId]?.mp ?? bindingResolver.get(charId, 'mp') ?? 0
       const result: { id: string; name: string; level: number; cost: number; category: string }[] = []
       for (const [abilityId, entry] of Object.entries(char.abilities)) {
-        const def = mod.abilities?.[abilityId]
+        const def = getAbilities()?.[abilityId]
         if (!def || def.type !== 'active') continue
         if (!WUXIA_CATEGORIES.includes((def as any).category)) continue
         // 蓝耗走 combat 的解析器（显式 cost 优先 → 外部提供者按品级给 → 0），
@@ -304,7 +308,7 @@ export function onEnable(ctx: PluginContext): void {
       const mod = modLoader.getMod()
       if (!mod) return []
       return Object.entries(char.abilities)
-        .filter(([id]) => mod.abilities[id]?.tags?.includes(tag))
+        .filter(([id]) => getAbilities()[id]?.tags?.includes(tag))
         .map(([id, data]) => ({ id, ...(data as any) }))
     },
     // 按被动类别查（内功/护体/轻功/异术）——UI 分组与"按类别加成/条件"用
@@ -315,7 +319,7 @@ export function onEnable(ctx: PluginContext): void {
       if (!mod) return []
       const out: { id: string; level: number }[] = []
       for (const [id, entry] of Object.entries(char.abilities)) {
-        const def = mod.abilities?.[id] as any
+        const def = getAbilities()?.[id] as any
         if (!def || def.type !== 'passive' || def.passive_kind !== kind) continue
         out.push({ id, level: typeof (entry as any)?.level === 'number' ? (entry as any).level : 0 })
       }
@@ -325,8 +329,7 @@ export function onEnable(ctx: PluginContext): void {
     getChannels: (): any[] => apiSystem.callSync('combat', 'getChannels') ?? [],
     // 数值预览：不进入战斗也能算命中/伤害的中间量（调参/UI/测试复用同一纯函数）
     previewDamage: (sourceId: string, skillId?: string | null, level?: number, targetId?: string): any => {
-      const mod = modLoader.getMod()
-      const skillDef = skillId ? mod?.abilities?.[skillId] : null
+      const skillDef = skillId ? getAbilities()[skillId] : null
       const lv = typeof level === 'number' ? level : (() => {
         const ch = entitySystem.get('character', sourceId) as any
         const l = ch?.abilities?.[skillId ?? '']?.level
@@ -458,7 +461,7 @@ async function compileCombatant(hctx: CompileCtx): Promise<void> {
   // ── 被动技能 ──
   if (char.abilities) {
     for (const [abilityId, entry] of Object.entries(char.abilities)) {
-      const def = mod.abilities?.[abilityId]
+      const def = getAbilities()?.[abilityId]
       if (!def || def.type !== 'passive') continue
       const level = typeof (entry as any)?.level === 'number' ? (entry as any).level : 0
       const effects = def.battle_effects as any[] | undefined
@@ -469,7 +472,7 @@ async function compileCombatant(hctx: CompileCtx): Promise<void> {
       if (consumedMatch) continue
       for (const raw of effects) {
         if (!raw) continue
-        const r = resolveEffectRef(raw, mod.battleEffects)
+        const r = resolveEffectRef(raw, getBattleEffects())
         if (!r.ok) {
           reportEffectRefError(`被动技 '${abilityId}'`, r.error)
           continue
@@ -487,7 +490,7 @@ async function compileCombatant(hctx: CompileCtx): Promise<void> {
   // ── 战斗天赋 ──
   if (char.talents) {
     for (const [talentId, lvl] of Object.entries(char.talents)) {
-      const def = mod.talentDefs?.[talentId]
+      const def = getTalents()[talentId]
       if (!def) continue
       const level = typeof lvl === 'number' ? lvl : 0
       // 机制类：talent.battle_effects 直接进效果区（常驻，与被动技同容器）
@@ -498,7 +501,7 @@ async function compileCombatant(hctx: CompileCtx): Promise<void> {
         if (!consumedMatch) {
           for (const raw of battleEffects) {
             if (!raw) continue
-            const r = resolveEffectRef(raw, mod.battleEffects)
+            const r = resolveEffectRef(raw, getBattleEffects())
             if (!r.ok) {
               reportEffectRefError(`天赋 '${talentId}'`, r.error)
               continue
@@ -802,7 +805,7 @@ async function wuxiaBaseDamage(hctx: any): Promise<{ value: number; parts: Recor
 /** 技能上的毒词条：解析后 apply = 'apply_poison' 的那一条 */
 function poisonEntryOf(skill: any): { entry: ResolvedEffect } | null {
   const list = Array.isArray(skill?.battle_effects) ? skill.battle_effects : []
-  const defs = modLoader.getMod()?.battleEffects
+  const defs = getBattleEffects()
   for (const raw of list) {
     if (!raw) continue
     const r = resolveEffectRef(raw, defs)
@@ -849,7 +852,7 @@ async function applyPoisonApply(a: any): Promise<void> {
   const target = a.target as CompileCombatant
   if (!attacker || !target || target.dead) return
   const skillId = a.job?.skillId ?? null
-  const skill = skillId ? modLoader.getMod()?.abilities?.[skillId] : null
+  const skill = skillId ? getAbilities()[skillId] : null
   if (!skill) return
   const level = typeof a.skillLevel === 'number' ? a.skillLevel : 1
   const panel = poisonPanel(attacker.entityId, skill)
@@ -1044,7 +1047,7 @@ export function validateBattleData(): void {
   try {
     applyNames = new Set(apiSystem.callSync('combat', 'getApplyNames') as string[])
   } catch { /* combat 未启用：无施加器表可校验 */ }
-  const defs = mod.battleEffects ?? {}
+  const defs = getBattleEffects() ?? {}
 
   /** 库条目（battle-effects.toml）契约校验 */
   const validateDef = (id: string, def: any): void => {
@@ -1110,7 +1113,7 @@ export function validateBattleData(): void {
         errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner} 引用了未注册的公式通道 '${def.channel}'`, suggestion: `可用通道：${[...channelIds].join('、')}` })
       }
     }
-    if (def.when_skill !== undefined && !mod.abilities?.[def.when_skill]) {
+    if (def.when_skill !== undefined && !getAbilities()?.[def.when_skill]) {
       errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner} 的 when_skill '${def.when_skill}' 不是已定义的技能` })
     }
     // repeat 递归校验（连绵）
@@ -1156,7 +1159,7 @@ export function validateBattleData(): void {
   }
 
   // 天赋 modifier 公式点契约（combat_channel 必填 channel + 通道须已注册）
-  for (const [talentId, def] of Object.entries(mod.talentDefs ?? {})) {
+  for (const [talentId, def] of Object.entries(getTalents())) {
     const modifiers = (def as any)?.modifiers
     if (Array.isArray(modifiers)) {
       for (const m of modifiers) {
@@ -1175,7 +1178,7 @@ export function validateBattleData(): void {
   }
 
   // 技能契约
-  for (const [id, def] of Object.entries(mod.abilities ?? {})) {
+  for (const [id, def] of Object.entries(getAbilities() ?? {})) {
     if (!def) continue
     const w = def as any
     const isWuxia = w.category !== undefined || typeof w.power === 'number' || Array.isArray(w.battle_effects)
@@ -1224,7 +1227,7 @@ export function validateBattleData(): void {
   }
 
   // 被动技能（type=passive）的 battle_effects 同样参与校验
-  for (const [id, def] of Object.entries(mod.abilities ?? {})) {
+  for (const [id, def] of Object.entries(getAbilities() ?? {})) {
     const w = def as any
     if (!w || w.type !== 'passive') continue
     validateRefList(`被动技 '${id}'`, w.battle_effects)
@@ -1233,7 +1236,7 @@ export function validateBattleData(): void {
   // 被动类别 passive_kind（2026-09-23）——与主动的 category 分离：
   // 主动看 category（七系），被动看 passive_kind（四类），故"异术"同名也不会混（不同字段）。
   // 名字本身不是世界观专属数据，但**取值集合是武侠世界观词**，故校验放在本插件（与 category 同处）。
-  for (const [id, def] of Object.entries(mod.abilities ?? {})) {
+  for (const [id, def] of Object.entries(getAbilities() ?? {})) {
     const w = def as any
     if (!w) continue
     const kind = w.passive_kind
@@ -1327,11 +1330,11 @@ async function runBattleTest(): Promise<void> {
     },
   }
   for (const [id, def] of Object.entries(skills)) {
-    if ((mod.abilities as any)[id]) {
+    if ((getAbilities() as any)[id]) {
       errorReporter.report({ source: 'combat-wuxia', severity: 'warning', message: `测试技能 '${id}' 与 mod 数据冲突，本次测试跳过该技能` })
       continue
     }
-    ;(mod.abilities as any)[id] = def
+    ;(getAbilities() as any)[id] = def
     tempSkills.push(id)
     // 气功脚本
     if (id === '测试_蛤蟆功') {
@@ -1395,7 +1398,7 @@ async function runBattleTest(): Promise<void> {
       }
       entitySystem.unregister('character', 'test_enemy')
       for (const id of tempSkills) {
-        delete (mod.abilities as any)[id]
+        delete (getAbilities() as any)[id]
       }
       tempSkills.length = 0
       mod.scripts.delete('damage_测试_蛤蟆功.js')

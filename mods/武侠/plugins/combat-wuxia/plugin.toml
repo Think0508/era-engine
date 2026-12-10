@@ -6,7 +6,8 @@ description = "extends combat-base——六维/武学系数/风格三值/七系�
 extends = "combat-base"
 
 dependencies = [
-  { plugin = "combat-base", version = "^1.0.0" }
+  { plugin = "combat-base", version = "^1.0.0" },
+  { plugin = "ability-progression", version = "^1.0.0" },
 ]
 
 # 系别标签（技能 category 唯一系别；风格与被动等标签供过滤/加成）——中文键必须加引号

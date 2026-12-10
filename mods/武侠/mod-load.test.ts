@@ -14,7 +14,6 @@ describe('武侠 mod 可加载', () => {
     expect(mod.bindings['combat-base']?.mp).toBe('气力')
     // 武侠规则集数据现在属于 mod 定义层（Layer 3）
     expect(mod.attributes['力道']).toBeDefined()
-    expect(mod.battleEffects['火毒']).toBeDefined()
     // 标准启动流程要求 player 角色存在（bootTestPlugins → gameContext.setPlayer）
     expect(mod.entities.get('character')?.get('player')).toBeDefined()
   })

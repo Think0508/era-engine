@@ -11,9 +11,19 @@ import { eventBus } from '../../../../src/core/event-bus'
 import { narrativeLog } from '../../../../src/core/narrative-log'
 import { errorReporter } from '../../../../src/core/error-reporter'
 import { modLoader } from '../../../../src/core/mod-loader'
+import { setCurrentMod } from '../../../../src/core/mod-state'
+import { putDefinition } from '../../../../src/core/definition-registry'
+import { getBattleEffects } from '../../../../src/plugins/combat-base/load'
+import { getTalents, getAbilities } from '../../../../src/plugins/ability-progression/load'
 import { effectTypeRegistry } from '../../../../src/core/effect-type-registry'
 
 // ── 测试环境 ────────────────────────────────────────────────────────────
+
+// API 收敛（registerRuleSet 唯一入口）后的测试适配：单条注册 = 只含一个成员的规则集。
+const registerHook = (name: string, handler: any) =>
+  apiSystem.call('combat', 'registerRuleSet', { id: 'test', hooks: { [name]: handler } })
+const registerActionSync = (name: string, handler: any) =>
+  apiSystem.callSync('combat', 'registerRuleSet', { id: 'test', actions: { [name]: handler } })
 
 function makeMockCtx(parentCombat: any = null): any {
   return {
@@ -181,7 +191,11 @@ async function boot(options: {
   gameContext.reset()
   apiSystem.clear()
   eventBus.clear()
-  ;(modLoader as any).loadedMod = wuxiaMod()
+  const bootMod = wuxiaMod() as any
+  setCurrentMod(bootMod)
+  putDefinition('battle_effect', bootMod.battleEffects)
+  putDefinition('talent', bootMod.talentDefs)
+  putDefinition('ability', bootMod.abilities)
   const playerHp = options.playerHp ?? PLAYER_HP
   const enemyHp = options.enemyHp ?? ENEMY_HP
   entitySystem.register('character', 'player', {
@@ -212,7 +226,7 @@ async function boot(options: {
   baseOnEnable(baseCtx)
   // wuxia 挂 parent 指向 base 注册的 combat API（镜像对象，走 apiSystem 转发）
   const parentMirror = {
-    registerHook: (n: string, h: any) => apiSystem.call('combat', 'registerHook', n, h),
+    registerRuleSet: (rules: any) => apiSystem.call('combat', 'registerRuleSet', rules),
   }
   const wuxiaCtx = makeMockCtx(parentMirror)
   onLoad(wuxiaCtx)
@@ -264,28 +278,28 @@ describe('combat-wuxia 公式', () => {
   beforeEach(async () => { await boot() })
 
   it('标准系（拳掌）：(力道×3 + 武功威力 + 武器) × (1+系数/1000) × 风格 × 精通 + 内力/25', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     const result = await playerAct('铁砂掌')
     expect(result.damage).toBe(IRON_PALM_DAMAGE)
   })
 
   it('暗毒系：灵敏×3 代力道×3', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     const result = await playerAct('黑蜂针')
     expect(result.damage).toBe(843)
   })
 
   it('空手平A：同公式、威力与系数为 0（防御扣减后）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     const result = await playerAct(null)
     expect(result.damage).toBe(716)
   })
 
   it('多段：每段完整公式（力道/武器/内力项全量重复），仅威力按段均分', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     // 三连掌 L5：威力总 90×0.9 = 81 → 每段 27 → (300+27)×1.05×1.7785347×1.44 + 500/25 = 899.35 → 899−55 = 844/段
     // （力道项/内力项每段全量重复 → 3 段总伤远高于同威力单段技）
@@ -295,7 +309,7 @@ describe('combat-wuxia 公式', () => {
   })
 
   it('气功系：太玄经脚本（当前内力/5）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     // 太玄经：mp 500 → 500/5 = 100 → 100−55 = 45
     const result = await playerAct('太玄经')
@@ -303,8 +317,7 @@ describe('combat-wuxia 公式', () => {
   })
 
   it('特殊系脚本缺失：数据校验报错（无脚本的气功按加载期错误处理，不作为攻击技）', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.abilities, {
+    Object.assign(getAbilities(), {
       '无脚本气功': {
         id: '无脚本气功', name: '无脚本气功', type: 'active', cost: 0, category: '气功', tags: ['气功'], effects: [],
       },
@@ -314,14 +327,14 @@ describe('combat-wuxia 公式', () => {
   })
 
   it('power_curve 表：L5 取表值 1.5', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     const result = await playerAct('火焰刀') // 玩家能力表里没火焰刀 → 等级 0 → 表 L0 取首档 1.0
     expect(result.damage).toBeGreaterThan(0)
   })
 
   it('命中：新公式（准头比率式）——准头高者命中率 >100 必中', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.99)
     // 玩家准头 180 / 敌人 120 → r=0.6 → 90+(0.6−0.5)×180 = 108% → rng 0.99×100=99 < 108 仍命中
     const result = await playerAct('铁砂掌')
@@ -329,7 +342,7 @@ describe('combat-wuxia 公式', () => {
   })
 
   it('命中：不截断——守方闪避加成压到 <0 必 Miss', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'enemy', {
       id: '迷踪', action: 'modify_stat', stat: 'dodge_bonus', value: { flat: 200 }, duration: 'battle',
@@ -344,7 +357,7 @@ describe('combat-wuxia 公式', () => {
     const e = entitySystem.get('character', 'enemy') as any
     p.base['轻功系数'] = 0; p.base['灵敏'] = 0
     e.base['轻功系数'] = 0; e.base['灵敏'] = 0
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.85) // 85 < 90 → 命中
     const result = await playerAct('铁砂掌')
     expect(result.damage).toBeGreaterThan(0)
@@ -359,8 +372,8 @@ describe('combat-wuxia 公式', () => {
   })
 
   it('防御 = 根骨×0.8 + 定力×0.5（通道可加减）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
-    await apiSystem.call('combat', 'registerHook', 'base_damage', () => 1000)
+    await registerHook('float_mul', () => 1.0)
+    await registerHook('base_damage', () => 1000)
     await startBattle(() => 0.9)
     const r1 = await playerAct('铁砂掌')
     expect(r1.damage).toBe(1000 - 55)
@@ -399,7 +412,7 @@ describe('combat-wuxia 公式中间量通道', () => {
   })
 
   it('常驻通道：风格系数 ×1.1 → 伤害 ×1.1（风格项在乘法链内）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '飘逸', action: 'modify_channel', channel: '风格系数', value: { percent: 0.1 }, duration: 'battle',
@@ -410,7 +423,7 @@ describe('combat-wuxia 公式中间量通道', () => {
   })
 
   it('武功威力通道：percent 作用于威力分项', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '蓄势', action: 'modify_channel', channel: '武功威力', value: { percent: 0.3 }, duration: 'battle',
@@ -421,7 +434,7 @@ describe('combat-wuxia 公式中间量通道', () => {
   })
 
   it('set 覆盖：防御 set 0 = 无视防御', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'enemy', {
       id: '破防', action: 'modify_channel', channel: '防御', value: { set: 0 }, duration: 'battle',
@@ -431,15 +444,14 @@ describe('combat-wuxia 公式中间量通道', () => {
   })
 
   it('相位通道：damage_base 相位的「其他加成」只作用于该段', async () => {
-    const mod = modLoader.getMod()!
     const 蓄力掌Id = '蓄力掌'
-    Object.assign(mod.battleEffects, {
+    Object.assign(getBattleEffects(), {
       '蓄力（测试）': {
         name: '蓄力', delivery: 'instant', trigger: 'damage_base', target: 'self',
         action: 'modify_channel', channel: '其他加成', value: { flat: 50 }, category: 'buff',
       },
     })
-    Object.assign(mod.abilities, {
+    Object.assign(getAbilities(), {
       [蓄力掌Id]: {
         id: 蓄力掌Id, name: 蓄力掌Id, type: 'active', power: 100, cost: 20, hits: 1,
         category: '拳掌', style: { 厚重: 60 }, tags: ['拳掌'],
@@ -447,7 +459,7 @@ describe('combat-wuxia 公式中间量通道', () => {
       },
     })
     ;(entitySystem.get('character', 'player') as any).abilities[蓄力掌Id] = { level: 5, xp: 0 }
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     // 1067.97 + 50 = 1117.97 → 1118 − 55 = 1063
     const result = await playerAct('蓄力掌')
@@ -458,14 +470,13 @@ describe('combat-wuxia 公式中间量通道', () => {
   })
 
   it('when_skill 过滤：条目只对指定技能生效', async () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.battleEffects, {
+    Object.assign(getBattleEffects(), {
       '黑蜂针专精': {
         name: '黑蜂针专精', action: 'modify_channel', channel: '其他加成', value: { flat: 100 },
         target: 'self', duration: 'battle', when_skill: '黑蜂针',
       },
     })
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'player', { id: '黑蜂针专精', duration: 'battle' })
     // 铁砂掌不带 when_skill → 无加成
@@ -484,7 +495,7 @@ describe('combat-wuxia 公式中间量通道', () => {
 
   it('天赋 combat_channel：when_tag 过滤命中时生效', async () => {
     await boot({ playerTalents: { 飘逸: 1 } })
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     // 飘逸 L1 × 0.1 = 风格系数 ×1.1（when_tag 拳掌 → 铁砂掌命中）→ 1118
     const result = await playerAct('铁砂掌')
@@ -498,7 +509,7 @@ describe('combat-wuxia 公式中间量通道', () => {
   // 基准：铁砂掌 扣防前 1068、防御 55 → 扣防御后 1013
 
   it('最终伤害通道 percent：−50% → 1013×0.5 = 507（扣防前不变）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'enemy', {
       id: '铁布衫减伤', action: 'modify_channel', channel: '最终伤害', value: { percent: -0.5 }, duration: 'battle',
@@ -512,7 +523,7 @@ describe('combat-wuxia 公式中间量通道', () => {
   })
 
   it('最终伤害通道 flat：+100 点 → 1013+100 = 1113（平加在扣防御之后）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '摧心', action: 'modify_channel', channel: '最终伤害', value: { flat: 100 }, duration: 'battle',
@@ -522,7 +533,7 @@ describe('combat-wuxia 公式中间量通道', () => {
   })
 
   it('最终伤害通道 set 0：该次伤害归 0（不是"无视防御"）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'enemy', {
       id: '金刚不坏', action: 'modify_channel', channel: '最终伤害', value: { set: 0 }, duration: 'battle',
@@ -532,7 +543,7 @@ describe('combat-wuxia 公式中间量通道', () => {
   })
 
   it('最终伤害通道：攻守双方写入合并后只应用一次（+10% 与 −50% → ×0.6）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '攻方终伤', action: 'modify_channel', channel: '最终伤害', value: { percent: 0.1 }, duration: 'battle',
@@ -545,7 +556,7 @@ describe('combat-wuxia 公式中间量通道', () => {
   })
 
   it('同通道多来源：percent **相加后只乘一次**（+10% 与 +20% → ×1.30，不是 ×1.32）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '风格甲', action: 'modify_channel', channel: '风格系数', value: { percent: 0.1 }, duration: 'battle',
@@ -570,7 +581,7 @@ describe('combat-wuxia 统计键计费', () => {
   beforeEach(async () => { await boot() })
 
   it('常驻 crit_rate +50 → 暴击率 = 福缘/5 + 50 = 54（不双计费）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '测试暴击', action: 'modify_stat', stat: 'crit_rate', value: { flat: 50 }, duration: 'battle',
@@ -580,7 +591,7 @@ describe('combat-wuxia 统计键计费', () => {
   })
 
   it('相位 crit_rate（damage_crit）+50 → 暴击率 = 54（overlay 只算一次）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '相位暴击', trigger: 'damage_crit', action: 'modify_stat', stat: 'crit_rate',
@@ -591,7 +602,7 @@ describe('combat-wuxia 统计键计费', () => {
   })
 
   it('常驻 crit_mul +1.0 → 暴击倍率 = 2.5（不双计费）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0)                     // rng 0 → 必中且必暴（基准暴击率 4）
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '测试暴伤', action: 'modify_stat', stat: 'crit_mul', value: { percent: 1.0 }, duration: 'battle',
@@ -603,14 +614,14 @@ describe('combat-wuxia 统计键计费', () => {
 
   it('天赋 combat_crit：plus=10 是点数 → 暴击率 = 4 + 10 = 14', async () => {
     await boot({ playerTalents: { 神目: 1 } })
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     await playerAct('铁砂掌')
     expect(part(lastFormula('float_mul').parts, '暴击率')).toBeCloseTo(14, 6)
   })
 
   it('对照组：常驻 hit_bonus +50 → 命中率 +50（本来就是单计费）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '测试命中', action: 'modify_stat', stat: 'hit_bonus', value: { flat: 50 }, duration: 'battle',
@@ -626,7 +637,7 @@ describe('combat-wuxia 编译与效果', () => {
   beforeEach(async () => { await boot() })
 
   it('被动技能编译：凌波微步闪避+10 → 敌方命中率下降', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     const st = state()
     expect(st.combatants.player.stats.dodge_bonus).toBe(10)
@@ -638,7 +649,7 @@ describe('combat-wuxia 编译与效果', () => {
 
   it('天赋数值编译：combat_damage（剑骨）按技能标签生效', async () => {
     await boot({ playerTalents: { 剑骨: 3 } })
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     // 剑骨 3 级 × 0.05 = +15% → 1067.97×1.15 = 1228.16 → 1228−55 = 1173
     const result = await playerAct('铁砂掌')
@@ -647,7 +658,7 @@ describe('combat-wuxia 编译与效果', () => {
 
   it('天赋数值编译：combat_in（铁布衫）减伤', async () => {
     await boot({ playerTalents: { 铁布衫: 2 } })
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     const st = state()
     expect(st.combatants.player.stats.damage_in).toBeCloseTo(0.2, 5)
@@ -655,18 +666,17 @@ describe('combat-wuxia 编译与效果', () => {
 
   it('神照经被动：一场战斗只复活一次（consumed 防重建）', async () => {
     await boot({ playerHp: 1000, playerAbilities: { 神照经: { level: 1, xp: 0 } } })
-    const mod = modLoader.getMod()!
-    Object.assign(mod.abilities, {
+    Object.assign(getAbilities(), {
       猛击: {
         id: '猛击', name: '猛击', type: 'active', power: 1, cost: 0, hits: 3, category: '拳掌', tags: [], effects: [],
       },
     })
     ;(entitySystem.get('character', 'enemy') as any).abilities = { 猛击: { level: 1, xp: 0 } }
     // 每段 2000−55 = 1945，玩家 1000 血 → 第一段死 → 复活；第二段再死 → 判败
-    await apiSystem.call('combat', 'registerHook', 'initiative', (hctx: any) => hctx.sourceId === 'enemy' ? 100 : 0)
-    await apiSystem.call('combat', 'registerHook', 'base_damage', () => 2000)
-    await apiSystem.call('combat', 'registerHook', 'hit_rate', () => 100)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('initiative', (hctx: any) => hctx.sourceId === 'enemy' ? 100 : 0)
+    await registerHook('base_damage', () => 2000)
+    await registerHook('hit_rate', () => 100)
+    await registerHook('float_mul', () => 1.0)
     let outcome: string | null = null
     eventBus.once('combat:end', (p: any) => { outcome = p.outcome })
     await startBattle(() => 0.9)
@@ -676,7 +686,7 @@ describe('combat-wuxia 编译与效果', () => {
   })
 
   it('蛤蟆功：用后不攻击，挂蓄势；受击时以蛤蟆功反击（触发一次即消）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.5) // 敌人命中需 rng×100 < 62（玩家有凌波微步 +10 闪避）
     const r1 = await playerAct('蛤蟆功')
     expect(r1).not.toBeNull()
@@ -692,7 +702,7 @@ describe('combat-wuxia 编译与效果', () => {
 
   it('寒冰掌：命中后施加战中毒（毒性数值 20 覆盖）；层数递增', async () => {
     await boot({ playerAbilities: { 寒冰掌: { level: 2, xp: 0 } } })
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.5) // 敌人需要命中玩家（72%）以推进回合
     await playerAct('寒冰掌')
     let st = state()
@@ -707,7 +717,7 @@ describe('combat-wuxia 编译与效果', () => {
   })
 
   it('公式明细：getLastFormula 返回中间量分项与通道', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     await playerAct('铁砂掌')
     const last = apiSystem.callSync('combat', 'getLastFormula')
@@ -738,14 +748,14 @@ describe('combat-wuxia 毒（v1.2）', () => {
   beforeEach(async () => { await boot() })
 
   it('即时毒伤：M 并入同一次命中判定（普通伤害 + M − 防御）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     const result = await playerAct('毒沙掌')
     expect(result.damage).toBe(POISON_HIT_DAMAGE)
   })
 
   it('命中后挂上毒 DEBUFF：层数（剧毒=3 层）/M/回合数', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     await playerAct('毒沙掌')
     const effects = state().combatants.enemy.effects as any[]
@@ -759,7 +769,7 @@ describe('combat-wuxia 毒（v1.2）', () => {
   })
 
   it('持续毒伤：回合开始结算 k=3 的公式值（1.5×(1%上限 + M×0.1)）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     await playerAct('毒沙掌')
     const rec = (apiSystem.callSync('combat', 'getFormulaHistory') as any[])
@@ -773,7 +783,7 @@ describe('combat-wuxia 毒（v1.2）', () => {
   })
 
   it('毒持续 8 回合（含本回合）后消失', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     // 只挂一次毒（用平A 推进回合，避免"每次命中都刷新毒"改变计数）
     await apiSystem.call('combat', 'mountEffect', 'enemy', '毒', {
@@ -788,7 +798,7 @@ describe('combat-wuxia 毒（v1.2）', () => {
   })
 
   it('重复命中：单实例、层数取高、M 取大、回合重置（弱毒不覆盖强毒）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     await playerAct('毒沙掌')       // 3 层，M≈210.3
     await playerAct('毒手')         // 1 层，M 更小 → 不降级
@@ -800,7 +810,7 @@ describe('combat-wuxia 毒（v1.2）', () => {
   })
 
   it('重复命中：先弱后强 → 层数与显示名升级，回合重置', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     await playerAct('毒手')        // 1 层（毒）
     expect((state().combatants.enemy.effects as any[]).find(e => e.id === '毒')?.name).toBe('毒')
@@ -812,7 +822,7 @@ describe('combat-wuxia 毒（v1.2）', () => {
   })
 
   it('通道「毒伤害」：percent 减免即时毒伤与持续毒伤；set 0 = 免疫（仍挂毒）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     // 受方自带 毒伤害 -50%：即时毒伤只并入一半 M；持续毒伤同样减半（M 快照仍是原值）
     apiSystem.callSync('combat', 'addZoneEffect', 'enemy', {
@@ -829,7 +839,7 @@ describe('combat-wuxia 毒（v1.2）', () => {
   })
 
   it('通道「毒伤害」set 0：免疫毒伤但依然挂毒', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'enemy', {
       id: '毒免疫', action: 'modify_channel', channel: '毒伤害', value: { set: 0 }, duration: 'battle',
@@ -840,7 +850,7 @@ describe('combat-wuxia 毒（v1.2）', () => {
   })
 
   it('持续毒伤不吃通用减伤 damage_in（护体无效）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'enemy', {
       id: '护体', action: 'modify_stat', stat: 'damage_in', value: { percent: -0.5 }, duration: 'battle',
@@ -852,12 +862,12 @@ describe('combat-wuxia 毒（v1.2）', () => {
   })
 
   it('持续毒伤触发「受伤害后」相位（damage_taken）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     // 玩家攻击全部落空 → 本场对敌方唯一的伤害来源就是毒 DoT
-    await apiSystem.call('combat', 'registerHook', 'hit_rate', () => -100)
+    await registerHook('hit_rate', () => -100)
     await startBattle(() => 0.9)
     // 受伤害后钩子：注册一个探针动作，把「战中毒」挂到受击者身上（证明该相位确实被触发）
-    apiSystem.callSync('combat', 'registerAction', 'probe_mount', async (actCtx: any) => {
+    registerActionSync('probe_mount', async (actCtx: any) => {
       await apiSystem.call('combat', 'mountEffect', actCtx.self.entityId, '战中毒', { sourceId: 'player' })
     })
     apiSystem.callSync('combat', 'addZoneEffect', 'enemy', {
@@ -874,7 +884,7 @@ describe('combat-wuxia 毒（v1.2）', () => {
   })
 
   it('毒杀：行动前毒发致死 → 该角色本回合无法行动（死亡，而非额外的"打断"机制）', async () => {
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     // 敌方残血：中毒后下一回合开始必被毒死
     const enemy = entitySystem.get('character', 'enemy') as any
@@ -897,8 +907,7 @@ describe('combat-wuxia 数据校验', () => {
   beforeEach(async () => { await boot() })
 
   it('repeat 类效果 chance≥1 → 校验报错（会无限复读）', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.battleEffects, {
+    Object.assign(getBattleEffects(), {
       '连招': {
         name: '连招', delivery: 'instant', action: 'repeat', trigger: 'action_end', chance: 1,
       },
@@ -908,8 +917,7 @@ describe('combat-wuxia 数据校验', () => {
   })
 
   it('特殊系技能缺脚本 → 校验报错', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.abilities, {
+    Object.assign(getAbilities(), {
       '无脚本气功2': {
         id: '无脚本气功2', name: '无脚本气功2', type: 'active', cost: 0, category: '气功', tags: ['气功'], effects: [],
       },
@@ -919,8 +927,7 @@ describe('combat-wuxia 数据校验', () => {
   })
 
   it('非法系别 → 校验报错', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.abilities, {
+    Object.assign(getAbilities(), {
       '妖术': {
         id: '妖术', name: '妖术', type: 'active', power: 10, cost: 0, category: '妖法', tags: [], effects: [],
       },
@@ -931,8 +938,7 @@ describe('combat-wuxia 数据校验', () => {
 
   // 被动类别 passive_kind（2026-09-23）：与主动 category 是两个字段，"异术"同名不冲突
   it('passive_kind 非法 / 主动技能写 passive_kind → error；被动写 category → warning（惰性字段）', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.abilities, {
+    Object.assign(getAbilities(), {
       '怪内功': { id: '怪内功', name: '怪内功', type: 'passive', max_level: 5, passive_kind: '妖法', tags: [] },
       '错位招式': {
         id: '错位招式', name: '错位招式', type: 'active', power: 10, cost: 0, category: '拳掌',
@@ -952,7 +958,7 @@ describe('combat-wuxia 数据校验', () => {
 
   it('被动类别正对照：四类合法取值零报错；主动技能写 category 不受影响', () => {
     const mod = modLoader.getMod()!
-    Object.assign(mod.abilities, {
+    Object.assign(getAbilities(), {
       内功甲: { id: '内功甲', name: '内功甲', type: 'passive', max_level: 5, passive_kind: '内功', tags: [] },
       护体甲: { id: '护体甲', name: '护体甲', type: 'passive', max_level: 5, passive_kind: '护体', tags: [] },
       轻功甲: { id: '轻功甲', name: '轻功甲', type: 'passive', max_level: 5, passive_kind: '轻功', tags: [] },
@@ -969,8 +975,7 @@ describe('combat-wuxia 数据校验', () => {
   })
 
   it('技能引用不存在的效果 → 校验报错（列出可用效果）', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.abilities, {
+    Object.assign(getAbilities(), {
       '妖火': {
         id: '妖火', name: '妖火', type: 'active', power: 10, cost: 0, category: '拳掌', tags: [],
         battle_effects: [{ effect: '不存在' }],
@@ -983,8 +988,7 @@ describe('combat-wuxia 数据校验', () => {
   })
 
   it('技能引用里写了白名单外的字段 → 校验报错（结构字段由库条目决定）', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.abilities, {
+    Object.assign(getAbilities(), {
       '越权掌': {
         id: '越权掌', name: '越权掌', type: 'active', power: 10, cost: 0, category: '拳掌', tags: [],
         battle_effects: [{ effect: '毒', action: 'modify_stat' }],
@@ -995,8 +999,7 @@ describe('combat-wuxia 数据校验', () => {
   })
 
   it('技能仍用旧字段 effects → 校验报错（已改名 battle_effects）', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.abilities, {
+    Object.assign(getAbilities(), {
       '旧写法掌': {
         id: '旧写法掌', name: '旧写法掌', type: 'active', power: 10, cost: 0, category: '拳掌', tags: [],
         effects: [{ trigger: 'on_hit', action: 'leech_hp', value: 5 }],
@@ -1007,8 +1010,7 @@ describe('combat-wuxia 数据校验', () => {
   })
 
   it('未注册的公式通道 → 校验报错（列出可用通道）', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.battleEffects, {
+    Object.assign(getBattleEffects(), {
       '乱写': { name: '乱写', delivery: 'zone', target: 'self', apply_at: 'on_use', action: 'modify_channel', channel: '不存在的通道', value: { percent: 0.1 }, duration: 'battle' },
     })
     validateBattleData()
@@ -1018,8 +1020,7 @@ describe('combat-wuxia 数据校验', () => {
   })
 
   it('value.set 用于 modify_stat → 校验报错（仅通道支持覆盖语义）', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.battleEffects, {
+    Object.assign(getBattleEffects(), {
       '硬设': { name: '硬设', action: 'modify_stat', stat: 'damage_out', value: { set: 0.5 } },
     })
     validateBattleData()
@@ -1027,8 +1028,7 @@ describe('combat-wuxia 数据校验', () => {
   })
 
   it('value.set 用于 modify_attribute → 校验通过（定值设置属性；Task 4 契约）', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.battleEffects, {
+    Object.assign(getBattleEffects(), {
       '定身': {
         name: '定身', delivery: 'zone', target: 'enemy', action: 'modify_attribute',
         attr: 'speed', value: { set: 1 }, duration: 'battle',
@@ -1040,8 +1040,7 @@ describe('combat-wuxia 数据校验', () => {
   })
 
   it('value.set 用于 modify_stat / periodic_damage → 仍校验报错（守卫未放宽到其它动作）', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.battleEffects, {
+    Object.assign(getBattleEffects(), {
       '硬设统计': { name: '硬设统计', action: 'modify_stat', stat: 'damage_out', value: { set: 0.5 } },
       '硬设定伤': {
         name: '硬设定伤', delivery: 'zone', target: 'enemy', action: 'periodic_damage',
@@ -1055,8 +1054,7 @@ describe('combat-wuxia 数据校验', () => {
   })
 
   it('点数制统计键给了 percent → 校验报错（不做静默换算）', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.battleEffects, {
+    Object.assign(getBattleEffects(), {
       '错单位': { name: '错单位', delivery: 'zone', target: 'self', apply_at: 'on_use', action: 'modify_stat', stat: 'crit_rate', value: { percent: 0.5 }, duration: 'battle' },
     })
     validateBattleData()
@@ -1064,8 +1062,7 @@ describe('combat-wuxia 数据校验', () => {
   })
 
   it('未注册的施加器 → 校验报错（列出可用施加器）', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.battleEffects, {
+    Object.assign(getBattleEffects(), {
       '鬼施加': { name: '鬼施加', delivery: 'zone', target: 'enemy', apply: '没这个施加器', action: 'periodic_damage', settle: 'turn_start', value: { flat: 1 } },
     })
     validateBattleData()
@@ -1073,11 +1070,10 @@ describe('combat-wuxia 数据校验', () => {
   })
 
   it('技能侧把 repeat 的 chance 覆盖成 ≥1 → 校验报错', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.battleEffects, {
+    Object.assign(getBattleEffects(), {
       '连招': { name: '连招', delivery: 'instant', action: 'repeat', trigger: 'action_end', chance: 0.3 },
     })
-    Object.assign(mod.abilities, {
+    Object.assign(getAbilities(), {
       '无限连': {
         id: '无限连', name: '无限连', type: 'active', power: 10, cost: 0, category: '拳掌', tags: [],
         battle_effects: [{ effect: '连招', chance: 1 }],
@@ -1088,8 +1084,7 @@ describe('combat-wuxia 数据校验', () => {
   })
 
   it('when_skill 引用未定义技能 → 校验报错', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.battleEffects, {
+    Object.assign(getBattleEffects(), {
       '错技能': { name: '错技能', delivery: 'instant', action: 'modify_channel', channel: '武功威力', value: { flat: 10 }, when_skill: '无此武功' },
     })
     validateBattleData()
@@ -1097,8 +1092,7 @@ describe('combat-wuxia 数据校验', () => {
   })
 
   it('天赋 combat_channel 缺少 channel → 校验报错', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.talentDefs, {
+    Object.assign(getTalents(), {
       乱天赋: { name: '乱天赋', max: 1, modifiers: [{ formula: 'combat_channel', multiply: 0.1 }] },
     })
     validateBattleData()
@@ -1106,8 +1100,7 @@ describe('combat-wuxia 数据校验', () => {
   })
 
   it('天赋 combat_channel 引用未注册通道 → 校验报错', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.talentDefs, {
+    Object.assign(getTalents(), {
       乱天赋2: { name: '乱天赋2', max: 1, modifiers: [{ formula: 'combat_channel', channel: '没这个', multiply: 0.1 }] },
     })
     validateBattleData()
@@ -1116,8 +1109,7 @@ describe('combat-wuxia 数据校验', () => {
 
   // ── 毒 / 冰火（v4.0）校验 ──
   it('毒条目的 action 与施加器不配对 → 校验报错', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.battleEffects, {
+    Object.assign(getBattleEffects(), {
       怪毒掌法: { name: '怪毒掌法', delivery: 'zone', target: 'enemy', apply: 'apply_poison', action: 'periodic_damage', settle: 'turn_start', duration: { turns: 8 }, value: { percent: 0.01 } },
     })
     validateBattleData()
@@ -1125,8 +1117,7 @@ describe('combat-wuxia 数据校验', () => {
   })
 
   it('毒词条但 style.毒性 缺省 → warning（毒功系数只吃人物毒功）', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.abilities, {
+    Object.assign(getAbilities(), {
       没毒性毒掌: {
         id: '没毒性毒掌', name: '没毒性毒掌', type: 'active', power: 10, cost: 0, category: '拳掌', tags: [],
         battle_effects: [{ effect: '毒' }],
@@ -1137,8 +1128,7 @@ describe('combat-wuxia 数据校验', () => {
   })
 
   it('毒词条 + style.毒性 > 0 → 无 warning', () => {
-    const mod = modLoader.getMod()!
-    Object.assign(mod.abilities, {
+    Object.assign(getAbilities(), {
       有毒性毒掌: {
         id: '有毒性毒掌', name: '有毒性毒掌', type: 'active', power: 10, cost: 0, category: '拳掌', tags: [],
         style: { 毒性: 20 }, battle_effects: [{ effect: '毒', stacks: 2 }],

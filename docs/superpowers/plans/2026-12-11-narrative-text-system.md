@@ -605,7 +605,7 @@ import { errorReporter } from '../../core/error-reporter'
 import { interpolate } from './interpolate'
 import type { NarrativeCatalog } from './types'
 
-function catalog(phrases: [string, { when?: string; value: string }[]]): NarrativeCatalog {
+function catalog(phrases: Array<[string, { when?: string; value: string }[]]>): NarrativeCatalog {
   return {
     events: new Map(),
     blocks: new Map(),
@@ -618,15 +618,22 @@ function catalog(phrases: [string, { when?: string; value: string }[]]): Narrati
 
 describe('interpolate', () => {
   beforeEach(() => errorReporter.clear())
-  const ctx = { target: { name: '小师妹', 体型: 1 }, params: {} } as any
+  const target = { name: '小师妹', 体型: 1 }
+  // conditionEngine 的 target 根路径 = selectedCharacterId + getEntity（生产环境由 buildNarrativeContext 提供）
+  const ctx = {
+    target,
+    selectedCharacterId: 'npc1',
+    getEntity: (type: string, id: string) => (type === 'character' && id === 'npc1' ? target : null),
+    params: {},
+  } as any
 
   it('先短语后上下文变量，可嵌套', () => {
     const c = catalog([
       ['breast_s', [{ when: 'target.体型 == 1', value: '平坦的胸部' }, { value: '丰满的胸部' }]],
       ['nested', [{ value: '外层{breast_s}' }]],
     ])
-    expect(interpolate('我偷瞄着她{breast_s}。', ctx, c)).toBe('我偷瞄着她平坦的胸部。')
-    expect(interpolate('{nested}', ctx, c)).toBe('外层平坦的胸部')
+    expect(interpolate('我偷瞄着她{breast_s}。', ctx, c, () => 0)).toBe('我偷瞄着她平坦的胸部。')
+    expect(interpolate('{nested}', ctx, c, () => 0)).toBe('外层平坦的胸部')
   })
 
   it('未知变量与转义花括号保留原样', () => {

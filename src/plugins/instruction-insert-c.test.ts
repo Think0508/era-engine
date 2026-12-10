@@ -110,6 +110,7 @@ describe('B4-B7 SEX/insert 宫颈链 + 子宫链（6318-6344）', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     bondageOnLoad(stubCtx)
     await bondageOnEnable(stubCtx)

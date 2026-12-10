@@ -2,7 +2,7 @@
 // 覆盖：五个初始量范围/均值、尾部模式、A_max 分组、儿童当前=基准×因子、16 岁=基准、阶段/是否成年、因子插值、无 growth 退化。
 
 import { describe, it, expect } from 'vitest'
-import type { FeatureGrowthDef, PenisGenerationDef } from '../../core/mod-types'
+import type { FeatureGrowthDef, PenisGenerationDef } from './types'
 import type { FeatureStateModel } from './formula'
 import { flaccidFromReference } from './formula'
 import { ageFactors, factorAt, samplePenis } from './generate'

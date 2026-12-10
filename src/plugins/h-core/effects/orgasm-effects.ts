@@ -10,11 +10,11 @@
 import { effectTypeRegistry } from '../../../core/effect-type-registry'
 import { entitySystem } from '../../../core/entity-system'
 import { gameContext, isPlayerChar } from '../../../core/game-context'
-import { modLoader } from '../../../core/mod-loader'
 import { apiSystem } from '../../../core/api'
 import { getContinuousAdjust } from '../../../core/command-executor'
 import { orgasmJudge, insertPositionToBodyCid, releaseTimeStopOrgasm, type OrgasmSettleOptions } from '../settle/orgasm'
 import { startHScene, endHScene, handleOrgasmResults } from '../index'
+import { getItems, getEquipmentSlots } from '../../inventory-system/load'
 
 export function registerOrgasmEffects(): void {
   effectTypeRegistry.register('h_start_h', async (_p: any, execCtx: any) => {
@@ -129,12 +129,11 @@ export function registerOrgasmEffects(): void {
 function autoClothOff(charId: string): void {
   const ch = entitySystem.get('character', charId) as any
   if (!ch) return
-  const mod = modLoader.getMod()
-  const autoSlots = mod?.equipmentSlots?.filter(s => (s as any).auto_off).map(s => s.id) ?? []
+  const autoSlots = getEquipmentSlots().filter(s => (s as any).auto_off).map(s => s.id)
   for (const slot of autoSlots) {
     if (ch.equipment?.[slot]) {
       const itemId = ch.equipment[slot]
-      const itemDef = mod?.items[itemId] as any
+      const itemDef = getItems()[itemId] as any
       // 注释：饰品（cloth_tag=6）不自动脱
       if (itemDef?.cloth_tag === 6) continue
       if (!ch.equipment_off) ch.equipment_off = {}

@@ -14,6 +14,7 @@ import { conditionEngine } from '../../core/condition-engine'
 import type { PluginContext } from '../../core/types'
 import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
+import { registerResettable } from '../../core/runtime-registry'
 import { gameContext } from '../../core/game-context'
 import { narrativeLog } from '../../core/narrative-log'
 import { bindingResolver } from '../../core/binding-resolver'
@@ -159,6 +160,8 @@ async function runFollowAi(): Promise<void> {
 
 // 注释：onLoad——注册效果类型 + 前提
 export function onLoad(_ctx: PluginContext): void {
+  // 测试/重启用：greet 过滤器的一次性注册标志（过滤器本体由 dialogue-system 的重置清空）
+  registerResettable({ id: 'plugin:follow-system', scopes: ['test'], reset: () => { greetFilterRegistered = false } })
   // 注释：set_follow——设置跟随模式（指令效果链用；等价 erArk 效果 363/365）
   effectTypeRegistry.register('set_follow', async (params: any, execCtx: any) => {
     // 注释：mode 必填——缺省默认 0 会把"邀请同行"静默变成"结束同行"（复刻批次漏写参数的陷阱）

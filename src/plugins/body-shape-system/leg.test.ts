@@ -7,10 +7,11 @@ import { commandRegistry } from '../../core/command-registry'
 import { apiSystem } from '../../core/api'
 import { modLoader } from '../../core/mod-loader'
 import { conditionEngine } from '../../core/condition-engine'
-import type { LegGenerationDef } from '../../core/mod-types'
+import type { LegGenerationDef } from './types'
 import { onLoad as bsOnLoad, onEnable as bsOnEnable } from './index'
 import { clearLegWarnings } from './leg'
 import { sampleLeg } from './generate'
+import { bodyShapeQuery } from './query'
 
 const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry }
 
@@ -20,6 +21,7 @@ async function ensureBoot(): Promise<void> {
   booted = true
   await modLoader.loadMod('test-mod')
   bsOnLoad(stubCtx)
+  modLoader.applyDefinitionLoaders()
   bsOnEnable(stubCtx)
 }
 
@@ -33,8 +35,6 @@ function makeChar(id: string, over: any = {}): void {
   })
 }
 
-const call = async (ns: string, method: string, ...args: any[]): Promise<any> =>
-  (apiSystem as any).call(ns, method, ...args)
 
 const GEN: LegGenerationDef = {
   height_bar: 158.5,
@@ -69,7 +69,7 @@ describe('body-shape-system 女性腿长', () => {
 
   it('成人无数据：懒物化 fallback 73.7；腿长比≈0.465；无档位', async () => {
     makeChar('lv')
-    const m = await call('body-shape', 'getLegLengthMetrics', 'lv')
+    const m = await bodyShapeQuery.getLegLengthMetrics('lv')
     expect(m.成年基准腿长).toBe(73.7)
     expect(m.当前腿长).toBe(73.7)
     expect(m.年龄).toBeNull()
@@ -78,9 +78,9 @@ describe('body-shape-system 女性腿长', () => {
     expect(m.成长因子).toBe(1)
     expect(m.腿长比).toBeCloseTo(73.7 / 158.5, 4)
     expect(m.基准腿长比).toBeCloseTo(73.7 / 158.5, 4)
-    expect(await call('body-shape', 'getLegLength', 'lv')).toBe(73.7)
-    expect(await call('body-shape', 'getLegLengthBase', 'lv')).toBe(73.7)
-    expect(await call('body-shape', 'getLegLengthRatio', 'lv')).toBeCloseTo(73.7 / 158.5, 4)
+    expect(await bodyShapeQuery.getLegLength('lv')).toBe(73.7)
+    expect(await bodyShapeQuery.getLegLengthBase('lv')).toBe(73.7)
+    expect(await bodyShapeQuery.getLegLengthRatio('lv')).toBeCloseTo(73.7 / 158.5, 4)
   })
 
   it('成人抽样 5000：leg=H×R、主体 [0.38,0.60]、高尾 >0.60 ≈5%、均值≈75.2', () => {
@@ -127,26 +127,26 @@ describe('body-shape-system 女性腿长', () => {
     ]
     for (const [age, want, adult] of cases) {
       makeChar(`la${age}`, { base: { 性别: 2, 年龄: age }, body_shape: { 成年基准腿长: 73.7 } })
-      const m = await call('body-shape', 'getLegLengthMetrics', `la${age}`)
+      const m = await bodyShapeQuery.getLegLengthMetrics(`la${age}`)
       expect(m.年龄).toBe(age)
       expect(m.当前腿长).toBeCloseTo(want, 1)
       expect(m.阶段).toBe(adult ? '成人' : '儿童')
       expect(m.是否成年).toBe(adult)
-      const h = await call('body-shape', 'getHeight', `la${age}`)
+      const h = await bodyShapeQuery.getHeight(`la${age}`)
       expect(m.腿长比).toBeCloseTo(m.当前腿长 / h, 2)
     }
   })
 
   it('setLegLength / setLegLengthCurrent：写基准、孩子当前反算；adjust 发事件', async () => {
     makeChar('ls')
-    const set = await call('body-shape', 'setLegLength', 'ls', 76)
+    const set = await bodyShapeQuery.setLegLength('ls', 76)
     expect(set.成年基准腿长).toBe(76)
     expect(set.当前腿长).toBe(76)
     let evt: any = null
     const h = (p: any) => { evt = p }
     eventBus.on('body-shape:adjusted', h)
     try {
-      expect(await call('body-shape', 'adjust', 'ls', 'leg_length', 2)).toBe(78)
+      expect(await bodyShapeQuery.adjust('ls', 'leg_length', 2)).toBe(78)
     } finally {
       eventBus.off('body-shape:adjusted', h)
     }
@@ -156,18 +156,18 @@ describe('body-shape-system 女性腿长', () => {
     expect(evt.delta).toBe(2)
 
     makeChar('lc', { base: { 性别: 2, 年龄: 13 } })
-    const cur = await call('body-shape', 'setLegLengthCurrent', 'lc', { 当前腿长: 71.1, age: 13 })
+    const cur = await bodyShapeQuery.setLegLengthCurrent('lc', { 当前腿长: 71.1, age: 13 })
     expect(cur.当前腿长).toBeCloseTo(71.1, 1)
     expect(cur.成年基准腿长).toBeCloseTo(73.7, 1)
   })
 
   it('generateLegLength / applyGeneratedLegLength：身高基准驱动；成人当前=基准', async () => {
     makeChar('lg')
-    const g = await call('body-shape', 'generateLegLength', 'lg')
+    const g = await bodyShapeQuery.generateLegLength('lg')
     expect(g).not.toBeNull()
     expect(g.成年基准腿长).toBeGreaterThanOrEqual(158.5 * 0.38)
     expect(g.成年基准腿长).toBeLessThanOrEqual(158.5 * 0.70)
-    const m = await call('body-shape', 'applyGeneratedLegLength', 'lg')
+    const m = await bodyShapeQuery.applyGeneratedLegLength('lg')
     expect(m.当前腿长).toBeCloseTo(m.成年基准腿长, 6)
     expect(m.阶段).toBe('成人')
     const ch = entitySystem.get('character', 'lg') as any
@@ -195,13 +195,13 @@ describe('body-shape-system 女性腿长', () => {
 
   it('性别闸 + 空/非法 payload 回退', async () => {
     makeChar('lm2', { base: { 性别: 1 } })
-    expect(await call('body-shape', 'getLegLength', 'lm2')).toBeNull()
-    expect(await call('body-shape', 'getLegLengthMetrics', 'lm2')).toBeNull()
+    expect(await bodyShapeQuery.getLegLength('lm2')).toBeNull()
+    expect(await bodyShapeQuery.getLegLengthMetrics('lm2')).toBeNull()
     makeChar('lx')
-    expect(await call('body-shape', 'getLegLength', 'lx')).toBe(73.7)
+    expect(await bodyShapeQuery.getLegLength('lx')).toBe(73.7)
     const ch = entitySystem.get('character', 'lx') as any
     expect(ch.body_shape['成年基准腿长']).toBe(73.7)
     ch.body_shape['成年基准腿长'] = -1
-    expect(await call('body-shape', 'getLegLength', 'lx')).toBe(73.7)
+    expect(await bodyShapeQuery.getLegLength('lx')).toBe(73.7)
   })
 })

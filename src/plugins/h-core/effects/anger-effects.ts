@@ -8,7 +8,6 @@
 
 import { effectTypeRegistry, type Effect } from '../../../core/effect-type-registry'
 import { entitySystem } from '../../../core/entity-system'
-import { modLoader } from '../../../core/mod-loader'
 import { apiSystem } from '../../../core/api'
 import { errorReporter } from '../../../core/error-reporter'
 // 2026-09-23 审计 Fix 2「读-加-写回」清扫：`反感/信赖` 的**增量取自基础值**（readRawAttr）——
@@ -18,9 +17,11 @@ import { ATTR, getEntityAttr, readRawAttr } from '../../../core/entity-utils'
 import { getContinuousAdjust } from '../../../core/command-executor'
 import { calcFavorability } from '../settle/favorability'
 import { settleOneState } from '../settle/state-settle'
+import { getHConfig } from '../load-config'
+import { getEffectBlocks } from '../instruction-load'
 
 function abilityAdjust(talkLv: number): number {
-  const hc = (modLoader.getMod()?.hConfig as any) ?? {}
+  const hc = getHConfig()
   const tbl = hc.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
   return tbl[Math.min(Math.max(0, talkLv), 10)] ?? 4.0
 }
@@ -109,7 +110,7 @@ export function registerAngerEffects(): void {
     const nowAnger = Number(getEntityAttr(target, ATTR.ANGER) ?? 0)
     const success = nowAnger <= 30
     const rawChain = (success ? _p.success_effects : _p.fail_effects) as Effect[] | string | undefined
-    const blocks = (modLoader.getMod() as any)?.effectBlocks ?? {}
+    const blocks = getEffectBlocks()
     const chain = typeof rawChain === 'string' ? blocks[rawChain] : rawChain
     if (chain && (chain as Effect[]).length > 0) {
       await apiSystem.call('effect-system', 'execute', chain as Effect[], {

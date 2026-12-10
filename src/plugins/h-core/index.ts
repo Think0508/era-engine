@@ -8,7 +8,8 @@
 import { conditionEngine } from '../../core/condition-engine'
 import type { PluginContext } from '../../core/types'
 import { createHState } from './types'
-import type { BodyItemSlot, H_STATE } from './types'
+import { getHState, ensureHState, patchHState, clearHState } from './h-state'
+import type { BodyItemSlot } from './types'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
@@ -16,13 +17,16 @@ import { gameContext, isPlayerChar } from '../../core/game-context'
 import { narrativeLog } from '../../core/narrative-log'
 import type { CommandDef } from '../../core/command-registry'
 import { errorReporter } from '../../core/error-reporter'
+import { registerDefinitionLoader } from '../../core/definition-registry'
+import { loadHConfig, getHConfig } from './load-config'
 import { registerHPremises } from './premise/premise-h'
 import { registerTargetPremises } from './premise/premise-target'
 import { registerFallPremises, getFallLevel } from './premise/premise-fall'
 import { registerClothingPremises } from './premise/premise-clothing'
 import { registerBodyItemPremises } from './premise/premise-body-item'
 import { registerInstructPremises } from './premise/premise-instruct'
-import { loadInstructions, validateInstructionData } from '../../core/instruction-loader'
+import { loadInstructions, validateInstructionData } from './instruction-loader'
+import { loadInstructionDefinitions } from './instruction-load'
 import { calcFavorability, getFavorabilityLevel, getTrustLevel, clearTalentAdjustIndex } from './settle/favorability'
 import { calcTrust } from './settle/trust'
 import { calcJudge } from './settle/judge'
@@ -34,10 +38,12 @@ import {
 } from './settle/favorite'
 import { decayTalkCount } from './settle/talk'
 import { getContinuousAdjust } from '../../core/command-executor'
+import { registerEjaDecaySuppressor } from '../../core/realtime-settle'
+import { registerResettable } from '../../core/runtime-registry'
 import { getLevel, ATTR } from '../../core/entity-utils'
 import { orgasmJudge, insertPositionToBodyCid, releaseOrgasmEdge } from './settle/orgasm'
 import { settleEndHHpmpGrowth } from './settle/hpmp-growth'
-import { modLoader, revalidateCharacterContract, revalidateItemUses } from '../../core/mod-loader'
+import { revalidateCharacterContract } from '../../core/mod-validate'
 import { apiSystem } from '../../core/api'
 import { registerNoSaveMode } from '../../core/save-system'
 import { registerCharacterValidator } from '../../core/character-contract'
@@ -50,6 +56,7 @@ import { registerBodyItemEffects } from './effects/body-item-effects'
 import { registerGiftEffects } from './effects/gift-effects'
 import { registerAngerEffects } from './effects/anger-effects'
 import { registerInsertEffects } from './effects/insert-effects'
+import { getItems } from '../inventory-system/load'
 
 // 注释：game:plugins_loaded 监听器只注册一次（onEnable 重复执行时不重复监听）
 let hCorePluginsLoadedListener = false
@@ -98,14 +105,32 @@ export async function handleOrgasmResults(id: string, ch: any, result: SecondSet
 }
 
 export function onLoad(_ctx: PluginContext): void {
+  // 测试/重启用：清除“只注册一次”监听标志（事件总线 reset 后必须允许重新注册）
+  registerResettable({
+    id: 'plugin:h-core',
+    scopes: ['test'],
+    reset: () => {
+      hCorePluginsLoadedListener = false
+      hCoreTalkDecayListener = false
+      hCoreExecutionEndListener = false
+      hCoreExpiryListener = false
+    },
+  })
+  registerDefinitionLoader({
+    type: 'h_config',
+    owner: 'h-core',
+    load: (raw) => loadHConfig(raw),
+  })
+  // 注释：指令 + effect_blocks 定义（owner: h-core）——runtime-data 不再解析
+  registerDefinitionLoader({
+    type: 'instruction',
+    owner: 'h-core',
+    load: (raw, _mod, modName) => loadInstructionDefinitions(raw, modName),
+  })
   // 注释：注册 H 物品 use 值（grill Q2/Q8）
   useRegistry.register('h_drug')
   useRegistry.register('h_toy')
   useRegistry.register('h_special')
-  // 注释：补跑已加载 mod 的物品 use 校验——main.ts 顺序 = loadMod 先、插件 onLoad 后，
-  // mod 层物品用 h_drug/h_toy/h_special 时解析阶段会误报"未注册"；注册后立即补跑。
-  // 插件先行的启动顺序无需补跑（parseModData 时 use 已注册，revalidate 幂等无害）
-  revalidateItemUses()
   // 注释：角色契约校验器（标准角色契约 spec §10.1——最小必需集）
   registerCharacterContractValidator()
   // 注释：补跑已加载 mod 的角色校验——main.ts 顺序 = loadMod 先、插件 onLoad 后，
@@ -199,6 +224,9 @@ async function handleExecutionEnd(): Promise<void> {
 
 export function onEnable(ctx: PluginContext): void {
   registerNoSaveMode('h_scene')
+  // 注释：H 中射精欲不自然消退（原 core realtime-settle 直接读 h_state.is_h）。
+  // 按 owner 注册、幂等；core 只认"抑制谓词"这个通用概念，不认 h_state 字段。
+  registerEjaDecaySuppressor('h-core', (entity: any) => entity?.h_state?.is_h === true)
   // 注释：天赋修正索引随插件启用重建（mod 切换/测试环境重载时避免脏缓存）
   clearTalentAdjustIndex()
   registerHPremises(conditionEngine)
@@ -240,35 +268,8 @@ export function onEnable(ctx: PluginContext): void {
 
   ctx.api.register('h-core', {
     // ── h_state 生命周期（唯一 owner = h-core）────────────────────────────
-    // 其他插件禁止 `ch.h_state = ...` / `= {}` / `= undefined`；用以下方法：
-    //   getHState    只读，缺失返回 null（不创建）
-    //   ensureHState 缺失时创建（可带初始字段），返回实例
-    //   patchHState  仅已存在时合并字段，返回是否写入
-    //   clearHState  清除（用于单个角色退出 H；完整收尾仍走 endHScene）
-    getHState: (charId: string): H_STATE | null => {
-      const ch = entitySystem.get('character', charId) as any
-      return ch?.h_state ?? null
-    },
-    ensureHState: (charId: string, init?: Partial<H_STATE>): H_STATE | null => {
-      const ch = entitySystem.get('character', charId) as any
-      if (!ch) return null
-      if (!ch.h_state) ch.h_state = createHState()
-      if (init) Object.assign(ch.h_state, init)
-      return ch.h_state
-    },
-    patchHState: (charId: string, patch: Partial<H_STATE>): boolean => {
-      const ch = entitySystem.get('character', charId) as any
-      if (!ch?.h_state) return false
-      Object.assign(ch.h_state, patch)
-      return true
-    },
-    clearHState: (charId: string): boolean => {
-      const ch = entitySystem.get('character', charId) as any
-      if (!ch?.h_state) return false
-      ch.h_state = undefined
-      void eventBus.emit('character:changed', { id: charId })
-      return true
-    },
+    // 其他插件用 ./h-state.ts 的类型化函数（get/ensure/patch/clear），不要直接改字段。
+    getHState, ensureHState, patchHState, clearHState,
     startHScene, endHScene, getLevel, calcFavorability, calcTrust, calcJudge,
     getFavorabilityLevel, getTrustLevel,
     // 注释：陷落等级查询（0=未陷落；爱情系 1-4；隶属系 -1~-4——erArk get_character_fall_level，
@@ -297,7 +298,7 @@ export function onEnable(ctx: PluginContext): void {
     // 注释：性交体位面板数据（2026-08-26 insert 批次）——按 h-config [sex_positions] +
     // 玩家腰技 + 当前地点家具等级返回可用体位；sexType 预留给 V/A/宫颈/子宫链（当前过滤条件相同）
     getAvailableSexPositions: (_sexType?: number): { id: number; name: string; furniture_req: number; skill_req: number; stamina_cost: number; pleasure_coefficient: number; available: boolean; current: boolean }[] => {
-      const hc = (modLoader.getMod()?.hConfig as any) ?? {}
+      const hc = getHConfig()
       const positions = hc.sex_positions ?? {}
       const playerId = gameContext.getContext().player?.id
       const player = playerId ? entitySystem.get('character', playerId) as any : null
@@ -471,11 +472,10 @@ export async function endHScene(allyId: string): Promise<void> {
       }
       // 注释：H 结束自动清理 body_auto_remove=h_end 的 body_item（grill Q4：归还背包 +1）
       if (c.body_items) {
-        const mod = modLoader.getMod()
         for (const [slotKey, slotData] of Object.entries(c.body_items) as [string, any][]) {
           const sd = slotData as BodyItemSlot
           if (sd.active) {
-            const itemDef = (mod?.items as any)?.[sd.itemId] as any
+            const itemDef = (getItems() as any)[sd.itemId]
             if (itemDef?.body_auto_remove === 'h_end') {
               delete c.body_items[slotKey]
               // 装备类不消耗（物品本就在背包）；消耗类已消耗（如避孕套）——均不归还

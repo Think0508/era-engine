@@ -29,6 +29,13 @@ const reportedThrowingPremises = new Set<string>()
 const reportedInvalidConditions = new Set<string>()
 const reportedThrowingConditions = new Set<string>()
 
+/** 测试/重启用：清空诊断去重（下一次启动重新累计）。 */
+export function resetTargetSearchDiagnostics(): void {
+  for (const set of [reportedUnknownPremises, reportedThrowingPremises, reportedInvalidConditions, reportedThrowingConditions]) {
+    set.clear()
+  }
+}
+
 function reportOnce(set: Set<string>, key: string, message: string, suggestion: string): void {
   if (set.has(key)) return
   if (set.size >= REPORT_LIMIT) return
@@ -107,7 +114,7 @@ function collectCandidates(
           reportOnce(
             reportedInvalidConditions, target.id,
             `AI 目标 '${target.id}' 的条件引用了未注册字段：${v.unknown.join(', ')}`,
-            '检查 ai-targets.toml 条件拼写；可用字段见 可用条件属性手册.md（selected.* = 本 NPC）',
+            '检查 ai-targets.toml 条件拼写；可用字段见 docs/attributes-system.md（selected.* = 本 NPC）',
           )
         } else {
           reportedInvalidConditions.add(target.id)

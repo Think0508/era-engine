@@ -12,10 +12,10 @@
 
 import { commandRegistry, type CommandDef } from '../../core/command-registry'
 import { entitySystem } from '../../core/entity-system'
-import { modLoader } from '../../core/mod-loader'
 import { errorReporter } from '../../core/error-reporter'
 import { gameContext } from '../../core/game-context'
 import { conditionEngine } from '../../core/condition-engine'
+import { getInstructions } from '../h-core/instruction-load'
 
 // 注释：tag 词表（校验 + 过滤共用；未知 part:/flag: 值 → 校验器报错）
 export const PART_TAGS = ['breast', 'clit', 'mouth', 'vagina', 'anus', 'urethra', 'womb', 'hand', 'penis', 'worship'] as const
@@ -131,11 +131,11 @@ export function partTagsOfPartId(partId: number): string[] {
 }
 
 // 注释：指令 tag 词表校验（h-npc-ai onEnable 调用）——未知 part:/flag: 值 → warning
-// 与 validateInstructionData 现有风格一致：按指令 id 报告（mod.instructions 无路径信息）
+// 与 validateInstructionData 现有风格一致：按指令 id 报告（指令定义无路径信息）
 export function validateTagVocabulary(): void {
-  const mod = modLoader.getMod() as any
-  if (!mod?.instructions) return
-  for (const inst of mod.instructions as any[]) {
+  const instructions = getInstructions()
+  if (instructions.length === 0) return
+  for (const inst of instructions) {
     for (const tag of (inst.tags ?? []) as string[]) {
       const [prefix, value] = tag.split(':')
       if (prefix === 'part' && !(PART_TAGS as readonly string[]).includes(value)) {

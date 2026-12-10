@@ -7,6 +7,7 @@ import { eventBus } from '../../core/event-bus'
 import { commandRegistry } from '../../core/command-registry'
 import { apiSystem } from '../../core/api'
 import { modLoader } from '../../core/mod-loader'
+import { getDefinition } from '../../core/definition-registry'
 import { conditionEngine } from '../../core/condition-engine'
 import { onLoad as bsOnLoad, onEnable as bsOnEnable } from './index'
 import {
@@ -14,6 +15,7 @@ import {
   generateCircumference,
   type CircumferenceRuntime,
 } from './circumference'
+import { bodyShapeQuery } from './query'
 
 const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry }
 
@@ -23,6 +25,7 @@ async function ensureBoot(): Promise<void> {
   booted = true
   await modLoader.loadMod('test-mod')
   bsOnLoad(stubCtx)
+  modLoader.applyDefinitionLoaders()
   bsOnEnable(stubCtx)
 }
 
@@ -36,8 +39,6 @@ function makeChar(id: string, over: any = {}): void {
   })
 }
 
-const call = async (ns: string, method: string, ...args: any[]): Promise<any> =>
-  (apiSystem as any).call(ns, method, ...args)
 
 function lcg(seed: number): () => number {
   let s = seed >>> 0
@@ -58,7 +59,7 @@ function withBase(id: string, age?: number): void {
 }
 
 function getRuntime(): CircumferenceRuntime {
-  const ci = (modLoader.getMod() as any).bodyShape.circumference
+  const ci = (getDefinition('body_shape') as any).circumference
   return {
     sexValue: 2,
     fallback: ci.fallback,
@@ -80,7 +81,7 @@ describe('body-shape-system 女性围度算法库', () => {
 
   it('成人无数据：懒物化 fallback（73.5/10.5/84/66/89/51.5/1.85）；无档位', async () => {
     makeChar('cv')
-    const m = await call('body-shape', 'getCircumferenceMetrics', 'cv')
+    const m = await bodyShapeQuery.getCircumferenceMetrics('cv')
     expect(m.下胸围.基准).toBe(73.5)
     expect(m.罩杯差.基准).toBe(10.5)
     expect(m.胸围.基准).toBe(84)
@@ -91,8 +92,8 @@ describe('body-shape-system 女性围度算法库', () => {
     expect(m.年龄).toBeNull()
     expect(m.腰围.阶段).toBe('成人')
     expect(m.大腿围.阶段).toBe('成人')
-    expect(await call('body-shape', 'getCircumference', 'cv', '胸围')).toBe(84)
-    expect(await call('body-shape', 'getCircumferenceBase', 'cv', '腰围')).toBe(66)
+    expect(await bodyShapeQuery.getCircumference('cv', '胸围')).toBe(84)
+    expect(await bodyShapeQuery.getCircumferenceBase('cv', '腰围')).toBe(66)
   })
 
   it('成人：四量固定后生成 5000 次——范围、尾部概率、均值、联合约束', () => {
@@ -209,7 +210,7 @@ describe('body-shape-system 女性围度算法库', () => {
     ]
     for (const [age, under, cup, bust, waist, hip, thigh] of cases) {
       withBase(`c${age}`, age)
-      const m = await call('body-shape', 'getCircumferenceMetrics', `c${age}`)
+      const m = await bodyShapeQuery.getCircumferenceMetrics(`c${age}`)
       expect(m.年龄).toBe(age)
       expect(m.下胸围.当前).toBeCloseTo(under, 1)
       expect(m.罩杯差.当前).toBeCloseTo(cup, 1)
@@ -227,7 +228,7 @@ describe('body-shape-system 女性围度算法库', () => {
     for (const age of [0, 1, 3, 6]) {
       const id = `c0_${age}`
       withBase(id, age)
-      const m = await call('body-shape', 'getCircumferenceMetrics', id)
+      const m = await bodyShapeQuery.getCircumferenceMetrics(id)
       expect(m.下胸围.当前).toBeCloseTo(55.0, 1)
       expect(m.腰围.当前).toBeCloseTo(51.85, 1)
       expect(m.臀围.当前).toBeCloseTo(61.73, 1)
@@ -237,7 +238,7 @@ describe('body-shape-system 女性围度算法库', () => {
 
   it('setCircumferenceBase / setCircumferenceCurrent：手写基准、孩子当前反算', async () => {
     makeChar('cs')
-    const m = await call('body-shape', 'setCircumferenceBase', 'cs', {
+    const m = await bodyShapeQuery.setCircumferenceBase('cs', {
       下胸围: 80, 罩杯差: 12, 腰围: 70, 臀围: 95, 大腿围: 55, 臀凸比: 2.0,
     })
     expect(m.下胸围.基准).toBe(80)
@@ -245,7 +246,7 @@ describe('body-shape-system 女性围度算法库', () => {
     expect(m.腰围.当前).toBe(70)
 
     withBase('cc', 7)
-    const m7 = await call('body-shape', 'setCircumferenceCurrent', 'cc', {
+    const m7 = await bodyShapeQuery.setCircumferenceCurrent('cc', {
       下胸围: 55, 罩杯差: 1, 腰围: 51.85, 臀围: 61.73, 大腿围: 38, 臀凸比: 1.85,
     }, 7)
     expect(m7.下胸围.基准).toBeCloseTo(73.5, 1)
@@ -261,11 +262,11 @@ describe('body-shape-system 女性围度算法库', () => {
     const h = (p: any) => { evt = p }
     eventBus.on('body-shape:adjusted', h)
     try {
-      expect(await call('body-shape', 'adjust', 'ca', 'circumference_waist', 5)).toBe(71)
+      expect(await bodyShapeQuery.adjust('ca', 'circumference_waist', 5)).toBe(71)
     } finally {
       eventBus.off('body-shape:adjusted', h)
     }
-    expect(await call('body-shape', 'getCircumferenceBase', 'ca', '腰围')).toBe(71)
+    expect(await bodyShapeQuery.getCircumferenceBase('ca', '腰围')).toBe(71)
     expect(evt.dim).toBe('circumference_waist')
     expect(evt.value).toBe(71)
     expect(evt.old).toBe(66)
@@ -277,7 +278,7 @@ describe('body-shape-system 女性围度算法库', () => {
     const rng = lcg(7)
     // 直接读 mod 配置生成一次，验证 apply 写的是独立围度段
     void rng
-    const m = await call('body-shape', 'applyGeneratedCircumference', 'cg')
+    const m = await bodyShapeQuery.applyGeneratedCircumference('cg')
     expect(m).not.toBeNull()
     expect(m.胸围.当前).toBeCloseTo(m.胸围.基准, 6)
     expect(m.腰围.当前).toBeCloseTo(m.腰围.基准, 6)

@@ -71,6 +71,7 @@ describe('listen_complaint（1024）复刻', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     sleepOnLoad(stubCtx)
     timeStopOnLoad(stubCtx)

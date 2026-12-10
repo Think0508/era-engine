@@ -11,7 +11,7 @@ import type {
   CircumferenceChildDef,
   CircumferenceDFactorDef,
   CircumferenceGenerationDef,
-} from '../../core/mod-types'
+} from './types'
 import { errorReporter } from '../../core/error-reporter'
 import { effectiveAgeFor, growthFactor, growthStage, truncatedNormal, uniform, type Rng } from './generate'
 

@@ -6,15 +6,17 @@
 // - 每行动后 tick：欲情/羞耻/苦痛 += time×3 × getAdj × level×0.5
 
 import type { PluginContext } from '../../core/types'
+import type { EngineApi } from '../../core/engine-api-types'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
 import { gameContext } from '../../core/game-context'
-import { modLoader } from '../../core/mod-loader'
 import { apiSystem } from '../../core/api'
+import { patchHState } from '../h-core/h-state'
 import { narrativeLog } from '../../core/narrative-log'
 import { errorReporter } from '../../core/error-reporter'
 import { ATTR } from '../../core/entity-utils'
+import { getHConfig } from '../h-core/load-config'
 
 export interface BondageType {
   id: number
@@ -76,7 +78,7 @@ function loadBondageTypes(): void {
 }
 
 function getAbilityAdjust(lv: number): number {
-  const hc = (modLoader.getMod()?.hConfig as any) ?? {}
+  const hc = getHConfig()
   const tbl = hc.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
   return tbl[Math.min(Math.max(0, lv), 10)] ?? 4.0
 }
@@ -106,7 +108,7 @@ export function onLoad(_ctx: PluginContext): void {
       const ch = entitySystem.get('character', id) as any
       if (!ch) continue
       if (!ch.h_state) continue
-      ch.h_state.bondage_type = bondageId
+      patchHState(ch.id ?? id, { bondage_type: bondageId })
       const cfg = bondageTypes.find(b => b.id === bondageId)
       const name = cfg?.name ?? bondageId.toString()
       narrativeLog.write(`${ch.name ?? id} 被捆成了${name}`, 'system', 'h-bondage')
@@ -130,7 +132,7 @@ export function onLoad(_ctx: PluginContext): void {
     for (const id of execCtx._targetIds as string[]) {
       const ch = entitySystem.get('character', id) as any
       if (!ch?.h_state) continue
-      ch.h_state.bondage_type = 0
+      patchHState(ch.id ?? id, { bondage_type: 0 })
       narrativeLog.write(`${ch.name ?? id} 的绳子被解开了`, 'system', 'h-bondage')
       if (!ch.base) ch.base = {}
       ch.base[ATTR.OBEDIENCE] = Math.min(99999, (ch.base[ATTR.OBEDIENCE] ?? 0) + Math.floor(addTime * 1.5))
@@ -187,7 +189,7 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
   // 通过插件 API 注册
   let premiseRegWarned = false
   const reg = async (id: string, fn: (c: any) => boolean) => {
-    try { await ctx.api.call('engine', 'premises.register', id, fn) } catch (err) {
+    try { await ctx.api.bind<EngineApi>('engine').premises.register(id, fn) } catch (err) {
       if (!premiseRegWarned) {
         premiseRegWarned = true
         errorReporter.report({
@@ -255,7 +257,7 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
   eventBus.on('h:end', () => {
     for (const ch of entitySystem.getAll('character')) {
       const c = ch as any
-      if (c.h_state?.bondage_type) c.h_state.bondage_type = 0
+      if (c.h_state?.bondage_type) patchHState(c.id, { bondage_type: 0 })
     }
   })
 

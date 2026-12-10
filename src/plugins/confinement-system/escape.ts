@@ -23,6 +23,9 @@ import { eventBus } from '../../core/event-bus'
 import { narrativeLog } from '../../core/narrative-log'
 import { errorReporter } from '../../core/error-reporter'
 import { apiSystem } from '../../core/api'
+import type { AbilityApi } from '../ability-progression/api-types'
+
+const abilities = apiSystem.bindSync<AbilityApi>('abilities')
 import { bindingResolver } from '../../core/binding-resolver'
 import { modLoader } from '../../core/mod-loader'
 import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
@@ -48,12 +51,11 @@ export function getFacilityEfficiency(_facilityId = 'detention'): number {
 }
 
 // 注释：战斗/学识技能等级和（erArk ability[42]+ability[45]）
-// 经 abilities.getByTag 聚合（engine API——getByTag 按 tag 查角色能力等级和）
+// 经 abilities.getByTag 聚合（ability-progression 的公共 API；软依赖，缺失按 0）
 // ⚠️ TODO(confinement-system)：当前 tag 聚合是 erArk 迁移近似，自研 mod 时按我们的公式改
 async function getSkillTotal(charId: string, tag: string): Promise<number> {
   try {
-    const list = await apiSystem.call('engine', 'abilities.getByTag', charId, tag) as
-      { id: string; level: number; xp: number }[] | null
+    const list = abilities.getByTag(charId, tag)
     if (!Array.isArray(list)) return 0
     let sum = 0
     for (const a of list) {

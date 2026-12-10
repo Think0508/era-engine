@@ -5,7 +5,7 @@
 // 阶段 = age 缺失/>=15 ? 成人 : 儿童；身高档 = tier(当前)；基准身高档 = tier(基准)。
 // 女性：沿用 root sex_to_apply。
 
-import type { FeatureGrowthDef, HeightGenerationDef } from '../../core/mod-types'
+import type { FeatureGrowthDef, HeightGenerationDef } from './types'
 import { errorReporter } from '../../core/error-reporter'
 import { tierOf, type TierTable } from './tiers'
 import { effectiveAgeFor, growthFactor, growthStage, sampleHeight } from './generate'

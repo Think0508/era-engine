@@ -10,15 +10,19 @@
 // 现有 gain_type 语义：0 随时（execution/npc-settle）/ 3 睡觉（sleep）/ 1 手动（manual）
 
 import { modLoader } from '../../core/mod-loader'
+import { evaluateUpgradeNeeds } from '../ability-progression/upgrade-needs'
 import { entitySystem } from '../../core/entity-system'
 import { gameContext } from '../../core/game-context'
 import { conditionEngine } from '../../core/condition-engine'
 import { conditionRegistry } from '../../core/condition-registry'
-import { evaluateUpgradeNeeds } from '../../core/upgrade-needs'
+
 import { narrativeLog } from '../../core/narrative-log'
 import { errorReporter } from '../../core/error-reporter'
+import { getTalents } from '../ability-progression/load'
 import { apiSystem } from '../../core/api'
-import type { GainRuleDef, TalentGain } from '../../core/mod-types'
+import type { GainRuleDef } from './types'
+import type { TalentGain } from '../ability-progression/types'
+import { getGainRules, getAchievements } from './load'
 
 // 内部编译规则：天赋 gain 语法糖展开后的统一形态
 export interface CompiledRule {
@@ -308,19 +312,17 @@ let compiledCache: CompiledRule[] | null = null
 
 /** 编译全部规则：mod.gainRules + talentDefs 的 gain 语法糖（+ 成就） */
 export function compileRules(): CompiledRule[] {
-  const mod = modLoader.getMod()
-  if (!mod) return []
   const rules: CompiledRule[] = []
 
   // 1. gain-rules.toml 规则
-  for (const [id, def] of Object.entries(mod.gainRules ?? {})) {
+  for (const [id, def] of Object.entries(getGainRules())) {
     const rule = compileRuleDef(id, def)
     validateRuleCondition(rule)
     rules.push(rule)
   }
 
   // 2. 天赋 gain 语法糖（talents.toml gain 字段 → 规则）
-  for (const [talentId, def] of Object.entries(mod.talentDefs ?? {})) {
+  for (const [talentId, def] of Object.entries(getTalents())) {
     if (!def.gain) continue
     const g = def.gain
     const gainType = g.gain_type ?? 0
@@ -341,7 +343,7 @@ export function compileRules(): CompiledRule[] {
   }
 
   // 3. 成就（achievements.toml → 规则 + record_achievement 效果）
-  for (const [achId, def] of Object.entries(mod.achievements ?? {})) {
+  for (const [achId, def] of Object.entries(getAchievements())) {
     // 效果：记录成就 + 可选附带奖励
     const effects: any[] = [
       { type: 'record_achievement', params: { id: achId } },
@@ -434,7 +436,7 @@ function validateRuleCondition(rule: CompiledRule): void {
           source: 'gain-rule-system',
           severity: 'warning',
           message: `规则 '${rule.id}' 的 ${label} 引用未知字段：${r.unknown.join(', ')}`,
-          suggestion: '检查条件字段路径（可用条件手册：npm run validate 或启动时生成的 可用条件属性手册.md）',
+          suggestion: '检查条件字段路径（见 docs/attributes-system.md 与 docs/premises.md）',
         })
       }
     } catch {
@@ -512,14 +514,14 @@ export async function confirmManual(charId: string, ruleId: string): Promise<boo
 export function grantTalentToChar(char: any, talentId: string): boolean {
   if (char.talents?.[talentId]) return false
   if (!char.talents) char.talents = {}
-  const def = modLoader.getMod()?.talentDefs?.[talentId]
+  const def = getTalents()[talentId]
   char.talents[talentId] = 1
   narrativeLog.write(`习得天赋：${def?.name ?? talentId}`, 'system', 'gain-rule-system')
 
   const replace = def?.gain?.replace
   if (replace) {
     delete char.talents[replace]
-    const oldDef = modLoader.getMod()?.talentDefs?.[replace]
+    const oldDef = getTalents()[replace]
     narrativeLog.write(`天赋 ${oldDef?.name ?? replace} 已被替换`, 'system', 'gain-rule-system')
   }
   return true
@@ -529,7 +531,7 @@ export function grantTalentToChar(char: any, talentId: string): boolean {
 export function removeTalentFromChar(char: any, talentId: string): boolean {
   if (!char.talents?.[talentId]) return false
   delete char.talents[talentId]
-  const def = modLoader.getMod()?.talentDefs?.[talentId]
+  const def = getTalents()[talentId]
   narrativeLog.write(`失去天赋：${def?.name ?? talentId}`, 'system', 'gain-rule-system')
   return true
 }
@@ -550,8 +552,7 @@ export function setGlobalAchievements(data: Record<string, boolean>): void {
 
 /** 记录成就（record_achievement effect handler）——按 scope 记入对应容器 */
 export function recordAchievement(achId: string): boolean {
-  const mod = modLoader.getMod()
-  const def = mod?.achievements?.[achId]
+  const def = getAchievements()[achId]
   const scope = def?.scope ?? 'player'
   const narrativeName = def?.name ?? achId
 
@@ -578,8 +579,7 @@ export function recordAchievement(achId: string): boolean {
 
 /** 查询成就达成状态（条件路径/UI/校验用） */
 export function isAchievementUnlocked(achId: string, targetId?: string): boolean {
-  const mod = modLoader.getMod()
-  const def = mod?.achievements?.[achId]
+  const def = getAchievements()[achId]
   const scope = def?.scope ?? 'player'
   if (scope === 'global') return !!globalAchievements[achId]
   const id = targetId ?? (scope === 'player'

@@ -78,6 +78,7 @@ describe('B4-B7 SEX/drug philter（6102）', () => {
     inventoryOnLoad(stubCtx)
     await inventoryOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     sleepOnLoad(stubCtx)
     timeStopOnLoad(stubCtx)

@@ -98,3 +98,14 @@ export interface CharacterBehaviorData {
   /** 娱乐（按时段槽选类型）——erArk CHARA_ENTERTAINMENT.entertainment_type[3] */
   entertainment?: { types: Record<EntertainmentPeriod, string> }
 }
+
+// ── NPC spawn 定义（characters/npc.toml [[spawns]]，owner: npc-ai-system）──
+// 2026-12-10 从 core/mod-types.ts 迁出：首次进入地点时随机生成路人。
+export interface NpcSpawn {
+  template: string
+  at_locations: string[]
+  count: { min: number; max: number }
+  overrides?: Record<string, any>
+  names?: string[]
+  name_generator?: string
+}

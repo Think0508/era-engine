@@ -1,10 +1,16 @@
-// items：插件默认层 + mod 定义层合并（单文件 items.toml + 目录拆分），
-// 合并后统一做结构 schema / 字段检查 / 角色装备引用校验。
-import { deepMerge } from '../template'
-import { errorReporter } from '../error-reporter'
-import type { ItemDef, LoadedMod, RawTomlMap } from '../mod-types'
-import { S, validateSchema } from './schema'
-import { loadEntriesByPrefix, parseFile } from './shared'
+// items 定义加载（owner: inventory-system）：插件默认层 + mod 定义层合并
+// （单文件 items.toml + 目录拆分），合并后统一做结构 schema / 字段检查 / 角色装备引用校验。
+import { deepMerge } from '../../core/template'
+import { errorReporter } from '../../core/error-reporter'
+import { getDefinition } from '../../core/definition-registry'
+import { useRegistry } from '../../core/use-registry'
+import type { LoadedMod, RawTomlMap } from '../../core/mod-types'
+import { S, validateSchema } from '../../core/mod-parse/schema'
+import { createLoadMerged, parseFile } from '../../core/mod-parse/shared'
+import type { EquipmentSlot, ItemDef } from './types'
+
+// mod 层文件定义的物品 id（use 校验只针对 mod 层；插件默认层由各自插件负责）
+let modLayerIds = new Set<string>()
 
 // 只校验结构字段；use/consume/price 等类型问题保持 warning（见 loadItemDefs 合并后字段检查），不进 schema。
 const ITEM_SCHEMA = S.object({
@@ -18,18 +24,9 @@ const ITEM_SCHEMA = S.object({
   })),
 })
 
-export function loadItems(rawTomlMap: RawTomlMap, mod: LoadedMod, modName: string): void {
-  // 注释：物品模板（templates/item/）→ 实体表（原 mod-parse/index.ts 内联逻辑，行为不变；
-  // 该实体当前无消费方，保留写入以维持 LoadedMod 内容不变）
-  mod.entities.set(
-    '__templates_item__',
-    loadEntriesByPrefix(rawTomlMap, `/mods/${modName}/templates/item/`),
-  )
-
-  const { items, modLayerIds } = loadItemDefs(rawTomlMap, modName)
-  mod.items = items
-  // 注释：mod 层物品 id 集合——revalidateItemUses 补跑用（use 校验时序：插件注册后执行）
-  mod.modItemLayerIds = modLayerIds
+export function loadItems(rawTomlMap: RawTomlMap, mod: LoadedMod, modName: string): Record<string, ItemDef> {
+  const { items, modLayerIds: layerIds } = loadItemDefs(rawTomlMap, modName)
+  modLayerIds = layerIds
 
   // 注释：角色 equipment 引用物品存在性校验（2026-08-12 第三轮审计）——
   // roster/named 穿不存在的物品 → 服装前提恒显示"已穿"但物品定义缺失（静默），精准报错
@@ -38,12 +35,46 @@ export function loadItems(rawTomlMap: RawTomlMap, mod: LoadedMod, modName: strin
     const equip = (char as any)?.equipment as Record<string, string> | undefined
     if (!equip) continue
     for (const [slot, itemId] of Object.entries(equip)) {
-      if (!mod.items[itemId]) {
+      if (!items[itemId]) {
         errorReporter.report({
-          source: 'mod-loader',
+          source: 'inventory-system',
           severity: 'error',
           message: `角色 '${(char as any).id ?? '?'}' 的 equipment.${slot} 引用了不存在的物品 '${itemId}'`,
-          suggestion: `检查 items.toml / definitions/items/ 是否定义了该物品（可用物品示例：${Object.keys(mod.items).slice(0, 5).join('、')}）`,
+          suggestion: `检查 items.toml / definitions/items/ 是否定义了该物品（可用物品示例：${Object.keys(items).slice(0, 5).join('、')}）`,
+        })
+      }
+    }
+  }
+  return items
+}
+
+/** 当前 mod 的物品定义（注册表单一来源）。 */
+export function getItems(): Record<string, ItemDef> {
+  return getDefinition<Record<string, ItemDef>>('item') ?? {}
+}
+
+/** 装备槽位定义（equipment.toml）——插件默认 + mod override（整段覆盖，不深合并）。 */
+export function loadEquipmentSlots(rawTomlMap: RawTomlMap, modName: string): EquipmentSlot[] {
+  const data = createLoadMerged(rawTomlMap, modName)<{ slots?: EquipmentSlot[] }>('equipment.toml', 'slots', true)
+  return data?.slots ?? []
+}
+
+export function getEquipmentSlots(): EquipmentSlot[] {
+  return getDefinition<EquipmentSlot[]>('equipment_slot') ?? []
+}
+
+/** 物品 use 值校验：必须在所有插件 onLoad 注册 use 之后运行（post-definition validator）。 */
+export function validateItemUses(): void {
+  for (const itemId of modLayerIds) {
+    const def = getItems()[itemId]
+    if (!def) continue
+    const useList = Array.isArray(def.use) ? def.use : typeof def.use === 'string' ? [def.use] : []
+    for (const u of useList) {
+      if (!useRegistry.has(u)) {
+        errorReporter.report({
+          source: 'inventory-system',
+          severity: 'warning',
+          message: `物品 '${itemId}' 的 use 值 '${u}' 未注册（插件注册后重校验）——无默认 UI 入口，请用指令或插件注册`,
         })
       }
     }
@@ -73,7 +104,7 @@ function loadItemDefs(
     for (const [id, def] of Object.entries(items)) {
       if (!def || typeof def !== 'object' || Array.isArray(def)) {
         errorReporter.report({
-          source: 'mod-loader',
+          source: 'inventory-system',
           severity: 'error',
           file: path,
           message: `物品 '${id}' 的定义必须是表（items.${id}，实际是 ${Array.isArray(def) ? 'array' : typeof def}）`,
@@ -83,7 +114,7 @@ function loadItemDefs(
       }
       if (checkDuplicate && !pluginIds.has(id) && id in result) {
         errorReporter.report({
-          source: 'mod-loader',
+          source: 'inventory-system',
           severity: 'error',
           message: `物品 '${id}' 重复定义（${path}）——物品 id 必须在整个模组内唯一`,
           suggestion: '检查 definitions/items/ 下多个文件是否定义了同名物品，合并或改名',

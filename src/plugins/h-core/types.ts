@@ -63,18 +63,8 @@ export interface H_STATE {
   shoot_position_body?: number
   // 本次指令待结算的快感变化量累积（[partId] → 数值变化，二段结算消耗后清空）
   pending_orgasm_feel?: Record<number, number>
-  // ===== 跨插件扩展字段 =====
-  // 生命周期（创建/整体替换/清除）归 h-core；其他插件只写下面已声明的字段（owner 见注释）。
-  /** 群交模板（owner: h-group-sex） */
-  group_sex_body_template?: Record<string, any>
-  /** 隐奸被发现程度 0-100（owner: h-hidden） */
-  hidden_sex_discovery_dregree?: number
-  /** 装睡中（owner: h-npc-ai / sleep-system） */
-  pretend_sleep?: boolean
-  /** NPC 逆推激活（owner: h-npc-ai） */
-  npc_active_h?: boolean
-  /** 调教助手（owner: confinement-system） */
-  sex_assist?: boolean
+  // 跨插件扩展字段不在本接口里声明：各 owner 插件用 module augmentation
+  // （declare module '../h-core/types'）补充自己的字段，h-core 不认其他插件的字段。
 }
 
 export function createHState(): H_STATE {

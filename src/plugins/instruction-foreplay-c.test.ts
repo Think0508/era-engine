@@ -71,6 +71,7 @@ describe('B4-B7 SEX/foreplay C 组（6208/6210/6212）', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     sleepOnLoad(stubCtx)
     await sleepOnEnable(stubCtx)

@@ -7,7 +7,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { entitySystem } from '../../../core/entity-system'
 import { narrativeLog } from '../../../core/narrative-log'
-import { modLoader } from '../../../core/mod-loader'
+import { setCurrentMod } from '../../../core/mod-state'
 import { errorReporter } from '../../../core/error-reporter'
 import { getEntityAttr, ATTR } from '../../../core/entity-utils'
 import { configureAttributeEval, registerModifier, __resetAttributeEval } from '../../../core/attribute-eval'
@@ -30,7 +30,7 @@ describe('上限成长 × 基础值域（C1 清扫回归）', () => {
     narrativeLog.clear()
     errorReporter.clear()
     // playerCharacter = 本角色 → 跳过 NPC 能力升级分支（不需要 ability-progression）
-    ;(modLoader as any).loadedMod = { playerCharacter: 'player' }
+    setCurrentMod({ playerCharacter: 'player' } as any)
   })
 
   it('挂了 +500 上限修正时，成长只加基础值（修正不被烘焙进 base）', async () => {

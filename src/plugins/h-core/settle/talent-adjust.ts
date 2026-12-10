@@ -3,6 +3,7 @@
 // 数据结构（talents.toml 天赋定义内可选字段）：
 //   state_adjusts = [{ states = ["好意", "快乐"], value = 0.3 }]   # states=["*"] = 全部状态；多个条目可同时生效
 //   favorability_adjusts = [{ group = "love1", value = 0.25 }]     # 同 group 取最大值（二选一/阶段性天赋），无 group 直接累加
+import { getTalents } from '../../ability-progression/load'
 
 export interface TalentStateAdj {
   states: string[]
@@ -36,13 +37,13 @@ export function clearTalentAdjustIndex(): void {
   favList = null
 }
 
-function ensureIndex(mod: any): void {
+function ensureIndex(): void {
   if (stateIndex && favList) return
   stateIndex = new Map()
   stateWildcard = []
   favList = []
-  // 注释：talents.toml 解析为 mod.talentDefs（mod.talents 是初始化后的角色默认值表，无定义字段）
-  const talents = mod?.talentDefs ?? {}
+  // 注释：talents.toml 定义由 ability-progression 拥有（getTalents）
+  const talents = getTalents()
   for (const [name, def] of Object.entries(talents) as [string, any][]) {
     const stateAdjusts = def?.state_adjusts as TalentStateAdj[] | undefined
     if (Array.isArray(stateAdjusts)) {
@@ -68,8 +69,8 @@ function ensureIndex(mod: any): void {
 }
 
 /** 状态天赋修正（加法，erArk final_adjust += 素质修正；含 states=["*"] 通配） */
-export function getTalentStateAdjust(mod: any, char: any, state: string): number {
-  ensureIndex(mod)
+export function getTalentStateAdjust(_mod: any, char: any, state: string): number {
+  ensureIndex()
   if (!char?.talents) return 0
   let sum = 0
   for (const entry of stateIndex?.get(state) ?? []) {
@@ -82,8 +83,8 @@ export function getTalentStateAdjust(mod: any, char: any, state: string): number
 }
 
 /** 好感/信赖天赋修正（同组取最大 + 无组累加） */
-export function getFavorabilityTalentAdjust(mod: any, char: any): number {
-  ensureIndex(mod)
+export function getFavorabilityTalentAdjust(_mod: any, char: any): number {
+  ensureIndex()
   if (!char?.talents) return 0
   let total = 0
   const groupMax = new Map<string, number>()

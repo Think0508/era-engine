@@ -14,9 +14,12 @@ import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
 import { gameContext } from '../../core/game-context'
 import { apiSystem } from '../../core/api'
+import { patchHState } from '../h-core/h-state'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { bindingResolver } from '../../core/binding-resolver'
 import { errorReporter } from '../../core/error-reporter'
+import { registerDefinitionLoader } from '../../core/definition-registry'
+import { loadSleepConfig } from './load'
 import { getEntityAttr, setEntityAttr, readRawAttr, applyAttrDelta, ATTR } from '../../core/entity-utils'
 import { registerSleepPremises, isSleepTimeWindow } from './premise/sleep'
 import { updateSleepAll } from './update-sleep'
@@ -24,6 +27,11 @@ import { setAsleep, clearAsleep, isSleeping, getSleepLevel, getSleepLevelInfo } 
 
 // 注释：onLoad——注册效果类型 + 前提
 export function onLoad(_ctx: PluginContext): void {
+  registerDefinitionLoader({
+    type: 'sleep_config',
+    owner: 'sleep-system',
+    load: (raw) => loadSleepConfig(raw),
+  })
   // 1504 ADD_SMALL_SANITY_POINT——理智恢复 15%/h（erArk default.py handle_add_small_sanity_point：
   // add = int(add_time/60 × 0.15 × sanity_point_max)，上限 max）
   // 本引擎：理智 = 精力属性，经绑定系统读取（mod 在 bindings.toml 绑定 sanity → 实际属性）；
@@ -169,7 +177,7 @@ export function onLoad(_ctx: PluginContext): void {
         char.sp_flag.sleeping = false
         char.sleeping = false
       }
-      if (char.h_state) char.h_state.pretend_sleep = false
+      if (char.h_state) patchHState(char.id, { pretend_sleep: false })
       eventBus.emit('character:changed', { id })
     }
     return true

@@ -16,7 +16,10 @@ import { getEntityAttr } from '../../core/entity-utils'
 import { errorReporter } from '../../core/error-reporter'
 import { isPlayerChar } from '../../core/game-context'
 import { geometricCost } from '../../core/xp-curve'
-import type { AbilityDef } from '../../core/mod-types'
+import type { AbilityDef } from '../ability-progression/types'
+import type { AbilityApi } from '../ability-progression/api-types'
+
+const abilities = apiSystem.bindSync<AbilityApi>('abilities')
 import { abilityDef, config, manualsForAbility, skillTierCost, skillTierOf } from './context'
 
 /** 受训者闸门：玩家本人，或处于跟随/在队状态的角色（走 follow API；插件缺失 → 仅玩家）。
@@ -50,7 +53,7 @@ export async function onSkillUsed(payload: any): Promise<void> {
   const gain = w * cfg.xp_per_wit
   if (!(gain > 0)) return
   try {
-    await apiSystem.call('abilities', 'gainXp', actor, skillId, gain)
+    abilities.gainXp(actor, skillId, gain)
   } catch (err) {
     errorReporter.reportDedup('manual-skill-xp-api', {
       source: 'manual-system', severity: 'warning',
@@ -107,7 +110,7 @@ export function recheckSkillsForManual(charId: string, manualId: string): void {
   for (const abilityId of Object.keys(char.abilities)) {
     if (!manualsForAbility(abilityId).includes(manualId)) continue
     try {
-      apiSystem.callSync('abilities', 'recheck', charId, abilityId)
+      abilities.recheck(charId, abilityId)
     } catch {
       // ability-progression 未加载（单插件测试）→ 无补升可言，静默
     }

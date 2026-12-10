@@ -12,7 +12,7 @@ import { eventBus } from '../../core/event-bus'
 import { apiSystem } from '../../core/api'
 import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
 import { getEntityAttr, readRawAttr, applyAttrDelta, ATTR } from '../../core/entity-utils'
-import { modLoader } from '../../core/mod-loader'
+import { getAiTargets } from './load'
 import { entitySystem } from '../../core/entity-system'
 import { errorReporter } from '../../core/error-reporter'
 import { settleTired, settleUrine, settleHunger, sleepPassSettle } from '../../core/realtime-settle'
@@ -170,7 +170,7 @@ async function decideNext(char: any, now: number, oldEnd: number): Promise<boole
     return true
   }
   // 3. 目标搜索（前提权重 + 分层）
-  const target = searchTarget(char.id, modLoader.getMod()?.aiTargets ?? [])
+  const target = searchTarget(char.id, getAiTargets())
   if (!target) {
     // 无候选 → 延后重试（erArk start_time += 1 分钟语义：等待 (now - oldEnd) + 1 分钟，
     // 保证 end = now+1 > now，连锁终止，下一 pass 重试）
@@ -243,7 +243,7 @@ async function announceBehavior(char: any, block: BehaviorBlock): Promise<void> 
 // 每轮 = 窗口结算（当前行为块 ∩ now，get_true_add_time）→ 未到期则结束本轮；
 // 到期则完成结算 + 决策下一个 → 下一轮（新块覆盖的"间隙"也在本轮结算——
 // 决策链的每个行为窗口都按重叠段结算）
-async function settleOne(char: any, now: number, playerId: string): Promise<void> {
+async function settleOne(char: any, now: number, playerId: string | undefined): Promise<void> {
   if (!char?.id || char.id === playerId) return
   if (isSkipped(char.id, char)) return
   initBehaviorBlock(char)

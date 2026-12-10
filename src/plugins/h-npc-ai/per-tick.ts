@@ -12,6 +12,7 @@
 
 import { entitySystem } from '../../core/entity-system'
 import { apiSystem } from '../../core/api'
+import { patchHState } from '../h-core/h-state'
 import { gameContext } from '../../core/game-context'
 import { eventBus } from '../../core/event-bus'
 import { narrativeLog } from '../../core/narrative-log'
@@ -202,8 +203,9 @@ function settlePlayerHFlags(playerId: string): void {
   if (!h?.is_h) return
 
   // just_shoot 递减（erArk :65-68）
-  if (h.just_shoot === 1) h.just_shoot = 2
-  else h.just_shoot = 0
+  patchHState(playerId, {
+    just_shoot: h.just_shoot === 1 ? 2 : 0,
+  })
 
   // 前指令类型（手/口/胸类判断）
   const lastId = behaviorHistory[behaviorHistory.length - 1]
@@ -215,7 +217,7 @@ function settlePlayerHFlags(playerId: string): void {
 
   // 手/口/胸类时清体位数据（erArk :57-59）
   if ((isHand || isMouth || isBreast) && h.current_sex_position !== -1) {
-    h.current_sex_position = -1
+    patchHState(playerId, { current_sex_position: -1 })
   }
   // 口交后清阴茎污浊（erArk :53-55）
   if (isMouth && player?.dirty?.penis_dirty_dict) {
@@ -225,7 +227,7 @@ function settlePlayerHFlags(playerId: string): void {
   }
   // 子宫性交位置清零（erArk :61-63：insert_position 0=V 3=W 保留，其余清）
   if (h.current_womb_sex_position > 0 && h.insert_position !== 0 && h.insert_position !== 3) {
-    h.current_womb_sex_position = 0
+    patchHState(playerId, { current_womb_sex_position: 0 })
   }
 }
 

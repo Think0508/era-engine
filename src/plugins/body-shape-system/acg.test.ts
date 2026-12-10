@@ -5,9 +5,11 @@ import { eventBus } from '../../core/event-bus'
 import { commandRegistry } from '../../core/command-registry'
 import { apiSystem } from '../../core/api'
 import { modLoader } from '../../core/mod-loader'
+import { getDefinition } from '../../core/definition-registry'
 import { conditionEngine } from '../../core/condition-engine'
 import { onLoad as bsOnLoad, onEnable as bsOnEnable } from './index'
 import * as acgModel from './acg'
+import { bodyShapeQuery } from './query'
 
 const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry }
 
@@ -17,6 +19,7 @@ async function ensureBoot(): Promise<void> {
   booted = true
   await modLoader.loadMod('test-mod')
   bsOnLoad(stubCtx)
+  modLoader.applyDefinitionLoaders()
   bsOnEnable(stubCtx)
 }
 
@@ -30,10 +33,8 @@ function makeChar(id: string, over: any = {}): void {
   })
 }
 
-const call = async (ns: string, method: string, ...args: any[]): Promise<any> =>
-  (apiSystem as any).call(ns, method, ...args)
 
-const def = () => (modLoader.getMod() as any).bodyShape.acg
+const def = () => (getDefinition('body_shape') as any).acg
 const BIAN_XIAO = '偏小'
 const BIAO_ZHUN = '标准'
 const GU_YOU = '固有随机'
@@ -70,7 +71,7 @@ describe('body-shape-system ACG 幻想女角色', () => {
     eventBus.on('character:changed', h)
     let g: any
     try {
-      g = await call('body-shape', 'generateAcgInitials', 'acg1')
+      g = await bodyShapeQuery.generateAcgInitials('acg1')
     } finally {
       eventBus.off('character:changed', h)
     }
@@ -87,43 +88,43 @@ describe('body-shape-system ACG 幻想女角色', () => {
     expect(ch.body_shape.阴道.成年基准静息深度).toBeGreaterThan(0)
     expect(ch.body_shape['胸围']).toBeUndefined()
     expect(ch.body_shape['臀围']).toBeUndefined()
-    await call('body-shape', 'setGrowthTiming', 'acg1', { 发育偏移: 0, 胸臀偏移: 0 })
-    expect(await call('body-shape', 'getHeight', 'acg1')).toBeCloseTo(g.成年基准身高 * 0.978, 4)
+    await bodyShapeQuery.setGrowthTiming('acg1', { 发育偏移: 0, 胸臀偏移: 0 })
+    expect(await bodyShapeQuery.getHeight('acg1')).toBeCloseTo(g.成年基准身高 * 0.978, 4)
   })
 
   it('人设：默认关闭无偏置；显式 9 类可用（含固有随机）', async () => {
     makeChar('acg2', { base: { 性别: 2, 年龄: 17 } })
-    const g = await call('body-shape', 'generateAcgInitials', 'acg2')
+    const g = await bodyShapeQuery.generateAcgInitials('acg2')
     expect(g.人设).toBeNull()
-    const s = await call('body-shape', 'generateAcgInitials', 'acg2', { 人设: '标准均衡' })
+    const s = await bodyShapeQuery.generateAcgInitials('acg2', { 人设: '标准均衡' })
     expect(s.人设).toBe('标准均衡')
     expect(Array.isArray(s.修饰)).toBe(true)
-    const neutral = await call('body-shape', 'generateAcgInitials', 'acg2', { 人设: '固有随机' })
+    const neutral = await bodyShapeQuery.generateAcgInitials('acg2', { 人设: '固有随机' })
     expect(neutral.人设).toBe('固有随机')
     expect(neutral.修饰).toEqual([])
     for (const name of names()) {
-      const r = await call('body-shape', 'generateAcgInitials', 'acg2', { 人设: name })
+      const r = await bodyShapeQuery.generateAcgInitials('acg2', { 人设: name })
       expect(r?.人设).toBe(name)
     }
   })
 
   it('早熟：全身 +1.5 使 12 岁按 13.5；胸臀 +3 只影响胸/臀', async () => {
     makeChar('acg3', { base: { 性别: 2, 年龄: 12 } })
-    const g = await call('body-shape', 'generateAcgInitials', 'acg3', { 人设: '固有随机' })
-    await call('body-shape', 'setGrowthTiming', 'acg3', { 发育偏移: 0, 胸臀偏移: 0 })
-    expect(await call('body-shape', 'getHeight', 'acg3')).toBeCloseTo(g.成年基准身高 * 0.92, 3)
-    await call('body-shape', 'setGrowthTiming', 'acg3', { 发育偏移: 1.5 })
-    expect(await call('body-shape', 'getHeight', 'acg3')).toBeCloseTo(g.成年基准身高 * (0.955 + 0.023 * 0.5), 3)
-    const before = await call('body-shape', 'getCircumference', 'acg3', '胸围')
-    await call('body-shape', 'setGrowthTiming', 'acg3', { 胸臀偏移: 3 })
-    const after = await call('body-shape', 'getCircumference', 'acg3', '胸围')
+    const g = await bodyShapeQuery.generateAcgInitials('acg3', { 人设: '固有随机' })
+    await bodyShapeQuery.setGrowthTiming('acg3', { 发育偏移: 0, 胸臀偏移: 0 })
+    expect(await bodyShapeQuery.getHeight('acg3')).toBeCloseTo(g.成年基准身高 * 0.92, 3)
+    await bodyShapeQuery.setGrowthTiming('acg3', { 发育偏移: 1.5 })
+    expect(await bodyShapeQuery.getHeight('acg3')).toBeCloseTo(g.成年基准身高 * (0.955 + 0.023 * 0.5), 3)
+    const before = await bodyShapeQuery.getCircumference('acg3', '胸围')
+    await bodyShapeQuery.setGrowthTiming('acg3', { 胸臀偏移: 3 })
+    const after = await bodyShapeQuery.getCircumference('acg3', '胸围')
     expect(after).toBeGreaterThan(before)
-    expect((await call('body-shape', 'getGrowthTiming', 'acg3')).胸臀偏移).toBe(3)
+    expect((await bodyShapeQuery.getGrowthTiming('acg3')).胸臀偏移).toBe(3)
   })
 
   it('区间判定：视觉胸围默认、杯差独立；身高/臀围同法', async () => {
     makeChar('acg4', { base: { 性别: 2, 年龄: 16 } })
-    await call('body-shape', 'applyAcgDesign', 'acg4', {
+    await bodyShapeQuery.applyAcgDesign('acg4', {
       身高: 160, 胸围: 90, 腰围: 60, 臀围: 86, current: false,
     })
     expect(evalCond("body_shape.selected.体态模式 == 'ACG'", 'acg4')).toBe(true)
@@ -137,55 +138,55 @@ describe('body-shape-system ACG 幻想女角色', () => {
 
   it('写实模式不受影响：同一角色模式切回写实 → 基准仍在', async () => {
     makeChar('acg5', { base: { 性别: 2 } })
-    await call('body-shape', 'generateAcgInitials', 'acg5')
-    await call('body-shape', 'setShapeMode', 'acg5', '写实')
-    expect(await call('body-shape', 'getShapeMode', 'acg5')).toBe('写实')
-    expect(await call('body-shape', 'getHeight', 'acg5')).toBeGreaterThan(100)
+    await bodyShapeQuery.generateAcgInitials('acg5')
+    await bodyShapeQuery.setShapeMode('acg5', '写实')
+    expect(await bodyShapeQuery.getShapeMode('acg5')).toBe('写实')
+    expect(await bodyShapeQuery.getHeight('acg5')).toBeGreaterThan(100)
   })
 
   it('反推：美琴 14 岁当前 161/45/78-56-79 → 当前精确，基准约 164.6/49.5', async () => {
     makeChar('mikoto', { base: { 性别: 2, 年龄: 14 } })
-    const r = await call('body-shape', 'applyAcgDesign', 'mikoto', {
+    const r = await bodyShapeQuery.applyAcgDesign('mikoto', {
       身高: 161, 体重: 45, 胸围: 78, 腰围: 56, 臀围: 79,
     })
     expect(r).not.toBeNull()
     expect(r.成年基准身高).toBeCloseTo(161 / 0.978, 3)
     expect(r.成年基准体重).toBeCloseTo(45 / 0.91, 3)
-    expect(await call('body-shape', 'getHeight', 'mikoto')).toBeCloseTo(161, 3)
-    expect(await call('body-shape', 'getCircumference', 'mikoto', '胸围')).toBeCloseTo(78, 3)
-    expect(await call('body-shape', 'getCircumference', 'mikoto', '腰围')).toBeCloseTo(56, 3)
-    expect(await call('body-shape', 'getCircumference', 'mikoto', '臀围')).toBeCloseTo(79, 3)
+    expect(await bodyShapeQuery.getHeight('mikoto')).toBeCloseTo(161, 3)
+    expect(await bodyShapeQuery.getCircumference('mikoto', '胸围')).toBeCloseTo(78, 3)
+    expect(await bodyShapeQuery.getCircumference('mikoto', '腰围')).toBeCloseTo(56, 3)
+    expect(await bodyShapeQuery.getCircumference('mikoto', '臀围')).toBeCloseTo(79, 3)
     expect(acgModel.bustFineClassOf(78)).toMatch(/贫乳|偏小/)
   })
 
   it('反推：雏田 12 岁 + 胸臀偏移 3 → 当前 148.3/38.2/91-59-86 精确', async () => {
     makeChar('hinata', { base: { 性别: 2, 年龄: 12 } })
-    const r = await call('body-shape', 'applyAcgDesign', 'hinata', {
+    const r = await bodyShapeQuery.applyAcgDesign('hinata', {
       身高: 148.3, 体重: 38.2, 胸围: 91, 腰围: 59, 臀围: 86, 胸臀偏移: 3,
     })
     expect(r).not.toBeNull()
     expect(r.胸臀偏移).toBe(3)
-    expect(await call('body-shape', 'getHeight', 'hinata')).toBeCloseTo(148.3, 3)
-    expect(await call('body-shape', 'getCircumference', 'hinata', '胸围')).toBeCloseTo(91, 3)
-    expect(await call('body-shape', 'getCircumference', 'hinata', '腰围')).toBeCloseTo(59, 3)
-    expect(await call('body-shape', 'getCircumference', 'hinata', '臀围')).toBeCloseTo(86, 3)
+    expect(await bodyShapeQuery.getHeight('hinata')).toBeCloseTo(148.3, 3)
+    expect(await bodyShapeQuery.getCircumference('hinata', '胸围')).toBeCloseTo(91, 3)
+    expect(await bodyShapeQuery.getCircumference('hinata', '腰围')).toBeCloseTo(59, 3)
+    expect(await bodyShapeQuery.getCircumference('hinata', '臀围')).toBeCloseTo(86, 3)
     expect(r.围度.罩杯差).toBeGreaterThan(10)
   })
 
   it('反推：伊莉雅 10 岁 133/29/61-47-62 当前精确', async () => {
     makeChar('illya', { base: { 性别: 2, 年龄: 10 } })
-    await call('body-shape', 'applyAcgDesign', 'illya', {
+    await bodyShapeQuery.applyAcgDesign('illya', {
       身高: 133, 体重: 29, 胸围: 61, 腰围: 47, 臀围: 62,
     })
-    expect(await call('body-shape', 'getHeight', 'illya')).toBeCloseTo(133, 3)
-    expect(await call('body-shape', 'getCircumference', 'illya', '胸围')).toBeCloseTo(61, 3)
-    expect(await call('body-shape', 'getCircumference', 'illya', '腰围')).toBeCloseTo(47, 3)
-    expect(await call('body-shape', 'getCircumference', 'illya', '臀围')).toBeCloseTo(62, 3)
+    expect(await bodyShapeQuery.getHeight('illya')).toBeCloseTo(133, 3)
+    expect(await bodyShapeQuery.getCircumference('illya', '胸围')).toBeCloseTo(61, 3)
+    expect(await bodyShapeQuery.getCircumference('illya', '腰围')).toBeCloseTo(47, 3)
+    expect(await bodyShapeQuery.getCircumference('illya', '臀围')).toBeCloseTo(62, 3)
   })
 
   it('反推 current=false：16 岁英梨梨 158/45/79.9-56-86 即成年基准', async () => {
     makeChar('eriri', { base: { 性别: 2, 年龄: 16 } })
-    const r = await call('body-shape', 'applyAcgDesign', 'eriri', {
+    const r = await bodyShapeQuery.applyAcgDesign('eriri', {
       身高: 158, 体重: 45, 胸围: 79.9, 腰围: 56, 臀围: 86, current: false,
     })
     expect(r.成年基准身高).toBe(158)
@@ -387,22 +388,22 @@ describe('body-shape-system ACG 幻想女角色', () => {
   it('canonical 别名：setBust/setHip 写当前→反算基准；数值条件一致', async () => {
     makeChar('acg6', { base: { 性别: 2, 年龄: 16 } })
     // 固定下胸围/罩杯差：若随机下胸围 > 目标胸围，setBust 只能把罩杯差压到 0，回读不等于目标值。
-    await call('body-shape', 'setCircumferenceBase', 'acg6', { 下胸围: 70, 罩杯差: 8, 腰围: 56, 臀围: 84 })
-    await call('body-shape', 'setBust', 'acg6', 82)
-    await call('body-shape', 'setHip', 'acg6', 84)
-    expect(await call('body-shape', 'getBust', 'acg6')).toBeCloseTo(82, 6)
-    expect(await call('body-shape', 'getHip', 'acg6')).toBeCloseTo(84, 6)
-    expect(await call('body-shape', 'getCircumference', 'acg6', '胸围')).toBeCloseTo(82, 6)
-    expect(await call('body-shape', 'getCircumference', 'acg6', '臀围')).toBeCloseTo(84, 6)
+    await bodyShapeQuery.setCircumferenceBase('acg6', { 下胸围: 70, 罩杯差: 8, 腰围: 56, 臀围: 84 })
+    await bodyShapeQuery.setBust('acg6', 82)
+    await bodyShapeQuery.setHip('acg6', 84)
+    expect(await bodyShapeQuery.getBust('acg6')).toBeCloseTo(82, 6)
+    expect(await bodyShapeQuery.getHip('acg6')).toBeCloseTo(84, 6)
+    expect(await bodyShapeQuery.getCircumference('acg6', '胸围')).toBeCloseTo(82, 6)
+    expect(await bodyShapeQuery.getCircumference('acg6', '臀围')).toBeCloseTo(84, 6)
     expect(evalCond('body_shape.selected.胸围 == 82', 'acg6')).toBe(true)
     expect(evalCond('body_shape.selected.围度.臀围 == 84', 'acg6')).toBe(true)
   })
 
   it('男性 generateAcgInitials → null；写实角色不写 ACG 字段', async () => {
     makeChar('m-acg', { base: { 性别: 1 } })
-    expect(await call('body-shape', 'generateAcgInitials', 'm-acg')).toBeNull()
+    expect(await bodyShapeQuery.generateAcgInitials('m-acg')).toBeNull()
     makeChar('real-acg', { base: { 性别: 2 } })
-    expect(await call('body-shape', 'getShapeMode', 'real-acg')).toBe('写实')
+    expect(await bodyShapeQuery.getShapeMode('real-acg')).toBe('写实')
   })
 
   it('成长锚点：基准 156.5/43/10/71/82/46/74.3 在 1/6/7/10/12/14/16 的当前值', async () => {
@@ -424,14 +425,14 @@ describe('body-shape-system ACG 幻想女角色', () => {
           围度: { 成年基准: { 下胸围: 71, 罩杯差: 10, 腰围: 56.5, 臀围: 82, 大腿围: 46, 臀凸比: 2 } },
         },
       })
-      expect(await call('body-shape', 'getHeight', `g${age}`)).toBeCloseTo(156.5 * fh, 4)
-      expect(await call('body-shape', 'getWeight', `g${age}`)).toBeCloseTo(43 * fw, 4)
-      expect(await call('body-shape', 'getCircumference', `g${age}`, '罩杯差')).toBeCloseTo(10 * fc, 4)
-      expect(await call('body-shape', 'getCircumference', `g${age}`, '下胸围')).toBeCloseTo(71 * fu, 4)
-      expect(await call('body-shape', 'getCircumference', `g${age}`, '臀围')).toBeCloseTo(82 * fhip, 4)
+      expect(await bodyShapeQuery.getHeight(`g${age}`)).toBeCloseTo(156.5 * fh, 4)
+      expect(await bodyShapeQuery.getWeight(`g${age}`)).toBeCloseTo(43 * fw, 4)
+      expect(await bodyShapeQuery.getCircumference(`g${age}`, '罩杯差')).toBeCloseTo(10 * fc, 4)
+      expect(await bodyShapeQuery.getCircumference(`g${age}`, '下胸围')).toBeCloseTo(71 * fu, 4)
+      expect(await bodyShapeQuery.getCircumference(`g${age}`, '臀围')).toBeCloseTo(82 * fhip, 4)
     }
-    expect(await call('body-shape', 'getHeightAdult', 'g14')).toBe(false)
-    expect(await call('body-shape', 'getHeightAdult', 'g16')).toBe(true)
+    expect(await bodyShapeQuery.getHeightAdult('g14')).toBe(false)
+    expect(await bodyShapeQuery.getHeightAdult('g16')).toBe(true)
   })
 })
 

@@ -15,10 +15,11 @@ import { entitySystem } from '../../core/entity-system'
 import { ATTR } from '../../core/entity-utils'
 import { eventBus } from '../../core/event-bus'
 import { apiSystem } from '../../core/api'
+import { patchHState } from '../h-core/h-state'
 import { narrativeLog } from '../../core/narrative-log'
 import { gameContext, gameTimeToTotalMinutes, isPlayerChar } from '../../core/game-context'
-import { modLoader } from '../../core/mod-loader'
 import { BODY_PART_CID } from './body-parts'
+import { getHConfig } from '../h-core/load-config'
 
 // 身体部位最大容量(ml)——对齐 erArk config_body_part
 const BODY_PART_MAX_VOLUME: Record<number, number> = {
@@ -124,7 +125,9 @@ export function onLoad(_ctx: PluginContext): void {
       // params.force=true（stop_endure）→ 跳过忍耐判定，直接射出
       if (!params.force && Math.random() * 100 <= endureRate) {
         if (char.h_state) {
-          char.h_state.endure_not_shoot_count = (char.h_state.endure_not_shoot_count ?? 0) + 1
+          patchHState(char.id, {
+            endure_not_shoot_count: (char.h_state.endure_not_shoot_count ?? 0) + 1,
+          })
         }
         narrativeLog.write(`${char.name} 忍住了射精`, 'dialogue', 'h-ejaculation')
         continue
@@ -135,7 +138,7 @@ export function onLoad(_ctx: PluginContext): void {
       // 精液≤2 → 只流前列腺液，射精流程完全不走（erArk common_ejaculation 直接 return）
       if (semenResult.noSemen) {
         narrativeLog.write(`${char.name} 只流出了些许前列腺液，已经射不出精液了`, 'system', 'h-ejaculation')
-        if (char.h_state) char.h_state.endure_not_shoot_count = 0
+        if (char.h_state) patchHState(char.id, { endure_not_shoot_count: 0 })
         continue
       }
       const hasCondom = char.body_items?.['13']?.active === true
@@ -145,8 +148,9 @@ export function onLoad(_ctx: PluginContext): void {
       if (hasCondom) {
         const hstate = char.h_state
         if (hstate) {
-          hstate.condom_count[0]++
-          hstate.condom_count[1] += semenResult.amount
+          patchHState(char.id, {
+            condom_count: [hstate.condom_count[0] + 1, hstate.condom_count[1] + semenResult.amount],
+          })
         }
         delete char.body_items['13']
         narrativeLog.write(`${char.name} 射精了！(避孕套 ${semenResult.amount}ml)`, 'system', 'h-ejaculation')
@@ -159,7 +163,7 @@ export function onLoad(_ctx: PluginContext): void {
         recordUnconsciousSemen(targetChar ?? char, params.positionId ?? 6)
         // 注释：设置被射者的射精部位（erArk update_semen_dirty: shoot_position_body = part_cid）
         if (targetChar?.h_state) {
-          targetChar.h_state.shoot_position_body = params.positionId ?? 6
+          patchHState(targetChar.id, { shoot_position_body: params.positionId ?? 6 })
         }
         // 注释：玩家射精 → 设置阴茎精液污浊（erArk ejaculation_panel.py:193）
         if (isPlayerChar(id)) setPenisSemenDirty(char, true)
@@ -170,16 +174,21 @@ export function onLoad(_ctx: PluginContext): void {
       // shoot_semen_amount 记射精者（erArk ejaculation_flow）；trackSemen 记被射者的 body_semen，不冲突
       if (char.h_state) {
         const hs = char.h_state
-        hs.orgasm_level = hs.orgasm_level ?? {}
-        hs.orgasm_level[3] = (hs.orgasm_level[3] ?? 0) + 1  // 射精次数
-        hs.just_shoot = 1
-        hs.endure_not_shoot_count = 0
-        hs.shoot_semen_amount = (hs.shoot_semen_amount ?? 0) + semenResult.amount
-        // 注释：射精后重置插入位置（erArk shoot_here: insert_position = part_cid 已由射精面板设置）
-        // 我们无射精面板，射精后重置为 -1（erArk ejaculation_flow 尾部重置双方）
-        if (hs.insert_position !== undefined) hs.insert_position = -1
+        const orgasmLevel = { ...(hs.orgasm_level ?? {}) }
+        orgasmLevel[3] = (orgasmLevel[3] ?? 0) + 1  // 射精次数
+        patchHState(char.id, {
+          orgasm_level: orgasmLevel,
+          just_shoot: 1,
+          endure_not_shoot_count: 0,
+          shoot_semen_amount: (hs.shoot_semen_amount ?? 0) + semenResult.amount,
+          // 注释：射精后重置插入位置（erArk shoot_here: insert_position = part_cid 已由射精面板设置）
+          // 我们无射精面板，射精后重置为 -1（erArk ejaculation_flow 尾部重置双方）
+          ...(hs.insert_position !== undefined ? { insert_position: -1 } : {}),
+        })
         if (targetChar?.h_state && targetChar !== char) {
-          if (targetChar.h_state.insert_position !== undefined) targetChar.h_state.insert_position = -1
+          if (targetChar.h_state.insert_position !== undefined) {
+            patchHState(targetChar.id, { insert_position: -1 })
+          }
         }
       }
       // 注释：精液量扣减（erArk：优先扣临时额外精液，再扣基础精液）
@@ -228,7 +237,7 @@ export function onLoad(_ctx: PluginContext): void {
       // h:shoot 监听方记录（漏计）。payload 与 eja_climax 一致（eja_shoot 无套套分支，恒 false）
       await eventBus.emit('h:shoot', { character: id, target: targetId, amount: result.amount, position: params.positionId ?? 6, condom: false })
       recordUnconsciousSemen(targetChar ?? char, params.positionId ?? 6)
-      if (targetChar?.h_state) targetChar.h_state.shoot_position_body = params.positionId ?? 6
+      if (targetChar?.h_state) patchHState(targetChar.id, { shoot_position_body: params.positionId ?? 6 })
       if (isPlayerChar(id)) setPenisSemenDirty(char, true)
       narrativeLog.write(`射精 ${result.amount}ml`, 'system', 'h-ejaculation')
       // 射精后状态更新（2026-08-09 审查修复：与 eja_climax 对齐——原缺精液扣减/
@@ -236,14 +245,19 @@ export function onLoad(_ctx: PluginContext): void {
       // 射精不扣精液 + G3 射精欲消退永不触发 = 静默失效）
       if (char.h_state) {
         const hs = char.h_state
-        hs.orgasm_level = hs.orgasm_level ?? {}
-        hs.orgasm_level[3] = (hs.orgasm_level[3] ?? 0) + 1
-        hs.just_shoot = 1
-        hs.endure_not_shoot_count = 0
-        hs.shoot_semen_amount = (hs.shoot_semen_amount ?? 0) + result.amount
-        if (hs.insert_position !== undefined) hs.insert_position = -1
+        const orgasmLevel = { ...(hs.orgasm_level ?? {}) }
+        orgasmLevel[3] = (orgasmLevel[3] ?? 0) + 1
+        patchHState(char.id, {
+          orgasm_level: orgasmLevel,
+          just_shoot: 1,
+          endure_not_shoot_count: 0,
+          shoot_semen_amount: (hs.shoot_semen_amount ?? 0) + result.amount,
+          ...(hs.insert_position !== undefined ? { insert_position: -1 } : {}),
+        })
         if (targetChar?.h_state && targetChar !== char) {
-          if (targetChar.h_state.insert_position !== undefined) targetChar.h_state.insert_position = -1
+          if (targetChar.h_state.insert_position !== undefined) {
+            patchHState(targetChar.id, { insert_position: -1 })
+          }
         }
       }
       deductSemen(char, result.amount)
@@ -470,7 +484,7 @@ function calcSemenAmount(char: any, level: string): SemenResult {
   if (targetId) {
     const target = entitySystem.get('character', targetId) as any
     const squeezeLv = target?.abilities?.['榨精']?.level ?? 0
-    const hc = (modLoader.getMod()?.hConfig as any) ?? {}
+    const hc = getHConfig()
     const tbl = hc.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
     amount *= tbl[Math.min(squeezeLv, 10)] ?? 4.0
   }
@@ -483,7 +497,7 @@ function calcSemenAmount(char: any, level: string): SemenResult {
   // 5. 精力剂 ×2（erArk handle_self_semen_energy_agent，用后清零）
   if (char.h_state?.used_semen_energy_agent) {
     amount *= 2
-    char.h_state.used_semen_energy_agent = false
+    patchHState(char.id, { used_semen_energy_agent: false })
   }
 
   // 6. 积攒精液 ×2（erArk handle_pl_semen_tmp_ge_max：额外精液量 ≥ 最大精液量）

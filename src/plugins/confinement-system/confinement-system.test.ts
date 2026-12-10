@@ -2,7 +2,7 @@
 // 启动镜像 boot-smoke：loadMod → bindings → condition → 插件全量加载
 
 import { describe, it, expect, beforeAll } from 'vitest'
-import { modLoader } from '../../core/mod-loader'
+import { getItems } from '../inventory-system/load'
 import { gameContext } from '../../core/game-context'
 import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
@@ -70,8 +70,7 @@ describe('confinement-system', () => {
 
     it('HAVE_BAG 按携袋 tag 判定（插件默认层物品）', () => {
       const playerId = gameContext.getContext().player!.id
-      const mod = modLoader.getMod()!
-      expect(Object.keys(mod.items)).toContain('携袋')
+      expect(Object.keys(getItems())).toContain('携袋')
       // 玩家无袋 → false
       expect(conditionEngine.evaluate('premise(HAVE_BAG)', gameContext.getContext())).toBe(false)
       // 加袋 → true

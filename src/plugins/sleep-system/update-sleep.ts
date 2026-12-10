@@ -19,9 +19,11 @@ import { eventBus } from '../../core/event-bus'
 import { errorReporter } from '../../core/error-reporter'
 import { setEntityAttr, readRawAttr, applyAttrDelta, ATTR } from '../../core/entity-utils'
 import { settleDailyReset } from '../../core/realtime-settle'
-import { settleJuelConversion } from '../../core/juel-settle'
 import { narrativeLog } from '../../core/narrative-log'
 import { apiSystem } from '../../core/api'
+import type { AbilityApi } from '../ability-progression/api-types'
+
+const abilities = apiSystem.bindSync<AbilityApi>('abilities')
 import { modLoader } from '../../core/mod-loader'
 import { clearAsleep } from './sleep-state'
 
@@ -73,9 +75,29 @@ function refreshTempSemenMax(char: any, minutes: number): void {
 }
 
 // 能力升级结算（erArk handle_ability.gain_ability）——经 API 调 ability-progression（跨插件通信铁律）
+// 宝珠转换（状态值→宝珠）归 ability-progression；缺失 = 可选服务静默降级，真实错误照报。
+async function settleJuelViaApi(charId: string): Promise<string[]> {
+  try {
+    const texts = abilities.settleJuel(charId)
+    return Array.isArray(texts) ? texts : []
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    const apiMissing = msg.includes('abilities') || msg.includes('未注册') || msg.includes('does not exist')
+    if (!apiMissing) {
+      errorReporter.report({
+        source: 'sleep-system',
+        severity: 'error',
+        message: `睡眠结算宝珠转换失败（${charId}）：${msg}`,
+        suggestion: '检查 ability-progression 插件是否已加载',
+      })
+    }
+    return []
+  }
+}
+
 async function settleAbilityUpgrade(charId: string): Promise<void> {
   try {
-    await apiSystem.call('abilities', 'checkUpgrade', charId)
+    abilities.checkUpgrade(charId)
   } catch (err) {
     errorReporter.report({
       source: 'sleep-system',
@@ -98,7 +120,7 @@ export async function updateSleepAll(minutes: number): Promise<void> {
     const isPlayer = c.id === playerId
 
     // 全员：宝珠转换（状态值→宝珠 + 清零，erArk :52/:103-151）+ 其余 daily_reset 清零
-    const juelTexts = settleJuelConversion(c)
+    const juelTexts = await settleJuelViaApi(c.id)
     settleDailyReset(c)
     if (juelTexts.length > 0) {
       narrativeLog.write(`${c.name ?? c.id}：${juelTexts.join('，')}`, 'system', 'sleep-system')

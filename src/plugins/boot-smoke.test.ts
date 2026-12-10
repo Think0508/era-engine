@@ -2,7 +2,9 @@
 // 目的：抓"单元测试各自通过但整体跑不通"的运行时断裂（插件 onEnable 抛错/指令注册冲突/校验误报）
 
 import { describe, it, expect, beforeAll } from 'vitest'
-import { modLoader } from '../core/mod-loader'
+import { getItems } from './inventory-system/load'
+import { getDefinition } from '../core/definition-registry'
+import { entitySystem } from '../core/entity-system'
 import { gameContext } from '../core/game-context'
 import { commandRegistry } from '../core/command-registry'
 import { errorReporter } from '../core/error-reporter'
@@ -42,8 +44,7 @@ describe('引擎 boot 冒烟测试（全插件加载）', () => {
   it('物品迁移（Task 4）：h-core 默认层 H 物品加载，武侠失误物品已删', () => {
     // 注释：loadMod 生产路径（pluginDefaultModules 并入 rawTomlMap）——验证真实磁盘文件
     // Object.keys + toContain 断言（避免 ['中文'] 索引被扫描器当属性引用，见 example-mod-integration）
-    const mod = modLoader.getMod()!
-    const itemIds = Object.keys(mod.items)
+    const itemIds = Object.keys(getItems())
     // h-core 默认层（src/plugins/h-core/data/default/items/）——药物/玩具/避孕套
     expect(itemIds).toContain('媚药')
     expect(itemIds).toContain('润滑液')
@@ -88,6 +89,28 @@ describe('引擎 boot 冒烟测试（全插件加载）', () => {
     expect(conditionEngine.evaluate('character.player.status.醉意 == true', gameContext.getContext())).toBe(false)
     // target 根路径（judge adjustments）不抛
     expect(conditionEngine.evaluate('target.first_times.virgin_V != true', gameContext.getContext())).toBe(true)
+  })
+
+  // 注释：内容管线端到端（test-mod 即 golden sample）——每个 owner 的 loader 都真的产出数据，
+  // 而不是各自单元测试绿、拼起来缺一段。
+  it('内容管线端到端：角色/地点/能力/秘籍/口上/对话/任务全部加载', () => {
+    // 角色：named 独立目录 + roster 批量
+    expect(entitySystem.get('character', 'innkeeper')).toBeTruthy()
+    expect(entitySystem.get('character', 'test_girl')).toBeTruthy()
+    expect(entitySystem.get('character', 'test_named')).toBeTruthy()
+    expect(entitySystem.get('character', 'player')).toBeTruthy()
+    // 地点
+    expect(entitySystem.get('location', 'town_square')).toBeTruthy()
+    // 定义（各 owner 插件经 definition-registry 产出）
+    expect(Object.keys(getDefinition<Record<string, unknown>>('ability') ?? {}).length).toBeGreaterThan(0)
+    expect(Object.keys(getDefinition<Record<string, unknown>>('manual') ?? {}).length).toBeGreaterThan(0)
+    const dialogue = getDefinition<any>('dialogue_lines')
+    expect(dialogue?.sceneLines?.length).toBeGreaterThan(0)
+    expect(dialogue?.characterLines?.length).toBeGreaterThan(0)
+    expect(dialogue?.characterSpecific?.get('innkeeper')?.length).toBeGreaterThan(0)
+    const conversations = getDefinition<any>('conversation')
+    expect(conversations?.character?.get('innkeeper')?.get('daily_chat')).toBeTruthy()
+    expect(getDefinition<Map<string, any>>('quest')?.get('test_quest')).toBeTruthy()
   })
 
   it('B1：战斗指令条件 game.mode == "combat" 在战斗模式下可满足（攻击/逃跑不锁死）', async () => {

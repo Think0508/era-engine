@@ -10,18 +10,26 @@ import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { gameContext } from '../../core/game-context'
 import { errorReporter } from '../../core/error-reporter'
 import { apiSystem } from '../../core/api'
-import type { Quest } from '../../core/mod-loader'
-import { validateSceneSteps } from '../../core/mod-loader'
+import type { Quest } from '../../core/mod-types'
+import { validateSceneSteps } from '../../core/mod-validate'
 import { registerGameStateProvider } from '../../core/save-system'
+import { registerDefinitionLoader } from '../../core/definition-registry'
 import {
   activeScenes, startScene, advanceToStep, checkAutoStart, checkObjectives,
   checkCustomObjectives, getCurrentStep, CUSTOM_EVENT_TYPES, dynamicScenes,
 } from './runtime'
 import { buildTriggerIndex, validateQuestTriggerConditions, getDialogueEndTriggerSceneIds } from './triggers'
+import { getQuests, loadQuestDefinitions } from './quest-load'
 import { serializeQuestState, restoreQuestState } from './persistence'
 import { reportMissingEffectParam, reportSetVarIssue } from './report'
 
 export function onLoad(_ctx: PluginContext): void {
+  // 注释：任务/场景定义（owner: quest-system）——core 只提供 registry 与加载阶段
+  registerDefinitionLoader({
+    type: 'quest',
+    owner: 'quest-system',
+    load: (raw, _mod, modName) => loadQuestDefinitions(raw, modName),
+  })
   // 注释：start_scene——后台激活 scene（不打断当前操作），event 和 quest 通用
   effectTypeRegistry.register('start_scene', async (params: any) => {
     const sceneId = params.scene as string
@@ -129,8 +137,7 @@ export function onEnable(ctx: PluginContext): void {
     // 本 API 注册的 scene 持久进 mod.quests（会话内），且立即重建触发器索引 +
     // 检查 condition 自动触发。跨会话持久需注册方在启动时重建（W5）
     registerScene: async (scene: any): Promise<void> => {
-      const mod = modLoader.getMod()
-      if (!mod) return
+      if (!modLoader.getMod()) return
       if (!scene?.id) {
         errorReporter.report({
           source: 'quest-system', severity: 'error',
@@ -139,7 +146,7 @@ export function onEnable(ctx: PluginContext): void {
         })
         return
       }
-      if (mod.quests.has(scene.id)) {
+      if (getQuests().has(scene.id)) {
         errorReporter.report({
           source: 'quest-system', severity: 'error',
           message: `registerScene 失败：场景 id '${scene.id}' 已存在`,
@@ -168,19 +175,13 @@ export function onEnable(ctx: PluginContext): void {
         })
         return
       }
-      // 注释：运行时注册 scene 的内嵌对话同步写入 conversations.scene——否则
-      // 自引用 scene:{id}/{name} 运行期必 miss（resolveConversation 查不到）
+      // 注释：运行时注册 scene 的内嵌对话经 dialogue-system 公共 API 同步写入其 owner 数据——
+      // 否则自引用 scene:{id}/{name} 运行期必 miss（resolveConversation 查不到）。
+      // quest-system 已声明 depends_on dialogue:ready（plugin.toml）。
       if (Array.isArray(scene.dialogues) && scene.dialogues.length > 0) {
-        let map = mod.conversations.scene.get(scene.id)
-        if (!map) {
-          map = new Map()
-          mod.conversations.scene.set(scene.id, map)
-        }
-        for (const dlg of scene.dialogues) {
-          if (dlg?.id) map.set(dlg.id, { id: dlg.id, nodes: dlg.nodes ?? [] })
-        }
+        await apiSystem.call('dialogue', 'registerSceneConversations', scene.id, scene.dialogues)
       }
-      mod.quests.set(scene.id, scene as Quest)
+      getQuests().set(scene.id, scene as Quest)
       buildTriggerIndex()   // 新场景的 triggers 立即生效
       try {
         await checkAutoStart()  // 立即检查 condition 自动触发

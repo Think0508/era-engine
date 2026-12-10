@@ -24,6 +24,7 @@ import {
   isFavoritePosition, isFavoritePart, favoritePartApplies,
   resolvePartKey, getFavoriteConfig, getPositionDisplayName, getPartDisplayName,
 } from './favorite'
+import { getHConfig } from '../load-config'
 
 const FAV_THRESHOLDS = [0, 100, 500, 1000, 2500, 5000, 10000, 50000, 100000]
 const FAV_JUDGE_ADD = [0, 10, 25, 50, 75, 100, 150, 225, 300]
@@ -79,7 +80,7 @@ function getTalent(char: any, name: string): number {
 // 注释：查 hConfig [judge.adjustments] 表，求 judge_class 对应的特殊修正（含显示 label）
 function calcAdjustments(judgeClass: string | undefined, charId: string): JudgeAdjustmentEntry[] {
   if (!judgeClass) return []
-  const hc = (modLoader.getMod()?.hConfig as any) ?? {}
+  const hc = getHConfig()
   const entries = hc?.judge?.adjustments?.[judgeClass] as { condition: string; value: number; label?: string }[] | undefined
   if (!entries || entries.length === 0) return []
   const char = entitySystem.get('character', charId) as any
@@ -236,7 +237,7 @@ export function calcJudge(
     }
 
     // 8. 他人存在修正
-    const hc = (modLoader.getMod()?.hConfig as any) ?? {}
+    const hc = getHConfig()
     const adjTable = hc.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
     const loc = gameContext.getContext().location
     if (charId && loc) {

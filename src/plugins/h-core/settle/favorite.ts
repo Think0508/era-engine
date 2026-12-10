@@ -14,6 +14,7 @@
 import { modLoader } from '../../../core/mod-loader'
 import { eventBus } from '../../../core/event-bus'
 import { entitySystem } from '../../../core/entity-system'
+import { getHConfig } from '../load-config'
 
 /** 默认可成为“喜欢的部位”的键集合（mod 可扩展，但扩展只影响 mod 数据/标签，不强制） */
 export const DEFAULT_FAVORITE_PARTS: ReadonlySet<string> = new Set([
@@ -34,8 +35,8 @@ export const PART_DISPLAY_NAMES: Record<string, string> = {
 }
 
 /** 体位 ID → 显示名（来自 hConfig.sex_positions，缺省 `体位${id}`） */
-export function getPositionDisplayName(positionId: number, mod: any = modLoader.getMod()): string {
-  const hc = (mod?.hConfig as any) ?? {}
+export function getPositionDisplayName(positionId: number, _mod?: any): string {
+  const hc = getHConfig()
   const posDef = hc.sex_positions?.[positionId] as { name?: string } | undefined
   return posDef?.name ?? `体位${positionId}`
 }
@@ -118,8 +119,8 @@ export interface FavoriteConfig {
   body_side: string
 }
 
-export function getFavoriteConfig(mod: any = modLoader.getMod()): FavoriteConfig {
-  const fav = (mod?.hConfig as any)?.favorite ?? {}
+export function getFavoriteConfig(_mod?: any): FavoriteConfig {
+  const fav = getHConfig()?.favorite ?? {}
   return {
     position_threshold: typeof fav.position_threshold === 'number' ? fav.position_threshold : 100,
     part_threshold: typeof fav.part_threshold === 'number' ? fav.part_threshold : 1000,

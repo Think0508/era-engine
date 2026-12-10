@@ -24,90 +24,44 @@ import { eventBus } from '../../core/event-bus'
 import { gameContext } from '../../core/game-context'
 import { narrativeLog } from '../../core/narrative-log'
 import { bindingResolver } from '../../core/binding-resolver'
-import { registerRuntimeMod, removeRuntimeModsByPrefix, modStrength } from '../../core/attribute-eval'
-import type { RuntimeAttrMod } from '../../core/attribute-eval'
+import { removeRuntimeModsByPrefix } from '../../core/attribute-eval'
 import { errorReporter } from '../../core/error-reporter'
 import { registerSkipRule } from '../../core/skip-registry'
 import { apiSystem } from '../../core/api'
-import { modLoader } from '../../core/mod-loader'
+import { registerDefinitionLoader } from '../../core/definition-registry'
+import { loadBattleEffects, getBattleEffects } from './load'
+import { registerCombatActions } from './actions'
+import { buildCombatant, getSkillLevel, recalcStats, writeBackCombatant } from './combatant'
+import { getAbilities } from '../ability-progression/load'
 import type { CommandDef } from '../../core/command-registry'
-import type { BattleEffectDef } from '../../core/mod-types'
+import type { BattleEffectDef } from './def-types'
+import { getChannelDefs, normalizeFormulaResult, registerChannel, zeroChannelBag } from './formula-channels'
 import {
-  clearChannels, getChannelDefs, mergeChannelBags, normalizeFormulaResult,
-  registerChannel, zeroChannelBag, formatChannelBag, formatParts,
-} from './formula-channels'
-import type { ChannelBag, FormulaRecord } from './formula-channels'
-import {
-  MOUNT_ACTION, PARAM_VOCAB, displayNameOf,
+  PARAM_VOCAB, displayNameOf,
   resolveEffectRef, toCatalogEntry,
 } from './effect-entry'
 import { validateBattleEffectDefs } from './effect-validate'
 import type { EffectOrigin, EffectValue, ResolvedEffect } from './effect-entry'
 import {
-  accumulateChannelValue, accumulateStat, effAmount, effValue, instantiateSkill, instantiateZone,
+  instantiateSkill, instantiateZone,
   makeZoneEffect, maxValue, toSnapshot, zeroOverlay, zeroStats,
-  type BattleTrigger, type CombatStats, type EffectParams, type PhaseEffect,
-  type SkillEffectEntry, type StatOverlay, type ZoneEffect,
+  type BattleTrigger, type PhaseEffect, type StatOverlay, type ZoneEffect,
 } from './effect-instance'
+import {
+  addOverlays, callHook, callHookAsync, channelBagOf, clearFormulaHistory,
+  getApplyHandlerNames, getBattleAction, getBattleActionNames,
+  getCharName, getFormulaCount, getFormulaDetail, getFormulaHistory, getFormulasSince,
+  getLastFormula, recordFormula, registerCombatRuleSet, registerSkillCostProvider,
+  resetCombatRuntime, resolveSkillCost, runChainHooks, runFormulaHook, setFormulaDetail,
+} from './runtime'
+import type {
+  AttackJob, CombatRuleSet, CombatScene, Combatant, HitResult, SkillCostProvider,
+} from './types'
+
+export type { AttackJob, Combatant, CombatScene, SkillCostProvider } from './types'
+export { __resetSkillCostProviders } from './runtime'
 
 // ── 类型定义 ────────────────────────────────────────────────────────────
-
-export interface Combatant {
-  entityId: string
-  hp: number
-  maxHp: number
-  /** 入场时的 hp **有效值**快照（战斗内可见性基准）。
-   *
-   *  结算回写用 `c.hp - initialHp` 的**增量**落基础值——绝不把 `c.hp` 整值写回基础值。
-   *  若整值回写，入场时生效的临时修正（如 `{attr:'hp',flat:-50}`，base 100 → 入场 50）会被
-   *  烘进 base：战斗后 raw = 50，修正撤掉仍是 50，第二场再读到 50 → raw 0（**逐场复利**）。
-   *  见 writeBackCombatant。 */
-  initialHp: number
-  mp: number
-  maxMp: number
-  /** 入场时的 mp **有效值**快照（同上，供增量结算用） */
-  initialMp: number
-  absorbedMaxMp: number    // 永久吸收（上限），结束回写实体
-  dead: boolean
-  stats: CombatStats       // 聚合统计（常驻修正）
-  channels: ChannelBag     // 聚合中间量通道（常驻修正；相位叠加走 StatOverlay.channels）
-  zone: ZoneEffect[]     // 效果区
-  talentDamageMods: any[]  // 天赋伤害修正（当次攻击按技能过滤求值，wuxia 填充）
-  talentChannelMods: any[] // 天赋通道修正（当次攻击按技能过滤求值，wuxia 填充）
-  consumedEffects: string[] // 一次性效果已消耗记录（复活重建时跳过，如神照经）
-  /** modify_attribute 同步签名（效果区 → 实体运行时清单的增量同步守卫；签名未变则完全不碰实体） */
-  attrModSig?: string
-}
-
-export interface AttackJob {
-  source: string
-  target: string
-  skillId: string | null
-  isCounter: boolean
-  isOriginal: boolean       // 只有原发行动允许复读
-}
-
-export interface CombatScene {
-  participants: string[]
-  enemies: string[]
-  allies: string[]
-  combatants: Map<string, Combatant>
-  round: number
-  order: string[]
-  orderIndex: number
-  /** 本轮每人额外行动次数（先攻碾压连动；轮初冻结，与 order 的重复项对应） */
-  extraTurns: Map<string, number>
-  rng: () => number
-  pendingJobs: AttackJob[]
-  depthBudget: number       // 递归/反击防护预算（每次行动重置）
-  /** 追击（extra_attack）本行动的剩余次数（每次行动开始时重置为条目声明的上限） */
-  extraAttacksLeft: number
-  target: string | null
-  /** action_pre 相位产生的叠加（统计+通道）：作用于本次行动的后续全部段，行动开始时重置 */
-  actionOverlay: StatOverlay
-  /** actionOverlay 的归属者（防止反击/复读作业误用他人行动前叠加） */
-  actionOverlayOwner: string | null
-}
 
 interface PhaseCtx {
   combat: CombatScene
@@ -122,42 +76,6 @@ interface PhaseCtx {
   blockedRef?: { blocked: boolean }   // action_pre：禁止本次行动（禁技）
 }
 
-interface HitResult { damage: number; crit: boolean }
-
-// ── 钩子系统 ────────────────────────────────────────────────────────────
-// 覆盖型（子插件独占）：initiative / hit_rate / base_damage / crit_rate / crit_mul / float_mul / defense_value
-// 链式（多 handler 依次执行）：battle_start / combatant_init / turn_start / turn_end
-type HookHandler = (ctx: any) => any
-const hooks = new Map<string, HookHandler[]>()
-const overrideHooks = new Map<string, HookHandler>()
-
-const OVERRIDE_HOOK_NAMES = new Set([
-  'initiative', 'hit_rate', 'base_damage', 'crit_rate', 'crit_mul', 'float_mul', 'defense_value',
-  'final_damage', 'is_attack_skill',
-])
-
-// ── 战斗动作注册表 ──────────────────────────────────────────────────────
-// 动作 handler 签名：(actCtx) => void | Promise<void>
-// actCtx = { combat, job, self, target, effect, pendingDamage, overlay, canceledRef }
-type BattleActionHandler = (actCtx: any) => void | Promise<void>
-const battleActions = new Map<string, BattleActionHandler>()
-
-export function registerBattleAction(name: string, handler: BattleActionHandler): void {
-  if (battleActions.has(name)) throw new Error(`战斗动作 '${name}' 重复注册`)
-  battleActions.set(name, handler)
-}
-
-// ── 施加器注册表（zone 型条目的"怎么挂"）────────────────────────────────
-// 缺省施加器 'mount' = 直接挂载（含 merge/层数/时长）；插件可注册专用施加器
-// （如上层规则集的 apply_poison 先算 M 再挂、apply_element 处理冰火相消）。
-// ctx: { combat, caster, target, entry: ResolvedEffect, inst, sourceId }
-type ApplyHandler = (ctx: any) => void | Promise<void>
-const applyHandlers = new Map<string, ApplyHandler>()
-
-export function registerApplyHandler(name: string, handler: ApplyHandler): void {
-  applyHandlers.set(name, handler)
-}
-
 /** 缺省施加器：按条目规格直接挂载到目标（来源沿用"词条实例"的 origin） */
 async function defaultMountApply(a: any): Promise<void> {
   await mountInstance(a.combat, a.target, a.entry, {
@@ -167,17 +85,11 @@ async function defaultMountApply(a: any): Promise<void> {
   })
 }
 
-/** 测试用：模块级状态重置（hooks/动作表/施加器表/当前战斗/通道注册表/公式明细） */
+/** 测试用：模块级状态重置（运行时服务 + 当前战斗 + 默认施加器） */
 export function __resetCombatModule(): void {
-  hooks.clear()
-  overrideHooks.clear()
-  battleActions.clear()
-  applyHandlers.clear()
-  registerApplyHandler('mount', defaultMountApply)
+  resetCombatRuntime()
+  registerCombatRuleSet({ id: 'combat-base-mount', appliers: { mount: defaultMountApply } })
   currentCombat = null
-  clearChannels()
-  formulaLog.length = 0
-  formulaDetail = false
 }
 
 let currentCombat: CombatScene | null = null
@@ -185,124 +97,14 @@ let currentCombat: CombatScene | null = null
 // 递归深度上限（合同：64 层强制断链）
 const MAX_JOB_DEPTH = 64
 
-// ── 公式明细（调参/调试；战斗结束不清，便于战后查看） ────────────────────
-const FORMULA_LOG_LIMIT = 50
-const formulaLog: FormulaRecord[] = []
-let formulaDetail = false
-
-export function setFormulaDetail(on: boolean): void {
-  formulaDetail = !!on
-}
-
-export function getFormulaDetail(): boolean {
-  return formulaDetail
-}
-
-/** 记录一次公式计算（中间量明细）；formulaDetail 开启时同时写入叙事日志 */
-function recordFormula(rec: {
-  hook: string
-  sourceId?: string
-  targetId?: string
-  skillId?: string | null
-  hitIdx?: number
-  parts?: Record<string, number>
-  channels?: { source: ChannelBag; target: ChannelBag }
-  value: number
-}): void {
-  const record: FormulaRecord = {
-    hook: rec.hook,
-    sourceId: rec.sourceId,
-    targetId: rec.targetId,
-    skillId: rec.skillId ?? null,
-    hitIdx: rec.hitIdx,
-    parts: rec.parts ?? {},
-    channels: rec.channels ?? { source: zeroChannelBag(), target: zeroChannelBag() },
-    value: rec.value,
-  }
-  formulaLog.push(record)
-  if (formulaLog.length > FORMULA_LOG_LIMIT) formulaLog.splice(0, formulaLog.length - FORMULA_LOG_LIMIT)
-  if (!formulaDetail) return
-  const who = rec.sourceId ? `${getCharName(rec.sourceId)}${rec.targetId ? `→${getCharName(rec.targetId)}` : ''}` : ''
-  const bits = [
-    `【公式·${rec.hook}】${who}`,
-    rec.skillId ? `技能 ${rec.skillId}` : '',
-    rec.hitIdx !== undefined ? `第 ${rec.hitIdx + 1} 段` : '',
-    `= ${Math.round(rec.value * 100) / 100}`,
-  ].filter(Boolean)
-  const lines = [bits.join(' ')]
-  const partsText = formatParts(record.parts)
-  if (partsText) lines.push(`\u3000中间量：${partsText}`)
-  const srcText = formatChannelBag(record.channels.source)
-  const tgtText = formatChannelBag(record.channels.target)
-  if (srcText) lines.push(`\u3000攻方通道：${srcText}`)
-  if (tgtText) lines.push(`\u3000守方通道：${tgtText}`)
-  narrativeLog.write(lines.join('\n'), 'combat', 'combat-base')
-}
-
-/** 战斗内所有单位 → 通道包的合并（常驻 + 若干相位 overlay） */
-function channelBagOf(combatant: Combatant | undefined, ...overlays: (StatOverlay | undefined)[]): ChannelBag {
-  if (!combatant) return zeroChannelBag()
-  return mergeChannelBags(combatant.channels, ...overlays.map(o => o?.channels))
-}
-
-/** 常驻统计 + 若干相位 overlay 统计（不修改原对象） */
-function addOverlays(base: CombatStats, ...overlays: (StatOverlay | undefined)[]): CombatStats {
-  const s = { ...base }
-  for (const o of overlays) {
-    if (!o) continue
-    s.hit_bonus += o.hit_bonus
-    s.dodge_bonus += o.dodge_bonus
-    s.crit_rate += o.crit_rate
-    s.crit_mul += o.crit_mul
-    s.damage_out += o.damage_out
-    s.damage_in += o.damage_in
-    s.defense_mult += o.defense_mult
-  }
-  return s
-}
-
 // ── onLoad：effect type 注册 ─────────────────────────────────────────────
 
-// 注释：技能蓝耗提供者（2026-09-23 秘籍-技能系统）——技能定义**没写 `cost`** 时，
-// 由外部（manual-system 按秘籍品级表）给蓝耗；技能显式写 cost → 显式值优先，提供者不参与。
-// 战斗是唯一消费 `cost` 的地方（内力校验 / 可用技列表 / 追击与复读再扣），所以解析器放在这里；
-// 其他消费方（上层规则集插件的可用技列表与指令标签）走 `combat.getSkillCost` API，避免各写一份。
-export type SkillCostProvider = (charId: string, skillId: string, def: any) => number | null
-const skillCostProviders: SkillCostProvider[] = []
-
-/** 注册技能蓝耗提供者（幂等：同一函数重复注册忽略） */
-export function registerSkillCostProvider(fn: SkillCostProvider): void {
-  if (typeof fn === 'function' && !skillCostProviders.includes(fn)) skillCostProviders.push(fn)
-}
-
-/** 测试/重载用：清空提供者 */
-export function __resetSkillCostProviders(): void {
-  skillCostProviders.length = 0
-}
-
-/** 解析技能蓝耗：显式 `cost` 优先 → 各提供者（首个有效值）→ 0。
- *  提供者抛错 → 忽略该提供者 + 去重上报（不阻断战斗结算）。 */
-function resolveSkillCost(charId: string, skillId: string | null, def: any): number {
-  if (typeof def?.cost === 'number' && Number.isFinite(def.cost) && def.cost >= 0) return def.cost
-  if (!skillId || skillCostProviders.length === 0) return 0
-  for (const fn of skillCostProviders) {
-    try {
-      const v = fn(charId, skillId, def)
-      if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return v
-    } catch (err) {
-      errorReporter.reportDedup(`combat.skill-cost-provider:${skillId}`, {
-        source: 'combat-base', severity: 'error',
-        message: `技能蓝耗提供者抛错（技能 '${skillId}'）：${err instanceof Error ? err.message : String(err)}——已忽略该提供者`,
-      })
-    }
-  }
-  return 0
-}
-
 export function onLoad(_ctx: PluginContext): void {
-  // 缺省施加器（zone 型条目的 apply 缺省值）
-  registerApplyHandler('mount', defaultMountApply)
-
+  registerDefinitionLoader({
+    type: 'battle_effect',
+    owner: 'combat-base',
+    load: (raw, _mod, modName) => loadBattleEffects(raw, modName),
+  })
   effectTypeRegistry.register('start_combat', async (params: any, execCtx: any) => {
     const sourceId = execCtx.sourceId ?? execCtx?._targetIds?.[0]
     await startCombat(params.enemies ?? [], params.allies ?? [sourceId], sourceId)
@@ -335,285 +137,7 @@ export function onLoad(_ctx: PluginContext): void {
     return true
   })
 
-  // ── 通用战斗动作（本场语义，全部走效果区管线）──
-  // 数值一律经 effValue（层数缩放）→ 每个动作声明 percent 的基准（见各动作注释）
-  //
-  // modify_stat：常驻/瞬态统计修正（无 trigger = 常驻；有 trigger = 该相位临时叠加）
-  //   点数组 stat（hit_bonus/dodge_bonus/crit_rate）吃 value.flat；倍率组吃 value.percent
-  registerBattleAction('modify_stat', (actCtx: any) => {
-    const inst = actCtx.effect as EffectParams
-    if (!inst.stat) return
-    if (inst.trigger && actCtx.overlay) {
-      accumulateStat(actCtx.overlay, inst.stat, effValue(inst))
-    }
-    // 常驻型（无 trigger）由 recalcStats 统一聚合
-  })
-
-  // modify_channel：公式中间量通道修正（无 trigger = 常驻；有 trigger = 该相位临时叠加）
-  // 通道名是不透明字符串（语义由注册它的插件解释，如上层规则集的 风格系数/准头/防御）
-  registerBattleAction('modify_channel', (actCtx: any) => {
-    const inst = actCtx.effect as EffectParams
-    if (!inst.channel) return
-    if (inst.trigger && actCtx.overlay) {
-      accumulateChannelValue(actCtx.overlay.channels, inst.channel, effValue(inst))
-    }
-    // 常驻型（无 trigger）由 recalcStats 统一聚合
-  })
-
-  // modify_attribute：属性有效值层的临时修正（落点 = **角色实体**的运行时清单 attr_mods）
-  // 与 modify_stat/modify_channel 不同：那两者的落点是战斗本地聚合（combatant.stats/channels，
-  // 战斗结束随战斗一起消失）；本动作要写进实体（随存档往返），故**不能**按相位临时叠加——
-  // 常驻型（无 trigger）在 recalcStats 的增量同步里统一写入/撤销，本 handler 不做事。
-  // 有了 trigger 的条目无处落地（运行时清单没有"相位"概念）→ 明确报一次，不静默无效。
-  registerBattleAction('modify_attribute', (actCtx: any) => {
-    const inst = actCtx.effect as EffectParams
-    if (!inst.trigger) return
-    errorReporter.reportDedup(`battle-attr-triggered:${inst.id}`, {
-      source: 'combat-base', severity: 'warning',
-      message: `战斗效果 '${inst.id}'（modify_attribute）带 trigger '${inst.trigger}'，本条不生效——属性修正只支持常驻形态（无 trigger / 无 settle）`,
-      suggestion: '删掉库条目的 trigger/settle（或在技能行不写 turns），让它作为常驻修正挂到战斗结束',
-    })
-  })
-
-  // mount_effect：zone 型引用的统一入口——把库条目按 apply 施加器挂到目标身上（BUFF/DEBUFF 通用）
-  // 时机（on_hit/on_use）与目标（self/enemy）由库条目的 target/apply_at 决定，技能行只传参数
-  registerBattleAction(MOUNT_ACTION, async (actCtx: any) => {
-    const inst = actCtx.effect as SkillEffectEntry
-    const entry = inst.resolved
-    if (!entry) return
-    const targetCombatant = entry.target === 'self' ? actCtx.self : (actCtx.target ?? actCtx.self)
-    if (!targetCombatant) return
-    const applierName = entry.apply ?? 'mount'
-    const applier = applyHandlers.get(applierName)
-    if (!applier) {
-      errorReporter.reportDedup(`battle-apply:${applierName}`, {
-        source: 'combat-base', severity: 'error',
-        message: `效果 '${inst.id}' 的施加器 '${applierName}' 未注册，挂载被跳过`,
-        suggestion: '检查库条目的 apply 字段拼写，或由插件用 registerApply 注册',
-      })
-      return
-    }
-    await applier({
-      combat: actCtx.combat, caster: actCtx.self, target: targetCombatant,
-      entry, inst, sourceId: actCtx.self.entityId,
-      job: actCtx.job, skillLevel: actCtx.skillLevel,
-      origin: inst.origin, originId: inst.originId,
-    })
-  })
-
-  // action_block：禁止本次行动（action_pre 相位用；封穴类）
-  // 玩家与 NPC 一致：该次行动作废、轮到下一位（玩家不再"回 IDLE 改选"）
-  registerBattleAction('action_block', (actCtx: any) => {
-    if (actCtx.blockedRef) actCtx.blockedRef.blocked = true
-    narrativeLog.write(`${getCharName(actCtx.self.entityId)} 无法行动！`, 'combat', 'combat-base')
-  })
-
-  // periodic_damage：周期伤害（按层缩放）；value.percent 的基准 = 受方最大气血
-  registerBattleAction('periodic_damage', async (actCtx: any) => {
-    const inst = actCtx.effect as EffectParams
-    const owner = actCtx.self as Combatant
-    const dmg = Math.max(0, Math.round(effAmount(inst, owner.maxHp)))
-    if (dmg <= 0) return
-    await applyDamageTo(actCtx.combat, owner, dmg, { source: inst.sourceId, kind: 'periodic' })
-  })
-
-  // heal_hp / heal_mp：回复（封顶）；value.percent 的基准 = 自身最大气血/内力
-  registerBattleAction('heal_hp', (actCtx: any) => {
-    const inst = actCtx.effect as EffectParams
-    const self = actCtx.self as Combatant
-    const amount = Math.max(0, Math.round(effAmount(inst, self.maxHp)))
-    if (amount <= 0) return
-    const before = self.hp
-    self.hp = Math.min(self.maxHp, self.hp + amount)
-    const healed = self.hp - before
-    narrativeLog.write(`${getCharName(self.entityId)} 回复了 ${healed} 点气血`, 'combat', 'combat-base')
-  })
-
-  registerBattleAction('heal_mp', (actCtx: any) => {
-    const inst = actCtx.effect as EffectParams
-    const self = actCtx.self as Combatant
-    const amount = Math.max(0, Math.round(effAmount(inst, self.maxMp)))
-    if (amount <= 0) return
-    const before = self.mp
-    self.mp = Math.min(self.maxMp, self.mp + amount)
-    const healed = self.mp - before
-    narrativeLog.write(`${getCharName(self.entityId)} 回复了 ${healed} 点内力`, 'combat', 'combat-base')
-  })
-
-  // leech_hp / leech_mp：吸取转移给自己（value.percent 基准 = 对方最大气血/内力）
-  registerBattleAction('leech_hp', (actCtx: any) => {
-    const inst = actCtx.effect as EffectParams
-    const self = actCtx.self as Combatant, target = actCtx.target as Combatant
-    if (!target || target.dead) return
-    const amount = Math.max(0, Math.round(effAmount(inst, target.maxHp)))
-    if (amount <= 0) return
-    const actual = Math.min(amount, target.hp)
-    target.hp = Math.max(0, target.hp - actual)
-    self.hp = Math.min(self.maxHp, self.hp + actual)
-    narrativeLog.write(`${getCharName(self.entityId)} 吸收了 ${actual} 点气血`, 'combat', 'combat-base')
-  })
-
-  registerBattleAction('leech_mp', (actCtx: any) => {
-    const inst = actCtx.effect as EffectParams
-    const self = actCtx.self as Combatant, target = actCtx.target as Combatant
-    if (!target || target.dead) return
-    const amount = Math.max(0, Math.round(effAmount(inst, target.maxMp)))
-    if (amount <= 0) return
-    const actual = Math.min(amount, target.mp)
-    target.mp = Math.max(0, target.mp - actual)
-    self.mp = Math.min(self.maxMp, self.mp + actual)
-    narrativeLog.write(`${getCharName(self.entityId)} 吸收了 ${actual} 点内力`, 'combat', 'combat-base')
-  })
-
-  // leech_hp_from_damage（饮血）：按**本次实际扣掉的血量**回血给自己；value.percent 基准 = 本次实际伤害
-  registerBattleAction('leech_hp_from_damage', (actCtx: any) => {
-    const inst = actCtx.effect as EffectParams
-    const self = actCtx.self as Combatant
-    const dealt = typeof actCtx.pendingDamage === 'number' ? actCtx.pendingDamage : 0
-    const amount = Math.max(0, Math.round(effAmount(inst, dealt)))
-    if (amount <= 0) return
-    const before = self.hp
-    self.hp = Math.min(self.maxHp, self.hp + amount)
-    narrativeLog.write(`${getCharName(self.entityId)} 饮血回复 ${self.hp - before} 点气血`, 'combat', 'combat-base')
-  })
-
-  // extra_attack（追击）：命中后再打一次**同一招**；不递归（作业 isOriginal=false）、照常扣内力
-  // 每次行动的次数上限 = 库条目 max_per_action（缺省 1；写 0 = 不限）
-  registerBattleAction('extra_attack', (actCtx: any) => {
-    const inst = actCtx.effect as EffectParams
-    const job = actCtx.job
-    if (!job || !job.isOriginal || !job.skillId) return
-    const limit = typeof inst.maxPerAction === 'number' ? inst.maxPerAction : 1
-    if (limit > 0 && actCtx.combat.extraAttacksLeft <= 0) return
-    const mod = modLoader.getMod()
-    const def = mod?.abilities?.[job.skillId]
-    const cost = resolveSkillCost(job.source, job.skillId, def)
-    const src = actCtx.combat.combatants.get(job.source)
-    if (!src) return
-    if (src.mp < cost) {
-      narrativeLog.write(`${getCharName(job.source)} 内力不足，追击落空`, 'combat', 'combat-base')
-      return
-    }
-    if (cost > 0) src.mp -= cost
-    if (limit > 0) actCtx.combat.extraAttacksLeft--
-    actCtx.combat.pendingJobs.push({ ...job, isOriginal: false })
-    narrativeLog.write(`${getCharName(job.source)} 乘胜追击，再出一招！`, 'combat', 'combat-base')
-  })
-
-  registerBattleAction('leech_mp_max', (actCtx: any) => {
-    const inst = actCtx.effect as EffectParams
-    const self = actCtx.self as Combatant, target = actCtx.target as Combatant
-    if (!target || target.dead) return
-    const amount = Math.max(0, Math.round(effAmount(inst, target.maxMp)))
-    if (amount <= 0) return
-    self.maxMp += amount
-    self.absorbedMaxMp += amount
-    // 目标侧上限削减（钳制：不能低于当前内力；实际削减量记账，结束回写 → NPC 缩水持久化）
-    const oldMax = target.maxMp
-    target.maxMp = Math.max(target.mp, oldMax - amount)
-    target.mp = Math.min(target.mp, target.maxMp)
-    const reduction = oldMax - target.maxMp
-    target.absorbedMaxMp -= reduction
-    narrativeLog.write(`${getCharName(self.entityId)} 吸收了 ${amount} 点内力上限（对方上限 ${oldMax}→${target.maxMp}）`, 'combat', 'combat-base')
-  })
-
-  registerBattleAction('mp_drain', (actCtx: any) => {
-    const inst = actCtx.effect as EffectParams
-    const target = actCtx.target as Combatant
-    if (!target || target.dead) return
-    const amount = Math.max(0, Math.round(effAmount(inst, target.maxMp)))
-    if (amount <= 0) return
-    target.mp = Math.max(0, target.mp - amount)
-  })
-
-  // reflect：反震（value.percent 基准 = 受击前的待结算伤害；扣防前）
-  registerBattleAction('reflect', async (actCtx: any) => {
-    const job = actCtx.job
-    const inst = actCtx.effect as EffectParams
-    if (!job) return
-    const raw = Math.round(effAmount(inst, actCtx.pendingDamage))
-    if (raw <= 0) return
-    const attacker = actCtx.combat.combatants.get(job.source)
-    if (!attacker) return
-    const reduced = Math.max(0, Math.round(raw * (1 - attacker.stats.damage_in)))
-    narrativeLog.write(`${getCharName(actCtx.self.entityId)} 反震出 ${reduced} 点伤害！`, 'combat', 'combat-base')
-    await applyDamageTo(actCtx.combat, attacker, reduced, { source: actCtx.self.entityId, kind: 'reflect' })
-  })
-
-  // counter：反击（spawn 反击作业——反击链一层：反击作业本身跳过对方反击类效果）
-  registerBattleAction('counter', (actCtx: any) => {
-    const job = actCtx.job
-    const inst = actCtx.effect
-    if (!job || job.isCounter) return
-    const skillId = inst.skill ?? null
-    actCtx.combat.pendingJobs.push({
-      source: actCtx.self.entityId,
-      target: job.source,
-      skillId,
-      isCounter: true,
-      isOriginal: false,
-    })
-    narrativeLog.write(`${getCharName(actCtx.self.entityId)} 发动反击！`, 'combat', 'combat-base')
-  })
-
-  // cancel：取消伤害（可附带反击，如以柔克刚）——priority 必须高于其他 mitigate 类
-  registerBattleAction('cancel', (actCtx: any) => {
-    const job = actCtx.job
-    const inst = actCtx.effect
-    if (!job) return
-    if (actCtx.canceledRef) actCtx.canceledRef.canceled = true
-    narrativeLog.write(`${getCharName(actCtx.self.entityId)} 化解了攻击，伤害被取消！`, 'combat', 'combat-base')
-    const skillId = inst.skill ?? null
-    if (skillId && !job.isCounter) {
-      actCtx.combat.pendingJobs.push({
-        source: actCtx.self.entityId,
-        target: job.source,
-        skillId,
-        isCounter: true,
-        isOriginal: false,
-      })
-    }
-  })
-
-  // repeat：复读整招（递归；chance<1 加载校验；再扣消耗；深度预算防护）
-  registerBattleAction('repeat', (actCtx: any) => {
-    const job = actCtx.job
-    if (!job || !job.isOriginal || !job.skillId) return
-    const mod = modLoader.getMod()
-    const def = mod?.abilities?.[job.skillId]
-    const cost = resolveSkillCost(job.source, job.skillId, def)
-    const src = actCtx.combat.combatants.get(job.source)
-    if (!src) return
-    if (src.mp < cost) {
-      narrativeLog.write(`${getCharName(job.source)} 内力不足，无法复读`, 'combat', 'combat-base')
-      return
-    }
-    if (cost > 0) src.mp -= cost
-    actCtx.combat.pendingJobs.push({ ...job, isOriginal: true })
-    narrativeLog.write(`${getCharName(job.source)} 连绵不绝，复读整招！`, 'combat', 'combat-base')
-  })
-
-  // revive：死亡时复活一次（uses 消耗；满状态 + 效果区重建；一次性效果记录已消耗）
-  registerBattleAction('revive', async (actCtx: any) => {
-    const combatant = actCtx.self
-    if (!combatant.dead) return
-    combatant.hp = combatant.maxHp
-    combatant.mp = combatant.maxMp
-    combatant.dead = false
-    // 一次性效果记录（神照经类：重建跳过，一场战斗仅一次）
-    if (!combatant.consumedEffects.includes(actCtx.effect.id)) {
-      combatant.consumedEffects.push(actCtx.effect.id)
-    }
-    // 效果区清空 + 常驻重建（就像刚以满状态进入战斗）
-    combatant.zone = []
-    recalcStats(combatant)
-    await runChainHooks('combatant_init', { combat: actCtx.combat, combatant })
-    recalcStats(combatant)
-    narrativeLog.write(`【${getCharName(combatant.entityId)}】满状态复活！`, 'combat', 'combat-base')
-    await eventBus.emit('character:changed', { id: combatant.entityId })
-  })
-
-  // apply_effect 已并入 zone 型引用（mount_effect + 库条目的 apply 施加器）——不再单独注册动作
+  registerCombatActions({ applyDamageTo, recalcStats, mountApply: defaultMountApply })
 }
 
 // ── onEnable ─────────────────────────────────────────────────────────────
@@ -630,7 +154,7 @@ export function onEnable(ctx: PluginContext): void {
   ctx.api.register('combat', {
     // 技能蓝耗（显式 cost 优先 → 外部提供者 → 0）：供其他战斗插件/UI 与战斗内一致地取用
     getSkillCost: (charId: string, skillId: string): number => {
-      const def = modLoader.getMod()?.abilities?.[skillId]
+      const def = getAbilities()[skillId]
       return resolveSkillCost(charId, skillId, def)
     },
     // 注册技能蓝耗提供者（如 manual-system 按秘籍品级表给蓝耗）
@@ -670,14 +194,9 @@ export function onEnable(ctx: PluginContext): void {
       }
       return state
     },
-    registerHook: (hookName: string, handler: HookHandler): void => {
-      if (OVERRIDE_HOOK_NAMES.has(hookName)) {
-        overrideHooks.set(hookName, handler)
-      } else {
-        const list = hooks.get(hookName) ?? []
-        list.push(handler)
-        hooks.set(hookName, list)
-      }
+    /** 规则集统一入口（子插件）：公式钩子 / 战斗动作 / 施加器一次注册 */
+    registerRuleSet: (rules: CombatRuleSet): void => {
+      registerCombatRuleSet(rules)
     },
     // 效果区内部操作（combatant_init 编译钩子用——战斗进行中直接加效果条目）
     addZoneEffect: (entityId: string, partial: any): void => {
@@ -691,19 +210,11 @@ export function onEnable(ctx: PluginContext): void {
       if (c) recalcStats(c)
     },
     // 已注册战斗动作名（数据校验用）
-    getBattleActionNames: (): string[] => [...battleActions.keys()],
-    /** 注册战斗动作（子插件自定义动作：毒结算等；重复注册覆盖 = 热重载安全） */
-    registerAction: (name: string, handler: BattleActionHandler): void => {
-      battleActions.set(name, handler)
-    },
-    /** 注册施加器（zone 型条目的"怎么挂"：缺省 mount = 直接挂载；如 毒=apply_poison） */
-    registerApply: (name: string, handler: ApplyHandler): void => {
-      applyHandlers.set(name, handler)
-    },
-    getApplyNames: (): string[] => [...applyHandlers.keys()],
+    getBattleActionNames: (): string[] => getBattleActionNames(),
+    getApplyNames: (): string[] => getApplyHandlerNames(),
     /** 解析一条技能/天赋效果条目（含 { effect = "名", 参数… } 引用）→ { ok, entry } | { ok:false, error } */
     resolveEffect: (raw: any): any => {
-      const r = resolveEffectRef(raw, modLoader.getMod()?.battleEffects)
+      const r = resolveEffectRef(raw, getBattleEffects())
       return r.ok ? { ok: true, entry: r.entry } : { ok: false, error: r.error }
     },
     /**
@@ -749,7 +260,7 @@ export function onEnable(ctx: PluginContext): void {
       if (!c) return null
       const r = resolveEffectRef(
         opts?.params ? { effect: effectId, ...opts.params } : { effect: effectId },
-        modLoader.getMod()?.battleEffects,
+        getBattleEffects(),
       )
       if (!r.ok) {
         errorReporter.reportDedup(`battle-mount:${effectId}`, {
@@ -781,14 +292,11 @@ export function onEnable(ctx: PluginContext): void {
     registerChannel: (def: any): void => { registerChannel(def) },
     getChannels: (): any[] => getChannelDefs(),
     // ── 公式明细（调参/调试/UI）──
-    getLastFormula: (): FormulaRecord | null => formulaLog.length > 0 ? formulaLog[formulaLog.length - 1] : null,
-    getFormulaHistory: (limit?: number): FormulaRecord[] => {
-      if (typeof limit !== 'number' || limit <= 0) return [...formulaLog]
-      return formulaLog.slice(-limit)
-    },
-    clearFormulaHistory: (): void => { formulaLog.length = 0 },
+    getLastFormula: () => getLastFormula(),
+    getFormulaHistory: (limit?: number) => getFormulaHistory(limit),
+    clearFormulaHistory: (): void => { clearFormulaHistory() },
     setFormulaDetail: (on: boolean): void => { setFormulaDetail(on) },
-    getFormulaDetail: (): boolean => formulaDetail,
+    getFormulaDetail: (): boolean => getFormulaDetail(),
     /** 插件自定义公式阶段（毒 DoT 等）记录明细——与内建钩子共用同一环形缓冲 */
     recordFormula: (rec: any): void => { recordFormula(rec) },
     // ── 效果库契约（手册 / 未来拖拽 UI 用）──
@@ -796,7 +304,7 @@ export function onEnable(ctx: PluginContext): void {
     getParamVocab: (): any[] => PARAM_VOCAB.map(p => ({ ...p })),
     /** 效果库目录：每条库条目的分类、参数、默认值（UI 表单数据源） */
     getEffectCatalog: (): any[] => {
-      const defs = modLoader.getMod()?.battleEffects ?? {}
+      const defs = getBattleEffects() ?? {}
       const out: any[] = []
       for (const id of Object.keys(defs)) {
         const r = resolveEffectRef(id, defs)
@@ -900,7 +408,7 @@ async function startCombat(enemies: string[], allies: string[], _sourceId: strin
   const participants = [...allies, ...enemies]
 
   // 公式明细：新战斗清空（保留上一场便于战后查看的语义由 clearFormulaHistory 显式调用）
-  formulaLog.length = 0
+  clearFormulaHistory()
 
   currentCombat = {
     participants,
@@ -946,99 +454,6 @@ async function startCombat(enemies: string[], allies: string[], _sourceId: strin
   narrativeLog.write('战斗开始！', 'combat', 'combat-base')
 
   await nextTurn()
-}
-
-// 战斗实体构建（战斗隔离值：hp/mp 入场快照；战斗中只改 combatant，结束按**增量**回写基础值）
-function buildCombatant(entityId: string): Combatant | null {
-  const entity = entitySystem.get('character', entityId)
-  if (!entity) return null
-  // 入场读**有效值**（有意为之）：气血−50 的减益必须真的让人以 50 点气血参战
-  const hp = bindingResolver.get(entityId, 'hp')
-  const mp = bindingResolver.get(entityId, 'mp')
-  const hpMax = bindingResolver.get(entityId, 'hp_max')
-  const mpMax = bindingResolver.get(entityId, 'mp_max')
-  const curHp = typeof hp === 'number' ? hp : 0
-  const curMp = typeof mp === 'number' ? mp : 0
-  return {
-    entityId,
-    hp: curHp,
-    maxHp: typeof hpMax === 'number' && hpMax > 0 ? hpMax : curHp,
-    initialHp: curHp,   // 回写增量基准（见 Combatant.initialHp 注释）
-    mp: curMp,
-    maxMp: typeof mpMax === 'number' && mpMax > 0 ? mpMax : curMp,
-    initialMp: curMp,
-    absorbedMaxMp: 0,
-    dead: curHp <= 0,
-    stats: zeroStats(),
-    channels: zeroChannelBag(),
-    zone: [],
-    talentDamageMods: [],
-    talentChannelMods: [],
-    consumedEffects: [],
-  }
-}
-
-// 聚合常驻修正（效果区无 trigger 的 modify_stat / modify_channel 条目；数值已含层数缩放）
-// 并把本场 modify_attribute 效果同步进实体运行时清单（见 syncAttributeMods）
-function recalcStats(c: Combatant): void {
-  const s = zeroStats()
-  const bag = zeroChannelBag()
-  for (const inst of c.zone) {
-    if (inst.trigger) continue
-    if (inst.action === 'modify_stat' && inst.stat) {
-      accumulateStat(s, inst.stat, effValue(inst))
-    } else if (inst.action === 'modify_channel' && inst.channel) {
-      accumulateChannelValue(bag, inst.channel, effValue(inst))
-    }
-  }
-  c.stats = s
-  c.channels = bag
-  syncAttributeMods(c)
-}
-
-/** 把本场常驻 modify_attribute 效果同步进实体运行时清单（`char.attr_mods`）。
- *
- *  挂点：`recalcStats`——它已是"效果区一有变化就被调用"的唯一聚合点（挂载/合并/到期/复活/API 重算），
- *  且已在本函数里全量遍历效果区，故不新增钩子、不做"挂载注册/卸下注销"的配对逻辑（那种配对一旦漏一处
- *  就永久漏一条修正）。本函数同样是**全量推导 + 幂等**：实体清单里属于本场的内容恒等于效果区里的条目。
- *
- *  增量守门（关键）：先算"本场需要哪些修正"的签名，签名未变 → **完全不碰实体**（不删不写、不 bump
- *  属性缓存版本）。否则每次 recalcStats（每回合、每次无关效果挂载）都会重写清单，
- *  运行时清单就没必要做版本/剪除那套设计了。
- *
- *  幂等依据：签名由 (实例 id, 属性名, 数值三元组) 组成 → 同签名必然推出同清单内容，
- *  故"签名相同则跳过"不会漏更新；数值/层数/属性任一变化都会改变签名。
- */
-function syncAttributeMods(c: Combatant): void {
-  const entity = entitySystem.get('character', c.entityId)
-  if (!entity) return
-  // 去重键 = (id, attr)：同 id 同属性只留最后一条（清单本身按 (id, attr) 顶替，重复登记无意义）
-  const want = new Map<string, RuntimeAttrMod>()
-  for (const inst of c.zone) {
-    if (inst.trigger) continue                                   // 相位条目无处落地（handler 已报 warning）
-    if (inst.action !== 'modify_attribute' || !inst.attr) continue
-    const v = effValue(inst)
-    const id = `combat:${inst.id}`
-    // 去重键 = (id, attr) 的 JSON 元组：id/属性名里若含分隔符（如 `|`）也不会把两条不同的修正
-    // 塌成一条（用 `|` 裸拼时 `a|b`+`c` 与 `a`+`b|c` 同键 → 静默少一条修正）
-    want.set(JSON.stringify([id, inst.attr]), {
-      id, attr: inst.attr, flat: v.flat, percent: v.percent, set: v.set, source: 'combat',
-    })
-  }
-  // 签名：按 key 排序后把 key 与数值绑在一起（两者分开排序会在顺序变化时错配）
-  const sig = JSON.stringify(
-    [...want.entries()]
-      .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
-      .map(([key, m]) => [key, m.flat ?? null, m.percent ?? null, m.set ?? null]),
-  )
-  if (c.attrModSig === sig) return
-  c.attrModSig = sig
-  // 先清本场旧条目（含已从效果区消失的），再按当前值登记：强度算式 = modStrength（core 唯一一份，
-  // set ?? flat ?? percent ?? 0）——本处曾与 status-system 各写一遍且默认值分叉（2026-09-22 终审 Fix 4）
-  removeRuntimeModsByPrefix(entity, 'combat:')
-  for (const m of want.values()) {
-    registerRuntimeMod(entity, m, modStrength(m, 0))
-  }
 }
 
 // ── 挂载（zone 型条目的公共实现）────────────────────────────────────────
@@ -1300,7 +715,7 @@ async function performAction(
 
   // 技能校验（无 skillId = 默认攻击）
   const skillId = choice.type === 'skill' ? choice.skillId : null
-  const skillDef = skillId ? modLoader.getMod()?.abilities?.[skillId] : null
+  const skillDef = skillId ? getAbilities()[skillId] : null
   if (skillId && !skillDef) {
     errorReporter.reportDedup(`combat-skill:${skillId}`, {
       source: 'combat-base', severity: 'warning',
@@ -1316,7 +731,7 @@ async function performAction(
   }
 
   const skillLevel = getSkillLevel(actorId, skillId ?? '')
-  const formulaStart = formulaLog.length
+  const formulaStart = getFormulaCount()
 
   // action_pre 相位：用技能前生效的效果（禁技 action_block / 对该技能加成 modify_stat·modify_channel）
   // 注意在扣消耗之前——被禁则内力不扣、**该次行动作废（轮到下一位）**，玩家与 NPC 一致
@@ -1358,7 +773,7 @@ async function performAction(
     result.hits = totals.hits
     result.crits = totals.crits
   }
-  result.formulas = formulaLog.slice(formulaStart)
+  result.formulas = getFormulasSince(formulaStart)
 
   // 注释：技能使用事件（2026-09-23 秘籍-技能系统）——"这一次真的用了这招"的**唯一**判定点：
   // 内力已扣、on_use 已跑完、行动未被 action_block 作废。**不论命中与否都发出**
@@ -1450,23 +865,16 @@ async function emitSkillUsed(
 
 // 可用技能列表（主动、有定义、内力足够）
 function getUsableSkills(actorId: string, mp: number): { id: string; level: number }[] {
-  const mod = modLoader.getMod()
-  if (!mod) return []
   const char = entitySystem.get('character', actorId) as any
   if (!char?.abilities) return []
   const result: { id: string; level: number }[] = []
   for (const [abilityId, entry] of Object.entries(char.abilities)) {
-    const def = mod.abilities?.[abilityId]
+    const def = getAbilities()[abilityId]
     if (!def || def.type !== 'active') continue
     if (resolveSkillCost(actorId, abilityId, def) > mp) continue
     result.push({ id: abilityId, level: typeof (entry as any)?.level === 'number' ? (entry as any).level : 0 })
   }
   return result
-}
-
-function getSkillLevel(actorId: string, skillId: string): number {
-  const char = entitySystem.get('character', actorId) as any
-  return typeof char?.abilities?.[skillId]?.level === 'number' ? char.abilities[skillId].level : 0
 }
 
 // 行动执行主入口：主攻击作业 + 反击/复读作业队列（迭代执行 + 深度预算）
@@ -1479,7 +887,7 @@ async function battleRunAction(
   if (!currentCombat) return { damage: 0, hits: 0, crits: 0 }
   const combat = currentCombat
   combat.depthBudget = MAX_JOB_DEPTH
-  const skillDef = skillId ? modLoader.getMod()?.abilities?.[skillId] : null
+  const skillDef = skillId ? getAbilities()[skillId] : null
   const totals = { damage: 0, hits: 0, crits: 0 }
 
   const mainJob: AttackJob = { source: actorId, target: targetId, skillId, isCounter: false, isOriginal: true }
@@ -1512,7 +920,7 @@ async function drainJobs(combat: CombatScene): Promise<void> {
     if (!currentCombat || combat !== currentCombat) return
     const target = combat.combatants.get(job.target)
     if (!target || target.dead || target.hp <= 0) continue
-    const jobSkillDef = job.skillId ? modLoader.getMod()?.abilities?.[job.skillId] : null
+    const jobSkillDef = job.skillId ? getAbilities()[job.skillId] : null
     await executeJob(combat, job, getJobHits(jobSkillDef), getSkillLevel(job.source, job.skillId ?? ''), jobSkillDef)
     if (!currentCombat || combat !== currentCombat) return
     await checkBattleEnd()
@@ -1803,7 +1211,7 @@ async function runPhase(
       skillLevel: ctx.skillLevel,
     }
     try {
-      const handler = battleActions.get(effect.action)
+      const handler = getBattleAction(effect.action)
       if (!handler) {
         errorReporter.reportDedup(`battle-action:${effect.action}`, {
           source: 'combat-base', severity: 'warning',
@@ -1846,14 +1254,13 @@ function collectPhaseEffects(owner: Combatant, phase: BattleTrigger, ctx: PhaseC
   const applicable = skillId ? list : list.filter(z => !z.whenSkill)
   const filtered: PhaseEffect[] = applicable.filter(z => !z.whenSkill || z.whenSkill === skillId)
   if (ctx.includeSkillEffects && skillId && ctx.attacker.entityId === owner.entityId) {
-    const mod = modLoader.getMod()
-    const def = mod?.abilities?.[skillId]
+    const def = getAbilities()[skillId]
     const effects = def?.battle_effects as BattleEffectDef[] | undefined
     if (Array.isArray(effects)) {
       const level = getSkillLevel(owner.entityId, skillId)
       for (const rawEntry of effects) {
         if (!rawEntry) continue
-        const r = resolveEffectRef(rawEntry, mod?.battleEffects)
+        const r = resolveEffectRef(rawEntry, getBattleEffects())
         if (!r.ok) {
           errorReporter.reportDedup(`battle-ref:${skillId}:${JSON.stringify(rawEntry)}`, {
             source: 'combat-base', severity: 'error',
@@ -1902,15 +1309,6 @@ function evalBattleCondition(condition: string, ctx: PhaseCtx, owner: Combatant)
       })
       return true
   }
-}
-
-/** 覆盖型公式钩子调用（归一化 + null/undefined 回退默认值） */
-async function runFormulaHook(
-  hookName: string, ctx: any, fallback: number,
-): Promise<{ value: number; parts: Record<string, number> }> {
-  const raw = await callHookAsync(hookName, ctx)
-  if (raw === null || raw === undefined) return { value: fallback, parts: {} }
-  return normalizeFormulaResult(raw)
 }
 
 // ── 胜负与回写 ───────────────────────────────────────────────────────────
@@ -1965,130 +1363,6 @@ async function endCombat(winner: string, outcome: string): Promise<void> {
   narrativeLog.write(`战斗结束（${outcome}）`, 'combat', 'combat-base')
 }
 
-async function writeBackCombatant(c: Combatant): Promise<void> {
-  // hp/mp 回写——**只结算增量，且两端都在基础值域**（2026-09-23「快照-回写」型读-改-写清扫）。
-  // 入场快照读的是**有效值**（气血−50 的减益必须真的让人以 50 点参战），而写回写的是**基础值**：
-  // 直接把 c.hp 写回去 = 把入场时生效的临时修正烘进 base，且**逐场复利**
-  // （探针：base 100 + {attr:'hp',flat:-50} → 入场 50 → 战后 raw 50；撤掉修正仍 50；第二场 raw 0）。
-  // 增量式：raw 不动时净变化为 0；打过多少伤害/回过多少血，基础值才动多少。
-  // 因此顺序必须"读 raw → 加增量 → 写 raw"，与同一函数里 mp_max 的处理同一模式。
-  try {
-    const rawHp = bindingResolver.getRaw(c.entityId, 'hp')
-    if (typeof rawHp === 'number') {
-      // 死亡照旧持久：c.hp = 0 → 增量 = −initialHp → base 归零（正修正下超杀被 Math.max(0,…) 夹到 0）。
-      // 负修正（初始 50 / base 100）下 base 落到 100−50 = 50：那只等于"本次真的掉了 50 点"，
-      // 修正期间有效值仍是 0（仍死）；修正撤除后以 50 点复起——修正本身从不沉淀进 base（正是本类缺陷）。
-      bindingResolver.set(c.entityId, 'hp', Math.max(0, rawHp + (c.hp - c.initialHp)))
-    }
-    const rawMp = bindingResolver.getRaw(c.entityId, 'mp')
-    if (typeof rawMp === 'number') {
-      // 上限判据用**基础值域**的 mp_max：用战斗内 c.maxMp（可能含 `mp_max` 临时修正）判上限，
-      // 等于让该修正经 clamp 沉淀进 base——base mp 50 + `mp_max −30` 的减益、战斗中掉 10 点内力的
-      // 例子里，`min(c.maxMp=20, 50−10) = 20` 会把 −30 的修正烘成 base 的 30 点损失（本类缺陷的
-      // 同一形态）。故 clamp 也锁在基础值域：`min(raw mp_max, raw + Δ)`。
-      // 代价（已知、可接受）：`mp_max +N` 正修正期间战斗内回蓝超过 base 上限的部分不回写
-      // （宁少写 ≤N 点，不让临时修正沉淀）；无修正时 c.maxMp === base mp_max，本分支与原行为等价。
-      // mp_max 未绑定 → 退回 c.maxMp（= 入场 mp 快照，与原 `Math.min(c.maxMp, c.mp)` 的兜底一致）。
-      const rawMax = bindingResolver.getRaw(c.entityId, 'mp_max')
-      const cap = typeof rawMax === 'number' && rawMax > 0 ? rawMax : c.maxMp
-      // 顺序后果（2026-09-23 记录，非行为变更）：本回写在下方 `absorbedMaxMp` 永久吸收**之前**执行，
-      // 故同一场战斗里吸到的内力上限不参与这次钳制 —— 回蓝可能被**旧的**基础上限截断（吸收在回写之后
-      // 才落账，下一场战斗才吃到新上限）。
-      bindingResolver.set(c.entityId, 'mp', Math.max(0, Math.min(cap, rawMp + (c.mp - c.initialMp))))
-    }
-  } catch (err) {
-    errorReporter.reportDedup(`combat-writeback:${c.entityId}`, {
-      source: 'combat-base', severity: 'warning',
-      message: `战斗结束回写失败（${getCharName(c.entityId)}）：${err instanceof Error ? err.message : String(err)}`,
-      suggestion: '检查 bindings.toml 是否绑定了 hp/mp',
-    })
-  }
-  // permanent 吸收（内力上限）：实体 mp_max 累加（负数 = 被吸收流失）
-  if (c.absorbedMaxMp !== 0) {
-    try {
-      // mp_max 本身就是「上限」，此处无上限可判；但读必须是**基础值**——
-      // 读有效值再加会把修正烘焙进 base 并反复叠加（2026-09-22 属性有效值层清扫）
-      const cur = bindingResolver.getRaw(c.entityId, 'mp_max')
-      if (typeof cur === 'number') {
-        bindingResolver.set(c.entityId, 'mp_max', Math.max(0, cur + c.absorbedMaxMp))
-      } else {
-        errorReporter.reportDedup(`combat-absorb:${c.entityId}`, {
-          source: 'combat-base', severity: 'warning',
-          message: `${getCharName(c.entityId)} 的永久吸收（+${c.absorbedMaxMp} 内力上限）无法回写：mp_max 未绑定`,
-          suggestion: '在 bindings.toml 为 combat-base 绑定 mp_max（如 内力上限）',
-        })
-      }
-    } catch (err) {
-      errorReporter.report({
-        source: 'combat-base', severity: 'warning',
-        message: `永久吸收回写失败：${err instanceof Error ? err.message : String(err)}`,
-      })
-    }
-  }
-  await eventBus.emit('character:changed', { id: c.entityId })
-}
-
-// ── 钩子工具 ─────────────────────────────────────────────────────────────
-
-function callHook(hookName: string, ctx: any): any {
-  const handler = overrideHooks.get(hookName)
-  if (!handler) {
-    switch (hookName) {
-      case 'initiative': return bindingResolver.get(ctx.sourceId, 'speed') ?? 0
-      case 'hit_rate': return 100
-      case 'base_damage': {
-        const atk = bindingResolver.get(ctx.source.entityId, 'attack') ?? 10
-        const def = bindingResolver.get(ctx.target.entityId, 'defense') ?? 0
-        return Math.max(1, atk - def * 2)
-      }
-      case 'crit_rate': return 0
-      case 'crit_mul': return 1.5
-      case 'float_mul': return 0.9 + (ctx.combat?.rng ?? Math.random)() * 0.2
-      case 'defense_value': return bindingResolver.get(ctx.target.entityId, 'defense') ?? 0
-      case 'is_attack_skill': return typeof ctx.skill?.power === 'number'
-    }
-    return null
-  }
-  try {
-    return handler(ctx)
-  } catch (err) {
-    errorReporter.report({
-      source: 'combat-base', severity: 'warning',
-      message: `钩子 '${hookName}' 抛错：${err instanceof Error ? err.message : String(err)}（已回退默认）`,
-    })
-    return null
-  }
-}
-
-async function callHookAsync(hookName: string, ctx: any): Promise<any> {
-  const handler = overrideHooks.get(hookName)
-  if (!handler) return callHook(hookName, ctx)
-  try {
-    return await handler(ctx)
-  } catch (err) {
-    errorReporter.report({
-      source: 'combat-base', severity: 'warning',
-      message: `钩子 '${hookName}' 抛错：${err instanceof Error ? err.message : String(err)}（已回退默认）`,
-    })
-    return callHook(hookName, ctx)
-  }
-}
-
-async function runChainHooks(hookName: string, ctx: any): Promise<void> {
-  const list = hooks.get(hookName)
-  if (!list) return
-  for (const handler of list) {
-    try {
-      await handler(ctx)
-    } catch (err) {
-      errorReporter.report({
-        source: 'combat-base', severity: 'warning',
-        message: `combat hook '${hookName}' 抛错：${err instanceof Error ? err.message : String(err)}（异常已隔离）`,
-      })
-    }
-  }
-}
-
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v))
 }
@@ -2102,7 +1376,3 @@ function firstAliveEnemy(): string | null {
   return null
 }
 
-function getCharName(charId: string): string {
-  const char = entitySystem.get('character', charId) as any
-  return char?.name ?? charId
-}

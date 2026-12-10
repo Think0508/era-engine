@@ -3,10 +3,12 @@
 // 16 前提 + 10 效果 + HPMP 消耗减少 + 观众加成 + 结束结算
 
 import type { PluginContext } from '../../core/types'
+import type { EngineApi } from '../../core/engine-api-types'
 import { entitySystem } from '../../core/entity-system'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { narrativeLog } from '../../core/narrative-log'
 import { apiSystem } from '../../core/api'
+import { patchHState } from '../h-core/h-state'
 import { commandRegistry, type CommandDef } from '../../core/command-registry'
 import { eventBus } from '../../core/event-bus'
 import { gameContext, isPlayerChar } from '../../core/game-context'
@@ -69,7 +71,9 @@ function readTemplate(charId: string): GroupSexTemplateState {
 function writableTemplate(charId: string): GroupSexTemplateState | null {
   const ch = entitySystem.get('character', charId) as any
   if (!ch?.h_state) return null
-  if (!ch.h_state.group_sex_body_template) ch.h_state.group_sex_body_template = defaultTemplate()
+  if (!ch.h_state.group_sex_body_template) {
+    patchHState(charId, { group_sex_body_template: defaultTemplate() })
+  }
   return ch.h_state.group_sex_body_template
 }
 
@@ -280,7 +284,7 @@ export function onLoad(_ctx: PluginContext): void {
     const ids = target === 'self' ? [execCtx.sourceId] : execCtx._targetIds as string[]
     for (const id of ids) {
       const ch = entitySystem.get('character', id) as any
-      if (ch?.h_state) ch.h_state.group_sex_body_template = defaultTemplate()
+      if (ch?.h_state) patchHState(ch.id ?? id, { group_sex_body_template: defaultTemplate() })
     }
     return true
   })
@@ -299,7 +303,7 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
   // 注释：helper — 注册前提
   let premiseRegWarned = false
   const reg = async (id: string, fn: (c: any) => boolean) => {
-    try { await ctx.api.call('engine', 'premises.register', id, fn) } catch (err) {
+    try { await ctx.api.bind<EngineApi>('engine').premises.register(id, fn) } catch (err) {
       if (!premiseRegWarned) {
         premiseRegWarned = true
         errorReporter.report({
@@ -395,7 +399,7 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
     getTemplate: (charId: string) => writableTemplate(charId) ?? defaultTemplate(),
     setTemplate: (charId: string, template: any) => {
       const ch = entitySystem.get('character', charId) as any
-      if (ch?.h_state) ch.h_state.group_sex_body_template = template
+      if (ch?.h_state) patchHState(ch.id ?? charId, { group_sex_body_template: template })
     },
     setNpcAiType: (charId: string, type: number) => {
       const t = writableTemplate(charId)

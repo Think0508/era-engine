@@ -103,6 +103,7 @@ describe('B4-B7 SEX/insert V 链（6301-6316）', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     bondageOnLoad(stubCtx)
     await bondageOnEnable(stubCtx)

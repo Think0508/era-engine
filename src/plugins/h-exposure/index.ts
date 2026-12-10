@@ -25,9 +25,12 @@ import type { PluginContext } from '../../core/types'
 import { registerExposureEffects } from './effects'
 import { registerExposurePremises } from './premises'
 import { registerExposureApi } from './api'
-import { registerExposureSceneLogic, checkIndoorTagCoverage } from './scene'
+import { registerExposureSceneLogic, checkIndoorTagCoverage, resetExposureSceneLogic } from './scene'
+import { registerResettable } from '../../core/runtime-registry'
 
 export function onLoad(_ctx: PluginContext): void {
+  // 测试/重启用：一次性监听标志
+  registerResettable({ id: 'plugin:h-exposure', scopes: ['test'], reset: () => resetExposureSceneLogic() })
   registerExposureEffects()
 }
 

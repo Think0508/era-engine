@@ -14,7 +14,8 @@ import { narrativeLog } from '../../core/narrative-log'
 import { gameContext } from '../../core/game-context'
 import { applyAttrDelta, getEntityAttr } from '../../core/entity-utils'
 import { conditionEngine } from '../../core/condition-engine'
-import type { ManualDef, ManualLayerGrowth } from '../../core/mod-types'
+import type { ManualDef, ManualLayerGrowth } from './types'
+import { getManualTiers } from './load'
 import { abilityDef, config, getMod, itemDef, manualDef, manualLayerCost, manualsForAbility, maxLayerOf, talentDef, tierDef } from './context'
 import { recheckSkillsForManual } from './skills'
 
@@ -128,7 +129,7 @@ function growthFor(def: ManualDef, layer: number): ManualLayerGrowth[] {
   if (Array.isArray(def.layer_growth) && def.layer_growth.length > 0) {
     out.push(...def.layer_growth)
   } else if ((def.kind ?? 'skill') === 'skill') {
-    const attr = def.category ? getMod()?.manualTiers?.category_attrs?.[def.category] : undefined
+    const attr = def.category ? getManualTiers().category_attrs?.[def.category] : undefined
     const band = (tier?.coeff_bands ?? []).find(b => layer >= b.from && layer < b.to) ?? null
     if (attr && band && band.max > 0) {
       const min = Math.max(0, Math.floor(band.min))

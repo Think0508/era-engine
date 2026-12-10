@@ -9,8 +9,8 @@
 
 import { conditionEngine } from '../../../core/condition-engine'
 import { entitySystem } from '../../../core/entity-system'
-import { modLoader } from '../../../core/mod-loader'
 import { getEntityAttr, ATTR } from '../../../core/entity-utils'
+import { getAiWorkTypes } from '../load'
 import type { GameContext } from '../../../core/types'
 
 // 注释：疲劳等级（erArk attr_calculation.get_tired_level，:764）——
@@ -66,7 +66,7 @@ export function registerAiPremises(): void {
   conditionEngine.registerPremise('AI_WORK_TIME', (ctx: GameContext) => {
     const char = charOf(ctx)
     const workTypeId = char?.behavior?.work?.work_type as string | undefined
-    const def = workTypeId ? modLoader.getMod()?.aiWorkTypes?.[workTypeId] : undefined
+    const def = workTypeId ? getAiWorkTypes()[workTypeId] : undefined
     if (!def) return 0
     const hour = ctx.time?.hour ?? 0
     return def.time_slots.some((slot: [number, number]) => hour >= slot[0] && hour < slot[1]) ? 1 : 0

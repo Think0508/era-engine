@@ -13,7 +13,7 @@ import type {
   ShoulderGenerationDef,
   VaginaGenerationDef,
   WeightGenerationDef,
-} from '../../core/mod-types'
+} from './types'
 import { ATTR } from '../../core/entity-utils'
 import type { FeatureStateModel } from './formula'
 import { flaccidFromReference } from './formula'

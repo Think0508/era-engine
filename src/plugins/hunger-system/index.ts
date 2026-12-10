@@ -6,17 +6,18 @@ import type { PluginContext } from '../../core/types'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { entitySystem } from '../../core/entity-system'
 import { apiSystem } from '../../core/api'
-import { modLoader } from '../../core/mod-loader'
 import { narrativeLog } from '../../core/narrative-log'
-import { useRegistry } from '../../core/use-registry'
 import { gameContext } from '../../core/game-context'
 import { ATTR } from '../../core/entity-utils'
+import { useRegistry } from '../../core/use-registry'
+import { getHConfig } from '../h-core/load-config'
+import { getItems } from '../inventory-system/load'
 
 const HUNGER_ATTR = ATTR.HUNGER
 const DIGESTION_ATTR = '消化剩余'
 
 function getHungerConfig(): any {
-  return (modLoader.getMod()?.hConfig as any)?.hunger ?? {}
+  return getHConfig()?.hunger ?? {}
 }
 
 // 注释：use 是字符串数组（grill Q2 定案）
@@ -38,9 +39,8 @@ function getItemCount(charId: string, itemId: string): number {
 function findFirstFood(charId: string): string | null {
   const ch = entitySystem.get('character', charId) as any
   if (!ch?.inventory) return null
-  const mod = modLoader.getMod()
   for (const entry of ch.inventory) {
-    const def = (mod?.items as any)?.[entry.itemId]
+    const def = getItems()[entry.itemId]
     if (isFood(def) && (entry.count ?? 0) > 0) return entry.itemId
   }
   return null
@@ -57,8 +57,7 @@ export function onLoad(_ctx: PluginContext): void {
   effectTypeRegistry.register('eat_food', async (params: any, execCtx: any) => {
     const itemId = params.itemId as string
     if (!itemId) return true
-    const mod = modLoader.getMod()
-    const itemDef = (mod?.items as any)?.[itemId]
+      const itemDef = getItems()[itemId]
     if (!isFood(itemDef)) return true
 
     const timeCost = execCtx._timeCost ?? itemDef.time_cost ?? 30

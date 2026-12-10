@@ -17,6 +17,7 @@ import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './h-core/index
 import { onLoad as sleepOnLoad } from './sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './h-time-stop/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
+import { getDialogueLineDefinitions } from './dialogue-system/dialogue-load'
 import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
 import { onEnable as confinementOnEnable } from './confinement-system/index'
 import { onLoad as exposureOnLoad, onEnable as exposureOnEnable } from './h-exposure/index'
@@ -63,11 +64,12 @@ describe('rest（1012）复刻', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    dialogueOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     sleepOnLoad(stubCtx)
     timeStopOnLoad(stubCtx)
     await timeStopOnEnable(stubCtx)
-    dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
     await talkCommonOnEnable(stubCtx)
     await confinementOnEnable(stubCtx)
@@ -145,10 +147,10 @@ it('无目标休息：仅玩家自己恢复，不产生 selected 缺失 warning'
   })
 it('无目标且 mod 无场景口上时：场景级默认口上兜底输出（一个人休息了一会儿……）', async () => {
     resetChars()
-    const mod = modLoader.getMod() as any
-    const origSceneDialogue = mod.sceneDialogue
+    const defs = getDialogueLineDefinitions()
+    const origSceneLines = defs.sceneLines
     // 临时移除 mod 的 scene=rest 场景口上，验证 talk-common 默认兜底路径
-    mod.sceneDialogue = origSceneDialogue.filter((l: any) => l.scene !== 'rest')
+    defs.sceneLines = origSceneLines.filter((l: any) => l.scene !== 'rest')
     narrativeLog.clear()
     const soloCtx = makeTestExecCtx({
       uiStore: { selectedCharacterId: undefined, selectCharacter: () => {}, setActivePanel: () => {}, clearSelection: () => {} },
@@ -157,7 +159,7 @@ it('无目标且 mod 无场景口上时：场景级默认口上兜底输出（�
     try {
       await commandExecutor.execute('rest', soloCtx)
     } finally {
-      mod.sceneDialogue = origSceneDialogue
+      defs.sceneLines = origSceneLines
     }
 
     const logs = narrativeLog.getEntries().map((e: any) => String(e.text))

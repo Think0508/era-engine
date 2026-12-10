@@ -81,6 +81,7 @@ describe('ask_target_rest（1021）复刻', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     sleepOnLoad(stubCtx)
     await sleepOnEnable(stubCtx)
@@ -99,6 +100,8 @@ describe('ask_target_rest（1021）复刻', () => {
     groupSexOnLoad(stubCtx)
     await groupSexOnEnable(stubCtx)
     npcAiOnLoad(stubCtx)
+    // 注释：AI 定义 loader 在 onLoad 注册，boot 在两阶段之间运行（测试手动补跑同一管线）
+    modLoader.applyDefinitionLoaders()
     npcAiOnEnable(stubCtx)
 
     const p = entitySystem.get('character', 'player') as any

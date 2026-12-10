@@ -73,6 +73,7 @@ describe('B4-B7 SEX/foreplay kiss_h（6202）', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     bondageOnLoad(stubCtx)
     await bondageOnEnable(stubCtx)

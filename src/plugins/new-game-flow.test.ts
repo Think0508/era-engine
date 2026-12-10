@@ -12,6 +12,7 @@ import { gameContext } from '../core/game-context'
 import { commandRegistry } from '../core/command-registry'
 import { errorReporter } from '../core/error-reporter'
 import { loadAllTestPlugins } from '../utils/test-helpers'
+import { getRelationGroups } from './character-system/relation-load'
 
 async function bootPlugins() {
   await loadAllTestPlugins()
@@ -29,7 +30,7 @@ async function initNewGameWorld(): Promise<void> {
   const loc = startLoc ?? mod?.locations.values().next().value ?? null
   if (loc) gameContext.setLocation(loc as any)
   gameContext.setTime({ minute: 0, hour: 8, day: 1, month: 1, year: 1 })
-  gameContext.setRelationGroups(mod?.relationGroups ?? {})
+  gameContext.setRelationGroups(getRelationGroups())
   try {
     await apiSystem.call('character', 'initLocations')
   } catch {

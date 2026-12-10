@@ -8,7 +8,7 @@ import { entitySystem } from '../../core/entity-system'
 import { errorReporter } from '../../core/error-reporter'
 import { conditionRegistry } from '../../core/condition-registry'
 import { searchTarget, resetSearchReports } from './target-search'
-import type { AITargetDef } from '../../core/mod-loader'
+import type { AITargetDef } from './types'
 
 function makeTarget(partial: Partial<AITargetDef> & { id: string }): AITargetDef {
   return {

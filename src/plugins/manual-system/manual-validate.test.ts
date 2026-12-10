@@ -3,10 +3,27 @@
 // 所以全部判 error；正对照保证合法数据零 error（不误伤）。
 
 import { describe, it, expect, beforeEach } from 'vitest'
-import { parseModData } from '../../core/mod-loader'
+import { parseModData } from '../../core/mod-parse'
 import { errorReporter } from '../../core/error-reporter'
 import { conditionRegistry } from '../../core/condition-registry'
+import { apiSystem } from '../../core/api'
+import { eventBus } from '../../core/event-bus'
+import { commandRegistry } from '../../core/command-registry'
+import { runDefinitionLoaders, runPostDefinitionValidators } from '../../core/definition-registry'
+import { onLoad as invOnLoad } from '../inventory-system/index'
+import { onLoad as abilityOnLoad } from '../ability-progression/index'
+import { onLoad as manualOnLoad } from './index'
 import { rawTomlMap as fixture } from './manual.test.fixture'
+
+let ownersLoaded = false
+function ensureOwnersLoaded(): void {
+  if (ownersLoaded) return
+  ownersLoaded = true
+  const ctx: any = { api: apiSystem, events: eventBus, commands: commandRegistry, parent: null }
+  invOnLoad(ctx)
+  abilityOnLoad(ctx)
+  manualOnLoad(ctx)
+}
 
 const META = fixture['/mods/manual-test/meta.toml']
 const ATTRS = fixture['/mods/manual-test/definitions/attributes.toml']
@@ -21,10 +38,13 @@ function load(overrides: Record<string, string>): { errors: string[] } {
     ...overrides,
   }
   errorReporter.clear()
+  ensureOwnersLoaded()
   // 校验器依赖条件注册器（requires/layer_requires 的字段校验）
   conditionRegistry.clear()
   conditionRegistry.registerFromAttributes({ 经验: {}, 悟性: {} })
-  parseModData('manual-test', map)
+  const mod = parseModData('manual-test', map)
+  runDefinitionLoaders(map, mod, 'manual-test')
+  runPostDefinitionValidators(mod, 'manual-test')
   return { errors: errorReporter.getErrors().map(e => e.message) }
 }
 

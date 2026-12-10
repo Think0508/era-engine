@@ -1,5 +1,6 @@
 import { parse as parseTOML } from '@iarna/toml'
 import type { PluginContext } from '../../core/types'
+import type { EngineApi } from '../../core/engine-api-types'
 import { entitySystem } from '../../core/entity-system'
 import { isPlayerChar } from '../../core/game-context'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
@@ -402,7 +403,7 @@ export function onLoad(_ctx: PluginContext): void {
 export async function onEnable(ctx: PluginContext): Promise<void> {
   let premiseRegWarned = false
   const reg = async (id: string, fn: (c: any) => boolean) => {
-    try { await ctx.api.call('engine', 'premises.register', id, fn) } catch (err) {
+    try { await ctx.api.bind<EngineApi>('engine').premises.register(id, fn) } catch (err) {
       if (!premiseRegWarned) {
         premiseRegWarned = true
         errorReporter.report({

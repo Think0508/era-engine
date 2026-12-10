@@ -163,6 +163,11 @@ export function checkExposureAchievements(charId: string): number[] {
 // 注释：注册露出场景生命周期监听（onEnable 调用；事件注册顺序与 h-hidden 对齐）：
 // execution_start（耗时记录）→ execution_end（tick+经验+动态切换）→ h:orgasm/h:shoot（成就记录）
 // → h:end（模式清理）→ game:load（瞬态重置）
+/** 测试/重启用：清除一次性监听标志。 */
+export function resetExposureSceneLogic(): void {
+  exposureSceneLogicRegistered = false
+}
+
 export function registerExposureSceneLogic(ctx: PluginContext): void {
   if (exposureSceneLogicRegistered) return
   exposureSceneLogicRegistered = true

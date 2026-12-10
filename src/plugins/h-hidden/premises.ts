@@ -3,6 +3,7 @@
 // 即原 onEnable 中前提注册段落的全部内容。
 
 import type { PluginContext } from '../../core/types'
+import type { EngineApi } from '../../core/engine-api-types'
 import { entitySystem } from '../../core/entity-system'
 import { gameContext, isPlayerChar } from '../../core/game-context'
 import { errorReporter } from '../../core/error-reporter'
@@ -22,7 +23,7 @@ export function registerHiddenSexPremises(ctx: PluginContext): void {
   // 静默消失；上报一次（去重）不阻断
   let premiseRegWarned = false
   const reg = async (id: string, fn: (c: any) => boolean) => {
-    try { await ctx.api.call('engine', 'premises.register', id, fn) } catch (err) {
+    try { await ctx.api.bind<EngineApi>('engine').premises.register(id, fn) } catch (err) {
       if (!premiseRegWarned) {
         premiseRegWarned = true
         errorReporter.report({

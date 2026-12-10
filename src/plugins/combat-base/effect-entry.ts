@@ -44,9 +44,9 @@ export interface EffectValue {
   set?: number
 }
 
-/** 库条目（battle-effects.toml 的 [effects.XXX] 原始形态）——类型定义单一来源在 core/mod-types.ts */
-export type { BattleEffectDef as EffectDef } from '../../core/mod-types'
-import type { BattleEffectDef } from '../../core/mod-types'
+/** 库条目（battle-effects.toml 的 [effects.XXX] 原始形态）——类型定义见 ./def-types.ts */
+import type { BattleEffectDef } from './def-types'
+export type EffectDef = BattleEffectDef
 
 
 /** 实例规格：挂到身上（zone）或就地执行（instant）时这条效果的全部参数 */

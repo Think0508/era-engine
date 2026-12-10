@@ -26,7 +26,9 @@ import { registerConfinementSaveProvider, getPrisoners, getSettings, getWardenId
 import { charaBecomePrisoner, charaRelease, getUnusedPrisonCell } from './prisoner'
 import { settlePrisoners, debugPrisoners, recaptureFugitive, checkFugitiveDeadline, getFugitives } from './escape'
 import { designateWarden, removeWarden, settleTraining, setTrainingModes, type TrainingModeDef } from './warden'
-import { onHStart, onHEnd, registerAssistant } from './assistant'
+import { onHStart, onHEnd, registerAssistant, resetAssistantRuntime } from './assistant'
+import { registerResettable } from '../../core/runtime-registry'
+import { getItems } from '../inventory-system/load'
 
 // 注释：训练模式数据（插件默认层 + mod 覆盖——talk-common 同款 glob 模式）
 const trainingDefaultModules = import.meta.glob<string>(
@@ -82,6 +84,16 @@ async function loadTrainingModes(): Promise<void> {
 }
 
 export function onLoad(_ctx: PluginContext): void {
+  // 测试/重启用：一次性监听/注册标志
+  registerResettable({
+    id: 'plugin:confinement-system',
+    scopes: ['test'],
+    reset: () => {
+      newDayListenerRegistered = false
+      hStartListenerRegistered = false
+      resetAssistantRuntime()
+    },
+  })
   // 注释：玩家 id 统一走 core gameContext（2026-08-14 审查：原读 execCtx.gameStore，
   // NPC 发起/测试直调时缺失会静默 return true；gameContext 是引擎权威玩家源）
   const getPlayerId = (): string | null => gameContext.getContext().player?.id ?? null
@@ -332,7 +344,7 @@ export function onLoad(_ctx: PluginContext): void {
     // body_item_equip 读 execCtx._itemId + params.slot → 每道具单独 execute
     for (const [itemId, on] of Object.entries(s.prep_tools)) {
       if (!on) continue
-      const itemDef = (modLoader.getMod()?.items as any)?.[itemId] as any
+      const itemDef = (getItems() as any)[itemId]
       if (!itemDef || itemDef.body_slot === undefined || itemDef.body_slot < 0) continue
       try {
         await apiSystem.call('effect-system', 'execute', [

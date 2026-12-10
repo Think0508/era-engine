@@ -13,6 +13,7 @@ import { apiSystem } from '../core/api'
 import { modLoader } from '../core/mod-loader'
 import { conditionEngine } from '../core/condition-engine'
 import { onLoad as bsOnLoad, onEnable as bsOnEnable } from './body-shape-system/index'
+import { bodyShapeQuery } from './body-shape-system/query'
 
 const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry }
 
@@ -22,11 +23,10 @@ async function ensureBoot(): Promise<void> {
   booted = true
   await modLoader.loadMod('test-mod')
   bsOnLoad(stubCtx)
+  modLoader.applyDefinitionLoaders()
   bsOnEnable(stubCtx)
 }
 
-const call = async (ns: string, method: string, ...args: any[]): Promise<any> =>
-  (apiSystem as any).call(ns, method, ...args)
 
 // 成年基准长度 + 长度膨胀系数 → 正常最大长度（S=91）落档：
 //   5×1.5/1.482≈5.06→短小(0) / 11×1.5/1.482≈11.13→普通(1)
@@ -60,8 +60,8 @@ describe('jj_ 阴茎大小前提可达性（canonical 五数 → 正常最大档
   it('authored 五数 → rank=正常最大档，jj_N 通过/排除，且不写 base.阴茎大小', async () => {
     for (const [id, patch, want] of CASES) {
       entitySystem.register('character', id, { id, base: { 性别: 1 }, body_shape: { 阴茎: patch } })
-      expect(await call('body-shape', 'getPenisSizeRank', id)).toBe(want)
-      expect(await call('body-shape', 'getPenisTier', id)).toBe(['短小', '普通', '粗大', '巨根'][want])
+      expect(await bodyShapeQuery.getPenisSizeRank(id)).toBe(want)
+      expect(await bodyShapeQuery.getPenisTier(id)).toBe(['短小', '普通', '粗大', '巨根'][want])
       expect(Object.prototype.hasOwnProperty.call((entitySystem.get('character', id) as any).base, '阴茎大小')).toBe(false)
       for (let s = 0; s <= 3; s++) {
         expect(conditionEngine.getPremiseValue(`jj_${s}`, ctxOf(id))).toBe(s === want)
@@ -71,8 +71,8 @@ describe('jj_ 阴茎大小前提可达性（canonical 五数 → 正常最大档
 
   it('重复读取稳定：同一角色 rank 不变（无随机掷档）', async () => {
     entitySystem.register('character', 'p1', { id: 'p1', base: { 性别: 1 } })  // 无 authored → fallback
-    const r1 = await call('body-shape', 'getPenisSizeRank', 'p1')
-    const r2 = await call('body-shape', 'getPenisSizeRank', 'p1')
+    const r1 = await bodyShapeQuery.getPenisSizeRank('p1')
+    const r2 = await bodyShapeQuery.getPenisSizeRank('p1')
     expect(r1).toBe(1)   // fallback 11×1.5/1.482 → 普通
     expect(r2).toBe(r1)
     expect(conditionEngine.getPremiseValue('jj_1', ctxOf('p1'))).toBe(true)
@@ -81,17 +81,17 @@ describe('jj_ 阴茎大小前提可达性（canonical 五数 → 正常最大档
   it('改 body_shape 后 jj_N 立即跟随（无镜像/事件滞后）', async () => {
     entitySystem.register('character', 'm1', { id: 'm1', base: { 性别: 1 }, body_shape: { 阴茎: CASES[2][1] } })
     expect(conditionEngine.getPremiseValue('jj_2', ctxOf('m1'))).toBe(true)
-    await call('body-shape', 'setPenisBase', 'm1', {
+    await bodyShapeQuery.setPenisBase('m1', {
       成年基准长度: 19, 成年基准围度: 14, 长度膨胀系数: 1.6, 围度膨胀系数: 1.5, 最大硬度: 1100,
     })
-    expect(await call('body-shape', 'getPenisSizeRank', 'm1')).toBe(3)
+    expect(await bodyShapeQuery.getPenisSizeRank('m1')).toBe(3)
     expect(conditionEngine.getPremiseValue('jj_2', ctxOf('m1'))).toBe(false)
     expect(conditionEngine.getPremiseValue('jj_3', ctxOf('m1'))).toBe(true)
   })
 
   it('女性 → rank null，jj_0~3 全部 false', async () => {
     entitySystem.register('character', 'f1', { id: 'f1', base: { 性别: 2 } })
-    expect(await call('body-shape', 'getPenisSizeRank', 'f1')).toBeNull()
+    expect(await bodyShapeQuery.getPenisSizeRank('f1')).toBeNull()
     for (let s = 0; s <= 3; s++) {
       expect(conditionEngine.getPremiseValue(`jj_${s}`, ctxOf('f1'))).toBe(false)
     }

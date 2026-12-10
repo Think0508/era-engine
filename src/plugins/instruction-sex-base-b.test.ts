@@ -11,6 +11,7 @@ import { commandExecutor } from '../core/command-executor'
 import { narrativeLog } from '../core/narrative-log'
 import { errorReporter } from '../core/error-reporter'
 import { onLoad as effectOnLoad, onEnable as effectOnEnable } from './effect-system/index'
+import { onLoad as inventoryOnLoad } from './inventory-system/index'
 import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './h-core/index'
 import { onLoad as sleepOnLoad } from './sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './h-time-stop/index'
@@ -67,7 +68,9 @@ describe('B4 SEX/base 剩余 4 条（6001/6009/6019/6020）', () => {
 
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
+    inventoryOnLoad(stubCtx)
     hCoreOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     sleepOnLoad(stubCtx)
     timeStopOnLoad(stubCtx)
@@ -87,6 +90,9 @@ describe('B4 SEX/base 剩余 4 条（6001/6009/6019/6020）', () => {
     hNpcAiOnLoad(stubCtx)
     await hNpcAiOnEnable(stubCtx)
     ejaculationOnLoad(stubCtx)
+
+    // 注释：装备槽位等定义 loader 在各自 onLoad 注册，boot 在两阶段之间运行（测试手动补跑）
+    modLoader.applyDefinitionLoaders()
 
     const p = entitySystem.get('character', 'player') as any
     p.current_location = 'town_square'

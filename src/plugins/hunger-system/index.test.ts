@@ -2,6 +2,7 @@
 // use 已数组化（grill Q2 定案），`=== 'food'` 严格比较恒 false → 进食/自动进食静默失效
 import { describe, it, expect, beforeAll } from 'vitest'
 import { modLoader } from '../../core/mod-loader'
+import { getItems } from '../inventory-system/load'
 import { entitySystem } from '../../core/entity-system'
 import { apiSystem } from '../../core/api'
 import { eventBus } from '../../core/event-bus'
@@ -22,7 +23,7 @@ describe('hunger-system use 数组', () => {
     bindingResolver.loadBindings(mod.bindings)
     await bootPlugins()
     // 注释：注入测试食物
-    const modItems = (modLoader.getMod()!.items as any)
+    const modItems = getItems() as any
     modItems['烧饼'] = { id: '烧饼', name: '烧饼', use: ['food'], hunger_reduction: 100, digestion_time: 60 }
   })
 
@@ -57,7 +58,7 @@ describe('hunger-system use 数组', () => {
 
   it('NPC 自动进食：hour_changed 时 findFirstFood 找到数组 use 食物', async () => {
     makeChar('hf4', 200, '烧饼') // 200 > threshold 190
-    await eventBus.emit('game:hour_changed', { hour: 1 })
+    await eventBus.emit('game:hour_changed', { minute: 0, hour: 1 })
     const ch = entitySystem.get('character', 'hf4') as any
     expect(ch.base['饥饿值']).toBe(100) // 200 - 100（自动吃了一个）
   })

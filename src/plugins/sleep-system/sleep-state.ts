@@ -3,7 +3,8 @@
 // 6=0x20 完全意识不清醒/无交互；settle_chara_unnormal_flag 在 sleep_settle.py/realtime_settle.py:368-369 设置）
 // 条件字段镜像：sleeping 镜像到实体顶层（condition_fields 消费——条件路径 resolution 只走实体直接键）
 
-import { modLoader } from '../../core/mod-loader'
+import { getDefinition } from '../../core/definition-registry'
+import type { SleepConfig } from './types'
 import { getEntityAttr, ATTR } from '../../core/entity-utils'
 
 export const UNNORMAL_BIT_5 = 0x10
@@ -24,7 +25,7 @@ export interface SleepLevelInfo {
 // 按熟睡值推导睡眠等级（erArk attr_calculation.py:783-798 get_sleep_level：
 // 值 ≤ 阈值 → 该级；否则下一级；最后一项为封顶级）。阈值来自 sleep.toml（mod 可覆盖），缺省 30/60/80/100
 export function getSleepLevelInfo(sleepPoint: number): SleepLevelInfo {
-  const levels = modLoader.getMod()?.sleepConfig?.sleep_levels
+  const levels = getDefinition<SleepConfig>('sleep_config')?.sleep_levels
   const list = levels && levels.length > 0 ? levels : FALLBACK_LEVELS
   for (let i = 0; i < list.length; i++) {
     if (sleepPoint <= list[i].sleep_point) {

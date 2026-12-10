@@ -4,9 +4,9 @@
 // 顺序（作者意图强度降序）：time_rules（个人规律，显式意图最强）→ 工作（职责）
 // → 娱乐（时段娱乐）。返回 null = 不在任何排班时段（走目标搜索）。
 
-import { modLoader } from '../../core/mod-loader'
 import { gameContext } from '../../core/game-context'
 import { weightedRandom } from '../../utils/weighted-random'
+import { getAiEntertainmentTypes, getAiWorkTypes } from './load'
 import { moveHandler } from './behavior-handlers'
 import type { BehaviorBlock, EntertainmentPeriod, EntertainmentTypeDef, WorkTypeDef } from './types'
 
@@ -77,8 +77,7 @@ export async function tryScheduleBehavior(
 
   // 2. 工作（仅 auto_ai——非 auto_ai 工种由 mod 在 ai-targets.toml 定义目标）
   const workTypeId = char?.behavior?.work?.work_type as string | undefined
-  const mod = modLoader.getMod() as any
-  const workDef: WorkTypeDef | undefined = workTypeId ? mod?.aiWorkTypes?.[workTypeId] : undefined
+  const workDef: WorkTypeDef | undefined = workTypeId ? getAiWorkTypes()[workTypeId] : undefined
   if (workDef && workDef.auto_ai) {
     const hour = gameContext.getContext().time.hour
     const inShift = workDef.time_slots.some(slot => hourInRange(hour, slot))
@@ -107,7 +106,7 @@ export async function tryScheduleBehavior(
   const period = currentPeriod()
   if (period) {
     const entTypeId = char?.behavior?.entertainment?.types?.[period] as string | undefined
-    const entDef: EntertainmentTypeDef | undefined = entTypeId ? mod?.aiEntertainmentTypes?.[entTypeId] : undefined
+    const entDef: EntertainmentTypeDef | undefined = entTypeId ? getAiEntertainmentTypes()[entTypeId] : undefined
     if (entDef) {
       const atPlace = char.current_location === entDef.place
       if (!atPlace) {

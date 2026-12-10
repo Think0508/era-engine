@@ -5,7 +5,7 @@
 
 import { effectTypeRegistry } from '../../../core/effect-type-registry'
 import { entitySystem } from '../../../core/entity-system'
-import { modLoader } from '../../../core/mod-loader'
+import { getEquipmentSlots } from '../../inventory-system/load'
 
 export function registerClothEffects(): void {
   // 注释：cloth_remove——H 中脱衣（equipment → equipment_off）
@@ -41,8 +41,7 @@ export function registerClothEffects(): void {
   // 注释：cloth_remove_all——全裸
   effectTypeRegistry.register('cloth_remove_all', (_p: any, execCtx: any) => {
     const ids = execCtx._targetIds as string[]
-    const mod = modLoader.getMod()
-    const autoSlots = new Set(mod?.equipmentSlots?.filter(s => s.removable).map(s => s.id) ?? [])
+    const autoSlots = new Set(getEquipmentSlots().filter(s => s.removable).map(s => s.id))
     for (const id of ids) {
       const ch = entitySystem.get('character', id) as any
       if (!ch?.equipment) continue

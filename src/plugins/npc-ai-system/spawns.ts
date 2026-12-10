@@ -2,11 +2,13 @@
 // 职责：首次进入地点时按模板随机生成路人（AGENTS §25 npc.toml 格式）
 // 生成后立即 initBehaviorBlock（npc-ai 行为块——不初始化则首个结算 pass 也会补，但显式初始化更干净）
 
-import type { EntityData } from '../../core/types'
+import type { CharacterEntity, EntityData } from '../../core/types'
 import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
-import { modLoader, finalizeCharacterData } from '../../core/mod-loader'
+import { modLoader } from '../../core/mod-loader'
+import { finalizeCharacterData } from '../../core/mod-parse'
 import { initBehaviorBlock } from './behavior-block'
+import { getNpcSpawns } from './load'
 
 // 注释：NPC spawns——首次进入地点时随机生成路人
 // TODO(phase-x): name_generator JS 脚本支持，当前只支持内联 names 列表
@@ -17,7 +19,7 @@ export function handleNpcSpawns(locationId: string): void {
   const mod = modLoader.getMod()
   if (!mod) return
 
-  for (const spawn of mod.npcSpawns) {
+  for (const spawn of getNpcSpawns()) {
     // 注释：查 spawns 中 at_locations 包含当前地点的条目
     if (!spawn.at_locations.includes(locationId)) continue
 
@@ -51,7 +53,7 @@ export function handleNpcSpawns(locationId: string): void {
       }
       // 注释：契约最终化（标准角色契约 spec §10.1）——attributes 默认值落位 +
       // abilities 简写展开 + talents 初始化
-      finalizeCharacterData(npcData, mod)
+      finalizeCharacterData(npcData as CharacterEntity, mod)
       // 注释：行为块初始化（npc-ai——首个结算 pass 决策行为）
       initBehaviorBlock(npcData)
       // 注释：注册到 entity-system

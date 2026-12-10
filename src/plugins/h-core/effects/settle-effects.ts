@@ -29,6 +29,8 @@ import { runPainByLubrication, runPainByPart, runFeelBySex, runPainToH, getGroup
 import { addEja } from '../settle/eja'
 import { accumulateOrgasmFeel, ORGASM_ATTR_TO_PART } from '../settle/orgasm'
 import { resolvePartKey, recordPartUseAndScore } from '../settle/favorite'
+import { getHConfig } from '../load-config'
+import { getEffectBlocks } from '../instruction-load'
 
 export function registerSettleEffects(): void {
   // 注释：judge_check——实行判定（公式#3），在效果前运行
@@ -236,7 +238,7 @@ export function registerSettleEffects(): void {
     const tc = execCtx._timeCost ?? 10
     const bv = _p.baseValue ?? 50
     const base = tc + bv
-    const hc = (modLoader.getMod()?.hConfig as any) ?? {}
+    const hc = getHConfig()
     const tbl = hc.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
     const getAdj = (lv: number) => tbl[Math.min(Math.max(0, lv), 10)] ?? 4.0
     const continuous = getContinuousAdjust()
@@ -357,7 +359,7 @@ export function registerSettleEffects(): void {
     const src = srcId ? entitySystem.get('character', srcId) as any : null
     if (!src) return true
     const tc = execCtx._timeCost ?? 10
-    const hc = (modLoader.getMod()?.hConfig as any) ?? {}
+    const hc = getHConfig()
     const tbl = hc.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
     const getAdj = (lv: number) => tbl[Math.min(Math.max(0, lv), 10)] ?? 4.0
     const partnerId = src?.h_state?.target_character_id
@@ -413,7 +415,7 @@ export function registerSettleEffects(): void {
     const talkLv = src?.abilities?.['话术技能']?.level ?? 0
     const failed = (target.action_info.talk_count ?? 0) > talkLv + 1
     const rawChain = (failed ? _p.fail_effects : _p.success_effects) as Effect[] | string | undefined
-    const blocks = (modLoader.getMod() as any)?.effectBlocks ?? {}
+    const blocks = getEffectBlocks()
     const chain = typeof rawChain === 'string' ? blocks[rawChain] : rawChain
     if (chain && (chain as Effect[]).length > 0) {
       // 注释：嵌套执行必须用副本 ctx——executeEffects 会 Object.assign 覆盖 _targetIds/settlement
@@ -459,7 +461,7 @@ export function registerSettleEffects(): void {
     if (!target) return true
     const srcId = execCtx.sourceId
     const src = srcId ? entitySystem.get('character', srcId) as any : null
-    const hc = (modLoader.getMod()?.hConfig as any) ?? {}
+    const hc = getHConfig()
     const tbl = hc.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
     const talkLv = src?.abilities?.['话术技能']?.level ?? 0
     const adjust = tbl[Math.min(Math.max(0, talkLv), 10)] ?? 4.0
@@ -491,7 +493,7 @@ export function registerSettleEffects(): void {
     const src = srcId ? entitySystem.get('character', srcId) as any : null
     if (!src) return true
     const tc = execCtx._timeCost ?? 5
-    const hc = (modLoader.getMod()?.hConfig as any) ?? {}
+    const hc = getHConfig()
     const tbl = hc.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
     const talkLv = src?.abilities?.['话术技能']?.level ?? 0
     const adjust = tbl[Math.min(Math.max(0, talkLv), 10)] ?? 4.0

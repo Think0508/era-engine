@@ -60,7 +60,7 @@ describe('h-ejaculation 射精欲衰减路径契约（C1 修复）', () => {
     player.base['射精欲'] = 1000
     const now = gameTimeToTotalMinutes(gameContext.getContext().time)
     player.action_info = { last_eaj_add_time: now - 120 }
-    await eventBus.emit('game:hour_changed', { hour: 9 })
+    await eventBus.emit('game:hour_changed', { minute: 0, hour: 9 })
     expect(player.base['射精欲']).toBe(1000)
   })
 })

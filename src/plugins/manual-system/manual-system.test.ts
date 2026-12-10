@@ -5,13 +5,16 @@
 
 import { describe, it, expect, beforeEach } from 'vitest'
 import { onLoad, onEnable } from './index'
+import { onLoad as invOnLoad } from '../inventory-system/index'
 import { manualState, practice, grantLayers, unlockCap, listManuals, grantAbility, syncManualGrants } from './manual'
 import { equip, unequip, slots, listEquipped } from './internal'
 import { settleKillExp, killLedgerKey } from './economy'
 import { onSkillUsed, levelCapProvider, skillCostProvider } from './skills'
 import { __resetManualContext } from './context'
 import { entitySystem } from '../../core/entity-system'
-import { modLoader, parseModData } from '../../core/mod-loader'
+import { getItems } from '../inventory-system/load'
+import { parseModData } from '../../core/mod-parse'
+import { setCurrentMod } from '../../core/mod-state'
 import { bindingResolver } from '../../core/binding-resolver'
 import { gameContext } from '../../core/game-context'
 import { apiSystem } from '../../core/api'
@@ -24,16 +27,19 @@ import { getEntityAttr, readRawAttr, applyAttrDelta } from '../../core/entity-ut
 import { conditionRegistry } from '../../core/condition-registry'
 import { onEnable as abilitiesOnEnable, __resetAbilityGrowthProviders } from '../ability-progression/index'
 import { rawTomlMap } from './manual.test.fixture'
+import { getTalents, getAbilities } from '../ability-progression/load'
+import { onLoad as abilityOnLoad } from '../ability-progression/index'
+import { runDefinitionLoaders, runPostDefinitionValidators } from '../../core/definition-registry'
 
 function loadTestMod(): ReturnType<typeof parseModData> {
   const mod = parseModData('manual-test', rawTomlMap)
-  ;(modLoader as any).loadedMod = mod
+  setCurrentMod(mod)
   bindingResolver.loadBindings(mod.bindings)
   conditionRegistry.clear()
   conditionRegistry.registerFromAttributes(mod.attributes)
   configureAttributeEval({
     definitions: mod.attributes as any,
-    defs: { items: mod.items, abilities: mod.abilities, talentDefs: mod.talentDefs },
+    defs: { get items() { return getItems() }, abilities: getAbilities(), get talentDefs() { return getTalents() } },
   })
   return mod
 }
@@ -84,6 +90,10 @@ beforeEach(() => {
   abilitiesOnEnable(makeMockCtx())
   const ctx = makeMockCtx()
   onLoad(ctx)
+  invOnLoad(ctx)
+  abilityOnLoad(ctx)
+  runDefinitionLoaders(rawTomlMap, mod, 'manual-test')
+  runPostDefinitionValidators(mod, 'manual-test')
   onEnable(ctx)
   void mod
 })
@@ -304,9 +314,8 @@ describe('内功装配（槽位 = 属性有效值）', () => {
   })
 
   it('槽位满 → 拒绝第二本；内功位 = -1 → 无限', () => {
-    const mod = modLoader.getMod() as any
     // 造第二本可装配内功
-    mod.abilities['龟息功'].max_level = 10
+    getAbilities()['龟息功'].max_level = 10
     player().abilities['龟息功'] = { level: 1, xp: 0 }
 
     expect(equip('player_01', '九阴真经心法').ok).toBe(true)
@@ -320,7 +329,7 @@ describe('内功装配（槽位 = 属性有效值）', () => {
 
     player().base['内功位'] = -1                                 // 无限
     expect(slots('player_01')).toMatchObject({ unlimited: true, total: -1 })
-    mod.abilities['第三内功'] = { name: '第三内功', type: 'passive', max_level: 10, equipped_mods: [{ attr: '轻灵', flat: 1 }] }
+    getAbilities()['第三内功'] = { id: '第三内功', name: '第三内功', type: 'passive', max_level: 10, tags: [], equipped_mods: [{ attr: '轻灵', flat: 1 }] }
     player().abilities['第三内功'] = { level: 1, xp: 0 }
     expect(equip('player_01', '第三内功').ok).toBe(true)
   })
@@ -416,9 +425,8 @@ describe('技能经验（用技能涨经验）与补升', () => {
   })
 
   it('无依赖秘籍的技能不受钳制（提供者返回 null）', () => {
-    const mod = modLoader.getMod() as any
-    mod.abilities['野球拳'] = { name: '野球拳', type: 'active', max_level: 5 }
-    expect(levelCapProvider('player_01', '野球拳', mod.abilities['野球拳'])).toBeNull()
+    getAbilities()['野球拳'] = { id: '野球拳', name: '野球拳', type: 'active', max_level: 5, tags: [] }
+    expect(levelCapProvider('player_01', '野球拳', getAbilities()['野球拳'])).toBeNull()
   })
 
   it('技能蓝耗提供者：技能没写 cost → 按秘籍品级表给（三流 170）', () => {

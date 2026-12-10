@@ -287,7 +287,7 @@ function initPregnancy(char: any): void {
 function calcMilkMax(char: any): number {
   let bust: number | null = null
   try {
-    const v = apiSystem.callSync('body-shape', 'getBust', char?.id)
+    const v = apiSystem.callSync('body-shape', 'getSnapshot', char?.id, { only: ['bust'] })?.bust
     if (typeof v === 'number' && Number.isFinite(v)) bust = v
   } catch {
     // body-shape-system 未启用/未注册：沿用旧默认 150

@@ -10,7 +10,7 @@
 // 单位：存储/公式用「围度（周长 cm）」；内容面（条件路径/API 入参）用「直径 cm」，此处负责换算。
 
 import { ATTR } from '../../core/entity-utils'
-import type { BodyShapePenisFallbackDef, FeatureGrowthDef, PenisGenerationDef } from '../../core/mod-types'
+import type { BodyShapePenisFallbackDef, FeatureGrowthDef, PenisGenerationDef } from './types'
 import { errorReporter } from '../../core/error-reporter'
 import { tierOf, type TierTable } from './tiers'
 import {

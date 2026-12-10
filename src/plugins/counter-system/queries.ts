@@ -4,7 +4,7 @@
 // 带初始规则的读数一律经视图（声明式，作者显式选择语义）。
 
 import { entitySystem } from '../../core/entity-system'
-import type { CounterDef, CounterViewDef } from '../../core/mod-types'
+import type { CounterDef, CounterViewDef } from './types'
 import { getByPath } from './store'
 import { getViews, getDefForChar } from './register'
 import { META_KEY, REAL_SEG } from './types'

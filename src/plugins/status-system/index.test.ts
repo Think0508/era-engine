@@ -19,6 +19,7 @@ import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { getEntityAttr, readRawAttr } from '../../core/entity-utils'
 import { onLoad as effectOnLoad, onEnable as effectOnEnable } from '../effect-system/index'
 import { onLoad, onEnable, applyStatus, removeStatus, effectiveStack } from './index'
+import { getStatusEffects } from './load'
 
 const stubCtx: any = {
   api: apiSystem,
@@ -51,6 +52,8 @@ describe('status-system —— expiresAt + 层数三层模型 + 属性修正生�
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     onLoad(stubCtx)
+    // 注释：状态定义 loader 在 onLoad 注册，boot 在两阶段之间运行（测试手动补跑同一管线）
+    modLoader.applyDefinitionLoaders()
     onEnable(stubCtx)
   })
 
@@ -225,10 +228,9 @@ describe('status-system —— expiresAt + 层数三层模型 + 属性修正生�
   })
 
   it('on_apply_effects / on_remove_effects 机制保留（仅限非属性效果）', async () => {
-    const mod = modLoader.getMod()!
     const seen: string[] = []
     effectTypeRegistry.register('probe_status_effect', (params: any) => { seen.push(String(params.tag)); return true })
-    mod.statusEffects['probe_status'] = {
+    getStatusEffects()['probe_status'] = {
       id: 'probe_status', name: '探针', description: '', category: 'neutral',
       duration: 60, tick_interval: 0, stackable: false, max_stack: 1,
       on_apply_effects: [{ type: 'probe_status_effect', params: { tag: 'apply' } }],
@@ -242,7 +244,7 @@ describe('status-system —— expiresAt + 层数三层模型 + 属性修正生�
       await flushEffects()
       expect(seen).toEqual(['apply', 'remove'])
     } finally {
-      delete mod.statusEffects['probe_status']
+      delete getStatusEffects()['probe_status']
     }
   })
 
@@ -272,9 +274,8 @@ describe('status-system —— expiresAt + 层数三层模型 + 属性修正生�
   })
 
   it('顶上的属性修正到期时刻跟随状态（强度不降级：衰减后再顶上不会让 buff 先过期）', () => {
-    const mod = modLoader.getMod()!
     // 同时有层数概念（会衰减）与属性修正的状态——衰减会让"新算出的强度"低于已存条目强度
-    mod.statusEffects['probe_decay_attr'] = {
+    getStatusEffects()['probe_decay_attr'] = {
       id: 'probe_decay_attr', name: 'probe', description: '', category: 'buff',
       duration: 600, tick_interval: 0, stackable: false, max_stack: 10,
       stack_decay: { every: 60, amount: 1 },
@@ -296,14 +297,13 @@ describe('status-system —— expiresAt + 层数三层模型 + 属性修正生�
       expect(p.attr_mods.find((m: any) => m.id === modId)?.expiresAt).toBe(entry.expiresAt)
       expect(p.attr_mods.find((m: any) => m.id === modId)?.strength).toBe(5) // 强度不降级（D5）
     } finally {
-      delete mod.statusEffects['probe_decay_attr']
+      delete getStatusEffects()['probe_decay_attr']
     }
   })
 
   it('已过期未落账的条目不应答查找：三处答案一致，且不让新的较低层数施加静默无效', async () => {
-    const mod = modLoader.getMod()!
     // 无衰减的状态：死后层数不会被投影抹平，最能暴露"死条目挡住新施加"
-    mod.statusEffects['probe_plain_stack'] = {
+    getStatusEffects()['probe_plain_stack'] = {
       id: 'probe_plain_stack', name: 'probe', description: '', category: 'debuff',
       duration: 60, tick_interval: 0, stackable: false, max_stack: 10,
     }
@@ -331,7 +331,7 @@ describe('status-system —— expiresAt + 层数三层模型 + 属性修正生�
       expect(player().status_effects.some((s: any) => s.id === 'probe_plain_stack')).toBe(false) // 原始数组也干净
       expect(conditionEngine.evaluate('selected.status.probe_plain_stack == true', ctx)).toBe(false)
     } finally {
-      delete mod.statusEffects['probe_plain_stack']
+      delete getStatusEffects()['probe_plain_stack']
     }
   })
 
@@ -428,9 +428,8 @@ describe('status-system —— expiresAt + 层数三层模型 + 属性修正生�
 
   // ── 条件路径的既有消费者（字段改名的静默回归防线）──────────────────────────
   it('条件路径兼容：状态存在性 / 条目形状检查 / .stack（有效层数）/ .remaining（剩余分钟）', async () => {
-    const mod = modLoader.getMod()!
     // 注入一条 ASCII id 的层数修正来源（层数条件用已定义状态名 醉意，避免扫描器判"未定义名"）
-    mod.statusEffects['probe_stack_minus'] = {
+    getStatusEffects()['probe_stack_minus'] = {
       id: 'probe_stack_minus', name: 'probe', description: '', category: 'neutral',
       duration: 120, tick_interval: 0, stackable: false, max_stack: 1,
       stack_mods: [{ status: '醉意', value: -1 }],
@@ -460,7 +459,7 @@ describe('status-system —— expiresAt + 层数三层模型 + 属性修正生�
       setTime(9)
       expect(conditionEngine.evaluate('selected.status.醉意.remaining == 60', ctx)).toBe(true)
     } finally {
-      delete mod.statusEffects['probe_stack_minus']
+      delete getStatusEffects()['probe_stack_minus']
     }
   })
 })

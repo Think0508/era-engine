@@ -12,6 +12,7 @@
 // 上报姿态沿用本项目战斗校验既有写法（errorReporter.report + 条目名 + 建议，见上层规则集插件）。
 
 import { errorReporter } from '../../core/error-reporter'
+import { getBattleEffects } from './load'
 import { modLoader } from '../../core/mod-loader'
 
 /**
@@ -22,7 +23,7 @@ import { modLoader } from '../../core/mod-loader'
 export function validateBattleEffectDefs(): number {
   const mod = modLoader.getMod()
   if (!mod) return 0
-  const defs = mod.battleEffects ?? {}
+  const defs = getBattleEffects()
   // 属性定义的权威 = mod.attributes（mod-loader 就是把它注入属性有效值管线的）：
   // 属性不在这里 → 运行时管线不会认它 → 修正被静默丢弃。
   const attrs = (mod as any).attributes ?? {}

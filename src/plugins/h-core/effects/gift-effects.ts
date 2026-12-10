@@ -5,10 +5,10 @@
 import { effectTypeRegistry } from '../../../core/effect-type-registry'
 import { entitySystem } from '../../../core/entity-system'
 import { eventBus } from '../../../core/event-bus'
-import { modLoader } from '../../../core/mod-loader'
 import { ATTR } from '../../../core/entity-utils'
 import { calcFavorability } from '../settle/favorability'
 import { calcTrust } from '../settle/trust'
+import { getHConfig } from '../load-config'
 
 export function registerGiftEffects(): void {
   // ═══════════════════════════════════════════════════════════
@@ -41,13 +41,13 @@ export function registerGiftEffects(): void {
       const ch = entitySystem.get('character', id) as any
       if (!ch) continue
       if (mode === 'apology') {
-        const angerAttr = (modLoader.getMod()?.hConfig as any)?.gift_anger_attr ?? ATTR.ANGER
+        const angerAttr = getHConfig()?.gift_anger_attr ?? ATTR.ANGER
         if (ch.base) ch.base[angerAttr] = 0
         // 道歉礼物同时清除“被玩家惹火”标记（erArk 道歉效果 341 同语义）
         if (!ch.sp_flag) ch.sp_flag = {}
         ch.sp_flag.angry_with_player = false
-        const favorAttr = (modLoader.getMod()?.hConfig as any)?.favorability_attr ?? ATTR.FAVORABILITY
-        const kindnessAttr = (modLoader.getMod()?.hConfig as any)?.kindness_attr ?? ATTR.FONDNESS
+        const favorAttr = getHConfig()?.favorability_attr ?? ATTR.FAVORABILITY
+        const kindnessAttr = getHConfig()?.kindness_attr ?? ATTR.FONDNESS
         if (ch.base) {
           ch.base[favorAttr] = (ch.base[favorAttr] ?? 0) + 10
           ch.base[kindnessAttr] = (ch.base[kindnessAttr] ?? 0) + 10
@@ -58,20 +58,19 @@ export function registerGiftEffects(): void {
       // favor
       const base = (_p.favor_base as number) ?? 10
       let mult = (_p.talk_multiplier as number) ?? 1
-      const mod = modLoader.getMod()
-      const talkAbilityId = (mod?.hConfig as any)?.gift_talk_ability_id ?? '话术技能'
+      const talkAbilityId = getHConfig()?.gift_talk_ability_id ?? '话术技能'
       const talkLv = ch.abilities?.[talkAbilityId]?.level ?? 0
       if (talkLv > 0) {
-        const adjTable = (mod?.hConfig as any)?.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
+        const adjTable = getHConfig()?.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
         mult *= adjTable[Math.min(Math.max(0, talkLv), 10)] ?? 4.0
       }
-      const favorAttr = (mod?.hConfig as any)?.favorability_attr ?? ATTR.FAVORABILITY
+      const favorAttr = getHConfig()?.favorability_attr ?? ATTR.FAVORABILITY
       if (ch.base) {
         ch.base[favorAttr] = (ch.base[favorAttr] ?? 0) + calcFavorability(id, Math.floor(base * mult))
       }
       const trustBase = (_p.trust_base as number) ?? 0
       if (trustBase > 0) {
-        const trustAttr = (mod?.hConfig as any)?.trust_attr ?? ATTR.TRUST
+        const trustAttr = getHConfig()?.trust_attr ?? ATTR.TRUST
         if (ch.base) ch.base[trustAttr] = (ch.base[trustAttr] ?? 0) + calcTrust(id, Math.floor(trustBase * mult))
       }
       eventBus.emit('character:changed', { id })

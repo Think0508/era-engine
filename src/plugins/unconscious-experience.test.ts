@@ -35,7 +35,7 @@ describe('无意识/隐奸经验数字键（B9）', () => {
     npc.h_state = { is_h: true }
     npc.sp_flag = npc.sp_flag ?? {}
     npc.sp_flag.unconscious_h = 3
-    await eventBus.emit('game:execution_end', { timeCost: 10 })
+    await eventBus.emit('game:execution_end', { commandId: '', timeCost: 10 })
     expect(npc.experience?.['125']).toBe(1)
     expect(npc.experience?.['time_stop_rape']).toBeUndefined()
     const player = entitySystem.get('character', 'player') as any
@@ -54,7 +54,7 @@ describe('无意识/隐奸经验数字键（B9）', () => {
     const target = entitySystem.get('character', 'test_girl') as any
     target.experience = {}
     player.experience = {}
-    await eventBus.emit('game:execution_end', { timeCost: 10 })
+    await eventBus.emit('game:execution_end', { commandId: '', timeCost: 10 })
     expect(player.experience['35']).toBe(1)
     expect(player.experience['hidden_sex']).toBeUndefined()
     expect(target.experience['35']).toBe(1)

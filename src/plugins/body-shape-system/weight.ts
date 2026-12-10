@@ -5,7 +5,7 @@
 // 阶段 = age 缺失/>=18 ? 成人 : 儿童；无档位/镜像；不耦合身高/BMI/体脂率。
 // 女性：沿用 root sex_to_apply。
 
-import type { FeatureGrowthDef, WeightGenerationDef } from '../../core/mod-types'
+import type { FeatureGrowthDef, WeightGenerationDef } from './types'
 import { errorReporter } from '../../core/error-reporter'
 import { effectiveAgeFor, growthFactor, growthStage, sampleWeight } from './generate'
 

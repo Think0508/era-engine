@@ -13,6 +13,8 @@ import { entitySystem } from '../../core/entity-system'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { errorReporter } from '../../core/error-reporter'
 import { registerGameStateProvider } from '../../core/save-system'
+import { registerDefinitionLoader } from '../../core/definition-registry'
+import { loadGainRules, loadAchievements } from './load'
 import {
   compileRules, invalidateRules, checkAutoForChar, checkAutoAll,
   queryManualCandidates, confirmManual, checkEventRule, getCompiledRules,
@@ -61,8 +63,10 @@ function registerEventListeners(): void {
   }
 }
 
-// 注释：onLoad——注册效果类型（grant_talent / remove_talent）
+// 注释：onLoad——注册定义 loader + 效果类型（grant_talent / remove_talent）
 export function onLoad(_ctx: PluginContext): void {
+  registerDefinitionLoader({ type: 'gain_rule', owner: 'gain-rule-system', load: (raw, _mod, modName) => loadGainRules(raw, modName) })
+  registerDefinitionLoader({ type: 'achievement', owner: 'gain-rule-system', load: (raw, _mod, modName) => loadAchievements(raw, modName) })
   // grant_talent——让目标角色获得天赋（存在=1，写日志，处理 replace 升级链）
   effectTypeRegistry.register('grant_talent', (params: any, execCtx: any) => {
     const ids = (execCtx._targetIds as string[]) ?? []

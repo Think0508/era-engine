@@ -4,20 +4,26 @@
 
 import { describe, it, expect, beforeEach } from 'vitest'
 import { checkUpgrade } from './index'
-import { settleJuelConversion } from '../../core/juel-settle'
+import { settleJuelConversion } from './juel-settle'
 import { entitySystem } from '../../core/entity-system'
-import { modLoader, parseModData } from '../../core/mod-loader'
+import { modLoader } from '../../core/mod-loader'
+import { parseModData } from '../../core/mod-parse'
+import { setCurrentMod } from '../../core/mod-state'
 import { bindingResolver } from '../../core/binding-resolver'
 import { gameContext } from '../../core/game-context'
 import { eventBus } from '../../core/event-bus'
 import { narrativeLog } from '../../core/narrative-log'
 import { errorReporter } from '../../core/error-reporter'
 import { rawTomlMap } from './growth.test.fixture'
+import { getAbilities, loadAbilities, loadJuels } from './load'
+import { clearDefinitionData, putDefinition } from '../../core/definition-registry'
 
 async function loadTestMod(): Promise<void> {
   const mod = parseModData('growth-test', rawTomlMap)
-  ;(modLoader as any).loadedMod = mod
+  setCurrentMod(mod)
   bindingResolver.loadBindings(mod.bindings)
+  putDefinition('ability', loadAbilities(rawTomlMap, 'growth-test'))
+  putDefinition('juel', loadJuels(rawTomlMap, 'growth-test'))
 }
 
 function makeChar(id: string, overrides: Record<string, any> = {}): any {
@@ -28,7 +34,7 @@ function makeChar(id: string, overrides: Record<string, any> = {}): any {
     if (!e.abilities) e.abilities = {}
     const mod = modLoader.getMod()
     if (mod) {
-      for (const abilityId of Object.keys(mod.abilities)) {
+      for (const abilityId of Object.keys(getAbilities())) {
         if (!e.abilities[abilityId]) e.abilities[abilityId] = { level: 0, xp: 0 }
       }
     }
@@ -39,7 +45,7 @@ function makeChar(id: string, overrides: Record<string, any> = {}): any {
   const abilities: Record<string, any> = {}
   const mod = modLoader.getMod()
   if (mod) {
-    for (const abilityId of Object.keys(mod.abilities)) {
+    for (const abilityId of Object.keys(getAbilities())) {
       abilities[abilityId] = { level: 0, xp: 0 }
     }
   }
@@ -60,6 +66,7 @@ function makeChar(id: string, overrides: Record<string, any> = {}): any {
 }
 
 beforeEach(() => {
+  clearDefinitionData()
   entitySystem.clear()
   errorReporter.clear()
   narrativeLog.clear()
@@ -199,13 +206,12 @@ describe('checkUpgrade 条件驱动升级', () => {
 
   it('ability-upgrades.toml patch 只在 mod 未写字段时应用（三层 override 语义）', async () => {
     await loadTestMod()
-    const mod = modLoader.getMod() as any
     // 玄功：abilities.toml 未写 mode → patch 生效（condition + 2 条升级）
-    expect(mod.abilities['玄功'].mode).toBe('condition')
-    expect(mod.abilities['玄功'].upgrades.length).toBe(2)
+    expect(getAbilities()['玄功'].mode).toBe('condition')
+    expect(getAbilities()['玄功'].upgrades!.length).toBe(2)
     // 采药：abilities.toml 显式写了 mode/upgrades → patch（无采药条目）不覆盖
-    expect(mod.abilities['采药'].mode).toBe('condition')
-    expect(mod.abilities['采药'].upgrades.length).toBe(3)
+    expect(getAbilities()['采药'].mode).toBe('condition')
+    expect(getAbilities()['采药'].upgrades!.length).toBe(3)
   })
 })
 
@@ -371,7 +377,7 @@ describe('性能基准（500 技能 × 500 NPC）', () => {
       '/mods/perf-test/definitions/abilities.toml': abilitiesToml.join('\n'),
       '/mods/perf-test/characters/roster.toml': roster.join('\n'),
     } as Record<string, string>)
-    ;(modLoader as any).loadedMod = mod
+    setCurrentMod(mod)
     for (const [, char] of mod.entities.get('character')!) {
       entitySystem.register('character', (char as any).id, char)
     }

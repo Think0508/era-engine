@@ -76,6 +76,7 @@ describe('B4-B7 SEX/drug 避孕药（6108/6109）', () => {
     inventoryOnLoad(stubCtx)
     await inventoryOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     sleepOnLoad(stubCtx)
     await sleepOnEnable(stubCtx)

@@ -4,7 +4,8 @@
 
 import { entitySystem } from '../../../core/entity-system'
 import { gameContext } from '../../../core/game-context'
-import { modLoader } from '../../../core/mod-loader'
+import { getDefinition } from '../../../core/definition-registry'
+import type { SleepConfig } from '../types'
 import { getEntityAttr, ATTR } from '../../../core/entity-utils'
 import { isSleeping, getSleepLevel } from '../sleep-state'
 
@@ -33,7 +34,7 @@ const TIRED_GE_75_THRESHOLD = 120
 
 // 睡眠时间窗口（Q2 定案）：≥ plan_to_sleep_time 或 < plan_to_wake_time（跨零点）
 export function isSleepTimeWindow(): boolean {
-  const cfg = modLoader.getMod()?.sleepConfig
+  const cfg = getDefinition<SleepConfig>('sleep_config')
   const [wH, wM] = cfg?.plan_to_wake_time ?? [6, 0]
   const [sH, sM] = cfg?.plan_to_sleep_time ?? [18, 0]
   const t = gameContext.getContext().time

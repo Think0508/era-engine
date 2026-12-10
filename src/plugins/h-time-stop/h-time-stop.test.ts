@@ -23,6 +23,7 @@ import { onLoad as npcAiOnLoad, onEnable as npcAiOnEnable } from '../h-npc-ai/in
 import { onLoad as combatBaseOnLoad } from '../combat-base/index'
 import { registerHiddenSexPremises } from '../h-hidden/premises'
 import { onLoad as gainRuleOnLoad, onEnable as gainRuleOnEnable } from '../gain-rule-system/index'
+import { onLoad as abilityOnLoad } from '../ability-progression/index'
 import { eventBus } from '../../core/event-bus'
 import { makeTestExecCtx } from '../../utils/test-helpers'
 import { registerRuntimeMod, removeRuntimeMod } from '../../core/attribute-eval'
@@ -57,6 +58,8 @@ describe('h-time-stop 资源统一（TSP → 精力）', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    // 注释：指令定义 owner=h-core，在 onEnable 注册指令前补跑定义 loader
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     // 注释：隐奸前提的 owner 是 h-hidden（time_stop_h 指令引用 NOT_SHOW_NON_H_IN_HIDDEN_SEX）；
     // 只注册前提，不 boot 整个 h-hidden
@@ -79,7 +82,10 @@ describe('h-time-stop 资源统一（TSP → 精力）', () => {
     npcAiOnLoad(stubCtx)
     await npcAiOnEnable(stubCtx)
     // 注释：gain-rule-system 接管天赋自动获得（checkTalentGain 迁移后的统一调度点）
+    abilityOnLoad(stubCtx)
     gainRuleOnLoad(stubCtx)
+    // 注释：定义 loader 在 onLoad 注册，boot 在两阶段之间运行（测试手动补跑）
+    modLoader.applyDefinitionLoaders()
     await gainRuleOnEnable(stubCtx)
 
     // 玩家（test-mod roster 已注册）——NPC 手动注册

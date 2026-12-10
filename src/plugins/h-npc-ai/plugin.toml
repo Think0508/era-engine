@@ -12,6 +12,11 @@ name = "H 内 NPC AI"
 version = "1.0.0"
 description = "H 场景中的 NPC AI——时间片状态判定/疲劳退出/逆推（主动H）/群交 AI（复刻 erArk handle_npc_ai_in_h.py）"
 
+dependencies = [
+  { plugin = "h-core", version = "^1.0.0" },
+  { plugin = "sleep-system", version = "^1.0.0" },
+]
+
 [data_dependencies]
 provides = ["h-npc-ai:ready"]
 depends_on = ["h:ready", "group-sex:ready", "npc-ai:ready", "effects:ready"]

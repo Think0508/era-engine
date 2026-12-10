@@ -5,11 +5,19 @@
 // 用真实上下文 evaluate 不抛 + 返回 boolean。
 
 import { describe, it, expect, beforeAll } from 'vitest'
-import { modLoader, type LoadedMod } from '../core/mod-loader'
+import { modLoader } from '../core/mod-loader'
+import { getAiTargets } from './npc-ai-system/load'
+import { getTalents, getAbilities } from './ability-progression/load'
+import type { LoadedMod } from '../core/mod-types'
 import { gameContext } from '../core/game-context'
 import { conditionEngine } from '../core/condition-engine'
 import type { GameContext } from '../core/types'
 import { bootTestPlugins } from '../utils/test-helpers'
+import { getHConfig } from './h-core/load-config'
+import { getInstructions } from './h-core/instruction-load'
+import { getDialogueLineDefinitions } from './dialogue-system/dialogue-load'
+import { getConversations } from './dialogue-system/conversation-load'
+import { getQuests } from './quest-system/quest-load'
 
 describe('全模组条件运行时求值冒烟', () => {
   let mod: LoadedMod
@@ -45,7 +53,7 @@ describe('全模组条件运行时求值冒烟', () => {
 
   it('指令 condition/premises 全部可求值', () => {
     const bad: string[] = []
-    for (const inst of mod.instructions ?? []) {
+    for (const inst of getInstructions()) {
       if (inst.condition) evalCond(inst.condition, `指令 ${inst.id}`, bad)
       evalPremises(inst.premises, `指令 ${inst.id}`, bad)
     }
@@ -54,9 +62,10 @@ describe('全模组条件运行时求值冒烟', () => {
 
   it('口上 condition 全部可求值（场景通用/角色通用/角色专属）', () => {
     const bad: string[] = []
-    for (const l of mod.sceneDialogue ?? []) if (l.condition) evalCond(l.condition, `场景口上 ${l.scene}`, bad)
-    for (const l of mod.characterDialogue ?? []) if (l.condition) evalCond(l.condition, `角色通用口上 ${l.scene}`, bad)
-    for (const lines of mod.characterSpecificDialogue?.values() ?? []) {
+    const dialogueLines = getDialogueLineDefinitions()
+    for (const l of dialogueLines.sceneLines) if (l.condition) evalCond(l.condition, `场景口上 ${l.scene}`, bad)
+    for (const l of dialogueLines.characterLines) if (l.condition) evalCond(l.condition, `角色通用口上 ${l.scene}`, bad)
+    for (const lines of dialogueLines.characterSpecific.values()) {
       for (const l of lines) if (l.condition) evalCond(l.condition, `角色专属口上 ${l.scene}`, bad)
     }
     expect(bad.slice(0, 20)).toEqual([])
@@ -64,7 +73,7 @@ describe('全模组条件运行时求值冒烟', () => {
 
   it('对话树 condition/选项 condition 全部可求值', () => {
     const bad: string[] = []
-    const convs = mod.conversations
+    const convs = getConversations()
     for (const group of [convs?.character?.values(), convs?.global?.values(), convs?.quest?.values(), convs?.event?.values()]) {
       if (!group) continue
       for (const conv of group) {
@@ -85,7 +94,7 @@ describe('全模组条件运行时求值冒烟', () => {
 
   it('任务 condition 全部可求值（auto_start/steps）', () => {
     const bad: string[] = []
-    for (const quest of mod.quests?.values() ?? []) {
+    for (const quest of getQuests().values()) {
       if (quest.auto_start_condition) evalCond(quest.auto_start_condition, `任务 ${quest.id} auto_start`, bad)
       for (const step of quest.steps ?? []) {
         if (step.condition) evalCond(step.condition, `任务 ${quest.id}.${step.id}`, bad)
@@ -104,13 +113,13 @@ describe('全模组条件运行时求值冒烟', () => {
 
   it('天赋/状态效果/能力 condition 全部可求值', () => {
     const bad: string[] = []
-    for (const [id, def] of Object.entries(mod.talentDefs ?? {})) {
+    for (const [id, def] of Object.entries(getTalents())) {
       if (def.gain?.condition) evalCond(def.gain.condition, `天赋 ${id}.gain`, bad)
       for (const m of def.modifiers ?? []) {
         if (m.condition) evalCond(m.condition, `天赋 ${id}.modifier`, bad)
       }
     }
-    for (const [id, def] of Object.entries(mod.abilities ?? {})) {
+    for (const [id, def] of Object.entries(getAbilities() ?? {})) {
       if (def.condition) evalCond(def.condition, `能力 ${id}`, bad)
     }
     expect(bad.slice(0, 20)).toEqual([])
@@ -118,7 +127,7 @@ describe('全模组条件运行时求值冒烟', () => {
 
   it('NPC AI 目标 condition/premises 全部可求值', () => {
     const bad: string[] = []
-    for (const t of mod.aiTargets ?? []) {
+    for (const t of getAiTargets()) {
       if (t.condition) evalCond(t.condition, `AI 目标 ${t.id}`, bad)
       evalPremises(t.premises, `AI 目标 ${t.id}`, bad)
     }
@@ -136,7 +145,7 @@ describe('全模组条件运行时求值冒烟', () => {
 
   it('判定修正 condition 全部可求值', () => {
     const bad: string[] = []
-    const adjustments = (mod.hConfig as any)?.judge?.adjustments as Record<string, { condition: string }[]> | undefined
+    const adjustments = getHConfig()?.judge?.adjustments as Record<string, { condition: string }[]> | undefined
     if (adjustments) {
       for (const [judgeClass, entries] of Object.entries(adjustments)) {
         for (const entry of entries) {
@@ -156,7 +165,7 @@ describe('全模组条件运行时求值冒烟', () => {
   })
 
   it('hConfig talk.situations 前提引用已注册', () => {
-    const situations = (mod.hConfig as any)?.talk?.situations as { premises?: string[] }[] | undefined
+    const situations = getHConfig()?.talk?.situations as { premises?: string[] }[] | undefined
     const registered = new Set(conditionEngine.getRegisteredPremiseIds())
     const missing: string[] = []
     for (const s of situations ?? []) {

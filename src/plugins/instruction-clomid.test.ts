@@ -76,6 +76,7 @@ describe('B4-B7 SEX/drug clomid（6107）', () => {
     inventoryOnLoad(stubCtx)
     await inventoryOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     sleepOnLoad(stubCtx)
     await sleepOnEnable(stubCtx)

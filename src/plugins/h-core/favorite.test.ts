@@ -45,6 +45,7 @@ describe('favorite（喜欢的体位/部位）', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
 
     for (const id of ['npc_1', 'npc_fav', 'npc_nofav']) {

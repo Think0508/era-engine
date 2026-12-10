@@ -7,16 +7,22 @@
 
 import type { PluginContext } from '../../core/types'
 import { entitySystem } from '../../core/entity-system'
-import { modLoader } from '../../core/mod-loader'
 import { apiSystem } from '../../core/api'
-import type { SetDef } from '../../core/mod-loader'
+import { registerDefinitionLoader } from '../../core/definition-registry'
+import type { SetDef } from './types'
+import { getSets, loadSets } from './load'
 
 // 注释：记录角色当前激活的套装 bonus（用于失去件时移除——移除逻辑依赖套装系统整体设计，未实现）
 // Map<charId, Set<bonusKey>>
 const activeSetBonuses = new Map<string, Set<string>>()
 
 export function onLoad(_ctx: PluginContext): void {
-  // 注释：set-system 无 effect type 注册
+  // 注释：套装定义的 schema/loader 归本插件；boot 在 onLoad 之后运行。
+  registerDefinitionLoader({
+    type: 'set',
+    owner: 'set-system',
+    load: (raw, _mod, modName) => loadSets(raw, modName),
+  })
 }
 
 export function onEnable(ctx: PluginContext): void {
@@ -54,15 +60,13 @@ export function onEnable(ctx: PluginContext): void {
 // apiSystem.call 无 await（fire-and-forget），效果执行与后续逻辑/测试断言竞态
 // 2026-08-14：加 applyNew 参数——读档重建账本时 false（效果已落实体，不重复执行）
 async function checkSetsForChar(charId: string, applyNew = true): Promise<void> {
-  const mod = modLoader.getMod()
-  if (!mod) return
   const char = entitySystem.get('character', charId) as any
   if (!char) return
 
   const currentActive = activeSetBonuses.get(charId) ?? new Set<string>()
   const newActive = new Set<string>()
 
-  for (const setDef of mod.sets) {
+  for (const setDef of getSets()) {
     // 注释：计算角色拥有多少套装成员
     const memberCount = countSetMembers(char, setDef)
     // 注释：检查各档 bonus

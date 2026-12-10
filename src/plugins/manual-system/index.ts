@@ -18,17 +18,49 @@ import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { eventBus } from '../../core/event-bus'
 import { gameContext } from '../../core/game-context'
 import { apiSystem } from '../../core/api'
+import type { AbilityApi } from '../ability-progression/api-types'
+
+const abilities = apiSystem.bindSync<AbilityApi>('abilities')
 import { entitySystem } from '../../core/entity-system'
 import { applyAttrDelta } from '../../core/entity-utils'
 import { errorReporter } from '../../core/error-reporter'
+import { registerDefinitionLoader, registerPostDefinitionValidator } from '../../core/definition-registry'
 import { config } from './context'
+import { loadManualConfig, loadManualTiers, loadManuals } from './load'
+import { validateManualAccess, validateManualDefs } from './validate'
 import { grantLayers, listManuals, manualState, practice, unlockCap } from './manual'
 import { equip, listEquipped, slots, unequip } from './internal'
 import { settleKillExp } from './economy'
 import { levelCapProvider, onSkillUsed, skillCostProvider, xpCurveProvider } from './skills'
 
-// 注释：onLoad——注册 effect 类型（不依赖任何其他插件）
+// 注释：onLoad——注册定义 loader/校验器 + effect 类型（不依赖任何其他插件）
 export function onLoad(_ctx: PluginContext): void {
+  // 注释：秘籍/品级/配置定义的 schema/loader 归本插件；boot 在 onLoad 之后运行。
+  registerDefinitionLoader({
+    type: 'manual',
+    owner: 'manual-system',
+    load: (raw, _mod, modName) => loadManuals(raw, modName),
+  })
+  registerDefinitionLoader({
+    type: 'manual_tier',
+    owner: 'manual-system',
+    load: (raw, _mod, modName) => loadManualTiers(raw, modName),
+  })
+  registerDefinitionLoader({
+    type: 'manual_config',
+    owner: 'manual-system',
+    load: (raw, _mod, modName) => loadManualConfig(raw, modName),
+  })
+  // 秘籍定义校验 + 卷册物品（manual_access）的引用与 cap 校验：跨 item × manual 两个定义类型，
+  // 必须在定义加载之后跑（2026-12-10 从 core mod-validate 迁回 owner）。
+  registerPostDefinitionValidator({
+    owner: 'manual-system',
+    run: (mod) => {
+      validateManualDefs(mod)
+      validateManualAccess()
+    },
+  })
+
   const cfg = () => config()
 
   // 修炼（唯一"花经验买层"的正规入口）：params.layers 缺省 1；0 = 连修到不能修
@@ -149,8 +181,8 @@ export function onEnable(ctx: PluginContext): void {
   // 外部提供者：层数上限（秘籍钳制）、技能经验曲线（品级表）、技能蓝耗（品级表 cost）
   // ——前两个注册给 ability-progression，第三个注册给 combat-base（战斗是唯一消费 cost 的地方）
   try {
-    apiSystem.callSync('abilities', 'registerLevelCapProvider', levelCapProvider)
-    apiSystem.callSync('abilities', 'registerXpCurveProvider', xpCurveProvider)
+    abilities.registerLevelCapProvider(levelCapProvider)
+    abilities.registerXpCurveProvider(xpCurveProvider)
   } catch (err) {
     errorReporter.report({
       source: 'manual-system', severity: 'warning',

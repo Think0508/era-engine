@@ -7,11 +7,18 @@ import type { PluginContext } from '../../core/types'
 import { eventBus } from '../../core/event-bus'
 import { apiSystem } from '../../core/api'
 import { modLoader } from '../../core/mod-loader'
+import { registerDefinitionLoader } from '../../core/definition-registry'
+import {
+  getAiTargets, loadAiTargets, loadAiBehaviors, loadAiWorkTypes, loadAiEntertainmentTypes,
+  getAiBehaviors, getAiWorkTypes, getAiEntertainmentTypes, loadNpcSpawns,
+} from './load'
 import { entitySystem } from '../../core/entity-system'
 import { applyAttrDelta, ATTR } from '../../core/entity-utils'
 import { errorReporter } from '../../core/error-reporter'
-import { registerBuiltinPreChecks } from './pre-check'
-import { registerBuiltinHandlers } from './behavior-handlers'
+import { registerBuiltinPreChecks, resetPreChecks } from './pre-check'
+import { registerBuiltinHandlers, resetBehaviorHandlers } from './behavior-handlers'
+import { resetTargetSearchDiagnostics } from './target-search'
+import { registerResettable } from '../../core/runtime-registry'
 import { registerAiPremises } from './premise/ai'
 import { runSettlePass, resetPendingQueue } from './settle-pass'
 import { handleNpcSpawns } from './spawns'
@@ -24,6 +31,43 @@ import type { BehaviorBlock } from './types'
 
 // 注释：onLoad——注册门控/处理器/前提/跳过谓词 + 校验 AI 数据
 export function onLoad(_ctx: PluginContext): void {
+  // 测试/重启用：处理器/门控表与诊断去重是模块级状态，二次启动前必须清空
+  // （否则覆盖注册会刷“重复注册”警告，且旧处理器可能闭包住旧数据）。
+  registerResettable({
+    id: 'plugin:npc-ai-system',
+    scopes: ['test'],
+    reset: () => {
+      resetBehaviorHandlers()
+      resetPreChecks()
+      resetTargetSearchDiagnostics()
+      resetPendingQueue()
+    },
+  })
+  registerDefinitionLoader({
+    type: 'ai_target',
+    owner: 'npc-ai-system',
+    load: (raw) => loadAiTargets(raw),
+  })
+  registerDefinitionLoader({
+    type: 'ai_behavior',
+    owner: 'npc-ai-system',
+    load: (raw, _mod, modName) => loadAiBehaviors(raw, modName),
+  })
+  registerDefinitionLoader({
+    type: 'ai_work_type',
+    owner: 'npc-ai-system',
+    load: (raw, _mod, modName) => loadAiWorkTypes(raw, modName),
+  })
+  registerDefinitionLoader({
+    type: 'ai_entertainment_type',
+    owner: 'npc-ai-system',
+    load: (raw, _mod, modName) => loadAiEntertainmentTypes(raw, modName),
+  })
+  registerDefinitionLoader({
+    type: 'npc_spawn',
+    owner: 'npc-ai-system',
+    load: (raw, _mod, modName) => loadNpcSpawns(raw, modName),
+  })
   registerBuiltinPreChecks()
   registerBuiltinHandlers()
   registerAiPremises()
@@ -46,7 +90,6 @@ export function onLoad(_ctx: PluginContext): void {
   // 2026-08-10 排查修复：H 标志在 h_state.is_h（h-core 写入）——此前误用 erArk 的
   // sp_flag.is_h（本引擎无此字段），谓词永不触发）
   registerSkipRule('in_h', (_id, entity) => entity?.h_state?.is_h === true)
-  validateAiData()
 }
 
 // 注释：onEnable——初始化行为块 + 注册 npc-ai API + 监听结算/每日事件
@@ -170,6 +213,9 @@ export function onEnable(ctx: PluginContext): void {
   ctx.events.on('game:load', () => {
     resetPendingQueue()
   })
+
+  // 注释：AI 数据校验放在 onEnable——定义 loader 在 onLoad 之后、onEnable 之前运行
+  validateAiData()
 }
 
 // 注释：NPC 每日结算（对齐 erArk past_day_settle.py:76 `if character_id:` 排除玩家；
@@ -198,9 +244,12 @@ export function dailySettle(): void {
 function validateAiData(): void {
   const mod = modLoader.getMod() as any
   if (!mod) return
+  const aiBehaviors = getAiBehaviors()
+  const aiWorkTypes = getAiWorkTypes()
+  const aiEntertainmentTypes = getAiEntertainmentTypes()
   // 目标引用的行为规格存在性
-  for (const target of (mod.aiTargets ?? []) as any[]) {
-    if (!mod.aiBehaviors?.[target.behavior?.type]) {
+  for (const target of getAiTargets() as any[]) {
+    if (!aiBehaviors?.[target.behavior?.type]) {
       errorReporter.report({
         source: 'npc-ai-system',
         severity: 'warning',
@@ -210,7 +259,7 @@ function validateAiData(): void {
     }
   }
   // 行为规格的类型处理器存在性
-  for (const [specId, spec] of Object.entries(mod.aiBehaviors ?? {}) as [string, any][]) {
+  for (const [specId, spec] of Object.entries(aiBehaviors) as [string, any][]) {
     if (!getBehaviorHandler(spec?.type)) {
       errorReporter.report({
         source: 'npc-ai-system',
@@ -221,7 +270,7 @@ function validateAiData(): void {
     }
   }
   // 工种地点存在性
-  for (const [workId, def] of Object.entries(mod.aiWorkTypes ?? {}) as [string, any][]) {
+  for (const [workId, def] of Object.entries(aiWorkTypes) as [string, any][]) {
     if (!mod.locations?.has(def?.place)) {
       errorReporter.report({
         source: 'npc-ai-system',
@@ -232,7 +281,7 @@ function validateAiData(): void {
     }
   }
   // 娱乐类型地点存在性
-  for (const [entId, def] of Object.entries(mod.aiEntertainmentTypes ?? {}) as [string, any][]) {
+  for (const [entId, def] of Object.entries(aiEntertainmentTypes) as [string, any][]) {
     if (!mod.locations?.has(def?.place)) {
       errorReporter.report({
         source: 'npc-ai-system',
@@ -243,7 +292,7 @@ function validateAiData(): void {
     }
   }
   // 工种时段格式（半开 [start, end)，0-23）——非法时段静默失效（2026-08-10 排查补缺）
-  for (const [workId, def] of Object.entries(mod.aiWorkTypes ?? {}) as [string, any][]) {
+  for (const [workId, def] of Object.entries(aiWorkTypes) as [string, any][]) {
     for (const slot of (def?.time_slots ?? []) as any[]) {
       if (!Array.isArray(slot) || slot.length !== 2 || typeof slot[0] !== 'number' || typeof slot[1] !== 'number'
         || slot[0] < 0 || slot[0] > 23 || slot[1] < 0 || slot[1] > 23 || slot[0] >= slot[1]) {
@@ -261,7 +310,7 @@ function validateAiData(): void {
     const behavior = (char as any)?.behavior
     if (!behavior) continue
     const workTypeId = behavior.work?.work_type as string | undefined
-    if (workTypeId && !mod.aiWorkTypes?.[workTypeId]) {
+    if (workTypeId && !aiWorkTypes?.[workTypeId]) {
       errorReporter.report({
         source: 'npc-ai-system',
         severity: 'warning',
@@ -272,7 +321,7 @@ function validateAiData(): void {
     const entTypes = behavior.entertainment?.types as Record<string, string> | undefined
     if (entTypes) {
       for (const [period, entId] of Object.entries(entTypes)) {
-        if (!mod.aiEntertainmentTypes?.[entId]) {
+        if (!aiEntertainmentTypes?.[entId]) {
           errorReporter.report({
             source: 'npc-ai-system',
             severity: 'warning',

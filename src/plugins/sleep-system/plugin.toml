@@ -4,6 +4,10 @@ name = "睡眠系统"
 version = "1.0.0"
 description = "睡眠系统——睡觉指令（跨天跳转）、睡眠结算对全员（erArk sleep_settle.update_sleep）、睡眠等级、睡眠状态管理（sp_flag.sleeping/unnormal_flag）、睡醒自动存档"
 
+dependencies = [
+  { plugin = "h-core", version = "^1.0.0" },
+]
+
 # 睡眠结算会重置全员 H 状态（get_h_state_reset）——必须经 h-core 的 clearHState
 [data_dependencies]
 depends_on = ["h:ready"]

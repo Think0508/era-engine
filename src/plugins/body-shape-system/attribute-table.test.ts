@@ -9,6 +9,7 @@ import { commandRegistry } from '../../core/command-registry'
 import { apiSystem } from '../../core/api'
 import { modLoader } from '../../core/mod-loader'
 import { onLoad as bsOnLoad, onEnable as bsOnEnable } from './index'
+import { bodyShapeQuery } from './query'
 
 const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry }
 
@@ -18,6 +19,7 @@ async function ensureBoot(): Promise<void> {
   booted = true
   await modLoader.loadMod('test-mod')
   bsOnLoad(stubCtx)
+  modLoader.applyDefinitionLoaders()
   bsOnEnable(stubCtx)
 }
 
@@ -25,7 +27,7 @@ function makeChar(id: string, over: any = {}): void {
   entitySystem.register('character', id, { id, name: id, base: { 性别: 2, 年龄: 16 }, talents: {}, ...over })
 }
 
-const call = async (method: string, ...args: any[]): Promise<any> => (apiSystem as any).call('body-shape', method, ...args)
+const call = async (method: string, ...args: any[]): Promise<any> => (bodyShapeQuery as any)[method](...args)
 
 function isNum(v: any): boolean { return typeof v === 'number' && Number.isFinite(v) }
 const UNDER = '下胸围'

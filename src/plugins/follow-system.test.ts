@@ -143,14 +143,14 @@ describe('follow-system 跟随系统', () => {
     expect(girl.current_location).toBe('town_square')
 
     // 注释：疲劳解除跳过（死亡角色不触发"太累了"）
-    await eventBus.emit('game:hour_changed', { hour: 12 })
+    await eventBus.emit('game:hour_changed', { minute: 0, hour: 12 })
     expect(girl.sp_flag.is_follow).toBe(1)
     expect(endedEvents).toHaveLength(0)
 
     // 注释：mode 2 强制移动跳过
     await apiSystem.call('follow', 'setMode', TEST_GIRL, 2)
     girl.current_location = 'tavern'
-    await eventBus.emit('game:hour_changed', { hour: 13 })
+    await eventBus.emit('game:hour_changed', { minute: 0, hour: 13 })
     expect(girl.current_location).toBe('tavern')
   })
 
@@ -161,7 +161,7 @@ describe('follow-system 跟随系统', () => {
     girl.base.体力 = 1
 
     const writeSpy = vi.spyOn(narrativeLog, 'write')
-    await eventBus.emit('game:hour_changed', { hour: 12 })
+    await eventBus.emit('game:hour_changed', { minute: 0, hour: 12 })
 
     expect(girl.sp_flag.is_follow).toBe(0)
     expect(writeSpy.mock.calls.some(c => String(c[0]).includes('太累了'))).toBe(true)
@@ -175,7 +175,7 @@ describe('follow-system 跟随系统', () => {
     const girl = entitySystem.get('character', TEST_GIRL) as any
     girl.base.体力 = 1
 
-    await eventBus.emit('game:hour_changed', { hour: 12 })
+    await eventBus.emit('game:hour_changed', { minute: 0, hour: 12 })
     expect(girl.sp_flag.is_follow).toBe(1)
     expect(endedEvents).toHaveLength(0)
   })
@@ -192,7 +192,7 @@ describe('follow-system 跟随系统', () => {
     girl.base.体力 = 1
     girl.base.hp = 100 // 注释：另一个插件的 hp 属性充足——若读错则不会解除
 
-    await eventBus.emit('game:hour_changed', { hour: 12 })
+    await eventBus.emit('game:hour_changed', { minute: 0, hour: 12 })
     expect(girl.sp_flag.is_follow).toBe(0)
     expect(endedEvents).toEqual([{ character: TEST_GIRL, reason: 'fatigue' }])
   })
@@ -202,7 +202,7 @@ describe('follow-system 跟随系统', () => {
     const girl = entitySystem.get('character', TEST_GIRL) as any
     girl.current_location = 'tavern'
 
-    await eventBus.emit('game:hour_changed', { hour: 13 })
+    await eventBus.emit('game:hour_changed', { minute: 0, hour: 13 })
     expect(girl.current_location).toBe('town_square')
   })
 
@@ -214,7 +214,7 @@ describe('follow-system 跟随系统', () => {
     girl.base.体力 = 1
     girl.sp_flag.unconscious_h = 3
 
-    await eventBus.emit('game:hour_changed', { hour: 14 })
+    await eventBus.emit('game:hour_changed', { minute: 0, hour: 14 })
     expect(girl.sp_flag.is_follow).toBe(2)
     expect(girl.current_location).toBe('tavern')
     girl.sp_flag.unconscious_h = 0
@@ -381,7 +381,7 @@ describe('follow-system 跟随系统', () => {
     // 注释：时停中跨小时 → 不疲劳解除、不强制移动
     girl.base.体力 = 1
     girl.current_location = 'tavern'
-    await eventBus.emit('game:hour_changed', { hour: 15 })
+    await eventBus.emit('game:hour_changed', { minute: 0, hour: 15 })
     expect(girl.sp_flag.is_follow).toBe(1)
     expect(girl.current_location).toBe('tavern')
     expect(endedEvents).toHaveLength(0)
@@ -389,7 +389,7 @@ describe('follow-system 跟随系统', () => {
     // 注释：时停结束 → 状态保持；mode 1 不同位置不自动追（忠实 erArk）
     girl.sp_flag.unconscious_h = 0
     girl.base.体力 = 80
-    await eventBus.emit('game:hour_changed', { hour: 16 })
+    await eventBus.emit('game:hour_changed', { minute: 0, hour: 16 })
     expect(girl.sp_flag.is_follow).toBe(1)
     expect(girl.current_location).toBe('tavern')
 
@@ -407,7 +407,7 @@ describe('follow-system 跟随系统', () => {
     girl.h_state = { is_h: true }
     girl.base.体力 = 1
 
-    await eventBus.emit('game:hour_changed', { hour: 17 })
+    await eventBus.emit('game:hour_changed', { minute: 0, hour: 17 })
     expect(girl.sp_flag.is_follow).toBe(0)
     expect(endedEvents).toEqual([{ character: TEST_GIRL, reason: 'fatigue' }])
     // 注释：H 会话不被跟随解除破坏（erArk is_follow 分支优先，H 后续由 h-core 处理）

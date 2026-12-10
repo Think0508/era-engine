@@ -23,7 +23,7 @@ import type {
   BodyShapeAcgDef,
   CircumferenceDFactorDef,
   CircumferenceGenerationDef,
-} from '../../core/mod-types'
+} from './types'
 import {
   sampleCupClasses,
   sampleD,
@@ -78,7 +78,7 @@ export type {
   AcgChestFineClass,
   AcgHeightFineClass,
   AcgHipFineClass,
-} from '../../core/mod-types'
+} from './types'
 
 // 注释：生成偏置区间（仅内部/TOML/参考文档；不注册为条件）。
 const BIAS_DIMS = ['height', 'bfp', 'bust', 'cup', 'hip', 'proj', 'thigh'] as const

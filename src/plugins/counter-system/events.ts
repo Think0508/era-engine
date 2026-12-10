@@ -8,7 +8,7 @@ import { gameContext } from '../../core/game-context'
 import { errorReporter } from '../../core/error-reporter'
 import { getByPath, addNumber, addToList, addGroupField } from './store'
 import { getDefs } from './register'
-import type { CounterDef } from '../../core/mod-types'
+import type { CounterDef } from './types'
 import type { CompiledBinding } from './types'
 
 /** 事件 → 绑定列表（index.ts 装配，mod 重载时重建） */

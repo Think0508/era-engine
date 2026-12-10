@@ -7,6 +7,7 @@ import { entitySystem } from '../../core/entity-system'
 import { gameContext, isPlayerChar } from '../../core/game-context'
 import { narrativeLog } from '../../core/narrative-log'
 import { apiSystem } from '../../core/api'
+import { patchHState } from '../h-core/h-state'
 import { MODE_NAMES, settleHiddenValue, checkAndSettleDiscovery } from './scene'
 
 // 注释：注册隐奸效果类型（onLoad 原位内容）
@@ -67,7 +68,7 @@ export function registerHiddenSexEffects(): void {
       for (const ch of entitySystem.getAll('character')) {
         const c = ch as any
         if (isPlayerChar(c.id)) {
-          if (c.h_state) c.h_state.is_h = false
+          if (c.h_state) patchHState(c.id, { is_h: false })
         }
       }
     }

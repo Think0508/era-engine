@@ -8,7 +8,8 @@ description = "饥饿值增长/进食效果/消化CD/NPC口粮"
 # （eat_food 未注册/自动进食/口粮监听全部静默失效——只有 core 的饥饿值增长在跑）
 dependencies = [
   { plugin = "inventory-system", version = ">=1.0.0" },
-  { plugin = "effect-system", version = ">=1.0.0" }
+  { plugin = "effect-system", version = ">=1.0.0" },
+  { plugin = "h-core", version = "^1.0.0" }
 ]
 
 [[events.listen]]

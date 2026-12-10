@@ -14,6 +14,7 @@ import { randomEventEngine } from '../../core/random-event'
 import { commandRegistry } from '../../core/command-registry'
 import { conditionRegistry } from '../../core/condition-registry'
 import { registerGameStateProvider } from '../../core/save-system'
+import { getAiBehaviors } from '../npc-ai-system/load'
 import { registerSystemEffects } from './system-effects'
 import {
   triggerEventFor,
@@ -150,7 +151,7 @@ function validateEventData(): void {
   for (const ev of mod.events) {
     if (['move', 'wait'].includes(ev.behavior)) continue
     if (commandRegistry.getById(ev.behavior)) continue
-    if (mod.aiBehaviors?.[ev.behavior]) continue
+    if (getAiBehaviors()[ev.behavior]) continue
     errorReporter.report({
       source: 'random-event-system',
       severity: 'warning',
@@ -198,7 +199,7 @@ function validateEventData(): void {
         source: 'random-event-system',
         severity: 'warning',
         message: `事件 '${ev.id}' 的条件引用了未注册字段：${res.unknown.join(', ')}`,
-        suggestion: '检查 condition 拼写；可用字段见 可用条件属性手册.md',
+        suggestion: '检查 condition 拼写；可用字段见 docs/attributes-system.md 与 docs/premises.md',
       })
     }
   }

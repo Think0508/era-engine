@@ -21,6 +21,7 @@ import {
   resolvePartKey, actionPartKeyFromHState, getFavoriteConfig,
 } from './favorite'
 import { BAD_STATES, MENTAL_STATES } from './state'
+import { getHConfig } from '../load-config'
 
 // 部位状态ID → 属性名（attributes.toml 的 parameter 命名；erArk 22=兽部 未实现已移除）
 export const ORGASM_PART_ATTR: Record<number, string> = {
@@ -80,7 +81,7 @@ export function getFeelExtraAdjust(ch: any, state: string, tbl: number[], isGrou
   if ((state === ATTR.VAGINA || state === ATTR.ANUS || state === ATTR.URETHRA || state === ATTR.WOMB)) {
     const pos = ch?.h_state?.current_sex_position
     if (typeof pos === 'number' && pos !== -1) {
-      const hc = (modLoader.getMod()?.hConfig as any) ?? {}
+      const hc = getHConfig()
       const posDef = (hc.sex_positions as Record<number, { pleasure_coefficient?: number }> | undefined)?.[pos]
       extra += posDef?.pleasure_coefficient ?? 0
       // 喜欢的体位：谁有该喜好，谁自己的快感结算 +0.5（grill 定稿）
@@ -184,7 +185,7 @@ export function settleOneState(
   externalAbilityLevel: number | null = null,
 ): void {
   if (!ch) return
-  const hc = (modLoader.getMod()?.hConfig as any) ?? {}
+  const hc = getHConfig()
   const tbl = hc.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
   const base = timeCost + baseValue
   // 确定使用哪个能力等级——优先显式 ability_level（erArk 参数），

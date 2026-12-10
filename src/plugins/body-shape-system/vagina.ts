@@ -9,7 +9,7 @@
 // 单位：cm；腔径=直径（不乘 π）。女性成长阈值只属于阴道（age_mature=12），不影响阴茎/未来胸部。
 
 import { ATTR } from '../../core/entity-utils'
-import type { BodyShapeVaginaFallbackDef, FeatureGrowthDef, VaginaGenerationDef } from '../../core/mod-types'
+import type { BodyShapeVaginaFallbackDef, FeatureGrowthDef, VaginaGenerationDef } from './types'
 import { errorReporter } from '../../core/error-reporter'
 import { vaginaAgeFactors, growthStage } from './generate'
 

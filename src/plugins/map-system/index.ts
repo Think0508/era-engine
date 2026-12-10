@@ -3,7 +3,7 @@
 // 不参与口上触发——只管移动 + 事件发射
 // tags 驱动指令不属于 map-system——消费 tag 的插件自己注册
 
-import type { PluginContext, LocationData, GameContext, Edge, MoveConfig, MapLayout } from '../../core/types'
+import type { PluginContext, LocationData, GameContext, Edge, MapLayout } from '../../core/types'
 import { gameContext } from '../../core/game-context'
 import { entitySystem } from '../../core/entity-system'
 import { narrativeLog } from '../../core/narrative-log'
@@ -13,6 +13,9 @@ import { modLoader } from '../../core/mod-loader'
 import { conditionEngine } from '../../core/condition-engine'
 import { apiSystem } from '../../core/api'
 import { errorReporter } from '../../core/error-reporter'
+import { registerDefinitionLoader } from '../../core/definition-registry'
+import { getMoveConfig, loadMoveConfig } from './load'
+import type { MoveConfig } from './types'
 
 interface ReachableLocation {
   target: string
@@ -135,8 +138,13 @@ function findPath(
   return { path, total_minutes: dist.get(toId)! }
 }
 
-// 注释：onLoad——map-system 无需提前声明
+// 注释：onLoad——注册移动配置 loader（定义在两阶段加载中读取）
 export function onLoad(_ctx: PluginContext): void {
+  registerDefinitionLoader({
+    type: 'move_config',
+    owner: 'map-system',
+    load: (raw, _mod, modName) => loadMoveConfig(raw, modName),
+  })
 }
 
 // 注释：onEnable——注册 map API + move 指令
@@ -153,14 +161,14 @@ export function onEnable(ctx: PluginContext): void {
       if (!id) return []
       const gc = gameContext.getContext()
       const mod = modLoader.getMod()
-      const cfg = mod?.moveConfig ?? { parent_time_cost: 10, child_time_cost: 5, edge_default_time_cost: 10 }
+      const cfg = getMoveConfig()
       return getReachable(id, gc, mod?.graph ?? [], cfg)
     },
     // 注释：NPC AI 寻路（dijkstra，parent 链 + graph 边）——不可达 → null
     findPath: (fromId: string, toId: string): { path: string[]; total_minutes: number } | null => {
       const gc = gameContext.getContext()
       const mod = modLoader.getMod()
-      const cfg = mod?.moveConfig ?? { parent_time_cost: 10, child_time_cost: 5, edge_default_time_cost: 10 }
+      const cfg = getMoveConfig()
       return findPath(fromId, toId, gc, mod?.graph ?? [], cfg)
     },
     // 注释：获取子地点（parent === locationId 的地点）
@@ -227,7 +235,7 @@ export function onEnable(ctx: PluginContext): void {
 
       const gc = gameContext.getContext()
       const mod = modLoader.getMod()
-      const cfg = mod?.moveConfig ?? { parent_time_cost: 10, child_time_cost: 5, edge_default_time_cost: 10 }
+      const cfg = getMoveConfig()
       const reachable = getReachable(loc.id, gc, mod?.graph ?? [], cfg)
       const r = reachable.find(r => r.target === targetLocationId)
       if (!r) {
@@ -294,7 +302,7 @@ export function onEnable(ctx: PluginContext): void {
       } else {
         // No visual layout — show text map as before
         const gc = gameContext.getContext()
-        const cfg = mod?.moveConfig ?? { parent_time_cost: 10, child_time_cost: 5, edge_default_time_cost: 10 }
+        const cfg = getMoveConfig()
         const reachable = getReachable(loc.id, gc, mod?.graph ?? [], cfg)
         narrativeLog.write('地图', 'map', 'map-system', true, {
           locationId: loc.id,

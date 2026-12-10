@@ -5,7 +5,8 @@ import { modLoader } from '../../core/mod-loader'
 import { entitySystem } from '../../core/entity-system'
 import { apiSystem } from '../../core/api'
 import { eventBus } from '../../core/event-bus'
-import { gameContext } from '../../core/game-context'
+import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
+import { realtimeSettle } from '../../core/realtime-settle'
 import { bindingResolver } from '../../core/binding-resolver'
 import { commandRegistry } from '../../core/command-registry'
 import { errorReporter } from '../../core/error-reporter'
@@ -143,23 +144,46 @@ describe('body_item 归还语义', () => {
     it('expiry 已到期 → hour_changed 清槽（安眠药）', async () => {
       await gameContext.advanceTime(120) // 推进到 hour 2（nowMin=120）
       makeExpiryChar('exp1', { '9': { itemId: '安眠药', active: true, expiry: 100 } })
-      await eventBus.emit('game:hour_changed', { hour: 2 })
+      await eventBus.emit('game:hour_changed', { minute: 0, hour: 2 })
       const ch = entitySystem.get('character', 'exp1') as any
       expect(ch.body_items['9']).toBeUndefined()
     })
 
     it('expiry 未到期 → 保留', async () => {
       makeExpiryChar('exp2', { '9': { itemId: '安眠药', active: true, expiry: 999999 } })
-      await eventBus.emit('game:hour_changed', { hour: 1 })
+      await eventBus.emit('game:hour_changed', { minute: 0, hour: 1 })
       const ch = entitySystem.get('character', 'exp2') as any
       expect(ch.body_items['9']?.active).toBe(true)
     })
 
     it('无 expiry 字段（manual 玩具）→ 不受影响', async () => {
       makeExpiryChar('exp3', { '0': { itemId: '乳头夹', active: true } })
-      await eventBus.emit('game:hour_changed', { hour: 1 })
+      await eventBus.emit('game:hour_changed', { minute: 0, hour: 1 })
       const ch = entitySystem.get('character', 'exp3') as any
       expect(ch.body_items['0']?.active).toBe(true)
+    })
+  })
+
+  // 注释：H 中射精欲不自然消退——判据由 h-core 注册（core 不再直接读 h_state.is_h）
+  describe('射精欲消退抑制（H 中）', () => {
+    it('h_state.is_h 时抑制，离开 H 后恢复消退', () => {
+      const now = gameTimeToTotalMinutes(gameContext.getContext().time)
+      entitySystem.register('character', 'eja_gate', {
+        id: 'eja_gate',
+        name: 'eja_gate',
+        base: { 射精欲: 500 },
+        action_info: { last_eaj_add_time: now - 60 },
+      })
+      const ch = entitySystem.get('character', 'eja_gate') as any
+      const prevPlayer = gameContext.getContext().player?.id
+      gameContext.setPlayer('eja_gate')
+      ch.h_state = { is_h: true }
+      realtimeSettle(ch, 10)
+      expect(ch.base['射精欲']).toBe(500)
+      ch.h_state.is_h = false
+      realtimeSettle(ch, 10)
+      expect(ch.base['射精欲']).toBe(400)
+      if (prevPlayer) gameContext.setPlayer(prevPlayer)
     })
   })
 

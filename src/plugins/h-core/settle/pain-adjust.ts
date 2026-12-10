@@ -9,13 +9,13 @@
 // get_pain_adjust：移植 erArk attr_calculation.py:635-678（按润滑/扩张等级映射苦痛系数）
 
 import { entitySystem } from '../../../core/entity-system'
-import { modLoader } from '../../../core/mod-loader'
 import { apiSystem } from '../../../core/api'
 import { errorReporter } from '../../../core/error-reporter'
 import { getContinuousAdjust } from '../../../core/command-executor'
 import { getEntityAttr, ATTR } from '../../../core/entity-utils'
 import { settleOneState, PART_ABILITY } from './state-settle'
 import { getStatusLevel } from './orgasm'
+import { getHConfig } from '../load-config'
 
 /** 苦痛系数表（erArk attr_calculation.py:648-678 get_pain_adjust） */
 const PAIN_ADJUST_TABLE: Record<number, number> = {
@@ -63,9 +63,9 @@ function getAbilityLv(ch: any, name: string): number {
 /** 发起者阴茎尺寸档（0-3）——唯一来源 body-shape API；插件未启用/女性/异常时回退 1（普通）。 */
 function getPenisSizeRank(ch: any): number {
   const id = ch?.id
-  if (!id || !apiSystem.has('body-shape', 'getPenisSizeRank')) return 1
+  if (!id || !apiSystem.has('body-shape', 'getSnapshot')) return 1
   try {
-    const rank = apiSystem.callSync('body-shape', 'getPenisSizeRank', id)
+    const rank = apiSystem.callSync('body-shape', 'getSnapshot', id, { only: ['penisSizeRank'] })?.penisSizeRank
     return typeof rank === 'number' && Number.isFinite(rank) ? rank : 1
   } catch (err) {
     errorReporter.report({
@@ -132,7 +132,7 @@ export async function runPainByPart(execCtx: any, part: string): Promise<boolean
   const tc = execCtx._timeCost ?? 10
   const continuous = getContinuousAdjust()
   const isGroupSex = await getGroupSexActive()
-  const hc = (modLoader.getMod()?.hConfig as any) ?? {}
+  const hc = getHConfig()
   const tbl = hc.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
   const initiator = execCtx.sourceId ? entitySystem.get('character', execCtx.sourceId) as any : null
   // 发起者阴茎大小（erArk pl_ability.jj_size，默认 1；走 body-shape API）
@@ -174,7 +174,7 @@ export async function runFeelBySex(execCtx: any, part: string): Promise<boolean>
   const tc = execCtx._timeCost ?? 10
   const continuous = getContinuousAdjust()
   const isGroupSex = await getGroupSexActive()
-  const hc = (modLoader.getMod()?.hConfig as any) ?? {}
+  const hc = getHConfig()
   const tbl = hc.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
   const initiator = execCtx.sourceId ? entitySystem.get('character', execCtx.sourceId) as any : null
   const jjSize = getPenisSizeRank(initiator)
@@ -206,7 +206,7 @@ export async function runPainToH(execCtx: any): Promise<boolean> {
   const tc = execCtx._timeCost ?? 10
   const continuous = getContinuousAdjust()
   const isGroupSex = await getGroupSexActive()
-  const hc = (modLoader.getMod()?.hConfig as any) ?? {}
+  const hc = getHConfig()
   const tbl = hc.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
   const initiator = execCtx.sourceId ? entitySystem.get('character', execCtx.sourceId) as any : null
   const techLv = getAbilityLv(initiator, ATTR.TECHNIQUE)

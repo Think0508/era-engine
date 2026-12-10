@@ -5,7 +5,7 @@
 
 import { gameContext } from '../../core/game-context'
 import { narrativeLog } from '../../core/narrative-log'
-import { modLoader } from '../../core/mod-loader'
+import { getAiBehaviors } from './load'
 import type { BehaviorBlock, BehaviorSpec } from './types'
 
 // 注释：类型默认叙事模板（可被行为规格 narrative 覆盖）
@@ -20,8 +20,7 @@ const DEFAULT_NARRATIVES: Record<string, string> = {
 }
 
 export function getBehaviorSpec(specId: string): BehaviorSpec | undefined {
-  const mod = modLoader.getMod() as any
-  return mod?.aiBehaviors?.[specId] as BehaviorSpec | undefined
+  return getAiBehaviors()[specId]
 }
 
 // 注释：行为开始叙事——玩家与 NPC 同地点才输出；返回是否输出了

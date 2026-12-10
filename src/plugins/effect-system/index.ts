@@ -13,6 +13,7 @@ import { errorReporter } from '../../core/error-reporter'
 import { apiSystem } from '../../core/api'
 import { conditionEngine } from '../../core/condition-engine'
 import { modLoader } from '../../core/mod-loader'
+import { getDefinition } from '../../core/definition-registry'
 import { setEntityPath, ATTR } from '../../core/entity-utils'
 import { SettlementContext } from './settlement-context'
 
@@ -156,7 +157,7 @@ export function onLoad(_ctx: PluginContext): void {
     const targetIds = ctx._targetIds as string[]
     for (const id of targetIds) {
       try {
-        const def = modLoader.getMod()?.relationTypes?.[params.relation]
+        const def = getDefinition<{ types: Record<string, { kind?: string }> }>('relation')?.types?.[params.relation]
         if (def?.kind === 'relation') {
           await apiSystem.call('character', 'setRelation', id, params.target, params.relation, params.value)
         } else {

@@ -1,8 +1,9 @@
-// 插件默认层 [styles] 加载（2026-08-23）：collectPluginDefaultStyles 纯函数测试
+// styles 加载测试（owner: dialogue-system，2026-12-10 从 core 迁入）：
+// 插件默认层 [styles] + mod 层同名键整体覆盖。
 // 语义：各插件 data/default/talk/styles.toml 为基座，mod 层同名键整体覆盖；
 // 多插件同名键按 rawTomlMap 顺序后者覆盖前者。
 import { describe, expect, it } from 'vitest'
-import { collectPluginDefaultStyles } from '../core/mod-parse'
+import { collectPluginDefaultStyles, loadStyles } from './styles'
 
 const API_STYLES = `[styles]\nnarrator = { color = "#666666", font = "楷体" }\nwhisper = { display = "typewriter", speed = 70 }\n`
 
@@ -47,5 +48,15 @@ describe('collectPluginDefaultStyles', () => {
       '/src/plugins/x/data/default/talk/styles.toml': `[styles]\nbroken = {\n`,
     }
     expect(() => collectPluginDefaultStyles(raw as never)).toThrow()
+  })
+})
+
+describe('loadStyles', () => {
+  it('插件默认样式 + mod 同名键整体覆盖', () => {
+    const styles = loadStyles({
+      '/src/plugins/a/data/default/talk/styles.toml': '[styles]\nnarrator = { color = "#111" }\n',
+      '/mods/x/definitions/talk/styles.toml': '[styles]\nnarrator = { color = "#222", font = "楷体" }\n',
+    }, 'x')
+    expect(styles.narrator).toEqual({ color: '#222', font: '楷体' })
   })
 })

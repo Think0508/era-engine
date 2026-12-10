@@ -6,6 +6,9 @@
 import { setEntityAttr, readRawAttr, applyAttrDelta, ATTR } from '../../../core/entity-utils'
 import { narrativeLog } from '../../../core/narrative-log'
 import { apiSystem } from '../../../core/api'
+import type { AbilityApi } from '../../ability-progression/api-types'
+
+const abilities = apiSystem.bindSync<AbilityApi>('abilities')
 import { errorReporter } from '../../../core/error-reporter'
 import { modLoader } from '../../../core/mod-loader'
 import { entitySystem } from '../../../core/entity-system'
@@ -55,7 +58,7 @@ export async function settleEndHHpmpGrowth(charId: string): Promise<void> {
   const settings = modLoader.getMod()?.upgradeSettings ?? { player_sleep: true, npc_sleep: true, npc_h_end: true }
   if (char.id !== playerId && settings.npc_h_end) {
     try {
-      await apiSystem.call('abilities', 'checkUpgrade', charId)
+      abilities.checkUpgrade(charId)
     } catch (err) {
       errorReporter.report({
         source: 'h-core',

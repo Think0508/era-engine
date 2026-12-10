@@ -6,7 +6,8 @@
 // ⚠️ 中文档名经变量间接取（scan-attr-refs 会把 'tiers[中文]' 判为属性引用，属结构数据）
 
 import { describe, it, expect } from 'vitest'
-import { parseModData } from '../../core/mod-loader'
+import { parseModData } from '../../core/mod-parse'
+import { loadBodyShape } from './load'
 
 // 真读插件默认文件（单一事实源，避免测试内复制漂移）
 const defaultBodyShapeRaw = import.meta.glob(
@@ -86,11 +87,15 @@ age_start = 1
 `
 
 function buildWith(modToml: string): any {
-  return parseModData('bs-merge', {
+  const raw = {
     [META]: '[meta]\nid = "bs-merge"\nname = "bs-merge"\nversion = "1.0.0"\n',
     [DEFAULT]: defaultBodyShapeRaw,
     [MOD]: modToml,
-  } as any)
+  } as any
+  const mod = parseModData('bs-merge', raw)
+  // body-shape 的 schema/loader 已归插件；测试直接跑一次 loader 并挂到 mod 上便于断言
+  ;(mod as any).bodyShape = loadBodyShape(raw, mod, 'bs-merge')
+  return mod
 }
 
 function buildMod(): any {
@@ -429,10 +434,11 @@ age_mature = 19
   })
 
   it('无 body-shape.toml 时 bodyShape 为空对象（未装配时优雅缺失）', () => {
-    const mod = parseModData('bs-empty', {
+    const raw = {
       '/mods/bs-empty/meta.toml': '[meta]\nid = "bs-empty"\nname = "bs-empty"\nversion = "1.0.0"\n',
-    } as any)
-    expect(mod.bodyShape).toEqual({})
+    } as any
+    const mod = parseModData('bs-empty', raw)
+    expect(loadBodyShape(raw, mod, 'bs-empty')).toEqual({})
   })
 
   it('围度配置字段级合并：只改 fallback.下胸围 / generation.waist_main_prob / d.low_fm_lambda / child.waist.age_mature，其余保默认', () => {
@@ -631,7 +637,8 @@ main_mean = 155.0
       [META]: '[meta]\nid = "bs-merge"\nname = "bs-merge"\nversion = "1.0.0"\n',
       [MOD]: '[body_shape]\ndefault_mode = "ACG"\n',
     }
-    expect(() => parseModData('bs-merge', map)).toThrow(/缺少 \[body_shape.acg\]/)
+    const mod = parseModData('bs-merge', map)
+    expect(() => loadBodyShape(map, mod, 'bs-merge')).toThrow(/缺少 \[body_shape.acg\]/)
   })
 
   it('cup_classes 权重和 ≠ 1 → 抛错', () => {

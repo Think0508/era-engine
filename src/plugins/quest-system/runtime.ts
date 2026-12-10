@@ -9,9 +9,10 @@ import { apiSystem } from '../../core/api'
 import { gameContext } from '../../core/game-context'
 import { errorReporter } from '../../core/error-reporter'
 import { conditionEngine } from '../../core/condition-engine'
-import type { Quest, ConversationRef } from '../../core/mod-loader'
-import { parseConversationRef } from '../../core/mod-loader'
+import type { Quest, ConversationRef } from '../../core/mod-types'
+import { parseConversationRef } from '../../core/mod-types'
 import { runQuestScript, makeScriptCtx } from './script-runner'
+import { getQuests } from './quest-load'
 import {
   reportMissingCustomScript, reportExecuteStepSkip, reportAdvanceStepSkip,
   reportScriptResultWarning,
@@ -41,7 +42,7 @@ export const activeScenes = new Map<string, SceneRuntime>()
 // resumeStepId 三态：'' = 子完成即结束父；string = 恢复推进；
 // undefined = 父保持挂起——push 与 restore 都必须保留 undefined（勿 ?? ''）
 export const sceneStack: { parent: string; child: string; resumeStepId: string | undefined }[] = []
-// 注释：运行时注册的动态 scene（confinement-system 追捕委托用）——mod.quests 是
+// 注释：运行时注册的动态 scene（confinement-system 追捕委托用）——getQuests() 是
 // TOML 静态数据，动态敌人（逃犯 id）写不进去 → 本表运行时注册，getScene 优先查本表。
 // 存档恢复：动态 scene 由注册方（confinement）的 provider 恢复后重新注册，本表不随
 // 存档序列化（activeScenes 持久化引用 sceneId，读档后若动态 scene 未恢复 →
@@ -558,9 +559,7 @@ export async function checkCustomObjectives(eventType: string, payload: any): Pr
 // 注释：检查所有 scene 的 auto_start_condition / condition（M3：自动启动唯一实现——
 // dialogue 口上链也经 checkAutoStart API 转发到本函数）
 export async function checkAutoStart(): Promise<void> {
-  const mod = modLoader.getMod()
-  if (!mod) return
-  for (const [id, scene] of mod.quests) {
+  for (const [id, scene] of getQuests()) {
     if (activeScenes.has(id)) continue
     if (gameContext.isCompleted(id)) continue
     const cond = scene.auto_start_condition ?? scene.condition
@@ -598,6 +597,5 @@ export function getScene(sceneId: string): Quest | undefined {
   // 注释：动态 scene 优先（confinement 追捕委托——运行时构造）
   const dyn = dynamicScenes.get(sceneId)
   if (dyn) return dyn
-  const mod = modLoader.getMod() as any
-  return mod?.quests?.get?.(sceneId) as Quest | undefined
+  return getQuests().get(sceneId)
 }

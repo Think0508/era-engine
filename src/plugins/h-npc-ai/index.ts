@@ -9,6 +9,7 @@
 
 import type { PluginContext } from '../../core/types'
 import { entitySystem } from '../../core/entity-system'
+import { patchHState } from '../h-core/h-state'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { getNpcActiveH, setNpcActiveH, enterHBlocksForAllInH, exitHBlock, enterHBlock } from './state'
 import { judgeCharacterHStateTick, groupSexModeOff } from './per-tick'
@@ -42,7 +43,7 @@ function onHEnd(): void {
           : ((c.sp_flag.unnormal_flag ?? 0) & ~0x30)
         c.sp_flag.sleep_h_awake = false
         c.sleep_h_awake = false
-        if (c.h_state) c.h_state.pretend_sleep = false
+        if (c.h_state) patchHState(c.id, { pretend_sleep: false })
       }
     }
   }

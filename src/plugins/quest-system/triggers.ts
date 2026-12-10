@@ -1,7 +1,6 @@
 // 注释：quest-system 触发器索引与加载期校验（W1 拆分自 index.ts）
 // 职责：triggers 声明 → command hook + dialogue_end 索引；延迟校验挂点
 
-import { modLoader } from '../../core/mod-loader'
 import { gameContext } from '../../core/game-context'
 import { errorReporter } from '../../core/error-reporter'
 import { conditionEngine } from '../../core/condition-engine'
@@ -9,22 +8,21 @@ import { conditionRegistry } from '../../core/condition-registry'
 import { registerCommandHook, clearCommandHooks } from '../../core/command-executor'
 import { commandRegistry } from '../../core/command-registry'
 import { activeScenes, startScene, CUSTOM_EVENT_TYPES } from './runtime'
+import { getQuests } from './quest-load'
 
 // 注释：C6——dialogue_end 触发索引（character → sceneIds），buildTriggerIndex 时重建
 export const dialogueEndTriggers = new Map<string, string[]>()
 
 // 注释：C6——构建触发器索引（triggers 声明 → command hook + dialogue_end 索引）
-// 调用时机：onEnable（初始）/ game:load（读档后 mod.quests 重建）/ reindexTriggers API
+// 调用时机：onEnable（初始）/ game:load（读档后 quest 定义重建）/ reindexTriggers API
 // command 拦截语义：条件满足时指令改道执行场景、指令自身 effects/handler 不执行；
 // 同一 command 多个 hook 条件同时满足 → errorReporter 报错 + 不拦截（走指令默认行为）
 export function buildTriggerIndex(): void {
   // 注释：owner 隔离：只清本插件注册的 hook（原全局清空会静默清掉其他插件的拦截器）
   clearCommandHooks('quest-system')
   dialogueEndTriggers.clear()
-  const mod = modLoader.getMod()
-  if (!mod) return
   const perCommand = new Map<string, { sceneId: string; condition?: string }[]>()
-  for (const [sceneId, scene] of mod.quests) {
+  for (const [sceneId, scene] of getQuests()) {
     for (const trig of scene.triggers ?? []) {
       if (trig.type === 'command' && trig.command) {
         // 注释：B-I-3——trigger 引用不存在的指令 → 去重 warning + 不挂 hook
@@ -97,9 +95,7 @@ export function buildTriggerIndex(): void {
 // audit-e I4：扩展校验所有 scene 的 condition / auto_start_condition（同一挂点统一校验）
 // M2：custom objective 事件名合法性（白名单单一来源 = runtime.CUSTOM_EVENT_TYPES）
 export function validateQuestTriggerConditions(): void {
-  const mod = modLoader.getMod()
-  if (!mod) return
-  for (const [sceneId, scene] of mod.quests) {
+  for (const [sceneId, scene] of getQuests()) {
     const conds: [string, string][] = []
     if (scene.condition) conds.push(['condition', scene.condition])
     if (scene.auto_start_condition) conds.push(['auto_start_condition', scene.auto_start_condition])
@@ -110,7 +106,7 @@ export function validateQuestTriggerConditions(): void {
           source: 'quest-system',
           severity: 'error',
           message: `任务 '${sceneId}' 的 ${kind} 引用了未注册字段/前提：${unknown.join(', ')}（条件：${cond}，任务不会自动开始）`,
-          suggestion: '对照 可用条件属性手册 检查字段路径；premise(X) 需在插件 onLoad 注册（engine API premises.register）',
+          suggestion: '对照 docs/attributes-system.md 与 docs/premises.md 检查字段路径；premise(X) 需在插件 onLoad 注册（engine API premises.register）',
         })
       }
     }
@@ -122,7 +118,7 @@ export function validateQuestTriggerConditions(): void {
           source: 'quest-system',
           severity: 'error',
           message: `任务 '${sceneId}' 的触发器条件引用了未注册字段/前提：${unknown.join(', ')}（条件：${trig.condition}，触发器不会触发）`,
-          suggestion: '对照 可用条件属性手册 检查字段路径；premise(X) 需在插件 onLoad 注册（engine API premises.register）',
+          suggestion: '对照 docs/attributes-system.md 与 docs/premises.md 检查字段路径；premise(X) 需在插件 onLoad 注册（engine API premises.register）',
         })
       }
     }

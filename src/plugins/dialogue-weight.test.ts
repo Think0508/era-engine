@@ -10,7 +10,9 @@ import { entitySystem } from '../core/entity-system'
 import { apiSystem } from '../core/api'
 import { narrativeLog } from '../core/narrative-log'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
+import { getDialogueLineDefinitions } from './dialogue-system/dialogue-load'
 import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
+import { onLoad as hCoreOnLoad } from './h-core/index'
 import { eventBus } from '../core/event-bus'
 import { commandRegistry } from '../core/command-registry'
 import { errorReporter } from '../core/error-reporter'
@@ -33,14 +35,17 @@ describe('T1 口上权重系统', () => {
     p.base = { 体力: 50, 体力上限: 100, 气力: 30, 气力上限: 100, 疲劳度: 0 }
     p.current_location = 'town_square'
     entitySystem.register('character', 'npc_1', { id: 'npc_1', name: '测试NPC', base: { 体力: 80, 疲劳度: 0 }, current_location: 'town_square' })
-    // 注释：high_N 权重前提（h-core 注册；本测试不加载 h-core，手动注册等价实现）
+    // 注释：high_N 权重前提（h-core 注册；本测试不启用 h-core，手动注册等价实现）
+    // h_config 定义归 h-core：只跑 onLoad 注册 loader，再由定义注册表加载数据。
+    hCoreOnLoad(stubCtx)
+    dialogueOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     for (const n of [1, 2, 5, 10, 999]) conditionEngine.registerPremise(`high_${n}`, () => true)
     conditionEngine.registerPremise('HAVE_TARGET', () => true)
     conditionEngine.registerPremise('t_unconscious_flag_3', (ctx: any) => {
       const ch = ctx.selectedCharacterId ? entitySystem.get('character', ctx.selectedCharacterId) as any : null
       return ch?.sp_flag?.unconscious_h === 3
     })
-    dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
     await talkCommonOnEnable(stubCtx)
   })
@@ -80,8 +85,8 @@ describe('T1 口上权重系统', () => {
     }
 
     function pushSceneLines(scene: string, lines: any[]): void {
-      const mod = modLoader.getMod()!
-      for (const l of lines) mod.sceneDialogue.push({ scene, ...l })
+      const defs = getDialogueLineDefinitions()
+      for (const l of lines) defs.sceneLines.push({ scene, ...l })
     }
 
     function lastTextContaining(keyword: string): string {
@@ -122,9 +127,9 @@ describe('T1 口上权重系统', () => {
     })
 
     it('同池竞争：场景通用(1) vs 角色专属(×10) → total=11，random<1/11 选通用', async () => {
-      const mod = modLoader.getMod()!
-      mod.sceneDialogue.push({ scene: 'w_comp', text: '通用行' })
-      mod.characterSpecificDialogue.set('npc_1', [{ scene: 'w_comp', text: '专属行' }])
+      const defs = getDialogueLineDefinitions()
+      defs.sceneLines.push({ scene: 'w_comp', text: '通用行' })
+      defs.characterSpecific.set('npc_1', [{ scene: 'w_comp', text: '专属行' }])
       const spy = vi.spyOn(Math, 'random')
       spy.mockReturnValue(0.09)  // < 1/11 → 通用
       await apiSystem.call('dialogue', 'triggerScene', 'w_comp', 'npc_1')
@@ -164,9 +169,9 @@ describe('T1 口上权重系统', () => {
     }
 
     it('版本过滤：character_text_version 选对应版本的角色口上；=0 不显示角色口上', async () => {
-      const mod = modLoader.getMod()!
+      const defs = getDialogueLineDefinitions()
       const npc = entitySystem.get('character', 'npc_1') as any
-      mod.characterSpecificDialogue.set('npc_1', [
+      defs.characterSpecific.set('npc_1', [
         { scene: 'v_test', text: '版本1台词', version: 1 },
         { scene: 'v_test', text: '版本2台词', version: 2 },
       ])
@@ -187,10 +192,10 @@ describe('T1 口上权重系统', () => {
     })
 
     it('无意识屏蔽：时停目标只出带 unconscious 前提的口上（场景通用无条件也淘汰）', async () => {
-      const mod = modLoader.getMod()!
+      const defs = getDialogueLineDefinitions()
       const npc = entitySystem.get('character', 'npc_1') as any
-      mod.sceneDialogue.push({ scene: 'u_test', text: '通用台词' })
-      mod.characterSpecificDialogue.set('npc_1', [
+      defs.sceneLines.push({ scene: 'u_test', text: '通用台词' })
+      defs.characterSpecific.set('npc_1', [
         { scene: 'u_test', text: '普通台词' },
         { scene: 'u_test', text: '无意识台词', condition: 'premise(t_unconscious_flag_3)' },
       ])
@@ -219,9 +224,9 @@ describe('T1 口上权重系统', () => {
     }
 
     it('浴室情境：h_in_bathroom 前提 ×5 → 浴室行权重 10/普通 1，total=11', async () => {
-      const mod = modLoader.getMod()!
-      mod.sceneDialogue.push({ scene: 's_test', text: '普通台词', condition: 'premise(high_1)' })
-      mod.sceneDialogue.push({ scene: 's_test', text: '浴室台词', condition: 'premise(high_1) && premise(h_in_bathroom)' })
+      const defs = getDialogueLineDefinitions()
+      defs.sceneLines.push({ scene: 's_test', text: '普通台词', condition: 'premise(high_1)' })
+      defs.sceneLines.push({ scene: 's_test', text: '浴室台词', condition: 'premise(high_1) && premise(h_in_bathroom)' })
       // 前提注册（h-in-bathroom 情境前提）
       conditionEngine.registerPremise('h_in_bathroom', () => true)
       // 权重：普通 = max(1, high_1=1)×1 = 1；浴室 = max(1, high_1+h_in_bathroom=2)×1×5 = 10 → total 11
@@ -233,7 +238,7 @@ describe('T1 口上权重系统', () => {
       await trigger('s_test')
       expect(lastTextContaining('浴室台词')).toContain('浴室台词')
       // 清理测试行
-      mod.sceneDialogue = mod.sceneDialogue.filter(l => l.scene !== 's_test')
+      defs.sceneLines = defs.sceneLines.filter(l => l.scene !== 's_test')
     })
   })
 })

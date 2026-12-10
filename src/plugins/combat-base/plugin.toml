@@ -4,6 +4,10 @@ name = "回合制战斗骨架"
 version = "1.0.0"
 description = "战斗本地管线：回合循环/相位结算/效果区/反击递归防护/隔离回写"
 
+dependencies = [
+  { plugin = "ability-progression", version = "^1.0.0" },
+]
+
 [data_dependencies]
 provides = ["combat:ready"]
 depends_on = ["status:ready", "abilities:ready", "effects:ready"]

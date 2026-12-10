@@ -6,7 +6,7 @@
 // 腿长比 = 当前腿长/当前身高；基准腿长比 = 基准/基准身高；只派生、不拒绝。
 // 女性：沿用 root sex_to_apply。
 
-import type { FeatureGrowthDef, LegGenerationDef } from '../../core/mod-types'
+import type { FeatureGrowthDef, LegGenerationDef } from './types'
 import { errorReporter } from '../../core/error-reporter'
 import { effectiveAgeFor, growthFactor, growthStage, sampleLeg, type Rng } from './generate'
 import * as height from './height'

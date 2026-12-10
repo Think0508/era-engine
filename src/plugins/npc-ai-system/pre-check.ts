@@ -18,6 +18,11 @@ export type PreCheckHandler = (charId: string, char: any, now: number) => PreChe
 
 const preChecks = new Map<string, PreCheckHandler>()
 
+/** 测试/重启用：清空门控表（插件在下一次启动重新注册）。 */
+export function resetPreChecks(): void {
+  preChecks.clear()
+}
+
 export function registerPreCheck(id: string, fn: PreCheckHandler): void {
   if (preChecks.has(id)) {
     errorReporter.report({

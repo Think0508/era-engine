@@ -21,9 +21,9 @@
 import type { GameContext } from '../../core/types'
 import { entitySystem } from '../../core/entity-system'
 import { gameContext } from '../../core/game-context'
-import { modLoader } from '../../core/mod-loader'
 import { getPrisoners, getWardenId, isImprisoned, getBaggingCharaId } from './state'
 import { PRISON_TAG } from './prisoner'
+import { getItems } from '../inventory-system/load'
 
 // 注释：携袋物品 tag 约定（插件默认层 data/default/items.toml 提供，mod 可 override）
 export const BAG_ITEM_TAG = 'confinement_bag'
@@ -89,11 +89,9 @@ export function registerConfinementPremises(registry: any): void {
     const char = entitySystem.get('character', playerId) as any
     const inv = char?.inventory
     if (!Array.isArray(inv)) return false
-    const mod = modLoader.getMod()
-    if (!mod) return false
     for (const entry of inv) {
       if (!entry?.itemId) continue
-      const def = mod.items?.[entry.itemId] as any
+      const def = getItems()[entry.itemId] as any
       if (def?.tags?.includes(BAG_ITEM_TAG)) return true
     }
     return false

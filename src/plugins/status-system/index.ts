@@ -17,13 +17,14 @@
 //    「攻击增益」就是这么写的）。属性临时加成一律写 `attribute_mods`，永久成长由发起方直接写基础值。
 
 import type { PluginContext } from '../../core/types'
-import type { LoadedMod, StatusEffectDef } from '../../core/mod-types'
-// 注释：层数判据（isStackable / hasStackLevelConcept）是 core 的**唯一一份**，本插件与
-// mod-validate 共用——此前叠加分支与强度判定各写一份判据，两处可以互相矛盾（2026-09-22 终审 Fix 2）。
-import { isStackable, hasStackLevelConcept } from '../../core/mod-types'
+// 注释：层数判据（isStackable / hasStackLevelConcept）是状态定义的**唯一一份**（owner: 本插件），
+// 叠加分支、强度判定与加载期校验共用（2026-09-22 终审 Fix 2）。
+import { isStackable, hasStackLevelConcept } from './types'
+import type { StatusEffectDef } from './types'
+import { getStatusEffects, loadStatusEffects, validateStatusEffects } from './load'
+import { registerDefinitionLoader, registerPostDefinitionValidator } from '../../core/definition-registry'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { entitySystem } from '../../core/entity-system'
-import { modLoader } from '../../core/mod-loader'
 import { apiSystem } from '../../core/api'
 import { errorReporter } from '../../core/error-reporter'
 import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
@@ -64,8 +65,19 @@ const STATUS_MOD_PREFIX = 'status:'
 /** 兼容视图已装配标记（Symbol 不入 JSON → 存档往返后自动重新装配） */
 const VIEW_MARK = Symbol('statusEntryViews')
 
-// 注释：onLoad——注册 apply_status/remove_status effect type
+// 注释：onLoad——注册定义 loader/校验器 + apply_status/remove_status effect type
 export function onLoad(_ctx: PluginContext): void {
+  // 注释：状态定义的 schema/loader/validator 归本插件；boot 在 onLoad 之后运行。
+  registerDefinitionLoader({
+    type: 'status_effect',
+    owner: 'status-system',
+    load: (raw, mod, modName) => loadStatusEffects(raw, mod, modName),
+  })
+  registerPostDefinitionValidator({
+    owner: 'status-system',
+    run: (mod) => validateStatusEffects(mod),
+  })
+
   // 注释：apply_status——施加状态效果（params.stack = 打到 N / params.stack_add = 加 N）
   effectTypeRegistry.register('apply_status', async (params: any, ctx: any) => {
     const targetIds = ctx._targetIds as string[]
@@ -148,8 +160,7 @@ export function onEnable(ctx: PluginContext): void {
 
 /** 施加状态（opts.stack = 打到 N；opts.stack_add = 加 N；都不给 = 沿用既有 stackable/max_stack 语义） */
 export function applyStatus(charId: string, statusId: string, opts: ApplyStatusOpts = {}): void {
-  const mod = modLoader.getMod()
-  const def = mod?.statusEffects[statusId]
+  const def = getStatusEffects()[statusId]
   if (!def) {
     errorReporter.report({
       source: 'status-system',
@@ -232,7 +243,7 @@ export function removeStatus(charId: string, statusId: string): void {
   const idx = char.status_effects.findIndex((s: any) => s?.id === statusId)
   if (idx === -1) return // 注释：没有该状态，静默跳过
   normalizeEntry(char.status_effects[idx], char)
-  removeEntryAt(char, idx, modLoader.getMod()?.statusEffects[statusId])
+  removeEntryAt(char, idx, getStatusEffects()[statusId])
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -251,7 +262,7 @@ export function effectiveStack(charId: string, statusId: string): number {
 
 /** 有效层数（内部版：条目已在手，省一次查找） */
 function stackValueOf(entry: StatusEntry, now: number): number {
-  const def = modLoader.getMod()?.statusEffects[entry.id]
+  const def = getStatusEffects()[entry.id]
   let v = entry.base_stack - pendingDecay(entry, def, now)
   for (const m of entry.stack_mods ?? []) {
     if (!m || typeof m.value !== 'number') continue
@@ -281,7 +292,7 @@ function materializeDecay(entry: StatusEntry, def: StatusEffectDef, now: number)
 
 /** 把来源状态声明（def.stack_mods）的层数修正落到目标状态实例上 */
 function applyStackModsFromSource(char: any, sourceId: string): void {
-  const def = modLoader.getMod()?.statusEffects[sourceId]
+  const def = getStatusEffects()[sourceId]
   if (!def?.stack_mods?.length) return
   const source = findEntry(char, sourceId)
   if (!source) return
@@ -297,14 +308,12 @@ function applyStackModsFromSource(char: any, sourceId: string): void {
  *    `expiresAt` 已过、纯残留的层数修正条目）；
  *  · 遍历**快照**：内部 `findEntry` 会顺手剪除死条目（改数组），直接 for...of 原数组会跳项。 */
 function retrofitStackMods(char: any, targetId: string): void {
-  const mod = modLoader.getMod()
-  if (!mod) return
   const target = findEntry(char, targetId)
   if (!target) return
   const now = getCurrentGameMinutes()
   for (const raw of [...(char.status_effects as any[])]) {
     if (!raw || raw.id === targetId) continue
-    const otherDef = mod.statusEffects[raw.id]
+    const otherDef = getStatusEffects()[raw.id]
     if (!otherDef?.stack_mods?.length) continue
     const source = normalizeEntry(raw, char)
     if (!source || isExpired(source, now)) continue
@@ -389,21 +398,20 @@ function runtimeStrength(def: StatusEffectDef, entry: StatusEntry, mod: any, now
 
 /** 全体角色结算（tick = 是否执行 tick_effects：读档只归一化/清理，不补 tick） */
 function settleAll(tick: boolean): void {
-  const mod = modLoader.getMod()
-  if (!mod) return
   const now = getCurrentGameMinutes()
-  for (const char of entitySystem.getAll('character')) settleChar(char as any, mod, now, tick)
+  for (const char of entitySystem.getAll('character')) settleChar(char as any, now, tick)
 }
 
-function settleChar(char: any, mod: LoadedMod, now: number, tick: boolean): void {
+function settleChar(char: any, now: number, tick: boolean): void {
   const list = char?.status_effects
   if (!Array.isArray(list)) return
+  const statusEffects = getStatusEffects()
   for (let i = list.length - 1; i >= 0; i--) {
     const entry = normalizeEntry(list[i], char)
     if (!entry) { list.splice(i, 1); continue } // 注释：畸形条目（无 id）剪除
     // 注释：到期——绝对时刻判定（now >= expiresAt 即失效）
-    if (isExpired(entry, now)) { removeEntryAt(char, i, mod.statusEffects[entry.id]); continue }
-    const def = mod.statusEffects[entry.id]
+    if (isExpired(entry, now)) { removeEntryAt(char, i, statusEffects[entry.id]); continue }
+    const def = statusEffects[entry.id]
     if (!def) continue
     // 注释：衰减落账——到 0 层状态结束
     if (def.stack_decay && materializeDecay(entry, def, now) <= 0) { removeEntryAt(char, i, def); continue }
@@ -449,14 +457,13 @@ function removeEntryAt(char: any, idx: number, def: StatusEffectDef | undefined)
  *  数组即干净，三者一致。 */
 function findEntry(char: any, statusId: string): StatusEntry | null {
   if (!Array.isArray(char?.status_effects)) return null
-  const mod = modLoader.getMod()
   const now = getCurrentGameMinutes()
   let found: StatusEntry | null = null
   // 倒序遍历（剪除用 splice 不破坏未访问下标）
   for (let i = char.status_effects.length - 1; i >= 0; i--) {
     const entry = normalizeEntry(char.status_effects[i], char)
     if (!entry) { char.status_effects.splice(i, 1); continue } // 注释：畸形条目（无 id）剪除
-    if (isExpired(entry, now)) { removeEntryAt(char, i, mod?.statusEffects[entry.id]); continue }
+    if (isExpired(entry, now)) { removeEntryAt(char, i, getStatusEffects()[entry.id]); continue }
     if (entry.id === statusId) found = entry
   }
   return found

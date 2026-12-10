@@ -73,15 +73,25 @@ function buildDefaultIndex(): Map<string, string> {
   return out
 }
 
-/** mod 层：变量名 → glob key（仅当前 mod） */
-function buildModIndex(): Map<string, string> {
-  const out = new Map<string, string>()
+/** mod 层：变量名 → { 路径, 读取器 }（仅当前 mod；磁盘覆盖层后写胜，ADR-0032） */
+interface ModTalkEntry { path: string; load: () => Promise<string> }
+
+async function buildModIndex(): Promise<Map<string, ModTalkEntry>> {
+  const out = new Map<string, ModTalkEntry>()
   const activeModId = modLoader.getMod()?.id
   if (!activeModId) return out
   const prefix = `${MOD_TALK_PREFIX}${activeModId}${MOD_TALK_SUFFIX}`
   for (const key of Object.keys(modModules)) {
     if (!key.startsWith(prefix)) continue
-    out.set(variableOfRel(key.slice(prefix.length)), key)
+    const loader = modModules[key]
+    out.set(variableOfRel(key.slice(prefix.length)), { path: key, load: () => loader() })
+  }
+  // 磁盘覆盖层：同一 variable 覆盖打包内容
+  for (const path of await modLoader.listExternalModFiles(prefix)) {
+    out.set(variableOfRel(path.slice(prefix.length)), {
+      path,
+      load: async () => (await modLoader.readExternalModFile(path)) ?? '',
+    })
   }
   return out
 }
@@ -95,7 +105,7 @@ function variableOfRel(rel: string): string {
 const defaultIndex = buildDefaultIndex()
 // 注释：模块求值时 mod 尚未加载（loadMod 在插件 onEnable 之前、但晚于静态 import 求值），
 // 此处不能建索引——onEnable 时重建；运行期重载由 game:mod_loaded 监听重建。
-let modIndex = new Map<string, string>()
+let modIndex = new Map<string, ModTalkEntry>()
 
 /** 惰性装载：把涉及的名字补齐（不存在的名字跳过并记账） */
 async function ensureVariables(names: string[]): Promise<void> {
@@ -121,10 +131,10 @@ async function loadVariable(name: string): Promise<void> {
     const data = await parseFileCached(defaultModules[DEFAULT_PREFIX + rel], DEFAULT_PREFIX + rel)
     if (data) Object.assign(defs, data)
   }
-  const modKey = modIndex.get(name)
-  if (modKey) {
+  const modEntry = modIndex.get(name)
+  if (modEntry) {
     // mod 层覆盖默认层（同 variable 后者胜）
-    const data = await parseFileCached(modModules[modKey], modKey)
+    const data = await parseFileCached(modEntry.load, modEntry.path)
     if (data) Object.assign(defs, data)
   }
   const def = defs[name]
@@ -171,7 +181,7 @@ async function parseFileCached(loader: (() => Promise<string>) | undefined, path
 // 运行期再次 loadMod（测试/未来热切换）→ 重建 mod 索引，并把**已装载**的变量重新装载
 // （mod 覆盖即时生效；未装载的变量下次查询时自然走新索引）。
 async function onModLoaded(): Promise<void> {
-  modIndex = buildModIndex()
+  modIndex = await buildModIndex()
   for (const key of [...parseCache.keys()]) {
     if (key.startsWith(MOD_TALK_PREFIX)) parseCache.delete(key)
   }
@@ -190,7 +200,7 @@ export function onLoad(_ctx: PluginContext): void {
 export async function onEnable(ctx: PluginContext): Promise<void> {
   // 注释：此刻 mod 已加载（main.ts：loadMod → 插件发现 → onEnable）——重建 mod 索引，
   // 否则 mod 的 definitions/talk-common 覆盖层在正常启动时永远不会生效。
-  modIndex = buildModIndex()
+  modIndex = await buildModIndex()
   // 惰性模式：只登记变量名（默认层 + 当前 mod 层），不解析任何文件
   commonTextsEngine.markKnown(defaultIndex.keys())
   commonTextsEngine.markKnown(modIndex.keys())

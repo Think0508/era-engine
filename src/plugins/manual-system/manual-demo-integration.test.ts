@@ -14,7 +14,10 @@ import { eventBus } from '../../core/event-bus'
 import { errorReporter } from '../../core/error-reporter'
 import { getEntityAttr } from '../../core/entity-utils'
 import { onLoad, onEnable } from './index'
+import { onLoad as invOnLoad } from '../inventory-system/index'
+import { onLoad as abilityOnLoad } from '../ability-progression/index'
 import { listManuals, manualState, practice } from './manual'
+import { getManualTiers, getManuals } from './load'
 import { onEnable as abilitiesOnEnable, __resetAbilityGrowthProviders } from '../ability-progression/index'
 
 const PLAYER = 'player'
@@ -49,6 +52,9 @@ beforeAll(async () => {
   const ctx = makeMockCtx()
   abilitiesOnEnable(ctx)
   onLoad(ctx)
+  invOnLoad(ctx)
+  abilityOnLoad(ctx)
+  modLoader.applyDefinitionLoaders()
   onEnable(ctx)
 })
 
@@ -66,9 +72,8 @@ describe('test-mod 演示数据（秘籍面板开箱可玩）', () => {
   it('演示属性到位：起手「经验」5000、品级表三流已定义', () => {
     const player = entitySystem.get('character', PLAYER) as any
     expect(getEntityAttr(player, '经验')).toBe(5000)
-    const mod = modLoader.getMod() as any
-    expect(mod.manualTiers.tiers['三流'].xp_base).toBe(250)
-    expect(Object.keys(mod.manuals)).toEqual(expect.arrayContaining(['初级拳法', '龟息功']))
+    expect(getManualTiers().tiers?.['三流']?.xp_base).toBe(250)
+    expect(Object.keys(getManuals())).toEqual(expect.arrayContaining(['初级拳法', '龟息功']))
   })
 
   it('拿秘籍 → 面板可见可练 → 练一层发系数成长与「基础掌法」', () => {

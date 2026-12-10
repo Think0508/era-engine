@@ -17,12 +17,14 @@
 
 import { conditionEngine } from '../../core/condition-engine'
 import type { PluginContext, GameContext } from '../../core/types'
+import type { EngineApi } from '../../core/engine-api-types'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { entitySystem } from '../../core/entity-system'
 import { gameContext } from '../../core/game-context'
 import { narrativeLog } from '../../core/narrative-log'
 import { commandRegistry } from '../../core/command-registry'
 import { apiSystem } from '../../core/api'
+import { patchHState } from '../h-core/h-state'
 import { errorReporter } from '../../core/error-reporter'
 import { bindingResolver } from '../../core/binding-resolver'
 import { registerGameStateProvider } from '../../core/save-system'
@@ -173,7 +175,7 @@ async function doTimeStopOff(quiet = false): Promise<void> {
     // 注释：时停解放标记全场置位（最终审查 I-2——erArk default.py:6678
     // TIME_STOP_ORGASM_RELEASE 对全场无条件 time_stop_release=True；
     // 原实现只有带累积的角色经 release_time_stop_orgasm 置位）
-    if (c.h_state) c.h_state.time_stop_release = true
+    if (c.h_state) patchHState(c.id, { time_stop_release: true })
     // 2026-08-08 修复：原只输出日志无数值——时停累计的绝顶被静默丢弃。
     // 经 effect 通道调 h-core 的 release_time_stop_orgasm（跨插件禁止直接 import），
     // 把 time_stop_orgasm_count 转成真实高潮结算（数值+事件+日志）
@@ -257,8 +259,7 @@ export function onLoad(_ctx: PluginContext): void {
       // 注释：unnormal bit6 深度无意识（对齐 erArk 1241 → settle_chara_unnormal_flag(6)）
       setUnnormalDeep(c)
       if (c.h_state) {
-        c.h_state.time_stop_orgasm_count = {}
-        c.h_state.time_stop_release = false
+        patchHState(c.id, { time_stop_orgasm_count: {}, time_stop_release: false })
       }
     }
     if (!params?.quiet) narrativeLog.write('时间停止了！', 'system', 'h-time-stop')
@@ -343,7 +344,7 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
 
   let premiseRegWarned = false
   const reg = async (id: string, fn: (c: any) => boolean, opts?: { intentional?: boolean }) => {
-    try { await ctx.api.call('engine', 'premises.register', id, fn, opts) } catch (err) {
+    try { await ctx.api.bind<EngineApi>('engine').premises.register(id, fn, opts) } catch (err) {
       if (!premiseRegWarned) {
         premiseRegWarned = true
         errorReporter.report({

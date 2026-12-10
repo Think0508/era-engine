@@ -6,9 +6,11 @@ import { eventBus } from '../../core/event-bus'
 import { commandRegistry } from '../../core/command-registry'
 import { apiSystem } from '../../core/api'
 import { modLoader } from '../../core/mod-loader'
+import { getDefinition } from '../../core/definition-registry'
 import { conditionEngine } from '../../core/condition-engine'
 import { onLoad as bsOnLoad, onEnable as bsOnEnable } from './index'
 import { sampleHeight, sampleWeight, sampleBodyFat, sampleShoulder } from './generate'
+import { bodyShapeQuery } from './query'
 
 const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry }
 
@@ -18,6 +20,7 @@ async function ensureBoot(): Promise<void> {
   booted = true
   await modLoader.loadMod('test-mod')
   bsOnLoad(stubCtx)
+  modLoader.applyDefinitionLoaders()
   bsOnEnable(stubCtx)
 }
 
@@ -31,8 +34,6 @@ function makeChar(id: string, over: any = {}): void {
   })
 }
 
-const call = async (ns: string, method: string, ...args: any[]): Promise<any> =>
-  (apiSystem as any).call(ns, method, ...args)
 
 function lcg(seed: number): () => number {
   let s = seed >>> 0
@@ -43,7 +44,7 @@ function lcg(seed: number): () => number {
 }
 
 function maleGen(): { h: any; w: any; b: any; s: any } {
-  const m = (modLoader.getMod() as any).bodyShape.male
+  const m = (getDefinition('body_shape') as any).male
   return {
     h: m.height.generation,
     w: m.weight.generation,
@@ -120,22 +121,22 @@ describe('body-shape-system 男性四量', () => {
 
   it('男/女分派：男性 char 读男性 runtime，女性 char 读女性 runtime', async () => {
     makeChar('mf', { base: { 性别: 2 } })
-    const fh = await call('body-shape', 'getHeight', 'mf')
-    const fw = await call('body-shape', 'getWeight', 'mf')
-    const fb = await call('body-shape', 'getBodyFat', 'mf')
-    const fs = await call('body-shape', 'getShoulder', 'mf')
+    const fh = await bodyShapeQuery.getHeight('mf')
+    const fw = await bodyShapeQuery.getWeight('mf')
+    const fb = await bodyShapeQuery.getBodyFat('mf')
+    const fs = await bodyShapeQuery.getShoulder('mf')
     expect(fh).toBe(158.5)
     expect(fw).toBe(51)
     expect(fb).toBe(26.5)
     expect(fs).toBe(35.43)
 
     makeChar('mm')
-    expect(await call('body-shape', 'getHeight', 'mm')).toBe(169.5)
-    expect(await call('body-shape', 'getWeight', 'mm')).toBe(68)
-    expect(await call('body-shape', 'getBodyFat', 'mm')).toBe(24)
-    expect(await call('body-shape', 'getShoulder', 'mm')).toBe(39.5)
-    expect(await call('body-shape', 'getHeightTier', 'mm')).toBe('标准')
-    expect(await call('body-shape', 'getHeightStage', 'mf')).toBe('成人')
+    expect(await bodyShapeQuery.getHeight('mm')).toBe(169.5)
+    expect(await bodyShapeQuery.getWeight('mm')).toBe(68)
+    expect(await bodyShapeQuery.getBodyFat('mm')).toBe(24)
+    expect(await bodyShapeQuery.getShoulder('mm')).toBe(39.5)
+    expect(await bodyShapeQuery.getHeightTier('mm')).toBe('标准')
+    expect(await bodyShapeQuery.getHeightStage('mf')).toBe('成人')
   })
 
   it('男性儿童 0/1–18：18 岁成熟、因子表、体脂先升后降', async () => {
@@ -153,33 +154,33 @@ describe('body-shape-system 男性四量', () => {
     ]
     for (const [age, h, w, b, s, adult] of cases) {
       makeChar(`mc${age}`, { base: { 性别: 1, 年龄: age }, body_shape: { ...base } })
-      expect(await call('body-shape', 'getHeight', `mc${age}`)).toBeCloseTo(h, 1)
-      expect(await call('body-shape', 'getWeight', `mc${age}`)).toBeCloseTo(w, 1)
-      expect(await call('body-shape', 'getBodyFat', `mc${age}`)).toBeCloseTo(b, 1)
-      expect(await call('body-shape', 'getShoulder', `mc${age}`)).toBeCloseTo(s, 1)
-      expect(await call('body-shape', 'getHeightStage', `mc${age}`)).toBe(adult ? '成人' : '儿童')
-      const m = await call('body-shape', 'getHeightMetrics', `mc${age}`)
+      expect(await bodyShapeQuery.getHeight(`mc${age}`)).toBeCloseTo(h, 1)
+      expect(await bodyShapeQuery.getWeight(`mc${age}`)).toBeCloseTo(w, 1)
+      expect(await bodyShapeQuery.getBodyFat(`mc${age}`)).toBeCloseTo(b, 1)
+      expect(await bodyShapeQuery.getShoulder(`mc${age}`)).toBeCloseTo(s, 1)
+      expect(await bodyShapeQuery.getHeightStage(`mc${age}`)).toBe(adult ? '成人' : '儿童')
+      const m = await bodyShapeQuery.getHeightMetrics(`mc${age}`)
       expect(m.阶段).toBe(adult ? '成人' : '儿童')
     }
     // 体脂先升后降：10 > 14，18 对接成人基准
     makeChar('mb10', { base: { 性别: 1, 年龄: 10 }, body_shape: { ...base } })
     makeChar('mb14', { base: { 性别: 1, 年龄: 14 }, body_shape: { ...base } })
-    const b10 = await call('body-shape', 'getBodyFat', 'mb10')
-    const b14 = await call('body-shape', 'getBodyFat', 'mb14')
+    const b10 = await bodyShapeQuery.getBodyFat('mb10')
+    const b14 = await bodyShapeQuery.getBodyFat('mb14')
     expect(b10).toBeGreaterThan(b14)
   })
 
   it('generate*({sex:"male"}) / applyGenerated* / set* / adjust 在男性 char 上生效', async () => {
     makeChar('mg')
-    const gh = await call('body-shape', 'generateHeight', { sex: 'male' })
+    const gh = await bodyShapeQuery.generateHeight({ sex: 'male' })
     expect(gh.成年基准身高).toBeGreaterThanOrEqual(110)
     expect(gh.成年基准身高).toBeLessThanOrEqual(275)
-    const mh = await call('body-shape', 'applyGeneratedHeight', 'mg')
+    const mh = await bodyShapeQuery.applyGeneratedHeight('mg')
     expect(mh.成年基准身高).toBeGreaterThanOrEqual(110)
     expect(mh.成年基准身高).toBeLessThanOrEqual(275)
-    expect(await call('body-shape', 'setWeight', 'mg', 70)).toBe(70)
-    expect(await call('body-shape', 'adjust', 'mg', 'body_fat', 2)).toBeCloseTo(26, 6)
-    const gw = await call('body-shape', 'generateWeight', { sex: 'male' })
+    expect(await bodyShapeQuery.setWeight('mg', 70)).toBe(70)
+    expect(await bodyShapeQuery.adjust('mg', 'body_fat', 2)).toBeCloseTo(26, 6)
+    const gw = await bodyShapeQuery.generateWeight({ sex: 'male' })
     expect(gw.成年基准体重).toBeGreaterThanOrEqual(30)
     expect(gw.成年基准体重).toBeLessThanOrEqual(300)
   })
@@ -200,14 +201,14 @@ describe('body-shape-system 男性四量', () => {
   })
 
   it('checkMaleComposition 三种结果', async () => {
-    expect(await call('body-shape', 'checkMaleComposition', 169.5, 68, 24)).toBe('ok')
-    expect(await call('body-shape', 'checkMaleComposition', 175, 50, 35)).toBe('low-bmi-high-bfp')
-    expect(await call('body-shape', 'checkMaleComposition', 160, 90, 10)).toBe('high-bmi-low-bfp')
+    expect(await bodyShapeQuery.checkMaleComposition(169.5, 68, 24)).toBe('ok')
+    expect(await bodyShapeQuery.checkMaleComposition(175, 50, 35)).toBe('low-bmi-high-bfp')
+    expect(await bodyShapeQuery.checkMaleComposition(160, 90, 10)).toBe('high-bmi-low-bfp')
   })
 
   it('generateMaleInitials：女性 → null；男性写四量并发 character:changed', async () => {
     makeChar('mf2', { base: { 性别: 2 } })
-    expect(await call('body-shape', 'generateMaleInitials', 'mf2')).toBeNull()
+    expect(await bodyShapeQuery.generateMaleInitials('mf2')).toBeNull()
 
     makeChar('mm2')
     let fired = 0
@@ -215,7 +216,7 @@ describe('body-shape-system 男性四量', () => {
     eventBus.on('character:changed', h)
     let res: any
     try {
-      res = await call('body-shape', 'generateMaleInitials', 'mm2')
+      res = await bodyShapeQuery.generateMaleInitials('mm2')
     } finally {
       eventBus.off('character:changed', h)
     }
@@ -226,9 +227,9 @@ describe('body-shape-system 男性四量', () => {
     expect(res.成年基准体重).toBeGreaterThanOrEqual(30)
     expect(res.成年基准体重).toBeLessThanOrEqual(300)
     expect(res.rejected).toBeUndefined()
-    expect(await call('body-shape', 'getHeightBase', 'mm2')).toBeCloseTo(res.成年基准身高, 6)
-    expect(await call('body-shape', 'getWeightBase', 'mm2')).toBeCloseTo(res.成年基准体重, 6)
-    expect(await call('body-shape', 'getBodyFatBase', 'mm2')).toBeCloseTo(res.成年基准体脂率, 6)
-    expect(await call('body-shape', 'getShoulderBase', 'mm2')).toBeCloseTo(res.成年基准肩宽, 6)
+    expect(await bodyShapeQuery.getHeightBase('mm2')).toBeCloseTo(res.成年基准身高, 6)
+    expect(await bodyShapeQuery.getWeightBase('mm2')).toBeCloseTo(res.成年基准体重, 6)
+    expect(await bodyShapeQuery.getBodyFatBase('mm2')).toBeCloseTo(res.成年基准体脂率, 6)
+    expect(await bodyShapeQuery.getShoulderBase('mm2')).toBeCloseTo(res.成年基准肩宽, 6)
   })
 })

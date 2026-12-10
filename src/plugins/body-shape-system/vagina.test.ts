@@ -8,11 +8,13 @@ import { eventBus } from '../../core/event-bus'
 import { commandRegistry } from '../../core/command-registry'
 import { apiSystem } from '../../core/api'
 import { modLoader } from '../../core/mod-loader'
+import { getDefinition } from '../../core/definition-registry'
 import { conditionEngine } from '../../core/condition-engine'
-import type { FeatureGrowthDef, VaginaGenerationDef } from '../../core/mod-types'
+import type { FeatureGrowthDef, VaginaGenerationDef } from './types'
 import { onLoad as bsOnLoad, onEnable as bsOnEnable } from './index'
 import { clearVaginaWarnings } from './vagina'
 import { sampleVagina, vaginaAgeFactors } from './generate'
+import { bodyShapeQuery } from './query'
 
 const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry }
 
@@ -22,6 +24,7 @@ async function ensureBoot(): Promise<void> {
   booted = true
   await modLoader.loadMod('test-mod')
   bsOnLoad(stubCtx)
+  modLoader.applyDefinitionLoaders()
   bsOnEnable(stubCtx)
 }
 
@@ -35,8 +38,6 @@ function makeChar(id: string, over: any = {}): void {
   })
 }
 
-const call = async (ns: string, method: string, ...args: any[]): Promise<any> =>
-  (apiSystem as any).call(ns, method, ...args)
 
 // 与 data/default/body-shape.toml 一致的采样夹具
 const GEN: VaginaGenerationDef = {
@@ -92,7 +93,7 @@ describe('body-shape-system 女性阴道', () => {
 
   it('成人 fallback：静息/兴奋/三段腔径 + 中段不变', async () => {
     makeChar('jv')
-    const m = await call('body-shape', 'getVaginaMetrics', 'jv')
+    const m = await bodyShapeQuery.getVaginaMetrics('jv')
     expect(m.成年基准静息深度).toBe(6.27)
     expect(m.成年基准静息腔径).toBe(3.0)
     expect(m.年龄).toBeNull()
@@ -116,14 +117,14 @@ describe('body-shape-system 女性阴道', () => {
 
   it('状态切换：当前 = 兴奋；状态覆盖查询不持久化；专用事件不发 character:changed', async () => {
     makeChar('js')
-    const me = await call('body-shape', 'getVaginaMetrics', 'js', '兴奋')
+    const me = await bodyShapeQuery.getVaginaMetrics('js', '兴奋')
     expect(me.状态).toBe('兴奋')
     expect(me.兴奋).toBe(true)
     expect(me.当前深度).toBeCloseTo(7.2732, 4)
     expect(me.当前内段腔径).toBeCloseTo(3.7584, 4)
     expect(me.当前外段腔径).toBeCloseTo(1.566, 4)
     // 覆盖查询不落状态
-    expect(await call('body-shape', 'getVaginaState', 'js')).toBe('静息')
+    expect(await bodyShapeQuery.getVaginaState('js')).toBe('静息')
 
     let stateEvt: any = null
     let cc = 0
@@ -133,22 +134,22 @@ describe('body-shape-system 女性阴道', () => {
     eventBus.on('character:changed', h2)
     let m: any
     try {
-      m = await call('body-shape', 'setVaginaState', 'js', '兴奋')
+      m = await bodyShapeQuery.setVaginaState('js', '兴奋')
     } finally {
       eventBus.off('body-shape:vagina_state_changed', h1)
       eventBus.off('character:changed', h2)
     }
     expect(m.状态).toBe('兴奋')
-    expect(await call('body-shape', 'getVaginaState', 'js')).toBe('兴奋')
+    expect(await bodyShapeQuery.getVaginaState('js')).toBe('兴奋')
     expect(stateEvt.状态).toBe('兴奋')
     expect(stateEvt.当前深度).toBeCloseTo(7.2732, 4)
     expect(cc).toBe(0)                     // 状态变化不发 character:changed
-    expect(await call('body-shape', 'setVaginaState', 'js', 'bad')).toBeNull()
+    expect(await bodyShapeQuery.setVaginaState('js', 'bad')).toBeNull()
   })
 
   it('setVaginaBase 成年基准五数；当前按年龄/状态派生', async () => {
     makeChar('jb', { base: { 性别: 2, 年龄: 18 } })
-    const m = await call('body-shape', 'setVaginaBase', 'jb', {
+    const m = await bodyShapeQuery.setVaginaBase('jb', {
       成年基准静息深度: 7,
       成年基准静息腔径: 3.5,
       深度膨胀系数: 1.2,
@@ -168,7 +169,7 @@ describe('body-shape-system 女性阴道', () => {
     const cases: [number, number][] = [[0, 0.56], [1, 0.56], [7, 0.77], [10, 0.88], [11, 0.94], [12, 1.0], [18, 1.0]]
     for (const [age, f] of cases) {
       makeChar(`ja${age}`, { base: { 性别: 2, 年龄: age } })
-      const m = await call('body-shape', 'getVaginaMetrics', `ja${age}`)
+      const m = await bodyShapeQuery.getVaginaMetrics(`ja${age}`)
       expect(m.阶段).toBe(age >= 12 ? '成人' : '儿童')
       expect(m.是否成年).toBe(age >= 12)
       expect(m.成长因子深度).toBeCloseTo(f, 6)
@@ -183,7 +184,7 @@ describe('body-shape-system 女性阴道', () => {
 
   it('setVaginaResting：孩子当前静息 → 反算成年基准；当前=输入', async () => {
     makeChar('jr', { base: { 性别: 2, 年龄: 7 } })
-    const m = await call('body-shape', 'setVaginaResting', 'jr', { 当前静息深度: 4.0, 当前静息腔径: 2.0 })
+    const m = await bodyShapeQuery.setVaginaResting('jr', { 当前静息深度: 4.0, 当前静息腔径: 2.0 })
     expect(m.当前静息深度).toBeCloseTo(4.0, 6)
     expect(m.当前静息腔径).toBeCloseTo(2.0, 6)
     expect(m.成年基准静息深度).toBeCloseTo(4.0 / 0.77, 4)
@@ -192,14 +193,14 @@ describe('body-shape-system 女性阴道', () => {
 
   it('性别闸：男性 → null 且零写入', async () => {
     makeChar('jm', { base: { 性别: 1 } })
-    expect(await call('body-shape', 'getVaginaMetrics', 'jm')).toBeNull()
-    expect(await call('body-shape', 'resolveVagina', 'jm')).toBeNull()
+    expect(await bodyShapeQuery.getVaginaMetrics('jm')).toBeNull()
+    expect(await bodyShapeQuery.resolveVagina('jm')).toBeNull()
     expect((entitySystem.get('character', 'jm') as any).body_shape?.['阴道']).toBeUndefined()
   })
 
   it('generateVagina / applyGeneratedVagina（age=7 当前按因子缩放）', async () => {
     makeChar('jg', { base: { 性别: 2, 年龄: 7 } })
-    const g = await call('body-shape', 'generateVagina', { age: 7 })
+    const g = await bodyShapeQuery.generateVagina({ age: 7 })
     expect(g.成年基准静息深度).toBeGreaterThanOrEqual(4)
     expect(g.成年基准静息深度).toBeLessThanOrEqual(20)
     expect(g.成年基准静息腔径).toBeGreaterThanOrEqual(1.5)
@@ -211,7 +212,7 @@ describe('body-shape-system 女性阴道', () => {
     expect(g.兴奋深度).toBeCloseTo(g.当前静息深度 * g.深度膨胀系数, 6)
     expect(g.内段静息腔径).toBeCloseTo(g.当前静息腔径 * 1.08, 6)
     expect(g.外段静息腔径).toBeCloseTo(g.当前静息腔径 * 0.87, 6)
-    const m = await call('body-shape', 'applyGeneratedVagina', 'jg', { age: 7 })
+    const m = await bodyShapeQuery.applyGeneratedVagina('jg', { age: 7 })
     expect(m.成长因子深度).toBeCloseTo(0.77, 6)
     expect(m.当前静息深度).toBeCloseTo(m.成年基准静息深度 * 0.77, 6)
     expect(m.当前静息腔径).toBeCloseTo(m.成年基准静息腔径 * 0.77, 6)
@@ -232,7 +233,7 @@ describe('body-shape-system 女性阴道', () => {
     expect(conditionEngine.evaluate('body_shape.selected.阴道.兴奋 == false', ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.阴道.内段当前腔径 >= 3.2', ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.阴道.外段当前腔径 <= 3', ctx)).toBe(true)
-    await call('body-shape', 'setVaginaState', 'jc', '兴奋')
+    await bodyShapeQuery.setVaginaState('jc', '兴奋')
     expect(conditionEngine.evaluate("body_shape.selected.阴道.状态 == '兴奋'", ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.阴道.当前深度 >= 7', ctx)).toBe(true)
     makeChar('jm2', { base: { 性别: 1 } })
@@ -241,9 +242,9 @@ describe('body-shape-system 女性阴道', () => {
   })
 
   it('每 feature 成长独立：阴茎 16 / 阴道 12，互不影响', async () => {
-    const mod = modLoader.getMod() as any
-    expect(mod.bodyShape.penis.growth.age_mature).toBe(16)
-    expect(mod.bodyShape.vagina.growth.age_mature).toBe(12)
+    const mod = getDefinition('body_shape') as any
+    expect(mod.penis.growth.age_mature).toBe(16)
+    expect(mod.vagina.growth.age_mature).toBe(12)
 
     makeChar('m12', { base: { 性别: 1, 年龄: 12 } })
     makeChar('f12', { base: { 性别: 2, 年龄: 12 } })
@@ -251,16 +252,16 @@ describe('body-shape-system 女性阴道', () => {
     makeChar('f14', { base: { 性别: 2, 年龄: 14 } })
     makeChar('m16', { base: { 性别: 1, 年龄: 16 } })
 
-    const pm12 = await call('body-shape', 'getPenisMetrics', 'm12')
+    const pm12 = await bodyShapeQuery.getPenisMetrics('m12')
     expect(pm12.成长因子长度).toBeCloseTo(0.724, 3)   // 男性 16 岁未到
-    expect(await call('body-shape', 'getVaginaMetrics', 'm12')).toBeNull()
-    const vm12 = await call('body-shape', 'getVaginaMetrics', 'f12')
+    expect(await bodyShapeQuery.getVaginaMetrics('m12')).toBeNull()
+    const vm12 = await bodyShapeQuery.getVaginaMetrics('f12')
     expect(vm12.成长因子深度).toBe(1)                 // 女性 12 岁已到
-    expect(await call('body-shape', 'getPenisMetrics', 'f12')).toBeNull()
+    expect(await bodyShapeQuery.getPenisMetrics('f12')).toBeNull()
 
-    expect((await call('body-shape', 'getPenisMetrics', 'm14')).成长因子长度).toBeCloseTo(0.946, 3)
-    expect((await call('body-shape', 'getVaginaMetrics', 'f14')).成长因子深度).toBe(1)
-    expect((await call('body-shape', 'getPenisMetrics', 'm16')).成长因子长度).toBe(1)
+    expect((await bodyShapeQuery.getPenisMetrics('m14')).成长因子长度).toBeCloseTo(0.946, 3)
+    expect((await bodyShapeQuery.getVaginaMetrics('f14')).成长因子深度).toBe(1)
+    expect((await bodyShapeQuery.getPenisMetrics('m16')).成长因子长度).toBe(1)
   })
 
   it('sampleVagina：范围/均值/5% 深度尾/固定比例/儿童因子', () => {

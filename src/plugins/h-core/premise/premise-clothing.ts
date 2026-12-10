@@ -1,14 +1,13 @@
 // 注释：服装前提——查角色 equipment / equipment_off
 
 import { entitySystem } from '../../../core/entity-system'
-import { modLoader } from '../../../core/mod-loader'
+import { getItems } from '../../inventory-system/load'
 
 function getClothTag(charId: string, slot: string): number | null {
   const char = entitySystem.get('character', charId) as any
   if (!char?.equipment?.[slot]) return null
   const itemId = char.equipment[slot]
-  const mod = modLoader.getMod()
-  const itemDef = mod?.items[itemId]
+  const itemDef = getItems()[itemId]
   return (itemDef as any)?.cloth_tag ?? null
 }
 

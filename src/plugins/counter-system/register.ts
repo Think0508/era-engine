@@ -1,11 +1,11 @@
 // 计数器声明注册（register.ts）——加载校验 / 半成品标记 / 条件字段注册 / 事件绑定编译
 // 输入：mod.counterDefs + mod.counterViews（mod-parse 已按 id 合并插件默认层与 mod override）
 
-import { modLoader } from '../../core/mod-loader'
 import { conditionRegistry } from '../../core/condition-registry'
 import { errorReporter } from '../../core/error-reporter'
 import { isPlayerChar } from '../../core/game-context'
-import type { CounterDef, CounterViewDef } from '../../core/mod-types'
+import { getCounterDefinitions } from './load'
+import type { CounterDef, CounterViewDef } from './types'
 import type { CompiledBinding, CounterRegistry } from './types'
 
 /** 路径段数模板（* 为固定根）——chars.{charId}.{key} 后 0-4 段动态（维/字段/real 段）。
@@ -23,11 +23,11 @@ const TEMPLATE_SUFFIXES = [
 // views 键 = id（视图无方向性，读任意目标实体）
 
 export function getDefs(): Record<string, CounterDef> {
-  return modLoader.getMod()?.counterDefs ?? {}
+  return getCounterDefinitions().defs
 }
 
 export function getViews(): Record<string, CounterViewDef> {
-  return modLoader.getMod()?.counterViews ?? {}
+  return getCounterDefinitions().views
 }
 
 /** 按目标角色性质解析 scope 版定义：玩家实体 → player scope，其余 → character scope。

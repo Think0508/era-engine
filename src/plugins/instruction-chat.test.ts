@@ -28,7 +28,8 @@ import { onLoad as followOnLoad, onEnable as followOnEnable } from './follow-sys
 import { onLoad as hiddenOnLoad, onEnable as hiddenOnEnable } from './h-hidden/index'
 import { onLoad as groupSexOnLoad, onEnable as groupSexOnEnable } from './h-group-sex/index'
 import { onLoad as ejaOnLoad, onEnable as ejaOnEnable } from './h-ejaculation/index'
-import { validateInstructionData } from '../core/instruction-loader'
+import { validateInstructionData } from './h-core/instruction-loader'
+import { getInstructions } from './h-core/instruction-load'
 import { eventBus } from '../core/event-bus'
 import { clearBehaviorHistory } from '../core/command-executor'
 import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE } from '../utils/test-helpers'
@@ -73,6 +74,9 @@ describe('chat（1004）复刻', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    // 注释：指令/effect_blocks 等定义由 owner 插件在 onLoad 注册，boot 在两阶段之间运行；
+    // 本测试手动接线，必须在 onEnable（h-core 注册指令）之前补跑。
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     bondageOnLoad(stubCtx)
     await bondageOnEnable(stubCtx)
@@ -377,10 +381,10 @@ describe('chat（1004）复刻', () => {
   })
 
   it('自动注入前提完整性校验：缺展开前提 → warning（SOP §4.1）', () => {
-    const mod = modLoader.getMod() as any
     const before = errorReporter.getErrors().length
+    const instructions = getInstructions() as any[]
     // 构造带迁移字段但缺展开前提的指令（h_mode:1 + tired:1 应含 5 个注入前提）
-    mod.instructions.push({
+    instructions.push({
       id: 'auto_prem_check', label: '测试',
       erark_id: '9999', erark_h_mode_show_type: 1, erark_tired_type: 1,
       premises: ['HAVE_TARGET'],
@@ -395,7 +399,7 @@ describe('chat（1004）复刻', () => {
     // chat 自身带齐全部注入前提 → 无对应 warning
     expect(warnings.some(e => e.message.includes("'chat'") && e.message.includes('自动注入前提'))).toBe(false)
     // 恢复
-    mod.instructions = mod.instructions.filter((i: any) => i.id !== 'auto_prem_check')
+    instructions.splice(instructions.findIndex(i => i.id === 'auto_prem_check'), 1)
   })
 
   it('整批执行后无 error 级错误', () => {

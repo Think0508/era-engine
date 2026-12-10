@@ -6,10 +6,13 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { gainXp, recheck, registerLevelCapProvider, registerXpCurveProvider, __resetAbilityGrowthProviders } from './index'
 import { DEFAULT_XP_RATIO } from '../../core/xp-curve'
 import { entitySystem } from '../../core/entity-system'
-import { modLoader, parseModData } from '../../core/mod-loader'
+import { parseModData } from '../../core/mod-parse'
+import { setCurrentMod } from '../../core/mod-state'
 import { bindingResolver } from '../../core/binding-resolver'
 import { gameContext } from '../../core/game-context'
 import { errorReporter } from '../../core/error-reporter'
+import { putDefinition } from '../../core/definition-registry'
+import { loadAbilities, getAbilities } from './load'
 
 const rawTomlMap: Record<string, string> = {
   '/mods/curve-test/meta.toml': `
@@ -40,8 +43,9 @@ xp_per_level = 100
 
 function loadTestMod(): void {
   const mod = parseModData('curve-test', rawTomlMap)
-  ;(modLoader as any).loadedMod = mod
+  setCurrentMod(mod)
   bindingResolver.loadBindings(mod.bindings)
+  putDefinition('ability', loadAbilities(rawTomlMap, 'curve-test'))
 }
 
 function player(): any {
@@ -75,8 +79,7 @@ describe('geometric 曲线', () => {
   })
 
   it('ratio 缺省 → 项目约定 1.15', () => {
-    const mod = modLoader.getMod() as any
-    mod.abilities['九阴白骨爪'].xp_per_level = { base: 100 }
+    getAbilities()['九阴白骨爪'].xp_per_level = { base: 100 }
     gainXp('player_01', '九阴白骨爪', 100)
     gainXp('player_01', '九阴白骨爪', 114)
     expect(player().abilities['九阴白骨爪'].level).toBe(1)   // 115 才够

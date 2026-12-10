@@ -3,11 +3,11 @@
 // erArk 对应物：StateMachine/default.py 的状态函数（只保留 NPC 日常部分）
 
 import { apiSystem } from '../../core/api'
-import { modLoader } from '../../core/mod-loader'
 import { entitySystem } from '../../core/entity-system'
 import { gameContext } from '../../core/game-context'
 import { errorReporter } from '../../core/error-reporter'
 import { weightedRandom } from '../../utils/weighted-random'
+import { getAiEntertainmentTypes, getAiWorkTypes } from './load'
 import type { BehaviorBlock, BehaviorSpec, WorkTypeDef, EntertainmentTypeDef } from './types'
 
 export interface HandlerContext {
@@ -114,6 +114,12 @@ export function stayHandler(ctx: HandlerContext): BehaviorBlock {
 const reportedUnreachable = new Set<string>()
 const UNREACHABLE_REPORT_LIMIT = 200
 
+/** 测试/重启用：清空处理器表与诊断去重（插件在下一次启动重新注册）。 */
+export function resetBehaviorHandlers(): void {
+  handlers.clear()
+  reportedUnreachable.clear()
+}
+
 function reportUnreachable(charId: string, to: string): void {
   const key = `${charId}->${to}`
   if (reportedUnreachable.has(key)) return
@@ -183,8 +189,7 @@ export function sleepHandler(ctx: HandlerContext): BehaviorBlock {
 // work——工作到班末（params.work_type；时长 = 当前时段结束 - now）
 export function workHandler(ctx: HandlerContext): BehaviorBlock {
   const workType = ctx.params.work_type as string | undefined
-  const mod = modLoader.getMod() as any
-  const def: WorkTypeDef | undefined = workType ? mod?.aiWorkTypes?.[workType] : undefined
+  const def: WorkTypeDef | undefined = workType ? getAiWorkTypes()[workType] : undefined
   if (!def) {
     errorReporter.report({
       source: 'npc-ai-system',
@@ -210,8 +215,7 @@ export function workHandler(ctx: HandlerContext): BehaviorBlock {
 // entertainment——娱乐到时段末（params.entertainment_type；erArk 时段 9-12/14-18/19-22）
 export function entertainmentHandler(ctx: HandlerContext): BehaviorBlock {
   const entType = ctx.params.entertainment_type as string | undefined
-  const mod = modLoader.getMod() as any
-  const def: EntertainmentTypeDef | undefined = entType ? mod?.aiEntertainmentTypes?.[entType] : undefined
+  const def: EntertainmentTypeDef | undefined = entType ? getAiEntertainmentTypes()[entType] : undefined
   if (!def) {
     errorReporter.report({
       source: 'npc-ai-system',

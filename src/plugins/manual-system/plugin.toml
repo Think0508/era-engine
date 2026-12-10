@@ -4,6 +4,11 @@ name = "秘籍-技能系统"
 version = "1.0.0"
 description = "秘籍修炼（经验购买层数）+ 层奖励发放 + 技能经验与层数钳制 + 内功装配 + 击败经验经济"
 
+dependencies = [
+  { plugin = "inventory-system", version = "^1.0.0" },
+  { plugin = "ability-progression", version = "^1.0.0" },
+]
+
 # 无必需绑定：本插件自带默认属性（经验/内功位），属性名可在 manual-config.toml 覆盖
 
 [condition_fields]

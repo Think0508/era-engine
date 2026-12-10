@@ -15,6 +15,7 @@ import { errorReporter } from '../core/error-reporter'
 import { onLoad as effectOnLoad, onEnable as effectOnEnable } from './effect-system/index'
 import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './h-core/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
+import { getDialogueLineDefinitions } from './dialogue-system/dialogue-load'
 import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
 import { eventBus } from '../core/event-bus'
 import { registerHiddenSexPremises } from './h-hidden/premises'
@@ -45,10 +46,11 @@ describe('指令执行链路冒烟', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    dialogueOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     // 注释：隐奸前提的 owner 是 h-hidden（rest 指令引用 NOT_SHOW_NON_H_IN_HIDDEN_SEX）
     registerHiddenSexPremises(stubCtx)
-    dialogueOnLoad(stubCtx)
     dialogueOnEnable(stubCtx)
     // 注释：talk-common 提供口上插值（trigger_dialogue/interpolateLine 依赖，真实 boot 必载）
     // API 注册在 onEnable（async）——必须 await，否则注册未完成
@@ -162,8 +164,8 @@ describe('指令执行链路冒烟', () => {
     // 注释：走真实 effect-system 链路（非 mock）——场景行带真实效果类型 narrative_output
     //（写入叙事日志）。修复前 executeLineEffects 被 outputIsChar 门控，场景旁白行 effects 从不执行；
     // 修复后任何来源命中行未被行为地文替换且带 effects 都执行（ADR-0017 D8）。
-    const mod = modLoader.getMod()!
-    mod.sceneDialogue.push({
+    const defs = getDialogueLineDefinitions()
+    defs.sceneLines.push({
       scene: 'audit_scene_effects',
       text: '审计-旁白原文',
       effects: [{ type: 'narrative_output', params: { text: '审计-旁白副效果' } }],

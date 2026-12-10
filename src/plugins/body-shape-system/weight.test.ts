@@ -7,10 +7,11 @@ import { commandRegistry } from '../../core/command-registry'
 import { apiSystem } from '../../core/api'
 import { modLoader } from '../../core/mod-loader'
 import { conditionEngine } from '../../core/condition-engine'
-import type { WeightGenerationDef } from '../../core/mod-types'
+import type { WeightGenerationDef } from './types'
 import { onLoad as bsOnLoad, onEnable as bsOnEnable } from './index'
 import { clearWeightWarnings } from './weight'
 import { sampleWeight } from './generate'
+import { bodyShapeQuery } from './query'
 
 const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry }
 
@@ -20,6 +21,7 @@ async function ensureBoot(): Promise<void> {
   booted = true
   await modLoader.loadMod('test-mod')
   bsOnLoad(stubCtx)
+  modLoader.applyDefinitionLoaders()
   bsOnEnable(stubCtx)
 }
 
@@ -33,8 +35,6 @@ function makeChar(id: string, over: any = {}): void {
   })
 }
 
-const call = async (ns: string, method: string, ...args: any[]): Promise<any> =>
-  (apiSystem as any).call(ns, method, ...args)
 
 const GEN: WeightGenerationDef = {
   main_mean: 51,
@@ -65,17 +65,17 @@ describe('body-shape-system 女性体重', () => {
 
   it('成人：基准=当前=51、阶段成人；无档位', async () => {
     makeChar('wv')
-    const m = await call('body-shape', 'getWeightMetrics', 'wv')
+    const m = await bodyShapeQuery.getWeightMetrics('wv')
     expect(m.成年基准体重).toBe(51)
     expect(m.当前体重).toBe(51)
     expect(m.年龄).toBeNull()
     expect(m.阶段).toBe('成人')
     expect(m.是否成年).toBe(true)
     expect(m.成长因子).toBe(1)
-    expect(await call('body-shape', 'getWeight', 'wv')).toBe(51)
-    expect(await call('body-shape', 'getWeightBase', 'wv')).toBe(51)
-    expect(await call('body-shape', 'getWeightStage', 'wv')).toBe('成人')
-    expect(await call('body-shape', 'getWeightAdult', 'wv')).toBe(true)
+    expect(await bodyShapeQuery.getWeight('wv')).toBe(51)
+    expect(await bodyShapeQuery.getWeightBase('wv')).toBe(51)
+    expect(await bodyShapeQuery.getWeightStage('wv')).toBe('成人')
+    expect(await bodyShapeQuery.getWeightAdult('wv')).toBe(true)
   })
 
   it('setWeight 写成年基准；当前立即跟随；发 character:changed', async () => {
@@ -84,13 +84,13 @@ describe('body-shape-system 女性体重', () => {
     const h = () => { fired++ }
     eventBus.on('character:changed', h)
     try {
-      expect(await call('body-shape', 'setWeight', 'ws', 60)).toBe(60)
+      expect(await bodyShapeQuery.setWeight('ws', 60)).toBe(60)
     } finally {
       eventBus.off('character:changed', h)
     }
     expect(fired).toBe(1)
-    expect(await call('body-shape', 'getWeightBase', 'ws')).toBe(60)
-    expect(await call('body-shape', 'getWeight', 'ws')).toBe(60)
+    expect(await bodyShapeQuery.getWeightBase('ws')).toBe(60)
+    expect(await bodyShapeQuery.getWeight('ws')).toBe(60)
   })
 
   it('儿童：0/1=1 岁=9.4；2=11.92；7=22.64；12=40.77；15=49.82；18=51（成人）', async () => {
@@ -100,7 +100,7 @@ describe('body-shape-system 女性体重', () => {
     ]
     for (const [age, want, adult] of cases) {
       makeChar(`wa${age}`, { base: { 性别: 2, 年龄: age } })
-      const m = await call('body-shape', 'getWeightMetrics', `wa${age}`)
+      const m = await bodyShapeQuery.getWeightMetrics(`wa${age}`)
       expect(m.年龄).toBe(age)
       expect(m.当前体重).toBeCloseTo(want, 2)
       expect(m.阶段).toBe(adult ? '成人' : '儿童')
@@ -114,7 +114,7 @@ describe('body-shape-system 女性体重', () => {
     ]
     for (const [age, want] of cases) {
       makeChar(`wb${age}`, { base: { 性别: 2, 年龄: age }, body_shape: { 成年基准体重: 60 } })
-      const m = await call('body-shape', 'getWeightMetrics', `wb${age}`)
+      const m = await bodyShapeQuery.getWeightMetrics(`wb${age}`)
       expect(m.成年基准体重).toBe(60)
       expect(m.当前体重).toBeCloseTo(want, 2)
     }
@@ -122,33 +122,33 @@ describe('body-shape-system 女性体重', () => {
 
   it('setWeightCurrent：age 7 当前 22.64 → 基准≈51；18 当前 51 → 基准 51；0 当前 9.4 → 基准≈51', async () => {
     makeChar('wc', { base: { 性别: 2, 年龄: 7 } })
-    const m = await call('body-shape', 'setWeightCurrent', 'wc', { 当前体重: 22.64 })
+    const m = await bodyShapeQuery.setWeightCurrent('wc', { 当前体重: 22.64 })
     expect(m.当前体重).toBeCloseTo(22.64, 6)
     expect(m.成年基准体重).toBeCloseTo(22.64 / 0.4439, 2)
-    expect(await call('body-shape', 'getWeight', 'wc')).toBeCloseTo(22.64, 6)
+    expect(await bodyShapeQuery.getWeight('wc')).toBeCloseTo(22.64, 6)
     makeChar('wc18', { base: { 性别: 2, 年龄: 18 } })
-    const m18 = await call('body-shape', 'setWeightCurrent', 'wc18', { 当前体重: 51 })
+    const m18 = await bodyShapeQuery.setWeightCurrent('wc18', { 当前体重: 51 })
     expect(m18.成年基准体重).toBe(51)
     expect(m18.当前体重).toBe(51)
     makeChar('wc0', { base: { 性别: 2, 年龄: 0 } })
-    const m0 = await call('body-shape', 'setWeightCurrent', 'wc0', { 当前体重: 9.4 })
+    const m0 = await bodyShapeQuery.setWeightCurrent('wc0', { 当前体重: 9.4 })
     expect(m0.成年基准体重).toBeCloseTo(51, 1)
     expect(m0.当前体重).toBeCloseTo(9.4, 2)
   })
 
   it('adjust weight 改成年基准；当前跟随；事件 value=基准', async () => {
     makeChar('wj', { base: { 性别: 2, 年龄: 7 } })
-    await call('body-shape', 'setWeight', 'wj', 51)
+    await bodyShapeQuery.setWeight('wj', 51)
     let evt: any = null
     const h = (p: any) => { evt = p }
     eventBus.on('body-shape:adjusted', h)
     try {
-      expect(await call('body-shape', 'adjust', 'wj', 'weight', 5)).toBe(56)
+      expect(await bodyShapeQuery.adjust('wj', 'weight', 5)).toBe(56)
     } finally {
       eventBus.off('body-shape:adjusted', h)
     }
-    expect(await call('body-shape', 'getWeightBase', 'wj')).toBe(56)
-    expect(await call('body-shape', 'getWeight', 'wj')).toBeCloseTo(56 * 0.4439, 3)
+    expect(await bodyShapeQuery.getWeightBase('wj')).toBe(56)
+    expect(await bodyShapeQuery.getWeight('wj')).toBeCloseTo(56 * 0.4439, 3)
     expect(evt.dim).toBe('weight')
     expect(evt.value).toBe(56)
     expect(evt.old).toBe(51)
@@ -157,17 +157,17 @@ describe('body-shape-system 女性体重', () => {
 
   it('generateWeight / applyGeneratedWeight（age 7 当前按因子）', async () => {
     makeChar('wg', { base: { 性别: 2, 年龄: 7 } })
-    const g = await call('body-shape', 'generateWeight', { age: 7 })
+    const g = await bodyShapeQuery.generateWeight({ age: 7 })
     expect(g.成年基准体重).toBeGreaterThanOrEqual(30)
     expect(g.成年基准体重).toBeLessThanOrEqual(92)
     expect(g.阶段).toBe('儿童')
     expect(g.当前体重).toBeCloseTo(g.成年基准体重 * 0.4439, 6)
-    const m = await call('body-shape', 'applyGeneratedWeight', 'wg', { age: 7 })
+    const m = await bodyShapeQuery.applyGeneratedWeight('wg', { age: 7 })
     expect(m.当前体重).toBeCloseTo(m.成年基准体重 * 0.4439, 6)
     expect(m.阶段).toBe('儿童')
     // 成人（无年龄）：当前=基准
     makeChar('wga')
-    const ga = await call('body-shape', 'generateWeight')
+    const ga = await bodyShapeQuery.generateWeight()
     expect(ga.阶段).toBe('成人')
     expect(ga.当前体重).toBe(ga.成年基准体重)
   })
@@ -229,32 +229,32 @@ describe('body-shape-system 女性体重', () => {
 
   it('性别分派 + 空/非法 payload 回退 + 0/1 岁跳过', async () => {
     makeChar('wm', { base: { 性别: 1 } })
-    expect(await call('body-shape', 'getWeight', 'wm')).toBe(68)
-    expect((await call('body-shape', 'getWeightMetrics', 'wm')).当前体重).toBe(68)
+    expect(await bodyShapeQuery.getWeight('wm')).toBe(68)
+    expect((await bodyShapeQuery.getWeightMetrics('wm')).当前体重).toBe(68)
     makeChar('wx')
-    expect(await call('body-shape', 'getWeight', 'wx')).toBe(51)          // 空 payload → fallback
+    expect(await bodyShapeQuery.getWeight('wx')).toBe(51)          // 空 payload → fallback
     const ch = entitySystem.get('character', 'wx') as any
     expect(ch.body_shape['成年基准体重']).toBe(51)
     ch.body_shape['成年基准体重'] = -1
-    expect(await call('body-shape', 'getWeight', 'wx')).toBe(51)          // 非法 → fallback
+    expect(await bodyShapeQuery.getWeight('wx')).toBe(51)          // 非法 → fallback
     makeChar('w01', { base: { 性别: 2, 年龄: 0 } })
     makeChar('w11', { base: { 性别: 2, 年龄: 1 } })
-    expect(await call('body-shape', 'getWeight', 'w01')).toBeCloseTo(9.4, 2)
-    expect(await call('body-shape', 'getWeight', 'w11')).toBeCloseTo(9.4, 2)
+    expect(await bodyShapeQuery.getWeight('w01')).toBeCloseTo(9.4, 2)
+    expect(await bodyShapeQuery.getWeight('w11')).toBeCloseTo(9.4, 2)
   })
 
   it('per-feature 独立：身高 15 / 体重 18 / 阴道 12；身高-体重互不影响', async () => {
     makeChar('hf', { base: { 性别: 2, 年龄: 16 } })
-    expect(await call('body-shape', 'getHeightStage', 'hf')).toBe('成人')   // 身高 15 成熟
-    expect(await call('body-shape', 'getWeightStage', 'hf')).toBe('儿童')   // 体重 18 成熟
-    const vg = await call('body-shape', 'getVaginaMetrics', 'hf')
+    expect(await bodyShapeQuery.getHeightStage('hf')).toBe('成人')   // 身高 15 成熟
+    expect(await bodyShapeQuery.getWeightStage('hf')).toBe('儿童')   // 体重 18 成熟
+    const vg = await bodyShapeQuery.getVaginaMetrics('hf')
     expect(vg?.阶段).toBe('成人')                                          // 阴道 12 成熟
     // 身高/体重互不影响
     makeChar('hi', { base: { 性别: 2, 年龄: 18 } })
-    await call('body-shape', 'setHeight', 'hi', 170)
-    expect(await call('body-shape', 'getWeight', 'hi')).toBe(51)
-    await call('body-shape', 'setWeight', 'hi', 60)
-    expect(await call('body-shape', 'getHeight', 'hi')).toBe(170)
-    expect(await call('body-shape', 'getWeight', 'hi')).toBe(60)
+    await bodyShapeQuery.setHeight('hi', 170)
+    expect(await bodyShapeQuery.getWeight('hi')).toBe(51)
+    await bodyShapeQuery.setWeight('hi', 60)
+    expect(await bodyShapeQuery.getHeight('hi')).toBe(170)
+    expect(await bodyShapeQuery.getWeight('hi')).toBe(60)
   })
 })

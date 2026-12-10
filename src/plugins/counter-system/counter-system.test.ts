@@ -13,11 +13,17 @@ import { eventBus } from '../../core/event-bus'
 import { errorReporter } from '../../core/error-reporter'
 import { narrativeLog } from '../../core/narrative-log'
 import { onLoad, onEnable } from './index'
+import { getCounterDefinitions } from './load'
+import { getGainRules } from '../gain-rule-system/load'
+import { onLoad as gainRuleOnLoad } from '../gain-rule-system/index'
 import { resolvePath, relationList } from './queries'
 import { getByPath } from './store'
 import { registerConditionFields, buildRegistry } from './register'
 import { setBindings, registerEventListeners } from './events'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
+
+const counterDefs = (): Record<string, any> => getCounterDefinitions().defs
+const counterViews = (): Record<string, any> => getCounterDefinitions().views
 import { onLoad as ejacOnLoad } from '../h-ejaculation/index'
 import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from '../h-core/index'
 import { compileRules, invalidateRules, getCompiledRules } from '../gain-rule-system/rule-engine'
@@ -61,6 +67,8 @@ describe('counter-system', () => {
     gameContext.setPlayer('player')
     gameContext.setLocation(mod.locations.values().next().value as any)
     onLoad(stubCtx)
+    gainRuleOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     await onEnable(stubCtx)
     ejacOnLoad(stubCtx)   // 注册 eja_shoot/eja_climax（真实链路测试用；effect 重复注册会抛错，只调一次）
     hCoreOnLoad(stubCtx)  // 注册 sex_insert/sex_position_set 等插入效果（h:insert 发射点）
@@ -75,17 +83,16 @@ describe('counter-system', () => {
   })
 
   // ============ 声明加载 ============
-  it('声明加载——插件默认层 counters.toml 进 mod.counterDefs/counterViews（键 = scope:id）', () => {
-    const mod = modLoader.getMod()!
-    expect(mod.counterDefs['character:male_stats']).toBeDefined()
-    expect(mod.counterDefs['character:male_stats'].type).toBe('group_table')
-    expect(mod.counterDefs['character:male_stats'].fields?.map(f => f.id)).toContain('semen')
-    expect(mod.counterDefs['character:h_partners']).toBeDefined()
-    expect(mod.counterDefs['player:h_partners']).toBeDefined()
-    expect(mod.counterViews['semen_total']).toBeDefined()
-    expect(mod.counterViews['orgasm_count'].map?.table?.['6']).toBe('14')
+  it('声明加载——插件默认层 counters.toml 进 counterDefs()/counterViews（键 = scope:id）', () => {
+    expect(counterDefs()['character:male_stats']).toBeDefined()
+    expect(counterDefs()['character:male_stats'].type).toBe('group_table')
+    expect(counterDefs()['character:male_stats'].fields?.map((f: any) => f.id)).toContain('semen')
+    expect(counterDefs()['character:h_partners']).toBeDefined()
+    expect(counterDefs()['player:h_partners']).toBeDefined()
+    expect(counterViews()['semen_total']).toBeDefined()
+    expect(counterViews()['orgasm_count'].map?.table?.['6']).toBe('14')
     // test-mod 追加层（lovers 视图）
-    expect(mod.counterViews['lovers']).toBeDefined()
+    expect(counterViews()['lovers']).toBeDefined()
   })
 
   // ============ 惰性创建 ============
@@ -288,13 +295,12 @@ describe('counter-system', () => {
 
   // ============ 扩展便利性（实测：加字段/加计数器 = 纯 TOML，零代码）============
   it('扩展性——mod 加分组表字段 + 新计数器，重建后纯声明生效（零代码）', async () => {
-    const mod = modLoader.getMod()!
     // 模拟作者编辑 counters.toml：
     // ① male_stats 加一个"内射次数"字段（复用已存在的 h:shoot 事件）
-    const male = mod.counterDefs['character:male_stats']
+    const male = counterDefs()['character:male_stats']
     male.fields!.push({ id: 'inside', label: '内射次数', event: 'h:shoot', add: 1 })
     // ② 新增一个 number 计数器
-    mod.counterDefs['character:test_ext'] = {
+    counterDefs()['character:test_ext'] = {
       id: 'test_ext', label: '扩展测试', scope: 'character', type: 'number',
       event: 'h:shoot', add: 'payload.amount',
     }
@@ -313,7 +319,7 @@ describe('counter-system', () => {
 
     // 还原（防污染后续用例）
     male.fields!.pop()
-    delete mod.counterDefs['character:test_ext']
+    delete counterDefs()['character:test_ext']
     setBindings(buildRegistry().bindingsByEvent)
     registerEventListeners()
   })
@@ -322,7 +328,7 @@ describe('counter-system', () => {
   it('端到端——gain-rule 规则引用 counters 条件：编译无未知字段 warning + 事件达成后为真', async () => {
     const mod = modLoader.getMod()!
     const ruleId = '计数器成就测试'
-    mod.gainRules[ruleId] = {
+    getGainRules()[ruleId] = {
       id: ruleId, scope: 'player', when: 'auto',
       condition: 'counters.girl.male_count.6 >= 1',   // 武侠 mod 未来写法：某女角色阴道被 ≥1 男射过
     }
@@ -342,18 +348,17 @@ describe('counter-system', () => {
     await eventBus.emit('h:shoot', { character: 'guy', target: 'girl', amount: 20, position: 6 })
     const ctx = gameContext.getContext()
     expect(conditionEngine.evaluate(compiled!.condition!, ctx)).toBe(true)
-    delete mod.gainRules[ruleId]   // 还原
+    delete getGainRules()[ruleId]   // 还原
   })
 
   // ============ mod 新内容字段（用户担忧：原生无"武功"，mod 引入后计数器引用它）============
   it('mod 新字段——计数器引用 mod 独有的属性（非原生），加载无 error、运行时读取得值', async () => {
-    const mod = modLoader.getMod()!
     // 模拟 mod 作者：① attributes.toml 定义新内容"武功"（test-mod 已静态定义，原生系统没有）；
     // ② counters.toml 声明一个引用它做初始值的计数器——担忧"加载时该字段不在原生 → 报错"
     // （id 用英文 kebab 遵循项目惯例，label 才是中文显示名）
     const girl = getChar('girl')
     girl.base['武功'] = 5
-    mod.counterDefs['character:wugong_stats'] = {
+    counterDefs()['character:wugong_stats'] = {
       id: 'wugong_stats', label: '武功统计', scope: 'character', type: 'list',
       event: 'h:start', add: 'payload.ally', initial_from: 'base.武功',
     }
@@ -375,7 +380,7 @@ describe('counter-system', () => {
     expect(conditionEngine.evaluate('counters.girl.wugong_stats.count >= 6', ctx)).toBe(true)
 
     // 还原（防污染）
-    delete mod.counterDefs['character:wugong_stats']
+    delete counterDefs()['character:wugong_stats']
     setBindings(buildRegistry().bindingsByEvent)
     registerEventListeners()
   })
@@ -516,8 +521,7 @@ describe('counter-system', () => {
 
   // ============ counter_add effect（显式计数通道——事件表达不了时用）============
   it('counter_add——number 累加 / 分组表 dims+field / list 加名单项(item)', async () => {
-    const mod = modLoader.getMod()!
-    mod.counterDefs['character:cadd_num'] = { id: 'cadd_num', label: '', scope: 'character', type: 'number', event: 'h:shoot', add: 1 }
+    counterDefs()['character:cadd_num'] = { id: 'cadd_num', label: '', scope: 'character', type: 'number', event: 'h:shoot', add: 1 }
     const handler = effectTypeRegistry.getHandler('counter_add')!
     expect(handler).toBeDefined()
 
@@ -534,7 +538,7 @@ describe('counter-system', () => {
     expect(getChar('girl').counters.h_partners.list).toContain('guy')
 
     // 还原
-    delete mod.counterDefs['character:cadd_num']
+    delete counterDefs()['character:cadd_num']
     resetChars()
   })
 
@@ -551,11 +555,10 @@ describe('counter-system', () => {
     // 分组表缺 field → warning
     handler({ counterId: 'male_stats', dims: ['6', 'guy'], value: 1 }, { _targetIds: ['girl'] })
     // number value 非法（NaN）→ warning + 不写
-    const mod = modLoader.getMod()!
-    mod.counterDefs['character:cadd_num'] = { id: 'cadd_num', label: '', scope: 'character', type: 'number', event: 'h:shoot', add: 1 }
+    counterDefs()['character:cadd_num'] = { id: 'cadd_num', label: '', scope: 'character', type: 'number', event: 'h:shoot', add: 1 }
     handler({ counterId: 'cadd_num', value: 'abc' }, { _targetIds: ['girl'] })
     expect(girl.counters?.cadd_num).toBeUndefined()
-    delete mod.counterDefs['character:cadd_num']
+    delete counterDefs()['character:cadd_num']
 
     const warns = errorReporter.getErrors().filter(e => e.severity === 'warning' && e.message.includes('counter_add'))
     expect(warns.length).toBeGreaterThanOrEqual(3)   // 至少 名单缺item/分组缺dims/分组缺field/NaN
@@ -563,10 +566,9 @@ describe('counter-system', () => {
 
   // ============ 喜欢的体位/部位学习源（2026-08-25）============
   it('声明加载——female_stats / position_stats / male_stats.count 就位', () => {
-    const mod = modLoader.getMod()!
-    expect(mod.counterDefs['character:female_stats']).toBeDefined()
-    expect(mod.counterDefs['character:position_stats']).toBeDefined()
-    expect(mod.counterDefs['character:male_stats'].fields?.map(f => f.id)).toContain('count')
+    expect(counterDefs()['character:female_stats']).toBeDefined()
+    expect(counterDefs()['character:position_stats']).toBeDefined()
+    expect(counterDefs()['character:male_stats'].fields?.map((f: any) => f.id)).toContain('count')
   })
 
   it('h:part_use——女角 male_stats.count + 男角 female_stats.count 同步累计', async () => {

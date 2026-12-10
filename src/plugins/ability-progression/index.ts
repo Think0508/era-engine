@@ -16,24 +16,19 @@ import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
 import { ATTR } from '../../core/entity-utils'
-import { modLoader } from '../../core/mod-loader'
 import { gameContext } from '../../core/game-context'
 import { narrativeLog } from '../../core/narrative-log'
 import { errorReporter } from '../../core/error-reporter'
-import { evaluateUpgradeNeeds } from '../../core/upgrade-needs'
+import { evaluateUpgradeNeeds } from './upgrade-needs'
 import { geometricCost } from '../../core/xp-curve'
-import type { AbilityDef } from '../../core/mod-loader'
+import type { AbilityDef } from './types'
+import { registerDefinitionLoader, registerPostDefinitionValidator } from '../../core/definition-registry'
+import { loadAbilities, loadJuels, loadTalents, getAbilities } from './load'
+import { onAbilityDefinitionsLoaded, onTalentDefinitionsLoaded } from './validate'
+import { settleJuelConversion } from './juel-settle'
 
-/** 外部层数上限提供者：返回该角色该能力的**附加层数上限**；`null` = 本提供者不表态。
- *  多个提供者取最小值（与 def.max_level 一起取 min）。抛错 → 忽略该提供者并上报。 */
-export type LevelCapProvider = (charId: string, abilityId: string, def: AbilityDef) => number | null
-/** 外部经验曲线提供者：返回升到下一级所需经验；`null` = 用 def 自己的曲线。 */
-export type XpCurveProvider = (
-  charId: string,
-  abilityId: string,
-  def: AbilityDef,
-  currentLevel: number,
-) => number | null
+import type { LevelCapProvider, XpCurveProvider } from './api-types'
+export type { LevelCapProvider, XpCurveProvider } from './api-types'
 
 const levelCapProviders: LevelCapProvider[] = []
 const xpCurveProviders: XpCurveProvider[] = []
@@ -54,8 +49,30 @@ export function __resetAbilityGrowthProviders(): void {
   xpCurveProviders.length = 0
 }
 
-// 注释：onLoad——注册 gain_ability_xp effect type
+// 注释：onLoad——注册定义 loader/校验器 + gain_ability_xp effect type
 export function onLoad(_ctx: PluginContext): void {
+  registerDefinitionLoader({
+    type: 'ability',
+    owner: 'ability-progression',
+    load: (raw, _mod, modName) => loadAbilities(raw, modName),
+  })
+  registerDefinitionLoader({
+    type: 'talent',
+    owner: 'ability-progression',
+    load: (raw, _mod, modName) => loadTalents(raw, modName),
+  })
+  registerDefinitionLoader({
+    type: 'juel',
+    owner: 'ability-progression',
+    load: (raw, _mod, modName) => loadJuels(raw, modName),
+  })
+  registerPostDefinitionValidator({
+    owner: 'ability-progression',
+    run: (mod, modName) => {
+      onAbilityDefinitionsLoaded(mod, modName)
+      onTalentDefinitionsLoaded(mod, modName)
+    },
+  })
   effectTypeRegistry.register('gain_ability_xp', async (params: any, ctx: any) => {
     const targetIds = ctx._targetIds as string[]
     for (const id of targetIds) {
@@ -68,15 +85,15 @@ export function onLoad(_ctx: PluginContext): void {
 // 注释：onEnable——注册 ability API
 export function onEnable(ctx: PluginContext): void {
   ctx.api.register('abilities', {
+    // 注释：能力定义表（UI 展示用）——UI 不再直接 import 插件内部模块
+    getDefinitions: () => getAbilities(),
     // 注释：获取角色所有带某 tag 的能力
     getByTag: (charId: string, tag: string): any[] => {
       const char = entitySystem.get('character', charId) as any
       if (!char?.abilities) return []
-      const mod = modLoader.getMod()
-      if (!mod) return []
       return Object.entries(char.abilities)
         .filter(([abilityId]) => {
-          const def = mod.abilities[abilityId]
+          const def = getAbilities()[abilityId]
           return def?.tags?.includes(tag)
         })
         .map(([abilityId, data]) => ({ id: abilityId, ...(data as any) }))
@@ -85,10 +102,8 @@ export function onEnable(ctx: PluginContext): void {
     hasTag: (charId: string, tag: string): boolean => {
       const char = entitySystem.get('character', charId) as any
       if (!char?.abilities) return false
-      const mod = modLoader.getMod()
-      if (!mod) return false
       return Object.keys(char.abilities).some(abilityId => {
-        return mod.abilities[abilityId]?.tags?.includes(tag)
+        return getAbilities()[abilityId]?.tags?.includes(tag)
       })
     },
     // 注释：获取能力等级
@@ -105,6 +120,13 @@ export function onEnable(ctx: PluginContext): void {
     checkUpgrade: (charId: string): void => {
       checkUpgrade(charId)
     },
+    // 注释：睡眠宝珠转换（状态值→宝珠+清零+反感抵消）。宝珠规则归本插件，
+    // sleep-system 通过本 API 调用（2026-12-10 从 core 迁回）。
+    settleJuel: (charId: string): string[] => {
+      const char = entitySystem.get('character', charId) as any
+      return char ? settleJuelConversion(char) : []
+    },
+
     // 注释：外部层数上限（秘籍系统注册；见 registerLevelCapProvider 注释）
     registerLevelCapProvider: (fn: LevelCapProvider): void => {
       registerLevelCapProvider(fn)
@@ -120,7 +142,7 @@ export function onEnable(ctx: PluginContext): void {
     // 注释：当前有效层数上限（def.max_level 与外部提供者取 min）——UI/脚本查询用
     getMaxLevel: (charId: string, abilityId: string): number => {
       const char = entitySystem.get('character', charId) as any
-      const def = modLoader.getMod()?.abilities?.[abilityId]
+      const def = getAbilities()[abilityId]
       if (!def) return 0
       return effectiveMaxLevel(charId, abilityId, def, char)
     },
@@ -143,11 +165,9 @@ function evaluateExtraNeeds(char: any, charId: string, def: AbilityDef, currentL
     if (need.type === 'ability_sum') {
       // sum(带 tag 或带该被动类别 的能力等级) ≥ 当前等级 × per_level（玩家）/ per_level_npc（NPC）
       // `kind` = 按 passive_kind 聚合（2026-09-23：主动系别/被动类别各自成字段后，类别不再走 tag）
-      const mod = modLoader.getMod()
-      if (!mod) return false
       const sum = Object.entries(char.abilities ?? {})
         .filter(([abilityId]) => {
-          const def = mod.abilities[abilityId] as any
+          const def = getAbilities()[abilityId] as any
           if (!def) return false
           if (typeof need.kind === 'string') return def.passive_kind === need.kind
           return def.tags?.includes(need.tag as string)
@@ -186,11 +206,9 @@ const reportedExtraNeedErrors = new Set<string>()
 export function checkUpgrade(charId: string): void {
   const char = entitySystem.get('character', charId) as any
   if (!char?.abilities) return
-  const mod = modLoader.getMod()
-  if (!mod) return
 
   for (const [abilityId, ability] of Object.entries(char.abilities)) {
-    const def = mod.abilities[abilityId]
+    const def = getAbilities()[abilityId]
     if (def?.mode !== 'condition') continue
     const entry = def.upgrades
     if (!entry || entry.length === 0) continue
@@ -246,8 +264,7 @@ export function gainXp(charId: string, abilityId: string, xp: number): void {
   const ability = char.abilities[abilityId]
   if (!ability) return
 
-  const mod = modLoader.getMod()
-  const def = mod?.abilities[abilityId]
+  const def = getAbilities()[abilityId]
   if (!def) return
 
   // 注释：无等级能力（max_level=0）——静默跳过
@@ -313,11 +330,9 @@ function advanceLevels(charId: string, abilityId: string, def: AbilityDef, char:
 export function recheck(charId: string, abilityId?: string): void {
   const char = entitySystem.get('character', charId) as any
   if (!char?.abilities) return
-  const mod = modLoader.getMod()
-  if (!mod) return
   const ids = abilityId ? [abilityId] : Object.keys(char.abilities)
   for (const id of ids) {
-    const def = mod.abilities[id]
+    const def = getAbilities()[id]
     if (!def) continue
     if (def.max_level === 0) continue
     if (def.mode === 'condition') continue

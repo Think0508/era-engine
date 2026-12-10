@@ -13,9 +13,12 @@ import { errorReporter } from '../../core/error-reporter'
 import { narrativeLog } from '../../core/narrative-log'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { getGameStateProviders } from '../../core/save-system'
-import type { Quest } from '../../core/mod-loader'
-import { parseConversationRef, resolveConversation, validateSceneSteps } from '../../core/mod-loader'
+import type { Quest } from '../../core/mod-types'
+import { validateSceneSteps } from '../../core/mod-validate'
+import { parseConversationRef, resolveConversation } from '../../core/mod-types'
 import { loadAllTestPlugins } from '../../utils/test-helpers'
+import { getConversations } from '../dialogue-system/conversation-load'
+import { getQuests } from './quest-load'
 
 async function bootPlugins() {
   await loadAllTestPlugins()
@@ -41,13 +44,11 @@ describe('quest-system combat 步骤推进（B3）', () => {
   })
 
   afterEach(() => {
-    const mod = modLoader.getMod()!
-    mod.quests.delete('combat_test_quest')
+    getQuests().delete('combat_test_quest')
     gameContext.reset()
   })
 
   function installQuest(stepOverrides: Partial<Quest> = {}) {
-    const mod = modLoader.getMod()!
     const quest: Quest = {
       id: 'combat_test_quest',
       title: '战斗测试任务',
@@ -60,7 +61,7 @@ describe('quest-system combat 步骤推进（B3）', () => {
       ],
       ...stepOverrides,
     }
-    mod.quests.set('combat_test_quest', quest)
+    getQuests().set('combat_test_quest', quest)
     return quest
   }
 
@@ -79,13 +80,13 @@ describe('quest-system combat 步骤推进（B3）', () => {
     installQuest()
     await apiSystem.call('quest', 'start', 'combat_test_quest')
     // 胜利：combat:end winner=allies → on_win='final' → final.next='not_exist' → 任务完成
-    await eventBus.emit('combat:end', { winner: 'allies', outcome: 'win', participants: ['player', 'enemy_bandit'] })
+    await eventBus.emit('combat:end', { enemies: [], winner: 'allies', outcome: 'win', participants: ['player', 'enemy_bandit'] })
     expect(await apiSystem.call('quest', 'getSceneStatus', 'combat_test_quest')).toBe('completed')
 
     // 失败路径
     installQuest()
     await apiSystem.call('quest', 'start', 'combat_test_quest')
-    await eventBus.emit('combat:end', { winner: 'enemies', outcome: 'lose', participants: ['player', 'enemy_bandit'] })
+    await eventBus.emit('combat:end', { enemies: [], winner: 'enemies', outcome: 'lose', participants: ['player', 'enemy_bandit'] })
     expect(await apiSystem.call('quest', 'getSceneStatus', 'combat_test_quest')).toBe('completed')
   })
 
@@ -97,30 +98,28 @@ describe('quest-system combat 步骤推进（B3）', () => {
       ],
     })
     await apiSystem.call('quest', 'start', 'combat_test_quest')
-    await eventBus.emit('combat:end', { winner: 'allies', outcome: 'win', participants: ['player', 'enemy_bandit'] })
+    await eventBus.emit('combat:end', { enemies: [], winner: 'allies', outcome: 'win', participants: ['player', 'enemy_bandit'] })
     expect(await apiSystem.call('quest', 'getSceneStatus', 'combat_test_quest')).toBe('completed')
   })
 
   it('B4：test_quest 的对话引用解析到 innkeeper/daily_chat（不再是 global 简写断裂）', () => {
-    const mod = modLoader.getMod()!
     // 数据存在性：角色对话注册表有 innkeeper → daily_chat
-    expect(mod.conversations.character.get('innkeeper')?.has('daily_chat')).toBe(true)
+    expect(getConversations().character.get('innkeeper')?.has('daily_chat')).toBe(true)
     // 任务数据引用解析：test_quest 的对话步骤必须是角色引用且可解析（非 global 简写）
-    const quest = mod.quests.get('test_quest')!
+    const quest = getQuests().get('test_quest')!
     const step = quest.steps[0]
     expect(step.conversation).toBe('character:innkeeper/daily_chat')
     const ref = parseConversationRef(step.conversation as string)
     expect(ref.type).toBe('character')
     expect(ref.character).toBe('innkeeper')
     expect(ref.name).toBe('daily_chat')
-    expect(resolveConversation(mod.conversations, ref)).toBeDefined()
+    expect(resolveConversation(getConversations(), ref)).toBeDefined()
   })
 
   // ═══════ 全面审计 I4 修复：objective 真实匹配（不再恒 true）═══════
   describe('objective 真实匹配（I4）', () => {
     function installObjectiveQuest(obj: any) {
-      const mod = modLoader.getMod()!
-      mod.quests.set('objective_test_quest', {
+      getQuests().set('objective_test_quest', {
         id: 'objective_test_quest',
         title: '目标测试',
         type: 'main',
@@ -150,19 +149,18 @@ describe('quest-system combat 步骤推进（B3）', () => {
       installObjectiveQuest({ type: 'kill_count', target: 'enemy_bandit', count: 1 })
       await apiSystem.call('quest', 'start', 'objective_test_quest')
       // 失败战斗 → 不推进
-      await eventBus.emit('combat:end', { winner: 'enemies', outcome: 'lose', participants: ['player', 'enemy_bandit'] })
+      await eventBus.emit('combat:end', { enemies: [], winner: 'enemies', outcome: 'lose', participants: ['player', 'enemy_bandit'] })
       expect(await apiSystem.call('quest', 'getSceneStatus', 'objective_test_quest')).not.toBe('completed')
       // 胜利但目标未参战 → 不推进
-      await eventBus.emit('combat:end', { winner: 'allies', outcome: 'win', participants: ['player', 'other_enemy'] })
+      await eventBus.emit('combat:end', { enemies: [], winner: 'allies', outcome: 'win', participants: ['player', 'other_enemy'] })
       expect(await apiSystem.call('quest', 'getSceneStatus', 'objective_test_quest')).not.toBe('completed')
       // 胜利 + 目标参战 → 推进
-      await eventBus.emit('combat:end', { winner: 'allies', outcome: 'win', participants: ['player', 'enemy_bandit'] })
+      await eventBus.emit('combat:end', { enemies: [], winner: 'allies', outcome: 'win', participants: ['player', 'enemy_bandit'] })
       expect(await apiSystem.call('quest', 'getSceneStatus', 'objective_test_quest')).toBe('completed')
     })
 
     it('audit-e C2：objective 达成但步骤无 next → 场景 completed（原永久活跃挂起零上报）', async () => {
-      const mod = modLoader.getMod()!
-      mod.quests.set('objective_terminal_quest', {
+      getQuests().set('objective_terminal_quest', {
         id: 'objective_terminal_quest', title: '终态目标', type: 'main', display: 'hidden',
         // 注释：无 next 的终态 objective 步骤——达成事件命中后按 completeScene 语义终结
         steps: [
@@ -172,10 +170,10 @@ describe('quest-system combat 步骤推进（B3）', () => {
       try {
         await apiSystem.call('quest', 'start', 'objective_terminal_quest')
         expect(await apiSystem.call('quest', 'getSceneStatus', 'objective_terminal_quest')).toBe('active')
-        await eventBus.emit('dialogue:end', { character: '李秋水' })
+        await eventBus.emit('dialogue:end', { conversationId: '', character: '李秋水' })
         expect(await apiSystem.call('quest', 'getSceneStatus', 'objective_terminal_quest')).toBe('completed')
       } finally {
-        mod.quests.delete('objective_terminal_quest')
+        getQuests().delete('objective_terminal_quest')
       }
     })
   })
@@ -183,8 +181,7 @@ describe('quest-system combat 步骤推进（B3）', () => {
   // ═══════ C1：步骤执行上下文注入（quest-script C' 模型 Task 1）═══════
   describe('步骤执行上下文注入（C1）', () => {
     function installCtxQuest(step: any) {
-      const mod = modLoader.getMod()!
-      mod.quests.set('ctx_test_quest', {
+      getQuests().set('ctx_test_quest', {
         id: 'ctx_test_quest', title: '上下文测试', type: 'main', display: 'hidden',
         steps: [
           { id: 's1', type: 'reward', effects: [], next: 'final', ...step },
@@ -200,7 +197,7 @@ describe('quest-system combat 步骤推进（B3）', () => {
     })
 
     afterEach(() => {
-      modLoader.getMod()!.quests.delete('ctx_test_quest')
+      getQuests().delete('ctx_test_quest')
       // 注释：gameContext.reset() 不清 selectedCharacterId（2026-08-14 确认），测试内用完置 null
       gameContext.setSelectedCharacterId(null)
     })
@@ -233,10 +230,10 @@ describe('quest-system combat 步骤推进（B3）', () => {
       installCtxQuest({ type: 'combat', enemies: ['enemy_bandit'], on_win: 'final', next: 'final' })
       await apiSystem.call('quest', 'start', 'ctx_test_quest')
       // 无关战斗（目标不在 participants）→ 不推进
-      await eventBus.emit('combat:end', { winner: 'allies', outcome: 'win', participants: ['player', 'other_enemy'] })
+      await eventBus.emit('combat:end', { enemies: [], winner: 'allies', outcome: 'win', participants: ['player', 'other_enemy'] })
       expect(await apiSystem.call('quest', 'getSceneStatus', 'ctx_test_quest')).toBe('active')
       // 相关战斗 → 推进
-      await eventBus.emit('combat:end', { winner: 'allies', outcome: 'win', participants: ['player', 'enemy_bandit'] })
+      await eventBus.emit('combat:end', { enemies: [], winner: 'allies', outcome: 'win', participants: ['player', 'enemy_bandit'] })
       expect(await apiSystem.call('quest', 'getSceneStatus', 'ctx_test_quest')).toBe('completed')
     })
   })
@@ -246,8 +243,7 @@ describe('quest-system combat 步骤推进（B3）', () => {
     // 注释：terminal=true → final 步骤无 next（scene 保持 active，vars 可读/可序列化）；
     // 默认完整链路 → 条件命中后走完（next='not_exist'）→ 完成（证明 set_var + quest.{id}.var.{name} 分支正确）
     function installVarQuest(opts: { terminal?: boolean } = {}) {
-      const mod = modLoader.getMod()!
-      mod.quests.set('var_test_quest', {
+      getQuests().set('var_test_quest', {
         id: 'var_test_quest', title: '变量测试', type: 'main', display: 'hidden',
         steps: [
           { id: 'a', type: 'reward', effects: [
@@ -262,7 +258,7 @@ describe('quest-system combat 步骤推进（B3）', () => {
     }
 
     afterEach(() => {
-      modLoader.getMod()!.quests.delete('var_test_quest')
+      getQuests().delete('var_test_quest')
     })
 
     it('set_var → 条件路径可读 → 分支正确（完整链路走到完成）', async () => {
@@ -296,8 +292,7 @@ describe('quest-system combat 步骤推进（B3）', () => {
   describe('script 步骤（C3）', () => {
     // questExtra：任务级字段（如 vars 预置）——spread 到 quest 对象
     function installScriptQuest(step: any = {}, questExtra: any = {}) {
-      const mod = modLoader.getMod()!
-      mod.quests.set('script_test_quest', {
+      getQuests().set('script_test_quest', {
         id: 'script_test_quest', title: '脚本测试', type: 'main', display: 'hidden',
         ...questExtra,
         steps: [
@@ -311,7 +306,7 @@ describe('quest-system combat 步骤推进（B3）', () => {
     }
 
     afterEach(() => {
-      modLoader.getMod()!.quests.delete('script_test_quest')
+      getQuests().delete('script_test_quest')
     })
 
     it('script 步骤执行 + params 注入 + say 输出 + 走 next', async () => {
@@ -385,7 +380,7 @@ describe('quest-system combat 步骤推进（B3）', () => {
     it('script 步骤返回自身 step id → 循环守卫终结（不无限递归，I-1）', async () => {
       const mod = modLoader.getMod()!
       mod.scripts.set('quest_loop.js', `return 'loop_self'`)
-      mod.quests.set('loop_quest', {
+      getQuests().set('loop_quest', {
         id: 'loop_quest', title: '循环测试', type: 'main', display: 'hidden',
         steps: [{ id: 'loop_self', type: 'script', script: 'quest_loop.js' }],
       })
@@ -402,7 +397,7 @@ describe('quest-system combat 步骤推进（B3）', () => {
         // 场景被终结（completeScene）而非永久 active 卡死
         expect(await apiSystem.call('quest', 'getSceneStatus', 'loop_quest')).toBe('completed')
       } finally {
-        mod.quests.delete('loop_quest')
+        getQuests().delete('loop_quest')
         mod.scripts.delete('quest_loop.js')
       }
     })
@@ -489,8 +484,7 @@ describe('quest-system combat 步骤推进（B3）', () => {
   // ═══════ C4：custom objective（事件驱动的脚本化目标，quest-script C' 模型 Task 4）═══════
   describe('custom objective（C4）', () => {
     function installCustomQuest(obj: any) {
-      const mod = modLoader.getMod()!
-      mod.quests.set('custom_obj_quest', {
+      getQuests().set('custom_obj_quest', {
         id: 'custom_obj_quest', title: '自定义目标', type: 'main', display: 'hidden',
         steps: [
           { id: 'wait', type: 'objective', objective: obj, next: 'final' },
@@ -500,7 +494,7 @@ describe('quest-system combat 步骤推进（B3）', () => {
     }
 
     afterEach(() => {
-      modLoader.getMod()!.quests.delete('custom_obj_quest')
+      getQuests().delete('custom_obj_quest')
     })
 
     it('orgasm 计数：目标角色高潮 5 次推进（其他角色不计）', async () => {
@@ -568,14 +562,13 @@ describe('quest-system combat 步骤推进（B3）', () => {
 
   // ═══════ C5：任务内嵌对话树（quest-script C' 模型 Task 5）═══════
   // 测试数据：mods/test-mod/quests/main/embed_quest.toml（真实 loadMod 解析链路——
-  // [[dialogues]] 在解析时注册进 mod.conversations.scene，与运行时数据流一致）
+  // [[dialogues]] 在解析时注册进 getConversations().scene，与运行时数据流一致）
   describe('内嵌对话（C5）', () => {
     it('scene: 引用解析到任务内嵌对话树（loadMod 真实解析链路）', () => {
-      const mod = modLoader.getMod()!
       // 数据存在性：embed_quest 的内嵌对话已注册进 conversations.scene
-      expect(mod.conversations.scene.get('embed_quest')?.has('seduce')).toBe(true)
+      expect(getConversations().scene.get('embed_quest')?.has('seduce')).toBe(true)
       // 任务数据引用解析：dialogue 步骤用 scene: 简写
-      const quest = mod.quests.get('embed_quest')!
+      const quest = getQuests().get('embed_quest')!
       const step = quest.steps[0]
       expect(step.conversation).toBe('scene:embed_quest/seduce')
       const ref = parseConversationRef(step.conversation as string)
@@ -583,7 +576,7 @@ describe('quest-system combat 步骤推进（B3）', () => {
       expect(ref.scene).toBe('embed_quest')
       expect(ref.name).toBe('seduce')
       // resolveConversation 解析到内嵌对话（nodes 数据来自真实 TOML 文件）
-      const conv = resolveConversation(mod.conversations, ref)
+      const conv = resolveConversation(getConversations(), ref)
       expect(conv).toBeDefined()
       expect(conv!.nodes.length).toBe(2)
     })
@@ -621,17 +614,15 @@ describe('quest-system combat 步骤推进（B3）', () => {
       expect(err!.message).toContain("'start'")
       // 对话被强制结束（endConversation 清理 currentConversation）——任务继续推进完成
       expect(await apiSystem.call('quest', 'getSceneStatus', 'broken_dlg_quest')).toBe('completed')
-      const mod = modLoader.getMod()!
-      mod.quests.delete('broken_dlg_quest')
-      mod.conversations.scene.delete('broken_dlg_quest')
+      getQuests().delete('broken_dlg_quest')
+      getConversations().scene.delete('broken_dlg_quest')
     })
   })
 
   // ═══════ C6：triggers 触发声明（quest-script C' 模型 Task 6）═══════
   describe('triggers 触发声明（C6）', () => {
     function installTriggerQuest(triggers: any[], steps?: any[]) {
-      const mod = modLoader.getMod()!
-      mod.quests.set('trigger_quest', {
+      getQuests().set('trigger_quest', {
         id: 'trigger_quest', title: '触发测试', type: 'event', display: 'hidden',
         triggers,
         // 注释（偏离 brief 原文）：brief 默认 steps 的 next='not_exist' 会在启动时立即
@@ -657,9 +648,8 @@ describe('quest-system combat 步骤推进（B3）', () => {
     })
 
     afterEach(() => {
-      const mod = modLoader.getMod()!
-      mod.quests.delete('trigger_quest')
-      mod.quests.delete('trigger_quest_2')
+      getQuests().delete('trigger_quest')
+      getQuests().delete('trigger_quest_2')
       // 注释：清空 activeScenes（provider restore 空数据 = 运行时清空）——C6 场景无 next
       // 挂起在 activeScenes，不清会跨用例残留（用例 2 断言 not_started 会误判为 active）
       getGameStateProviders().find(p => p.id === 'quest-system')?.restore({ activeScenes: [], sceneStack: [] })
@@ -714,14 +704,13 @@ describe('quest-system combat 步骤推进（B3）', () => {
       // 注释（偏离 brief 原文）：brief 未在此用例调 reindexTriggers——但 buildTriggerIndex
       // 只在 onEnable/game:load/reindexTriggers 时执行，用例内新装的任务必须显式重建索引
       await apiSystem.call('quest', 'reindexTriggers')
-      await eventBus.emit('dialogue:end', { character: '李秋水' })
+      await eventBus.emit('dialogue:end', { conversationId: '', character: '李秋水' })
       expect(await apiSystem.call('quest', 'getSceneStatus', 'trigger_quest')).toBe('active')
     })
 
     it('同一 command 多个 hook 条件同时满足 → 报错 + 不拦截', async () => {
-      const mod = modLoader.getMod()!
       installTriggerQuest([{ type: 'command', command: 'test_spar', condition: "selected.id == '李秋水'" }])
-      mod.quests.set('trigger_quest_2', {
+      getQuests().set('trigger_quest_2', {
         id: 'trigger_quest_2', title: '触发测试2', type: 'event', display: 'hidden',
         triggers: [{ type: 'command', command: 'test_spar', condition: "selected.id == '李秋水'" }],
         steps: [{ id: 's1', type: 'reward', effects: [] }],
@@ -805,9 +794,8 @@ describe('quest-system combat 步骤推进（B3）', () => {
 
     it('M2（audit-i）：custom objective 未知事件 → 延迟校验 error（白名单单一来源 = quest-system）', async () => {
       const { validateQuestTriggerConditions } = await import('../quest-system/triggers')
-      const mod = modLoader.getMod()!
       errorReporter.clear()
-      mod.quests.set('m2_obj_quest', {
+      getQuests().set('m2_obj_quest', {
         id: 'm2_obj_quest', title: 'M2', type: 'event', display: 'hidden',
         steps: [
           { id: 's1', type: 'objective', objective: { type: 'custom', event: 'h:unknown_event', script: 'x.js' }, next: 's2' },
@@ -822,7 +810,7 @@ describe('quest-system combat 步骤推进（B3）', () => {
       expect(err!.message).toContain('m2_obj_quest')
       // 合法事件不误报
       errorReporter.clear()
-      mod.quests.set('m2_obj_quest', {
+      getQuests().set('m2_obj_quest', {
         id: 'm2_obj_quest', title: 'M2', type: 'event', display: 'hidden',
         steps: [
           { id: 's1', type: 'objective', objective: { type: 'custom', event: 'h:orgasm', script: 'x.js' }, next: 's2' },
@@ -831,7 +819,7 @@ describe('quest-system combat 步骤推进（B3）', () => {
       } as any)
       validateQuestTriggerConditions()
       expect(errorReporter.getErrors().some(e => e.message.includes('h:orgasm'))).toBe(false)
-      mod.quests.delete('m2_obj_quest')
+      getQuests().delete('m2_obj_quest')
     })
   })
 
@@ -840,7 +828,7 @@ describe('quest-system combat 步骤推进（B3）', () => {
     afterEach(() => {
       const mod = modLoader.getMod()!
       // 注释：只清理注入的 test_bandit 模板；dynamic_quest 故意不删——用例 2（重复 id）
-      // 依赖用例 1 注册后留在 mod.quests 的残留（若 afterEach 清理，重复检测将失效）。
+      // 依赖用例 1 注册后留在 getQuests() 的残留（若 afterEach 清理，重复检测将失效）。
       // 后续的 C8 describe 自带 loadMod('example-mod') 替换全局 mod，残留不外溢（M-3：
       // 原注释称"C7 是文件最后一个 describe"已过期——C8 在其后）
       mod.entities.get('__templates_character__')?.delete('test_bandit')
@@ -915,17 +903,16 @@ describe('quest-system combat 步骤推进（B3）', () => {
           { id: 's1', type: 'dialogue', conversation: 'scene:dyn_dialogue_quest/greet', next: '' },
         ],
       } as any)
-      const mod = modLoader.getMod()!
-      expect(mod.conversations.scene.get('dyn_dialogue_quest')?.has('greet')).toBe(true)
+      expect(getConversations().scene.get('dyn_dialogue_quest')?.has('greet')).toBe(true)
       const ref = parseConversationRef('scene:dyn_dialogue_quest/greet')
-      expect(resolveConversation(mod.conversations, ref)).toBeDefined()
+      expect(resolveConversation(getConversations(), ref)).toBeDefined()
       // 启动 → dialogue 步骤解析到内嵌对话并真实渲染（非"对话不存在"跳步）
       errorReporter.clear()
       await apiSystem.call('quest', 'start', 'dyn_dialogue_quest')
       expect(errorReporter.getErrors().some(e => e.message.includes('对话不存在'))).toBe(false)
       expect(narrativeLog.getEntries().some(e => e.text === '动态你好')).toBe(true)
-      mod.quests.delete('dyn_dialogue_quest')
-      mod.conversations.scene.delete('dyn_dialogue_quest')
+      getQuests().delete('dyn_dialogue_quest')
+      getConversations().scene.delete('dyn_dialogue_quest')
     })
 
     it('A-M-7：registerScene 空 steps → 拒绝注册 + error（不产生永久 active 僵尸场景）', async () => {
@@ -942,15 +929,14 @@ describe('quest-system combat 步骤推进（B3）', () => {
   // ═══════ A 批修复验证：嵌套场景栈纪律 / 静默错误上报 / 恢复校验 ═══════
   describe('嵌套场景与执行防护（A-I）', () => {
     function installStepsQuest(id: string, steps: any[]) {
-      const mod = modLoader.getMod()!
-      mod.quests.set(id, { id, title: id, type: 'main', display: 'hidden', steps })
+      getQuests().set(id, { id, title: id, type: 'main', display: 'hidden', steps })
     }
 
     afterEach(() => {
       const mod = modLoader.getMod()!
       for (const id of ['nested_child', 'nested_parent', 'nested_child2', 'nested_parent2', 'nest_independent',
         'ghost_step_quest', 'count_quest', 'cond_err_quest', 'spawn_quest', 'setvar_quest']) {
-        mod.quests.delete(id)
+        getQuests().delete(id)
       }
       mod.entities.get('__templates_character__')?.delete('spawn_mob')
       // 清空 activeScenes / sceneStack（挂起场景跨用例残留会串步）
@@ -1121,14 +1107,12 @@ describe('audit-f：next 空串结束标记（F-1/F-2）', () => {
   })
 
   function installQuest(id: string, steps: any[]) {
-    const mod = modLoader.getMod()!
-    mod.quests.set(id, { id, title: id, type: 'event', display: 'hidden', steps })
+    getQuests().set(id, { id, title: id, type: 'event', display: 'hidden', steps })
   }
 
   afterEach(() => {
-    const mod = modLoader.getMod()!
-    mod.quests.delete('f_parent_quest')
-    mod.quests.delete('f_child_quest')
+    getQuests().delete('f_parent_quest')
+    getQuests().delete('f_child_quest')
     // 注释：completedScenes 跨用例残留（F-1 完成 f_parent_quest 后 F-1b 同 id
     // 重启被 isCompleted 跳过）+ 模块级 activeScenes 残留（gameContext.reset()
     // 不清 quest-system 的 activeScenes——挂起场景挡住同 id 重启）——
@@ -1185,7 +1169,7 @@ describe('audit-f：next 空串结束标记（F-1/F-2）', () => {
 
     // 恢复后子场景完成 → 弹栈 → resumeStepId 若被强转 '' 则父被错误终结
     //（M1 修复前：restore 的 ?? '' 使省略 next 变成"子完成即结束父"）
-    await eventBus.emit('dialogue:end', { character: '测试角色' })
+    await eventBus.emit('dialogue:end', { conversationId: '', character: '测试角色' })
     expect(await apiSystem.call('quest', 'getSceneStatus', 'f_child_quest')).toBe('completed')
     expect(await apiSystem.call('quest', 'getSceneStatus', 'f_parent_quest')).toBe('active')
   })

@@ -5,6 +5,7 @@ import { modLoader } from '../../../core/mod-loader'
 import { getEntityAttr, ATTR } from '../../../core/entity-utils'
 import { getLevel } from '../../../core/entity-utils'
 import { getFavorabilityTalentAdjust, clearTalentAdjustIndex } from './talent-adjust'
+import { getHConfig } from '../load-config'
 
 const STATUS_MOD: Record<string, number> = {
   [ATTR.DEFERENCE]: 0.10, [ATTR.FONDNESS]: 0.10, [ATTR.AROUSAL]: 0.10, [ATTR.PLEASURE]: 0.10,
@@ -64,7 +65,7 @@ export { clearTalentAdjustIndex }
 // 阈值来自 h-config.toml favorability_thresholds
 // 返回 { level(0-8), judgeAdd(+0~+300) }
 export function getFavorabilityLevel(value: number): { level: number; judgeAdd: number } {
-  const cfg = (modLoader.getMod()?.hConfig as any) ?? {}
+  const cfg = getHConfig()
   const t = cfg.favorability_thresholds ?? [0, 100, 500, 1000, 2500, 5000, 10000, 50000, 100000]
   const add = [0, 10, 25, 50, 75, 100, 150, 225, 300]
   let lv = 0
@@ -74,7 +75,7 @@ export function getFavorabilityLevel(value: number): { level: number; judgeAdd: 
 
 // 注释：信赖度等级——对齐 erArk get_trust_level
 export function getTrustLevel(value: number): { level: number; judgeAdd: number } {
-  const cfg = (modLoader.getMod()?.hConfig as any) ?? {}
+  const cfg = getHConfig()
   const t = cfg.trust_thresholds ?? [0, 25, 50, 75, 100, 150, 200, 250, 300]
   const add = [0, 25, 50, 75, 100, 150, 200, 300, 500]
   let lv = 0

@@ -6,7 +6,7 @@
 // 肩宽比 = 当前肩宽 / 当前身高（派生指标，不拒绝）；联合可行性留给后续围度/体成分 feature。
 // 女性：沿用 root sex_to_apply。
 
-import type { FeatureGrowthDef, ShoulderGenerationDef } from '../../core/mod-types'
+import type { FeatureGrowthDef, ShoulderGenerationDef } from './types'
 import { errorReporter } from '../../core/error-reporter'
 import { effectiveAgeFor, growthFactor, growthStage, sampleShoulder } from './generate'
 import * as height from './height'

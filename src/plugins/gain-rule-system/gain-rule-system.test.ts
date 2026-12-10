@@ -9,6 +9,7 @@
 
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest'
 import { modLoader } from '../../core/mod-loader'
+import { getGainRules } from './load'
 import { gameContext } from '../../core/game-context'
 import { entitySystem } from '../../core/entity-system'
 import { conditionEngine } from '../../core/condition-engine'
@@ -17,6 +18,7 @@ import { eventBus } from '../../core/event-bus'
 import { errorReporter } from '../../core/error-reporter'
 import { narrativeLog } from '../../core/narrative-log'
 import { onLoad as effectOnLoad, onEnable as effectOnEnable } from '../effect-system/index'
+import { onLoad as abilityOnLoad } from '../ability-progression/index'
 import { onLoad, onEnable } from './index'
 import { compileRules, invalidateRules, checkAutoForChar, getGlobalAchievements, setGlobalAchievements, setGlobalRuleState } from './rule-engine'
 
@@ -42,7 +44,9 @@ describe('gain-rule-system 规则管线', () => {
     gameContext.setLocation(mod.locations.values().next().value as any)
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
+    abilityOnLoad(stubCtx)
     onLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     await onEnable(stubCtx)
     entitySystem.register('character', 'npc_1', { id: 'npc_1', name: '测试NPC', base: {} })
   })
@@ -71,9 +75,8 @@ describe('gain-rule-system 规则管线', () => {
     invalidateRules()
   })
 
-  it('gain-rules.toml 加载——rules 数组进 mod.gainRules（含插件默认层）', async () => {
-    const mod = modLoader.getMod()!
-    expect(mod.gainRules['初入江湖成就']).toBeDefined()
+  it('gain-rules.toml 加载——rules 数组进定义注册表（含插件默认层）', async () => {
+    expect(getGainRules()['初入江湖成就']).toBeDefined()
   })
 
   it('天赋 gain 语法糖编译——talents.toml gain 字段展开为规则', () => {

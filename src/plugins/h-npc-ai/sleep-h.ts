@@ -11,16 +11,18 @@ import { gameContext } from '../../core/game-context'
 import { eventBus } from '../../core/event-bus'
 import { narrativeLog } from '../../core/narrative-log'
 import { apiSystem } from '../../core/api'
+import { patchHState } from '../h-core/h-state'
 import { errorReporter } from '../../core/error-reporter'
 import { conditionEngine } from '../../core/condition-engine'
 import { behaviorHistory } from '../../core/command-executor'
 import { getEntityAttr, setEntityAttr, readRawAttr, ATTR } from '../../core/entity-utils'
-import { modLoader } from '../../core/mod-loader'
+import { getDefinition } from '../../core/definition-registry'
+import type { SleepConfig } from '../sleep-system/types'
 import { getPlayerId, isInH } from './state'
 
-// ── 睡眠等级（阈值来自 modLoader.sleepConfig（sleep.toml，mod 可覆盖），缺省 erArk Sleep_Level.csv）──
+// ── 睡眠等级（阈值来自 sleep.toml，mod 可覆盖；owner: sleep-system）──
 function sleepLevels(): { name: string; sleep_point: number }[] {
-  const levels = modLoader.getMod()?.sleepConfig?.sleep_levels
+  const levels = getDefinition<SleepConfig>('sleep_config')?.sleep_levels
   if (levels && levels.length > 0) return levels
   return [
     { name: '半梦半醒', sleep_point: 30 },
@@ -265,7 +267,7 @@ export async function handleNpcInstructCondition(actorId: string, _mode?: Recove
     target.sp_flag.unconscious_h = 0
   }
   if (target.h_state) {
-    target.h_state.is_h = false
+    patchHState(target.id, { is_h: false })
   }
   clearSleepFlags(target)
   // 注释：监禁修正（erArk handle_npc_ai_in_h.py:308——交互对象被监禁 → 直接满足继续H条件）。

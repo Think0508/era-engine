@@ -1,4 +1,4 @@
-# 关系定义（h-core 默认层）——三段：types（关系类型）/ pairs（称呼词表）/ groups（关系组）
+# 关系定义（character-system 默认层，2026-12-10 从 h-core 迁入）——三段：types（关系类型）/ pairs（称呼词表）/ groups（关系组）
 # 关系系统 v2（2026-08-10 grill 定稿）：
 # - 关系有向（A→B 与 B→A 独立，不自动双向）
 # - 两个正交维度：种类（类型名）+ 档位（kind=relation：正面/中立/负面 = 1/0/-1；

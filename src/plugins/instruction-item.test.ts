@@ -94,6 +94,7 @@ describe('B4-B7 SEX/item（6401-6428 保留 19 条）', () => {
     inventoryOnLoad(stubCtx)
     inventoryOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     bondageOnLoad(stubCtx)
     await bondageOnEnable(stubCtx)

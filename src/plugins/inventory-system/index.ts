@@ -4,12 +4,35 @@
 import type { PluginContext } from '../../core/types'
 import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
-import { modLoader } from '../../core/mod-loader'
 import { apiSystem } from '../../core/api'
 import type { CommandDef } from '../../core/command-registry'
 import { errorReporter } from '../../core/error-reporter'
+import { registerDefinitionLoader, registerPostDefinitionValidator } from '../../core/definition-registry'
+import { validateAttributeModList } from '../../core/mod-validate'
+import { loadItems, validateItemUses, getItems, loadEquipmentSlots, getEquipmentSlots } from './load'
 
 export function onLoad(_ctx: PluginContext): void {
+  // 注释：物品/装备槽位定义的 schema/loader 归本插件；boot 在 onLoad 之后运行。
+  registerDefinitionLoader({
+    type: 'item',
+    owner: 'inventory-system',
+    load: (raw, mod, modName) => loadItems(raw, mod, modName),
+  })
+  registerDefinitionLoader({
+    type: 'equipment_slot',
+    owner: 'inventory-system',
+    load: (raw, _mod, modName) => loadEquipmentSlots(raw, modName),
+  })
+  // 注释：跨类型校验必须等定义就绪 + 所有插件 onLoad 注册完 use 之后。
+  registerPostDefinitionValidator({
+    owner: 'inventory-system',
+    run: (mod) => {
+      validateItemUses()
+      for (const [id, def] of Object.entries(getItems())) {
+        validateAttributeModList(`物品 '${id}'`, def?.attribute_mods, false, 'attribute_mods', mod.attributes)
+      }
+    },
+  })
   // 注释：add_item/remove_item effect type 由 effect-system 核心 handler 调 inventory API
   // 这里不重复注册——effect-system 的 handler 调 ctx.api.call('inventory', 'addItem', ...)
 }
@@ -17,6 +40,8 @@ export function onLoad(_ctx: PluginContext): void {
 export function onEnable(ctx: PluginContext): void {
   // 注释：注册 inventory API
   ctx.api.register('inventory', {
+    // 注释：装备槽位定义（UI 初始化/面板读取用）——UI 不再直接 import 插件内部模块
+    getEquipmentSlots: () => getEquipmentSlots(),
     addItem: (charId: string, itemId: string, count: number = 1): boolean => {
       const char = entitySystem.get('character', charId) as any
       if (!char) {
@@ -51,8 +76,7 @@ export function onEnable(ctx: PluginContext): void {
       return true
     },
     useItem: async (charId: string, itemId: string, targetId?: string): Promise<boolean> => {
-      const mod = modLoader.getMod()
-      const itemDef = mod?.items[itemId]
+      const itemDef = getItems()[itemId]
       if (!itemDef) {
         errorReporter.report({
           source: 'inventory-system',
@@ -93,12 +117,10 @@ export function onEnable(ctx: PluginContext): void {
       const char = entitySystem.get('character', charId) as any
       const inv = char?.inventory
       if (!Array.isArray(inv)) return []
-      const mod = modLoader.getMod()
-      if (!mod) return []
       const result: { itemId: string; count: number }[] = []
       for (const entry of inv) {
         if (!entry?.itemId) continue
-        const def = mod.items?.[entry.itemId] as any
+        const def = getItems()[entry.itemId] as any
         if (def?.tags?.includes(tag)) {
           result.push({ itemId: entry.itemId, count: entry.count ?? 1 })
         }

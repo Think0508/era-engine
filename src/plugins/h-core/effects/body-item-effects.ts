@@ -9,10 +9,11 @@ import { entitySystem } from '../../../core/entity-system'
 import { eventBus } from '../../../core/event-bus'
 import { gameContext } from '../../../core/game-context'
 import { errorReporter } from '../../../core/error-reporter'
-import { modLoader } from '../../../core/mod-loader'
 import { apiSystem } from '../../../core/api'
 import { ATTR } from '../../../core/entity-utils'
 import type { BodyItemSlot } from '../types'
+import { getHConfig } from '../load-config'
+import { getItems } from '../../inventory-system/load'
 
 // 注释：判定退缩门控（复核补丁）——与 settle_* 一致，退缩时 item/玩具效果整链跳过
 function canApply(ctx: any): boolean {
@@ -88,7 +89,7 @@ export function registerBodyItemEffects(): void {
     // 注释：扣 source 背包——只扣 consume=true 的物品；装备类玩具（erArk H_Machine/SM）不消耗，
     // 物品保留在背包，body_item 只记穿戴状态（2026-08-26 修正：原先一律扣，导致“取下需备件”的假象）
     const srcId = execCtx.sourceId
-    const itemDef = itemId ? (modLoader.getMod()?.items as any)?.[itemId] as any : null
+    const itemDef = itemId ? (getItems() as any)[itemId] : null
     const shouldConsume = itemDef?.consume !== false
     // useItem 已按 consume 预扣，进入效果时不再扣/校验背包，避免双重扣减
     if (!execCtx._fromUseItem && srcId && itemId) {
@@ -122,7 +123,7 @@ export function registerBodyItemEffects(): void {
       const ch = entitySystem.get('character', id) as any
       if (!ch) continue
       if (!ch.body_items) ch.body_items = {}
-      const slotDef = (modLoader.getMod()?.items as any)?.[itemId ?? ''] as any
+      const slotDef = (getItems() as any)[itemId ?? '']
       const slotData: BodyItemSlot = {
         itemId: itemId ?? '',
         active: true,
@@ -209,7 +210,7 @@ export function registerBodyItemEffects(): void {
     const flag = (_p.flag as string) ?? ''
     if (slot < 0 || !itemId) return true
     const srcId = execCtx.sourceId
-    const itemDef = (modLoader.getMod()?.items as any)?.[itemId] as any
+    const itemDef = (getItems() as any)[itemId]
     const shouldConsume = itemDef?.consume !== false
     if (srcId) {
       if (shouldConsume) {
@@ -292,8 +293,7 @@ export function registerBodyItemEffects(): void {
   //   pleasure = tick_base × adjust × toy_adjust
   effectTypeRegistry.register('body_item_tick', (_p: any, execCtx: any) => {
     const ids = execCtx._targetIds as string[]
-    const mod = modLoader.getMod()
-    const adjTable = (mod?.hConfig as any)?.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
+    const adjTable = getHConfig()?.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
     const getAdj = (lv: number) => adjTable[Math.min(Math.max(0, lv), 10)] ?? 4.0
 
     for (const id of ids) {
@@ -305,7 +305,7 @@ export function registerBodyItemEffects(): void {
 
       for (const slotData of Object.values(ch.body_items) as BodyItemSlot[]) {
         if (!slotData.active) continue
-        const itemDef = (mod?.items as any)?.[slotData.itemId]
+        const itemDef = (getItems() as any)[slotData.itemId]
         const tickPart = (itemDef as any)?.tick_part
         if (!tickPart) continue
         const tickBase = (itemDef as any)?.tick_base ?? 20

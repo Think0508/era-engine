@@ -10,6 +10,9 @@ import { eventBus } from '../../core/event-bus'
 import { narrativeLog } from '../../core/narrative-log'
 import { errorReporter } from '../../core/error-reporter'
 import { modLoader } from '../../core/mod-loader'
+import { setCurrentMod } from '../../core/mod-state'
+import { putDefinition } from '../../core/definition-registry'
+import { getBattleEffects } from './load'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { commandRegistry } from '../../core/command-registry'
 import { getEntityAttr, readRawAttr, setEntityAttr } from '../../core/entity-utils'
@@ -18,6 +21,12 @@ import { restoreFromSave } from '../../core/save-system'
 import { validateBattleEffectDefs } from './effect-validate'
 
 // ── 测试环境 ────────────────────────────────────────────────────────────
+
+// API 收敛（registerRuleSet 唯一入口）后的测试适配：单条注册 = 只含一个成员的规则集。
+const registerHook = (name: string, handler: any) =>
+  apiSystem.call('combat', 'registerRuleSet', { id: 'test', hooks: { [name]: handler } })
+const registerActionSync = (name: string, handler: any) =>
+  apiSystem.callSync('combat', 'registerRuleSet', { id: 'test', actions: { [name]: handler } })
 
 function makeMockCtx(): any {
   return {
@@ -59,7 +68,6 @@ function baseMod() {
       },
     },
     scripts: new Map<string, string>(),
-    talentDefs: {},
   }
 }
 
@@ -90,7 +98,10 @@ async function boot(): Promise<void> {
   apiSystem.clear()
   eventBus.clear()
   commandRegistry.clear()
-  ;(modLoader as any).loadedMod = baseMod()
+  const bootMod = baseMod() as any
+  setCurrentMod(bootMod)
+  putDefinition('battle_effect', bootMod.battleEffects)
+  putDefinition('ability', bootMod.abilities)
   registerChars()
   gameContext.setPlayer('player')
   const ctx = makeMockCtx()
@@ -186,7 +197,7 @@ describe('combat-base 命中/暴击/浮动', () => {
 
   it('miss：hit_rate 钩子为 0 → 无伤害 + 日志闪避', async () => {
     await startBattle()
-    await apiSystem.call('combat', 'registerHook', 'hit_rate', () => 0)
+    await registerHook('hit_rate', () => 0)
     const result = await playerAct(null)
     expect(result.damage).toBe(0)
     expect(narrativeLog.getEntries().some(e => e.text.includes('闪避'))).toBe(true)
@@ -194,8 +205,8 @@ describe('combat-base 命中/暴击/浮动', () => {
 
   it('暴击：crit_rate=100 → crits=1 且伤害 × 1.5', async () => {
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'crit_rate', () => 100)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('crit_rate', () => 100)
+    await registerHook('float_mul', () => 1.0)
     const result = await playerAct(null)
     expect(result.crits).toBe(1)
     expect(result.damage).toBe(Math.round(20 * 1.5))
@@ -203,17 +214,17 @@ describe('combat-base 命中/暴击/浮动', () => {
 
   it('浮动：float_mul 注入 0.9/1.1 上下界', async () => {
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 0.9)
+    await registerHook('float_mul', () => 0.9)
     const r1 = await playerAct(null)
     expect(r1.damage).toBe(18)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.1)
+    await registerHook('float_mul', () => 1.1)
     const r2 = await playerAct(null)
     expect(r2.damage).toBe(22)
   })
 
   it('多段：hits=3 每段独立结算，合计入 result', async () => {
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     const result = await playerAct('三连击')
     expect(result.hits).toBe(3)
     expect(result.damage).toBe(60) // 20×3，每段独立管线
@@ -221,7 +232,7 @@ describe('combat-base 命中/暴击/浮动', () => {
 
   it('多段中途目标倒下：第三段前战斗结束，剩余段落空', async () => {
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     // 敌人 60 血；三连击每段 20 → 第 3 段打空（0 血即无结算资格）
     const result = await playerAct('三连击')
     expect(result.hits).toBe(3)
@@ -239,7 +250,7 @@ describe('combat-base 先攻碾压连动', () => {
 
   // 直接注入先攻值（绕过速度属性，精确控制比值）
   async function setInitiative(map: Record<string, number>): Promise<void> {
-    await apiSystem.call('combat', 'registerHook', 'initiative', (hctx: any) => map[hctx.sourceId] ?? 0)
+    await registerHook('initiative', (hctx: any) => map[hctx.sourceId] ?? 0)
   }
   const combatState = () => apiSystem.callSync('combat', 'getCombatState')
 
@@ -297,9 +308,9 @@ describe('combat-base 先攻碾压连动', () => {
 
   it('连动 = 完整回合：回合初相位/时长递减按自己的行动次数结算', async () => {
     await setInitiative({ player: 20, enemy: 10 }) // 2 倍 → 玩家 +1
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     // 战斗开始即挂毒（生产路径 combatant_init）：毒在自己的每个回合初结算一次
-    await apiSystem.call('combat', 'registerHook', 'combatant_init', (hctx: any) => {
+    await registerHook('combatant_init', (hctx: any) => {
       if (hctx.combatant.entityId === 'player') {
         apiSystem.callSync('combat', 'addZoneEffect', 'player', {
           id: '连动毒', trigger: 'turn_start', action: 'periodic_damage',
@@ -308,7 +319,7 @@ describe('combat-base 先攻碾压连动', () => {
       }
     })
     let playerTurns = 0
-    await apiSystem.call('combat', 'registerHook', 'turn_start', (hctx: any) => {
+    await registerHook('turn_start', (hctx: any) => {
       if (hctx.actorId === 'player') playerTurns++
     })
     await startBattle(() => 0.9)
@@ -331,7 +342,7 @@ describe('combat-base 先攻碾压连动', () => {
 
   it('采样时机：轮中先攻下降不改变本轮已排定的连动，下一轮才降档', async () => {
     // 先攻 = 基准 + 「先攻」通道（通道是活态：recalcStats 即时重算），但连动档位轮初冻结
-    await apiSystem.call('combat', 'registerHook', 'initiative', (hctx: any) => {
+    await registerHook('initiative', (hctx: any) => {
       const base = hctx.sourceId === 'player' ? 40 : 20
       return base + (chan(hctx.channels?.source, '先攻')?.flat ?? 0)
     })
@@ -367,7 +378,7 @@ describe('combat-base 效果区与防护', () => {
 
   it('护体（damage_in 减伤）：敌方三连击 3 段各减半', async () => {
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await addEffect('player', { id: '护体', action: 'modify_stat', stat: 'damage_in', value: { percent: 0.5  }})
     await playerAct(null) // 玩家攻击后敌人回合：三连击 3×10×(1-0.5)=15
     const st = apiSystem.callSync('combat', 'getCombatState')
@@ -378,7 +389,7 @@ describe('combat-base 效果区与防护', () => {
     getBase('enemy').hp = 200 // 战斗开始前改（隔离快照）
     getBase('enemy').hp_max = 200
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await addEffect('enemy', {
       id: '战中毒', trigger: 'turn_start', action: 'periodic_damage',
       value: 10, duration: { turns: 2 }, category: 'debuff',
@@ -420,7 +431,7 @@ describe('combat-base 效果区与防护', () => {
 
   it('反击链一层：反击不会触发对方的反震/反击', async () => {
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     // 敌方：受击反击（三连击）；玩家：受击反震——敌对玩家的反击/反震在反击链中不触发
     await addEffect('enemy', { id: '反打', trigger: 'damage_mitigate', action: 'counter', skill: '三连击' })
     await addEffect('player', { id: '反震', trigger: 'damage_mitigate', action: 'reflect', value: { percent: 1.0 } })
@@ -438,7 +449,7 @@ describe('combat-base 效果区与防护', () => {
 
   it('以柔克刚（cancel+反击）：伤害取消且反击', async () => {
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await addEffect('enemy', {
       id: '以柔克刚', trigger: 'damage_on_target', action: 'cancel',
       skill: '三连击', priority: 10,
@@ -455,7 +466,7 @@ describe('combat-base 效果区与防护', () => {
     getBase('enemy').hp = 5000
     getBase('enemy').hp_max = 5000
     await startBattle(() => 0.4) // rng<1 恒真 → chance=1 的复读无限触发
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await playerAct('复读零耗')
     expect(errorReporter.getErrors().some(e => e.message.includes('递归深度上限'))).toBe(true)
     // 断链后战斗仍可正常进行
@@ -466,7 +477,7 @@ describe('combat-base 效果区与防护', () => {
   it('复活：神照经一次满状态复活；再死则战斗结束判败', async () => {
     // 注意：敌人回合在 start 内同步执行（npcAutoAction）——公式钩子与效果注入都必须在 start 之前
     // 被动类效果走生产路径：combatant_init 钩子（战斗开始时注入效果区）
-    await apiSystem.call('combat', 'registerHook', 'combatant_init', (hctx: any) => {
+    await registerHook('combatant_init', (hctx: any) => {
       // 一次性被动（神照经）：已消耗则重建时跳过（生产 compile 的 consumedEffects 语义）
       if (hctx.combatant.entityId === 'player' && !hctx.combatant.consumedEffects.includes('神照经')) {
         apiSystem.callSync('combat', 'addZoneEffect', 'player', {
@@ -474,9 +485,9 @@ describe('combat-base 效果区与防护', () => {
         })
       }
     })
-    await apiSystem.call('combat', 'registerHook', 'initiative', (hctx: any) => hctx.sourceId === 'enemy' ? 100 : 0)
-    await apiSystem.call('combat', 'registerHook', 'base_damage', () => 1000)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('initiative', (hctx: any) => hctx.sourceId === 'enemy' ? 100 : 0)
+    await registerHook('base_damage', () => 1000)
+    await registerHook('float_mul', () => 1.0)
     // 战斗结束事件可能在 start 内触发（敌人首回合即分胜负）——监听器须先注册
     let outcome: string | null = null
     eventBus.once('combat:end', (p: any) => { outcome = p.outcome })
@@ -491,8 +502,8 @@ describe('combat-base 效果区与防护', () => {
 
   it('同归于尽：双方同时死亡判玩家败', async () => {
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'base_damage', () => 1000)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('base_damage', () => 1000)
+    await registerHook('float_mul', () => 1.0)
     // 敌人反震 100%：玩家 1000 伤同时被反震 1000 → 同归
     await addEffect('enemy', { id: '反震', trigger: 'damage_mitigate', action: 'reflect', value: { percent: 1.0 } })
     let outcome: string | null = null
@@ -505,7 +516,7 @@ describe('combat-base 效果区与防护', () => {
     // 敌人当前内力须低于上限（吸收上限的钳制：上限不能低于当前值）——须在战斗开始前改
     getBase('enemy').mp = 10
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     await addEffect('player', { id: '北冥', trigger: 'on_hit', action: 'leech_mp_max', value: 20 })
     await playerAct(null)
     await apiSystem.call('combat', 'end', 'allies', 'win')
@@ -521,7 +532,7 @@ describe('combat-base 行动前相位与禁技', () => {
 
   it('action_pre：用技能前执行；action_block 禁止行动（内力不扣、该次行动作废轮到下一位）', async () => {
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '封穴', trigger: 'action_pre', action: 'action_block', value: { flat: 0 }, duration: 'battle',
     })
@@ -541,7 +552,7 @@ describe('combat-base 行动前相位与禁技', () => {
 
   it('action_pre 的技能加成：对本次行动生效（相位 overlay 不再被丢弃）', async () => {
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '聚气', trigger: 'action_pre', action: 'modify_stat', stat: 'damage_out', value: { percent: 1.0 },
       duration: 'battle', uses: 1,
@@ -553,7 +564,7 @@ describe('combat-base 行动前相位与禁技', () => {
 
   it('NPC 被禁技：本回合不出手但仍推进回合', async () => {
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     apiSystem.callSync('combat', 'addZoneEffect', 'enemy', {
       id: '封穴', trigger: 'action_pre', action: 'action_block', duration: 'battle',
     })
@@ -568,7 +579,7 @@ describe('combat-base 相位叠加与命中', () => {
 
   it('damage_output 相位的统计修正作用于最终伤害（原先被静默丢弃）', async () => {
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '精准', trigger: 'damage_output', action: 'modify_stat', stat: 'damage_out', value: { percent: 0.5 },
       duration: 'battle',
@@ -579,8 +590,8 @@ describe('combat-base 相位叠加与命中', () => {
 
   it('attack_pre 相位的命中修正作用于本次命中判定', async () => {
     await startBattle(() => 0.5)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
-    await apiSystem.call('combat', 'registerHook', 'hit_rate', () => 40)
+    await registerHook('float_mul', () => 1.0)
+    await registerHook('hit_rate', () => 40)
     // 40% 命中 → rng 0.5×100=50 ≥ 40 本应 Miss；attack_pre 加 20 点 → 60 → 命中
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '凝神', trigger: 'attack_pre', action: 'modify_stat', stat: 'hit_bonus', value: { flat: 20 },
@@ -592,11 +603,11 @@ describe('combat-base 相位叠加与命中', () => {
 
   it('命中不截断：>100 必中（rng 0.99）、<0 必 Miss（rng 0）', async () => {
     await startBattle(() => 0.99)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
-    await apiSystem.call('combat', 'registerHook', 'hit_rate', () => 130)
+    await registerHook('float_mul', () => 1.0)
+    await registerHook('hit_rate', () => 130)
     const hit = await playerAct(null)
     expect(hit.damage).toBe(20)
-    await apiSystem.call('combat', 'registerHook', 'hit_rate', () => -30)
+    await registerHook('hit_rate', () => -30)
     const miss = await playerAct(null)
     expect(miss.damage).toBe(0)
   })
@@ -618,7 +629,7 @@ describe('combat-base 公式中间量通道（通用机制）', () => {
     expect(chan(st.combatants.player.channels, '防御').set).toBe(0)
 
     let seen: any = null
-    await apiSystem.call('combat', 'registerHook', 'base_damage', (hctx: any) => {
+    await registerHook('base_damage', (hctx: any) => {
       if (hctx.source.entityId === 'player') seen = hctx.channels
       return 10
     })
@@ -734,7 +745,7 @@ describe('combat-base zone 型挂载（mount_effect / 库条目 + 技能引用�
       id: '毒抗', action: 'modify_channel', channel: '毒伤害', value: { percent: -0.5 }, duration: 'battle',
     })
     let seen: any = null
-    apiSystem.callSync('combat', 'registerAction', 'probe_action', (actCtx: any) => { seen = actCtx.channels })
+    registerActionSync('probe_action', (actCtx: any) => { seen = actCtx.channels })
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '探针', trigger: 'attack_pre', action: 'probe_action', duration: 'battle',
     })
@@ -748,8 +759,8 @@ describe('combat-base 公式明细', () => {
 
   it('钩子返回 {value, parts} → 明细记录 + combat:turn payload 携带 formulas', async () => {
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
-    await apiSystem.call('combat', 'registerHook', 'base_damage', () => ({ value: 33, parts: { 力道项: 300 } }))
+    await registerHook('float_mul', () => 1.0)
+    await registerHook('base_damage', () => ({ value: 33, parts: { 力道项: 300 } }))
     const result = await playerAct(null)
     expect(result.damage).toBe(33)
     expect(Array.isArray(result.formulas)).toBe(true)
@@ -764,15 +775,15 @@ describe('combat-base 公式明细', () => {
 
   it('钩子返回 number 仍兼容（向后兼容）', async () => {
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
-    await apiSystem.call('combat', 'registerHook', 'base_damage', () => 25)
+    await registerHook('float_mul', () => 1.0)
+    await registerHook('base_damage', () => 25)
     const result = await playerAct(null)
     expect(result.damage).toBe(25)
   })
 
   it('setFormulaDetail 开关（明细写入叙事日志）', async () => {
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     expect(apiSystem.callSync('combat', 'getFormulaDetail')).toBe(false)
     apiSystem.callSync('combat', 'setFormulaDetail', true)
     await playerAct(null)
@@ -808,7 +819,7 @@ describe('combat-base 属性修正（modify_attribute）', () => {
   const addEffect = (entityId: string, partial: any): void => {
     apiSystem.callSync('combat', 'addZoneEffect', entityId, { ...partial, duration: partial.duration ?? 'battle' })
   }
-  const addDef = (id: string, def: any): void => { (modLoader.getMod() as any).battleEffects[id] = def }
+  const addDef = (id: string, def: any): void => { getBattleEffects()[id] = def }
 
   it('常驻修正进有效值层（基础值不动）；战斗结束按 combat: 前缀整批清除', async () => {
     await startBattle(() => 0.9)
@@ -827,7 +838,7 @@ describe('combat-base 属性修正（modify_attribute）', () => {
 
   it('效果中途到期 → 修正随之撤销（不必等到战斗结束）', async () => {
     await startBattle(() => 0.9)
-    await apiSystem.call('combat', 'registerHook', 'float_mul', () => 1.0)
+    await registerHook('float_mul', () => 1.0)
     addEffect('player', { id: '短效增益', action: 'modify_attribute', attr: PROBE_ATTR, value: { flat: 20 }, duration: { turns: 1 } })
     expect(eff()).toBe(120)
 

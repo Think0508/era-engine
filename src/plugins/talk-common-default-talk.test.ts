@@ -14,6 +14,7 @@ import { eventBus } from '../core/event-bus'
 import { commandRegistry } from '../core/command-registry'
 import { errorReporter } from '../core/error-reporter'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
+import { getDialogueLineDefinitions } from './dialogue-system/dialogue-load'
 import { onEnable as talkCommonOnEnable } from './talk-common-system/index'
 import { registerFallPremises } from './h-core/premise/premise-fall'
 import { registerHPremises } from './h-core/premise/premise-h'
@@ -50,18 +51,19 @@ describe('原生通用口上（characterDialogue 插件默认层兜底）', () =
     registerInstructPremises(conditionEngine)
     registerSleepPremises(conditionEngine)
     dialogueOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     dialogueOnEnable(stubCtx)
     await talkCommonOnEnable(stubCtx)
   })
 
   beforeEach(() => {
     narrativeLog.clear()
-    const mod = modLoader.getMod()!
+    const defs = getDialogueLineDefinitions()
     // 注释：清掉 test-mod 的 scene 轨 chat 行 + 本测试 push 的口上数据——
     // scene 轨与角色轨同池竞争会干扰默认口上兜底断言
-    mod.sceneDialogue = mod.sceneDialogue.filter((l: any) => l.scene !== 'chat')
-    mod.characterDialogue = mod.characterDialogue.filter((l: any) => l.scene !== 'chat')
-    mod.characterSpecificDialogue.set('npc_1', (mod.characterSpecificDialogue.get('npc_1') ?? []).filter((l: any) => l.scene !== 'chat'))
+    defs.sceneLines = defs.sceneLines.filter((l: any) => l.scene !== 'chat')
+    defs.characterLines = defs.characterLines.filter((l: any) => l.scene !== 'chat')
+    defs.characterSpecific.set('npc_1', (defs.characterSpecific.get('npc_1') ?? []).filter((l: any) => l.scene !== 'chat'))
     const npc1 = entitySystem.get('character', 'npc_1') as any
     npc1.sp_flag = { unconscious_h: 0 }
     delete npc1.character_text_version
@@ -91,16 +93,14 @@ describe('原生通用口上（characterDialogue 插件默认层兜底）', () =
   })
 
   it('mod 写了角色通用口上 → mod 胜出（默认不参与）', async () => {
-    const mod = modLoader.getMod()!
-    mod.characterDialogue.push({ scene: 'chat', text: '通用测试台词-模组版' })
+    getDialogueLineDefinitions().characterLines.push({ scene: 'chat', text: '通用测试台词-模组版' })
     await apiSystem.call('dialogue', 'triggerScene', 'chat', 'npc_1')
     const logs = narrativeLog.getEntries().map((e: any) => String(e.text))
     expect(logs[0]).toBe('测试NPC：通用测试台词-模组版')
   })
 
   it('角色专属口上存在 → 与默认口上同池竞争（输出二者之一）', async () => {
-    const mod = modLoader.getMod()!
-    mod.characterSpecificDialogue.set('npc_1', [{ scene: 'chat', text: '专属测试台词' }])
+    getDialogueLineDefinitions().characterSpecific.set('npc_1', [{ scene: 'chat', text: '专属测试台词' }])
     await apiSystem.call('dialogue', 'triggerScene', 'chat', 'npc_1')
     const logs = narrativeLog.getEntries().map((e: any) => String(e.text))
     expect(logs.length).toBe(1)

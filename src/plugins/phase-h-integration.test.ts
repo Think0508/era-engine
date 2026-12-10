@@ -26,6 +26,27 @@ function registerEjaculationApiStub(): void {
 // 注释：Phase H 集成测试——核心公式 + h-state 生命周期
 // 完整的端到端 H 流程测试需要 browser 环境，这里测可独立验证的部分
 
+// h-core onLoad 不是幂等的（effect type 重复注册会抛错）——整个测试文件只跑一次。
+let hCoreLoaded = false
+async function ensureHCoreLoaded(ctx: any = {}): Promise<void> {
+  if (hCoreLoaded) return
+  hCoreLoaded = true
+  const { onLoad } = await import('../plugins/h-core/index')
+  onLoad(ctx)
+}
+
+// 注释：指令定义由 h-core 拥有（definition-registry）——未启动插件的手动测试
+// 先注册 loader，loadMod 检测到已注册 loader 会自动补跑定义加载。
+async function registerInstructionLoader(): Promise<void> {
+  const { registerDefinitionLoader } = await import('../core/definition-registry')
+  const { loadInstructionDefinitions } = await import('./h-core/instruction-load')
+  registerDefinitionLoader({
+    type: 'instruction',
+    owner: 'h-core',
+    load: (raw, _mod, modName) => loadInstructionDefinitions(raw, modName),
+  })
+}
+
 describe('Phase H 集成测试', () => {
   it('G1 饥饿行动级结算：erArk 系数公式（2-hp/max × 2-mp/max），仅行动级增长', async () => {
     // G1 决策 2026-08-09：饥饿增长收敛到行动级（hunger-system hour_changed 增长已删——
@@ -276,9 +297,12 @@ describe('Phase H 集成测试', () => {
 
   it('calcTrust 信赖度（复刻 calculation_trust，common_default.py:752-813）', async () => {
     const { calcTrust } = await import('../plugins/h-core/settle/trust')
-    // 注释：素质修正读 mod.talentDefs——先加载 mod（测试环境无 h-core onEnable 的索引重建）
+    // 注释：素质修正读 talent 定义（owner: ability-progression）——先加载 mod 并跑定义管线
     const { modLoader } = await import('../core/mod-loader')
+    const { onLoad: abilityOnLoad } = await import('../plugins/ability-progression/index')
     await modLoader.loadMod('test-mod')
+    abilityOnLoad({} as any)
+    modLoader.applyDefinitionLoaders()
     entitySystem.register('character', 'trust_npc', { id: 'trust_npc', base: {}, talents: {} })
     // 注释：10 分钟行为 → 10/60×1.0（float，erArk 同）
     expect(calcTrust('trust_npc', 10)).toBeCloseTo(10 / 60)
@@ -332,6 +356,8 @@ describe('Phase H 集成测试', () => {
     const { calcJudge } = await import('../plugins/h-core/settle/judge')
     entitySystem.clear()
     await modLoader.loadMod('test-mod')
+    await ensureHCoreLoaded()
+    modLoader.applyDefinitionLoaders()
 
     // 注册测试角色：仍处（无 first_times 记录）、无性无知
     entitySystem.register('character', 'judge_test_virgin', {
@@ -390,6 +416,8 @@ describe('Phase H 集成测试', () => {
     const { calcJudge } = await import('../plugins/h-core/settle/judge')
     entitySystem.clear()
     await modLoader.loadMod('test-mod')
+    await ensureHCoreLoaded()
+    modLoader.applyDefinitionLoaders()
 
     // 亲吻(D 类)：仍处 + 淫乱/性好奇 → 正确行为 total=250-125=125 < 150(60%) → retreated
     // 若误吃天赋修正：125+50+30=205 → partial（判别点）
@@ -418,9 +446,9 @@ describe('Phase H 集成测试', () => {
     const { modLoader } = await import('../core/mod-loader')
     const { entitySystem } = await import('../core/entity-system')
     const { commandRegistry } = await import('../core/command-registry')
-    const { loadInstructions } = await import('../core/instruction-loader')
-    const { injectJudgeCheck } = await import('../core/instruction-loader')
+    const { loadInstructions, injectJudgeCheck } = await import('./h-core/instruction-loader')
     entitySystem.clear()
+    await registerInstructionLoader()
     await modLoader.loadMod('test-mod')
     commandRegistry.clear()
     loadInstructions()
@@ -464,9 +492,11 @@ describe('Phase H 集成测试', () => {
     const { entitySystem } = await import('../core/entity-system')
     const { commandRegistry } = await import('../core/command-registry')
     const { errorReporter } = await import('../core/error-reporter')
-    const { loadInstructions, validateInstructionData } = await import('../core/instruction-loader')
+    const { loadInstructions, validateInstructionData } = await import('./h-core/instruction-loader')
+    const { getInstructions } = await import('./h-core/instruction-load')
     const { conditionRegistry } = await import('../core/condition-registry')
     entitySystem.clear()
+    await registerInstructionLoader()
     await modLoader.loadMod('test-mod')
     // 注释：补齐 main.ts 会做的 condition 注册（属性/绑定）
     const mod = modLoader.getMod()!
@@ -475,7 +505,7 @@ describe('Phase H 集成测试', () => {
     conditionRegistry.registerFromBindings(mod.bindings)
 
     // 注入一条引用未注册字段的坏指令
-    ;(mod.instructions as any[]).push({
+    ;(getInstructions() as any[]).push({
       id: 'bad_cond_cmd', label: '坏条件指令', type: 'daily', time_cost: 10,
       condition: 'location.bogus_field == 1',
     })
@@ -516,8 +546,9 @@ describe('Phase H 集成测试', () => {
     const { entitySystem } = await import('../core/entity-system')
     const { commandRegistry } = await import('../core/command-registry')
     const { errorReporter } = await import('../core/error-reporter')
-    const { loadInstructions } = await import('../core/instruction-loader')
+    const { loadInstructions } = await import('./h-core/instruction-loader')
     entitySystem.clear()
+    await registerInstructionLoader()
     await modLoader.loadMod('test-mod')
     errorReporter.clear()
 
@@ -545,7 +576,6 @@ describe('Phase H 集成测试', () => {
     const { commandExecutor } = await import('../core/command-executor')
     const { apiSystem } = await import('../core/api')
     const { narrativeLog } = await import('../core/narrative-log')
-    const { onLoad: hCoreOnLoad } = await import('../plugins/h-core/index')
     const { onLoad: effectOnLoad, onEnable: effectOnEnable } = await import('../plugins/effect-system/index')
     entitySystem.clear()
     narrativeLog.clear()
@@ -555,7 +585,8 @@ describe('Phase H 集成测试', () => {
     const stubCtx: any = { api: apiSystem, events: { on: () => {}, off: () => {} }, commands: { register: () => {} } }
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
-    hCoreOnLoad(stubCtx)
+    await ensureHCoreLoaded(stubCtx)
+    modLoader.applyDefinitionLoaders()
 
     // 目标角色：仍处（无 first_times）、无性无知（base 按 attributes.toml 默认初始化，镜像 applyAttributeDefaults）
     entitySystem.register('character', 'e2e_target', {

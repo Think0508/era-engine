@@ -38,6 +38,7 @@ describe('h-mark 刻印存储（按名键统一）', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     const p = entitySystem.get('character', 'player') as any
     resetCharacterEntity(p, DEFAULT_PLAYER_BASE)

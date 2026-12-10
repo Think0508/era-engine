@@ -90,6 +90,7 @@ describe('B4-B7 SEX/sm 保留（6503/6506/6507）', () => {
     inventoryOnLoad(stubCtx)
     inventoryOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     bondageOnLoad(stubCtx)
     await bondageOnEnable(stubCtx)

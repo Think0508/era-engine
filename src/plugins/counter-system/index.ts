@@ -11,6 +11,9 @@ import type { PluginContext } from '../../core/types'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { registerProxyDomain } from '../../core/condition-engine'
 import { errorReporter } from '../../core/error-reporter'
+import { registerDefinitionLoader } from '../../core/definition-registry'
+import { registerResettable } from '../../core/runtime-registry'
+import { loadCounters } from './load'
 import {
   validateDefs, pendingItems, registerConditionFields, buildRegistry,
   getDefs, getViews, getDefForChar,
@@ -22,11 +25,15 @@ import { REAL_SEG, META_KEY } from './types'
 
 let enabled = false
 
-// 注释：onLoad——条件字段注册（时序关键：早于一切消费方 onEnable 校验）+ counter_add 效果
+// 注释：onLoad——注册定义 loader + counter_add 效果（定义消费放到 onEnable，两阶段加载后才有数据）
 export function onLoad(_ctx: PluginContext): void {
-  validateDefs()
-  pendingItems()
-  registerConditionFields()
+  // 测试/重启用：onEnable 的一次性守卫（否则第二次启动不会重新注册 API）
+  registerResettable({ id: 'plugin:counter-system', scopes: ['test'], reset: () => { enabled = false } })
+  registerDefinitionLoader({
+    type: 'counter',
+    owner: 'counter-system',
+    load: (raw, _mod, modName) => loadCounters(raw, modName),
+  })
 
   effectTypeRegistry.register('counter_add', (params: any, execCtx: any) => {
     const counterId = params?.counterId as string | undefined
@@ -96,6 +103,11 @@ export function onLoad(_ctx: PluginContext): void {
 export async function onEnable(ctx: PluginContext): Promise<void> {
   if (enabled) return
   enabled = true
+
+  // 定义已在 onLoad 之后由 boot 运行（definition-registry）→ 这里才是消费点。
+  validateDefs()
+  pendingItems()
+  registerConditionFields()
 
   setBindings(buildRegistry().bindingsByEvent)
   registerEventListeners()

@@ -22,6 +22,11 @@ import { getSettings, getWardenId } from './state'
 // 注释：注册标记（onEnable 一次；HMR 幂等）
 let sourceRegistered = false
 
+/** 测试/重启用：清除一次性注册标记。 */
+export function resetAssistantRuntime(): void {
+  sourceRegistered = false
+}
+
 // 注释：H 开始 → 助手判定（h:start 事件）
 // erArk settle_behavior.py:71-84——玩家执行 H 行为结算时判定；本引擎在 h:start
 // 一次判定（会话级），per-tick 行为由行为源持续供给

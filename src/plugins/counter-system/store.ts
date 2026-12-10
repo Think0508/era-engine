@@ -4,7 +4,7 @@
 // initial_fields）快照进 __meta——之后与角色字段脱钩（防其它系统误改导致统计漂移）。
 
 import { entitySystem } from '../../core/entity-system'
-import type { CounterDef } from '../../core/mod-types'
+import type { CounterDef } from './types'
 import { META_KEY } from './types'
 
 /** 实体字段路径导航（'base.初始H过男人数' / 'dirty.body_semen'）；缺失 → undefined */

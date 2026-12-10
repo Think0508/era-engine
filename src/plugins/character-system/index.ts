@@ -5,21 +5,36 @@
 // NPC spawns（npc.toml 路人生成）→ npc-ai-system；每日欲望增长 → npc-ai-system
 // （原 core newday-settle 归位）。本插件只保留属性/生命周期/API 服务。
 
-import type { PluginContext, EntityData } from '../../core/types'
+import type { PluginContext, CharacterEntity } from '../../core/types'
 import { entitySystem } from '../../core/entity-system'
 import { bindingResolver } from '../../core/binding-resolver'
 import { setEntityPath, ATTR } from '../../core/entity-utils'
 import { eventBus } from '../../core/event-bus'
-import { modLoader, finalizeCharacterData } from '../../core/mod-loader'
+import { modLoader } from '../../core/mod-loader'
+import { finalizeCharacterData } from '../../core/mod-parse'
 import { errorReporter } from '../../core/error-reporter'
 import { deepMerge } from '../../core/template'
-import { resolveRelationPanel, resolveRelationAddress } from '../../core/relation-display'
+import { registerDefinitionLoader, registerPostDefinitionValidator } from '../../core/definition-registry'
+import { applyRelationRuntime, getRelationPairs, getRelationTypes, getRelationGroups, loadRelationDefinitions, validateCharacterRelations } from './relation-load'
+import { resolveRelationPanel, resolveRelationAddress } from './relation-display'
 
 // 注释：关系三档字符串映射（关系系统 v2）——与 mod-loader 的转换一致
 const RELATION_SENTIMENT_MAP: Record<string, number> = { '正面': 1, '中立': 0, '负面': -1 }
 
-// 注释：onLoad——character-system 无需提前声明
+// 注释：onLoad——注册关系定义 loader 与定义就绪后的运行时注入/校验
 export function onLoad(_ctx: PluginContext): void {
+  registerDefinitionLoader({
+    type: 'relation',
+    owner: 'character-system',
+    load: (raw, _mod, modName) => loadRelationDefinitions(raw, modName),
+  })
+  registerPostDefinitionValidator({
+    owner: 'character-system',
+    run: (mod) => {
+      applyRelationRuntime(mod)
+      validateCharacterRelations(mod)
+    },
+  })
 }
 
 // 注释：onEnable——初始化角色位置 + 注册 API + 监听事件
@@ -29,9 +44,11 @@ export function onEnable(ctx: PluginContext): void {
 
   // 注释：2. 注册 character API
   ctx.api.register('character', {    // 注释：获取某地点的角色列表
-    getCharactersAt: (locationId: string): EntityData[] => {
-      const result: EntityData[] = []
-      for (const char of entitySystem.getAll('character')) {
+    // 注释：关系组展开表（UI/条件聚合 any(group:xxx) 用）——UI 不再直接 import 插件内部模块
+    getRelationGroups: () => getRelationGroups(),
+    getCharactersAt: (locationId: string): CharacterEntity[] => {
+      const result: CharacterEntity[] = []
+      for (const char of entitySystem.getAll<CharacterEntity>('character')) {
         if ((char as any).current_location === locationId) {
           result.push(char)
         }
@@ -40,7 +57,7 @@ export function onEnable(ctx: PluginContext): void {
     },
     // 注释：获取角色当前地点
     getLocation: (charId: string): string | null => {
-      const char = entitySystem.get('character', charId) as any
+      const char = entitySystem.get<CharacterEntity>('character', charId)
       return char?.current_location ?? null
     },
     // 注释：bindings 读写便捷封装
@@ -54,7 +71,7 @@ export function onEnable(ctx: PluginContext): void {
     },
     // 注释：直接修改角色字段（abilities/talents/factions 等非 attribute）
     setField: (charId: string, path: string, value: any): void => {
-      const char = entitySystem.get('character', charId) as any
+      const char = entitySystem.get<CharacterEntity>('character', charId)
       if (!char) return
       // 注释：按点路径设置字段（如 "abilities.华山剑法"）——
       // 2026-08-13 审计：原重复实现（`if (!obj[parts[i]]) obj[parts[i]] = {}`）会把
@@ -64,16 +81,16 @@ export function onEnable(ctx: PluginContext): void {
     },
     // 注释：角色关系（关系系统 v2）——有向、多关系；kind=relation 三档（-1/0/1 或 字符串）
     getRelation: (charId: string, targetId: string, relationType: string): number => {
-      const char = entitySystem.get('character', charId) as any
+      const char = entitySystem.get<CharacterEntity>('character', charId)
       return char?.relations?.[targetId]?.[relationType] ?? 0
     },
     // 注释：设置关系——value 接受数值（sentiment 任意数；relation 型 -1/0/1）
     // 或字符串档位（"正面"/"中立"/"负面"，仅 relation 型）。新类型 → relation:added；
     // 已存在类型 → relation:changed。payload 带 panel（成对名）/address（单方称呼）。
     setRelation: (charId: string, targetId: string, relationType: string, value: number | string): void => {
-      const char = entitySystem.get('character', charId) as any
+      const char = entitySystem.get<CharacterEntity>('character', charId)
       if (!char) return
-      const def = modLoader.getMod()?.relationTypes?.[relationType]
+      const def = getRelationTypes()[relationType]
       let numValue: number
       if (typeof value === 'string') {
         // 字符串档位：三档 map 转换（kind=relation）；sentiment 型明确报错；
@@ -116,7 +133,7 @@ export function onEnable(ctx: PluginContext): void {
     },
     // 注释：删除关系条目（解除关系——与设 0=中立 区分）。发 relation:removed。
     removeRelation: (charId: string, targetId: string, relationType: string): void => {
-      const char = entitySystem.get('character', charId) as any
+      const char = entitySystem.get<CharacterEntity>('character', charId)
       if (!char?.relations?.[targetId]) return
       if (char.relations[targetId][relationType] === undefined) return
       delete char.relations[targetId][relationType]
@@ -142,7 +159,7 @@ export function onEnable(ctx: PluginContext): void {
     },
     // 注释：强制移动角色（AI 或脚本用）
     moveTo: (charId: string, locationId: string): void => {
-      const char = entitySystem.get('character', charId) as any
+      const char = entitySystem.get<CharacterEntity>('character', charId)
       if (!char) return
       char.current_location = locationId
       eventBus.emit('character:changed', { id: charId })
@@ -151,7 +168,7 @@ export function onEnable(ctx: PluginContext): void {
     // （装袋搬走/外勤/逃跑等未来指令的落点）。通用契约：只清位置 + 发事件，
     // 各"在场活动状态"属主（follow/h-core/status…）监听 character:offline 清自己的领域。
     setOffline: (charId: string, reason?: string): void => {
-      const char = entitySystem.get('character', charId) as any
+      const char = entitySystem.get<CharacterEntity>('character', charId)
       if (!char) return
       if (char.sp_flag?.offline) return // 幂等
       if (!char.sp_flag) char.sp_flag = {}
@@ -162,7 +179,7 @@ export function onEnable(ctx: PluginContext): void {
     },
     // 注释：恢复在线——缺省位置用 home_locations 最高权重
     setOnline: (charId: string, locationId?: string): void => {
-      const char = entitySystem.get('character', charId) as any
+      const char = entitySystem.get<CharacterEntity>('character', charId)
       if (!char) return
       if (!char.sp_flag?.offline) return // 幂等
       char.sp_flag.offline = false
@@ -172,7 +189,7 @@ export function onEnable(ctx: PluginContext): void {
     },
     // 注释：查询角色是否离线
     isOffline: (charId: string): boolean => {
-      const char = entitySystem.get('character', charId) as any
+      const char = entitySystem.get<CharacterEntity>('character', charId)
       return char?.sp_flag?.offline === true
     },
     // 注释：⚠️ 2026-08-14 第五轮审查——重新初始化角色位置（世界重建后调用：
@@ -214,7 +231,7 @@ export function onEnable(ctx: PluginContext): void {
       // 激活路径同构。原实现直接注册：模板写 `abilities = { 华山剑法 = 3 }` 展开
       // 失败 → 实体裸数字入库，gain_ability_xp/checkUpgrade/UI 读到 xp/level
       // undefined 被静默丢弃（数字加属性不报错不生效）
-      finalizeCharacterData(data, mod)
+      finalizeCharacterData(data as CharacterEntity, mod)
       entitySystem.register('character', id, data)
       return id
     },
@@ -252,11 +269,10 @@ function pickBestHomeLocation(c: any): string | null {
 // panel 成对名（关系面板显示，big 词+small 词组合）+ address 单方称呼（口上 {relation_display}）
 // 纯类型（无 pair）：panel/address = 类型显示名
 function relationDisplayOf(charId: string, targetId: string, relationType: string): { panel: string; address: string } {
-  const mod = modLoader.getMod()
-  const def = mod?.relationTypes?.[relationType]
-  const pair = def?.pair ? mod?.relationPairs?.[def.pair] : undefined
+  const def = getRelationTypes()[relationType]
+  const pair = def?.pair ? getRelationPairs()[def.pair] : undefined
   const genderOf = (id: string): number => {
-    const c = entitySystem.get('character', id) as any
+    const c = entitySystem.get<CharacterEntity>('character', id)
     return c?.base?.[ATTR.SEX] ?? 0
   }
   if (!pair) {

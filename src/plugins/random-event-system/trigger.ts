@@ -13,7 +13,7 @@ import { gameContext } from '../../core/game-context'
 import { eventBus } from '../../core/event-bus'
 import { ATTR } from '../../core/entity-utils'
 import { randomEventEngine, interpolateEventText } from '../../core/random-event'
-import type { RandomEventDef } from '../../core/mod-loader'
+import type { RandomEventDef } from '../../core/mod-types'
 import type { PendingOption } from './types'
 
 let pending: PendingOption | null = null

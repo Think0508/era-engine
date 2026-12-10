@@ -99,6 +99,8 @@ describe('take_shower（1015）复刻', () => {
     hiddenOnEnable(stubCtx)
     groupSexOnLoad(stubCtx)
     await groupSexOnEnable(stubCtx)
+    // 注释：指令定义 owner=h-core，在 onEnable 注册指令前补跑定义 loader
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     await ejaculationOnEnable(stubCtx)
 

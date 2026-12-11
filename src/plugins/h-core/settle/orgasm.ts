@@ -356,7 +356,8 @@ export function settleOrgasm(
   //   与 erArk 快照不一致（超限边界的失败概率偏差）
   const inTimeStop = char.sp_flag?.unconscious_h === 3
   if (hs.orgasm_edge === 1 && crossedPartCount > 0 && !inTimeStop) {
-    const player = entitySystem.get('character', gameContext.getContext().player?.id ?? (entitySystem.get('character', '0') ? '0' : 'player')) as any
+    const playerId = gameContext.getContext().player?.id
+    const player = playerId ? (entitySystem.get('character', playerId) as any) : null
     // 注释：技巧等级按名读 abilities（存 {level, xp} 对象）——2026-08-08 审查修复：
     // 原 getEntityAttr 返回对象（typeof !== number → 0），寸止判定技巧恒 0（静默偏差）
     const skillAb = player?.abilities?.[ATTR.TECHNIQUE]

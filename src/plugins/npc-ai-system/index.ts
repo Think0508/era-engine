@@ -225,7 +225,7 @@ export function dailySettle(): void {
   const playerId = modLoader.getMod()?.playerCharacter
   for (const char of entitySystem.getAll('character')) {
     const c = char as any
-    if (!c?.id || c.id === playerId || c.id === '0') continue
+    if (!c?.id || c.id === playerId) continue
     if (isSkipped(c.id, c)) continue
     const abl33 = c.abilities?.[ATTR.LUST]?.level ?? 0
       if (abl33 > 0) {

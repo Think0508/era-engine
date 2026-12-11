@@ -154,7 +154,7 @@ async function main(): Promise<void> {
   }
 
   // 注释：3. 起始地点（bootEngine 已按 mod meta 设置；此处只取 id 供 UI 刷新）
-  const startLocationId = gameContext.getContext().location?.id ?? 'town_square'
+  const startLocationId = gameContext.getContext().location?.id
 
   // 注释：9. 加载主题
   try {
@@ -176,7 +176,7 @@ async function main(): Promise<void> {
     hour_names: mod.calendar.hour_names,
   } : null)
   gameStore.setEquipmentSlots(getEquipmentSlots())
-  bridge.refreshCharactersAtLocation(startLocationId)
+  if (startLocationId) bridge.refreshCharactersAtLocation(startLocationId)
 
   // 注释：12. 注册非插件覆盖的原生指令（audit-d I-5 修复：原 cheatCommands=true/setTheme('modern')
   // 调试默认值进生产——作弊指令现默认关闭（@ 前缀指令被 CommandBar 过滤），主题走 mod 主题+用户偏好）

@@ -140,8 +140,8 @@ function formatGameTime(t: SaveData['gameTime']): string {
 }
 
 function playerName(): string {
-  const mod = getCurrentMod()
-  const playerId = mod?.playerCharacter ?? 'player'
+  const playerId = getCurrentMod()?.playerCharacter
+  if (!playerId) return ''
   const player = entitySystem.get('character', playerId) as any
   return player?.name ?? ''
 }
@@ -161,7 +161,7 @@ async function writeSave(slotId: string, data: SaveData, label: string): Promise
       modVersion: mod.version,
       label,
       gameTime: { ...data.gameTime },
-      characterName: data.characters.find(c => c.id === (getCurrentMod()?.playerCharacter ?? 'player'))?.name ?? playerName(),
+      characterName: data.characters.find(c => c.id === getCurrentMod()?.playerCharacter)?.name ?? playerName(),
       saveTime: now,
       createdAt: now,
       updatedAt: now,
@@ -307,8 +307,15 @@ export async function restoreFromSave(data: SaveData): Promise<void> {
   gameContext.setRelationGroups(getDefinition<{ groups?: Record<string, string[]> }>('relation')?.groups ?? {})
   // 注释：恢复玩家（audit-f 修复——原 restoreFromSave 不调 setPlayer → 读档后
   // gameContext.player 恒 null：player.* 条件路径/玩家结算/UI 玩家数据全部失效）
-  const playerId = mod?.playerCharacter ?? 'player'
-  if (entitySystem.get('character', playerId)) {
+  const playerId = mod?.playerCharacter
+  if (!playerId) {
+    errorReporter.report({
+      source: 'save-system',
+      severity: 'error',
+      message: '当前模组未声明 meta.player_character，无法恢复玩家角色',
+      suggestion: '在 mods/<mod>/meta.toml 的 [meta] 段声明 player_character',
+    })
+  } else if (entitySystem.get('character', playerId)) {
     gameContext.setPlayer(playerId)
   }
   // 注释：恢复 location 实体池与当前地点（audit-a C2）——entitySystem.clear() 清掉了
@@ -321,9 +328,9 @@ export async function restoreFromSave(data: SaveData): Promise<void> {
       entitySystem.register('location', id, JSON.parse(JSON.stringify(loc)) as any)
     }
     // 注释：当前地点恢复——玩家 current_location 优先（存档运行时字段），
-    // 缺省 → mod.meta.starting_location 兜底，再无 → 第一个地点（同 main.ts 兜底逻辑）
-    const playerId = mod.playerCharacter ?? 'player'
-    const player = entitySystem.get('character', playerId) as any
+    // 缺省 → mod.meta.starting_location 兜底，再无 → 第一个地点
+    const playerId = mod.playerCharacter
+    const player = playerId ? (entitySystem.get('character', playerId) as any) : null
     const currentId = player?.current_location as string | undefined
     let loc = currentId ? (entitySystem.get('location', currentId) as any) : null
     if (!loc && mod.startingLocation) {

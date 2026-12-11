@@ -56,7 +56,11 @@ export async function bootEngine(modName: string, options: BootOptions = {}): Pr
     conditionRegistry.registerFromBindings(mod.bindings)
   }
 
-  gameContext.setPlayer(options.playerId ?? mod.playerCharacter ?? 'player')
+  const playerId = options.playerId ?? mod.playerCharacter
+  if (!playerId) {
+    throw new Error(`模组 '${modName}' 未声明 meta.player_character：无法确定玩家角色`)
+  }
+  gameContext.setPlayer(playerId)
   if (options.locationId !== null) {
     const startLoc: any = options.locationId
       ? entitySystem.get('location', options.locationId)

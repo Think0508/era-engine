@@ -159,33 +159,39 @@ describe('Phase H 集成测试', () => {
   it('orgasm 二段结算——玩家射精欲满触发 shouldEjaculate 标记', async () => {
     const { orgasmJudge } = await import('../plugins/h-core/settle/orgasm')
     const { entitySystem } = await import('../core/entity-system')
+    const { gameContext } = await import('../core/game-context')
     registerEjaculationApiStub()
-    entitySystem.register('character', '0', {
-      id: '0', name: '玩家',
+    entitySystem.register('character', 'player', {
+      id: 'player', name: '玩家',
       base: { 射精欲: 1500, 射精欲上限: 1000, 精液量: 100 },
       h_state: { is_h: true, orgasm_level: {}, orgasm_edge: 0 },
       params: {},
     })
-    const result = await orgasmJudge('0')
+    gameContext.setPlayer('player')
+    const result = await orgasmJudge('player')
     expect(result.shouldEjaculate).toBe(true)
+    gameContext.reset()
     entitySystem.clear()
   })
 
   it('orgasm 二段结算——射精欲满但精液量≤2 → 无精液高潮（不射精，射精欲归零）', async () => {
     const { orgasmJudge } = await import('../plugins/h-core/settle/orgasm')
     const { entitySystem } = await import('../core/entity-system')
+    const { gameContext } = await import('../core/game-context')
     registerEjaculationApiStub()
-    entitySystem.register('character', '0', {
-      id: '0', name: '玩家',
+    entitySystem.register('character', 'player', {
+      id: 'player', name: '玩家',
       base: { 射精欲: 1500, 射精欲上限: 1000, 精液量: 0, 额外精液量: 2 },
       h_state: { is_h: true, orgasm_level: {}, orgasm_edge: 0, endure_not_shoot_count: 3 },
       params: {},
     })
-    const result = await orgasmJudge('0')
+    gameContext.setPlayer('player')
+    const result = await orgasmJudge('player')
     expect(result.shouldEjaculate).toBe(false)
-    const char = entitySystem.get('character', '0') as any
+    const char = entitySystem.get('character', 'player') as any
     expect(char.base['射精欲']).toBe(0)
     expect(char.h_state.endure_not_shoot_count).toBe(0)
+    gameContext.reset()
     entitySystem.clear()
   })
 
@@ -225,15 +231,17 @@ describe('Phase H 集成测试', () => {
   it('orgasm 二段结算——寸止失败解放重结算', async () => {
     const { orgasmJudge } = await import('../plugins/h-core/settle/orgasm')
     const { entitySystem } = await import('../core/entity-system')
+    const { gameContext } = await import('../core/game-context')
     // 玩家技巧低 + 被结算角色自己寸止计数高 → 必定失败 → 解放
     // 2026-08-08 对齐：寸止计数归属 = 被结算角色自己（原误用玩家计数）
-    entitySystem.register('character', '0', {
-      id: '0', name: '玩家',
+    entitySystem.register('character', 'player', {
+      id: 'player', name: '玩家',
       base: { 射精欲: 500, 射精欲上限: 1000 },
       abilities: { 技巧: { level: 1 } },
       h_state: { is_h: true, orgasm_level: {}, orgasm_edge: 1, orgasm_edge_count: {} },
       params: {},
     })
+    gameContext.setPlayer('player')
     entitySystem.register('character', 'orgasm_edge_1', {
       id: 'orgasm_edge_1', name: '测试角色',
       h_state: {
@@ -260,6 +268,7 @@ describe('Phase H 集成测试', () => {
     expect(char.h_state.orgasm_edge_count[4]).toBe(0)
     // 本次 normal 丢弃（orgasm_level 未更新——erArk 失败时本次等级差不入账，下次补算）
     expect(char.h_state.orgasm_level[4]).toBe(2)
+    gameContext.reset()
     entitySystem.clear()
   })
 

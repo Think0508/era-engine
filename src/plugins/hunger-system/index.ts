@@ -142,7 +142,7 @@ export function onEnable(ctx: PluginContext): void {
 
       // 注释：NPC 自动进食（2026-08-12 全面审计 I10 修复：原硬编码 'player'，改按 gameContext 玩家 id）
       const playerId = gameContext.getContext().player?.id ?? null
-      if (c.id !== playerId && c.id !== '0') {
+      if (c.id !== playerId) {
         const threshold = cfg.npc_auto_eat_threshold ?? 190
         if ((c.base[HUNGER_ATTR] ?? 0) > threshold && (c.base[DIGESTION_ATTR] ?? 0) <= 0) {
           const foodId = findFirstFood(c.id)
@@ -165,7 +165,7 @@ export function onEnable(ctx: PluginContext): void {
     const playerId = gameContext.getContext().player?.id ?? null
     for (const ch of entitySystem.getAll('character')) {
       const c = ch as any
-      if (c.id === playerId || c.id === '0') continue
+      if (c.id === playerId) continue
       if (!c.base) continue
       try {
         await apiSystem.call('inventory', 'addItem', c.id, rationId, rationCount)

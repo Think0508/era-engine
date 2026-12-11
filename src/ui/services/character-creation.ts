@@ -17,7 +17,10 @@ export async function initWorldAndEnter(
   gameContext.reset()
   // 干净世界：entitySystem.clear + 从 mod 初始数据重建（避免新游戏继承旧会话实体）
   modLoader.resetWorld()
-  const playerId = mod?.playerCharacter ?? 'player'
+  const playerId = mod?.playerCharacter
+  if (!playerId) {
+    throw new Error('当前模组未声明 meta.player_character，无法创建玩家角色')
+  }
   const playerEntity = entitySystem.get('character', playerId) as any
   if (playerEntity) {
     if (creationData.name && creationData.name !== '玩家') {

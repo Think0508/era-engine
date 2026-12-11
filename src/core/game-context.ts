@@ -16,14 +16,12 @@ export function gameTimeToTotalMinutes(time: GameTimeData): number {
   return ((((time.year * MONTHS_PER_YEAR + (time.month - 1)) * DAYS_PER_MONTH + (time.day - 1)) * 24 + time.hour) * 60 + time.minute)
 }
 
-// 注释：玩家角色判定（2026-08-13 审计——玩家 id 由 meta.toml player_character 决定，
-// 原玩法代码大量硬编码 'player'/'0'，自定义玩家 id 的 mod 下玩家判定静默全错）。
-// 优先 gameContext 玩家 id；未设置时兼容兜底 'player'/'0'（erArk 默认 id）。
+// 注释：玩家角色判定——玩家 id 由 meta.toml player_character 决定，唯一来源是
+// gameContext 当前玩家。不再兜底 erArk 默认 id（'player'/'0'）：那会把"上下文未初始化"
+// 伪装成"这是玩家"，掩盖真正的接线错误。
 export function isPlayerChar(charId: string | null | undefined): boolean {
   if (!charId) return false
-  const pid = gameContext.getContext().player?.id
-  if (pid && charId === pid) return true
-  return charId === 'player' || charId === '0'
+  return charId === gameContext.getContext().player?.id
 }
 
 class GameContextManager {

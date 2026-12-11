@@ -5,6 +5,7 @@
 
 import { describe, it, expect, beforeEach } from 'vitest'
 import { entitySystem } from '../../core/entity-system'
+import { gameContext } from '../../core/game-context'
 import { checkHypnosisCompletion, DEFAULT_HYPNOSIS } from './index'
 
 function player(): any { return entitySystem.get('character', 'player') as any }
@@ -12,9 +13,11 @@ function npc(): any { return entitySystem.get('character', 'npc_1') as any }
 
 describe('h-hypnosis 催眠天赋落账（audit-b I4）', () => {
   beforeEach(() => {
+    gameContext.reset()
     entitySystem.clear()
     entitySystem.register('character', 'player', { id: 'player', name: '玩家' })
     entitySystem.register('character', 'npc_1', { id: 'npc_1', name: '测试NPC' })
+    gameContext.setPlayer('player')
   })
 
   it('浅催眠（degree≥50 + 玩家331）→ talents["已催眠·浅"] 落账，不写 talent[71]', () => {

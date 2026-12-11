@@ -13,6 +13,8 @@ export interface GrowthLimits {
 export interface GrowthPolicyConfig {
   defaultAnchorAge: number
   limits: Partial<Record<string, GrowthLimits>>
+  correlationBustHeightMax?: number
+  correlationBmi?: [number, number]
 }
 
 export interface ProjectionResult {

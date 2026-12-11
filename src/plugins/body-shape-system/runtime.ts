@@ -7,7 +7,7 @@ import { ATTR } from '../../core/entity-utils'
 import { eventBus } from '../../core/event-bus'
 import { errorReporter } from '../../core/error-reporter'
 import { getDefinition } from '../../core/definition-registry'
-import type { BodyShapeAcgDef, BodyShapeBodyFatDef, BodyShapeCircumferenceDef, BodyShapeDef, BodyShapeHeightDef, BodyShapeLegDef, BodyShapeMaleDef, BodyShapePenisDimDef, BodyShapeShoulderDef, BodyShapeVaginaDef, BodyShapeWeightDef } from './types'
+import type { BodyShapeAcgDef, BodyShapeBodyFatDef, BodyShapeCircumferenceDef, BodyShapeDef, BodyShapeHeightDef, BodyShapeLegDef, BodyShapeMaleDef, BodyShapePenisDimDef, BodyShapeShoulderDef, BodyShapeVaginaDef, BodyShapeWeightDef, FeatureGrowthDef } from './types'
 import type { FeatureStateModel } from './formula'
 import * as penis from './penis'
 import * as vagina from './vagina'
@@ -20,6 +20,7 @@ import * as leg from './leg'
 import * as generate from './generate'
 import * as acg from './acg'
 import { readAnchorAge, readGrowthMode, type GrowthMode, type GrowthPolicyConfig } from './growth-policy'
+import { diagnoseBodyShape, type ProjectionDiagnostic } from './diagnostics'
 
 export const BUST = '胸围'
 export const HIP = '臀围'
@@ -67,6 +68,8 @@ export function buildDims(): void {
         { plausibleMax: l?.plausible_max, warnAt: l?.warn_at },
       ]),
     ),
+    correlationBustHeightMax: def?.projection?.correlation_bust_height_max,
+    correlationBmi: def?.projection?.correlation_bmi,
   }
 
   // 注释：女性身高——成年基准 + 随机/成长；与阴茎/阴道独立 runtime。
@@ -805,6 +808,55 @@ export function setShapeModeValue(charId: string, mode: '写实' | 'ACG'): '写�
 // ── 定型锚点 / 成长模式（配置来自 [body_shape] default_anchor_age + projection）──
 export function getGrowthPolicyConfig(): GrowthPolicyConfig {
   return growthPolicyConfig
+}
+
+// 通道 → 该角色实际使用的成长表（与各 feature 投影时的通道名一致）。
+function growthLookup(char: any): (channel: string) => FeatureGrowthDef | undefined {
+  const rh = heightFor(char)
+  const rw = weightFor(char)
+  const rb = bodyFatFor(char)
+  const rs = shoulderFor(char)
+  const rl = legFor(char)
+  const rc = circumferenceFor(char)
+  const rp = getPenis()
+  const rv = getVagina()
+  return (channel) => {
+    switch (channel) {
+      case 'height': return rh?.growth
+      case 'weight': return rw?.growth
+      case 'body_fat': return rb?.growth
+      case 'shoulder': return rs?.growth
+      case 'leg': return rl?.growth
+      case 'under': return rc?.child?.under
+      case 'cup': return rc?.child?.cup
+      case 'waist': return rc?.child?.waist
+      case 'hip': return rc?.child?.hip
+      case 'thigh': return rc?.child?.thigh
+      case 'length':
+      case 'girth': return rp?.growth
+      case 'depth':
+      case 'width': return rv?.growth
+      default: return undefined
+    }
+  }
+}
+
+// 只读诊断入口：算投影/相关性并逐条告警；绝不写实体或改身材数值。
+export function diagnoseImpl(charId: string): ProjectionDiagnostic[] {
+  const char = entitySystem.get('character', charId) as any
+  if (!char) return []
+  const ds = diagnoseBodyShape(char, growthPolicyConfig, growthLookup(char), modeOf(char))
+  for (const d of ds) {
+    errorReporter.report({
+      source: 'body-shape-system',
+      severity: 'warning',
+      message: `角色 '${charId}' 通道 '${d.channel}' 投影 ${d.projected.toFixed(2)} 超过${d.reason === 'correlation' ? '相关性' : d.reason === 'bmi' ? 'BMI' : d.reason === 'constraint' ? '联合约束' : '可信'}上限 ${d.ceiling.toFixed(2)}`,
+      suggestion: d.reason === 'ceiling'
+        ? '可覆盖 body_shape.成年上限，或调整定型数据'
+        : '这是联合分布极尾；确认人设后可忽略，或在 [body_shape.projection] 调整阈值',
+    })
+  }
+  return ds
 }
 
 export function getAnchorAgeValue(charId: string): number | null {

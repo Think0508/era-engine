@@ -615,5 +615,16 @@ describe('body-shape-system 身材系统', () => {
     expect(bodyShapeQuery.setGrowthMode('anchor1', '乱写' as any)).toBeNull()
     expect(bodyShapeQuery.getAnchorAge('missing')).toBeNull()
   })
+
+  it('diagnose：返回数组且不改动身材数值', async () => {
+    makeChar('dg1', {
+      base: { 性别: 2, 年龄: 14 },
+      body_shape: { 定型年龄: 14, 成年基准身高: 135, 围度: { 成年基准: { 下胸围: 66, 罩杯差: 36 } } },
+    })
+    const before = await bodyShapeQuery.getBust('dg1')
+    const ds = bodyShapeQuery.diagnose('dg1')
+    expect(Array.isArray(ds)).toBe(true)
+    expect(await bodyShapeQuery.getBust('dg1')).toBe(before)
+  })
 })
 

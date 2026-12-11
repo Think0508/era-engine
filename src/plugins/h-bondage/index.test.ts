@@ -4,7 +4,6 @@
 // （欲情(12) → ability[33] → get_ability_adjust）。
 
 import { describe, it, expect, beforeAll } from 'vitest'
-import TOML from '@iarna/toml'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { entitySystem } from '../../core/entity-system'
 import { onLoad } from './index'
@@ -13,9 +12,6 @@ describe('h-bondage', () => {
   beforeAll(() => {
     entitySystem.clear()
     effectTypeRegistry.clear()
-    // 注释：loadBondageTypes 优先走 globalThis.TOML（生产运行时由 h-core 挂载），
-    // 测试环境无挂载 → 补上，否则退化的手写解析器只保留最后一个 type
-    ;(globalThis as any).TOML = TOML
     onLoad({} as any)
   })
 

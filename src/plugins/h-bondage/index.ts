@@ -1,5 +1,5 @@
 // 注释：h-bondage 插件——紧缚系统
-// 绳艺捆绑，完全对齐 erArk bondage 系统
+// 绳艺捆绑（思路借鉴 erArk bondage，不追求与其数据/代码兼容）
 // - h_state.bondage_type: int（0=未捆绑, 1-15=捆绑类型ID）
 // - 前提：HAVE_BONDAGE / SELF_NOW_BONDAGE / TARGET_NOW_BONDAGE 等
 // - 效果：bind / unbind / bondage_tick
@@ -7,6 +7,7 @@
 
 import type { PluginContext } from '../../core/types'
 import type { EngineApi } from '../../core/engine-api-types'
+import { parse as parseTOML } from '@iarna/toml'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
@@ -29,52 +30,31 @@ export interface BondageType {
 
 let bondageTypes: BondageType[] = []
 
-// 注释：加载 bondage types（插件默认 + mod 覆盖）
+// 注释：加载 bondage types（插件默认 → mod 覆盖；后加载的整表替换先前的）
 // 2026-08-10：as:'raw' 已废弃（rolldown 把 TOML 当 JS 解析导致 build 失败）→ query '?raw' + import 'default'
 function loadBondageTypes(): void {
-  const pluginFiles = import.meta.glob('/src/plugins/*/data/default/bondage/types.toml', {  import: 'default', eager: true })
-  const modFiles = import.meta.glob('/mods/**/bondage/types.toml', {  import: 'default', eager: true })
-  // 注释：先加载插件默认（Layer 1），再加载 mod 数据（Layer 3，覆盖）
+  const pluginFiles = import.meta.glob('/src/plugins/*/data/default/bondage/types.toml', { import: 'default', eager: true })
+  const modFiles = import.meta.glob('/mods/**/bondage/types.toml', { import: 'default', eager: true })
   const allFiles = { ...pluginFiles, ...modFiles }
-  for (const content of Object.values(allFiles)) {
-    if (content) {
-      const data = JSON.parse(JSON.stringify((globalThis as any).TOML?.parse?.(content) ?? {}))
-      if (data?.types) { bondageTypes = data.types as BondageType[]; return }
-      // 注释：fallback——同步解析
-      try {
-        const toml = content as string
-        const lines = toml.split('\n')
-        const result: BondageType[] = []
-        let current: any = null
-        for (const line of lines) {
-          const t = line.trim()
-          if (t === '[[types]]') { current = {}; continue }
-          if (!current) continue
-          const m = t.match(/^(\w+)\s*=\s*(.+)$/)
-          if (m) {
-            const k = m[1]; const v = m[2]
-            if (v === 'true') current[k] = true
-            else if (v === 'false') current[k] = false
-            else if (!isNaN(Number(v))) current[k] = Number(v)
-            else current[k] = v.replace(/^"|"$/g, '')
-          }
-          if (t.startsWith('[[') && current && current.id != null) { result.push(current as BondageType); current = null }
-        }
-        if (current?.id != null) result.push(current as BondageType)
-        bondageTypes = result
-        return
-      } catch (err) {
-        // 注释：解析失败上报（2026-08-13 审计——原空 catch 静默：bondage 类型数据全丢，
-        // 位置前提（TARGET_NOT_BONDAGE 等）全部失效且无痕迹）
-        errorReporter.report({
-          source: 'h-bondage',
-          severity: 'warning',
-          message: `bondage types.toml 解析失败：${err instanceof Error ? err.message : String(err)}（bondage 类型数据未加载，相关前提失效）`,
-          suggestion: '检查 bondage/types.toml 的格式；正常情况下 globalThis.TOML.parse 会成功，此路径为兜底解析',
-        })
-      }
+  let loaded: BondageType[] = []
+  for (const [file, content] of Object.entries(allFiles)) {
+    if (typeof content !== 'string' || content.trim() === '') continue
+    try {
+      const data = parseTOML(content) as { types?: BondageType[] }
+      if (Array.isArray(data.types)) loaded = data.types
+    } catch (err) {
+      // 注释：解析失败上报（2026-08-13 审计——原空 catch 静默：bondage 类型数据全丢，
+      // 位置前提（TARGET_NOT_BONDAGE 等）全部失效且无痕迹）
+      errorReporter.report({
+        source: 'h-bondage',
+        severity: 'warning',
+        file,
+        message: `bondage types.toml 解析失败：${err instanceof Error ? err.message : String(err)}（该文件未加载，相关前提可能失效）`,
+        suggestion: '检查 bondage/types.toml 的 TOML 语法（[[types]] 条目字段：id/name/level/affect_walking/need_facility/description）',
+      })
     }
   }
+  bondageTypes = loaded
 }
 
 function getAbilityAdjust(lv: number): number {

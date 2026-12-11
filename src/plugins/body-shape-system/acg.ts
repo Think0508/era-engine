@@ -493,6 +493,7 @@ export interface AcgDesignResult {
   成年基准肩宽: number
   围度: CircumferenceBase
   成年基准腿长: number
+  定型年龄: number | null
   发育偏移: number
   胸臀偏移: number
   inferred: string[]
@@ -640,21 +641,22 @@ export function deriveAcgDesign(
     inferred.push('腿长')
   }
 
-  const circ: CircumferenceBase = {
-    下胸围: underBase,
-    罩杯差: cupBase,
-    腰围: waistBase,
-    臀围: hipBase,
-    大腿围: thighBase,
-    臀凸比: proj,
-  }
+  const legOut = current
+    ? input.腿长 !== undefined
+      ? input.腿长
+      : Hc * clampNum(0.475 + 0.0015 * (Hc - 156.5), 0.40, 0.70)
+    : legBase
+
   return {
-    成年基准身高: Hbase,
-    成年基准体重: Wbase,
-    成年基准体脂率: Bbase,
-    成年基准肩宽: Sbase,
-    围度: circ,
-    成年基准腿长: legBase,
+    成年基准身高: current ? Hc : Hbase,
+    成年基准体重: current ? Wc : Wbase,
+    成年基准体脂率: current ? Bc : Bbase,
+    成年基准肩宽: current ? Sc : Sbase,
+    围度: current
+      ? { 下胸围: underCur, 罩杯差: cupCur, 腰围: waistCur, 臀围: hipCur, 大腿围: thighCur, 臀凸比: proj }
+      : { 下胸围: underBase, 罩杯差: cupBase, 腰围: waistBase, 臀围: hipBase, 大腿围: thighBase, 臀凸比: proj },
+    成年基准腿长: legOut,
+    定型年龄: current ? age : null,
     发育偏移: global,
     胸臀偏移: chest,
     inferred,

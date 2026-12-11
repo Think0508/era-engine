@@ -1037,12 +1037,14 @@ export function applyAcgDesignImpl(charId: string, input: acg.AcgDesignInput): a
   char.body_shape.模式 = 'ACG'
   char.body_shape.发育偏移 = res.发育偏移
   char.body_shape.胸臀偏移 = res.胸臀偏移
+  char.body_shape.定型年龄 = res.定型年龄 ?? growthPolicyConfig.defaultAnchorAge
   height.setBase(char, acgHeightRuntime, res.成年基准身高)
   weight.setBase(char, acgWeightRuntime, res.成年基准体重)
   bodyFat.setBase(char, acgBodyFatRuntime, res.成年基准体脂率)
   shoulder.setBase(char, acgShoulderRuntime, res.成年基准肩宽, acgHeightRuntime)
   circumference.writeBase(char, res.围度)
   leg.setBase(char, acgLegRuntime, res.成年基准腿长, acgHeightRuntime)
+  diagnoseImpl(charId)
   eventBus.emit('character:changed', { id: charId })
   return res
 }

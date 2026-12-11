@@ -150,8 +150,9 @@ describe('body-shape-system ACG 幻想女角色', () => {
       身高: 161, 体重: 45, 胸围: 78, 腰围: 56, 臀围: 79,
     })
     expect(r).not.toBeNull()
-    expect(r.成年基准身高).toBeCloseTo(161 / 0.978, 3)
-    expect(r.成年基准体重).toBeCloseTo(45 / 0.91, 3)
+    expect(r.定型年龄).toBe(14)
+    expect(r.成年基准身高).toBeCloseTo(161, 6)
+    expect(r.成年基准体重).toBeCloseTo(45, 6)
     expect(await bodyShapeQuery.getHeight('mikoto')).toBeCloseTo(161, 3)
     expect(await bodyShapeQuery.getCircumference('mikoto', '胸围')).toBeCloseTo(78, 3)
     expect(await bodyShapeQuery.getCircumference('mikoto', '腰围')).toBeCloseTo(56, 3)
@@ -166,6 +167,7 @@ describe('body-shape-system ACG 幻想女角色', () => {
     })
     expect(r).not.toBeNull()
     expect(r.胸臀偏移).toBe(3)
+    expect(r.定型年龄).toBe(12)
     expect(await bodyShapeQuery.getHeight('hinata')).toBeCloseTo(148.3, 3)
     expect(await bodyShapeQuery.getCircumference('hinata', '胸围')).toBeCloseTo(91, 3)
     expect(await bodyShapeQuery.getCircumference('hinata', '腰围')).toBeCloseTo(59, 3)
@@ -175,9 +177,15 @@ describe('body-shape-system ACG 幻想女角色', () => {
 
   it('反推：伊莉雅 10 岁 133/29/61-47-62 当前精确', async () => {
     makeChar('illya', { base: { 性别: 2, 年龄: 10 } })
-    await bodyShapeQuery.applyAcgDesign('illya', {
+    const r = await bodyShapeQuery.applyAcgDesign('illya', {
       身高: 133, 体重: 29, 胸围: 61, 腰围: 47, 臀围: 62,
     })
+    expect(r.定型年龄).toBe(10)
+    const proj = bodyShapeQuery.getAdultProjection('illya')
+    // 注：10 岁下胸围期望被 under_main_bounds 下限 60 夹住 → 快照罩杯差≈1；
+    // 快照语义下投影 = 快照 × f(16)/f(10) ≈ 6.67（不可能 > 36，36 是旧「成年基准」语义下的数）。
+    // 这里断言投影确实按成长因子放大、未被夹回快照值。
+    expect(proj.cup.value).toBeGreaterThan(r.围度.罩杯差)
     expect(await bodyShapeQuery.getHeight('illya')).toBeCloseTo(133, 3)
     expect(await bodyShapeQuery.getCircumference('illya', '胸围')).toBeCloseTo(61, 3)
     expect(await bodyShapeQuery.getCircumference('illya', '腰围')).toBeCloseTo(47, 3)
@@ -194,6 +202,20 @@ describe('body-shape-system ACG 幻想女角色', () => {
     expect(r.围度.下胸围 + r.围度.罩杯差).toBeCloseTo(79.9, 6)
     expect(r.围度.腰围).toBe(56)
     expect(r.围度.臀围).toBe(86)
+    expect(r.定型年龄).toBeNull()
+  })
+
+  it('导入 14 岁数据后推进到 16：按相对因子成长，定型年龄不变', async () => {
+    makeChar('grow14', { base: { 性别: 2, 年龄: 14 } })
+    await bodyShapeQuery.applyAcgDesign('grow14', { 身高: 155, 体重: 42, 胸围: 80, 腰围: 55, 臀围: 80 })
+    const at14 = await bodyShapeQuery.getHeight('grow14')
+    ;(entitySystem.get('character', 'grow14') as any).base['年龄'] = 16
+    const at16 = await bodyShapeQuery.getHeight('grow14')
+
+    expect(at14).toBeCloseTo(155, 3)
+    expect(at16).toBeGreaterThan(at14)
+    expect(bodyShapeQuery.getAnchorAge('grow14')).toBe(14)
+    expect(bodyShapeQuery.getAdultProjection('grow14').height.value).toBeCloseTo(at16, 3)
   })
 
   it('细类边界', () => {

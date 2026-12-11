@@ -48,49 +48,57 @@
 
 ---
 
-## 第 1 步：写武侠通用叙事文本（覆盖所有角色）
+## 第 1 步：写武侠通用口上（覆盖所有角色）
 
-叙事文本 = **事件**（什么时候要文字）+ **块**（这一次输出什么）。mod 通用层：
+两个文件，注意区分：
 
 ```toml
-# definitions/narrative/narrative-events.toml
-# 事件：声明你的 mod 需要哪些触发点（id 全局唯一）
-[[events]]
-id = "mod:武侠:greet"
-owner = "武侠"
-description = "武侠 mod 的打招呼"
-roles = ["target"]
+# definitions/scene-dialogue.toml
+# 🎭 旁白/环境描述——没有说话者
+# 场景描述、环境气氛、进入地点时的文字
+# 触发方式：进入地点、时间变化、特殊事件
+[[scene_lines]]
+scene = "enter"
+text = "你走进{location.name}，{location.description}。"
+
+[[scene_lines]]
+scene = "rest"
+text = "你找了处干净地方坐下来，闭目调息。"
 ```
 
 ```toml
-# definitions/narrative/blocks/greet.toml
-[[blocks]]
-event = "mod:武侠:greet"
-lines = [
-  { speaker = "narrator", text = "你走进{location.name}。" },
-  { speaker = "target", text = "{target.name}对你拱手致意。" },
-]
+# definitions/character-dialogue.toml
+# 💬 角色通用口上——没有专属口上的任何角色都说这个
+# 这是 500 人的默认台词
+# 触发方式：指令执行后触发对口上（greet/hurt/rest 等）
+[[character_lines]]
+scene = "greet"
+text = "{character.name}对你拱手致意。"
+
+[[character_lines]]
+scene = "hurt"
+text = "{character.name}闷哼一声。"
 ```
 
-> 事件必须先有声明（`narrative-events.toml`）：要么用某个插件/mod 已声明的事件，要么在自己的 mod 里声明。当前插件默认层只声明了 `h:unconscious_cum_on_body`；`instruction:rest` / `character:greet` 等目前只在 test-mod fixture 中声明。未声明事件的块会在加载期报错。
+**为什么分两个文件？**
 
-短语变量（可复用的文本片断）：
+| 文件 | 谁说话 | 例子 |
+|------|--------|------|
+| `scene-dialogue.toml` | **旁白**（没有角色名） | "剑坪上落满了梧桐叶。" |
+| `character-dialogue.toml` | **角色**（显示角色名） | "令狐冲对你拱手致意。" |
 
-```toml
-# definitions/narrative/phrases/body.toml
-variable = "breast_s"
+第 1 步做完：500 个角色都有基本的武侠口上了。
 
-[[entries]]
-value = "丰满的胸部"
-```
-
-然后在行文本里写 `{breast_s}`。
-
-完整格式（事件/块/行/层/变量/样式）见 `docs/narrative-system.md`。
+> **原生指令的默认口上（2026-08-17）**：`chat` 等引擎原生指令已带插件默认层口上
+> （talk-common 词条 `behavior/` 目录，角色通用口上轨的 Layer 1 兜底——mod 未写该 scene 的
+> `character-dialogue.toml` 行时自动使用，写了则 mod 胜出）。故本步的 `character-dialogue.toml`
+> 可先只写世界观特有场景（greet/hurt/rest…），chat 等已有默认的 scene 可跳过；
+> 想个性化默认口上 → `definitions/talk-common/chat.toml`（variable = "chat" 整体替换，格式见
+> `docs/talk-common-system.md`）。
 
 ---
 
-## 第 2 步：挑选角色，做专属叙事
+## 第 2 步：挑选角色，做专属口上
 
 选定一个角色（比如令狐冲），在 `characters/` 下建文件夹：
 
@@ -98,33 +106,37 @@ value = "丰满的胸部"
 characters/
 ├── named/
 │   └── 令狐冲/
-│       ├── base.toml                ← 角色数据（可选，用于覆盖 roster 默认）
-│       └── narrative/
-│           └── blocks/greet.toml    ← 专属叙事（角色层权重 ×10）
-├── roster.toml                     ← 500 人的大清单
+│       ├── base.toml       ← 角色数据（可选，用于覆盖 roster 默认）
+│       └── dialogue.toml   ← 专属口上
+├── roster.toml              ← 500 人的大清单
 └── npc.toml
 ```
 
-**专属叙事块**：
+**专属口上文件 `dialogue.toml`**：
 
 ```toml
-# characters/named/令狐冲/narrative/blocks/greet.toml
-[[blocks]]
-event = "character:greet"
-when = "player.好感度 >= 60"
-lines = [{ speaker = "target", text = "师弟来得正好，陪我喝一杯！" }]
+# characters/named/令狐冲/dialogue.toml
 
-[[blocks]]
-event = "character:greet"
-lines = [{ speaker = "target", text = "你是何人？怎敢擅闯华山禁地？" }]
+[[lines]]
+scene = "greet"
+condition = "player.好感度 >= 60"
+text = "师弟来得正好，陪我喝一杯！"
+
+[[lines]]
+scene = "greet"
+text = "你是何人？怎敢擅闯华山禁地？"
+
+[[lines]]
+scene = "hurt"
+text = "嘶……下手倒是不轻。"
 ```
 
 **引擎匹配规则**：
-1. 所有层的块进入同一候选池；角色专属层有效权重 ×10
-2. `when` 筛选 → `priority` 最高非空组 → `weight` 加权随机
-3. 同一事件可以有多个块（旁白/角色/专属），`speaker` 决定谁在说
+1. 角色有专属口上 → 用专属的
+2. 没有专属 → 用 `character-dialogue.toml` 的通用 fallback
+3. 两种都同时保留场景通用口上（`scene-dialogue.toml`）
 
-第 2 步做完：令狐冲有自己的台词，其他 499 人继续用通用块与短语库。
+第 2 步做完：令狐冲有自己的台词了，其他 499 人继续用通用的。
 
 ---
 
@@ -180,7 +192,7 @@ effects = [{type = "exit_mode", params = {}}]
 1. 确认角色在 roster.toml 中已有条目
 2. 创建 characters/named/{角色ID}/ 目录
 3. 可选：加 base.toml（roster 的条目已经够用就不需要）
-4. 加 narrative/ ← 专属叙事（角色层权重 ×10）
+4. 加 dialogue.toml ← 覆盖通用 fallback
 5. 加 conversations/ ← 交互式对话
 6. 加 quests/ ← 专属任务
 ```
@@ -222,21 +234,18 @@ named 版本覆盖 roster 版本。删除 named 文件夹后 roster 条目自动
 ```
 mods/武侠/
 ├── definitions/
-│   └── narrative/
-│       ├── narrative-events.toml    ← 事件声明（全 mod 通用）
-│       ├── blocks/                  ← 叙事块（文本内容）
-│       ├── phrases/                 ← 短语变量（可复用片断）
-│       └── styles.toml              ← 命名样式
+│   ├── scene-dialogue.toml          ← 旁白描述（全 mod 通用）
+│   └── character-dialogue.toml      ← 角色通用口上（500 人 fallback）
 ├── characters/
 │   ├── roster.toml                  ← 500 人角色数据
 │   ├── named/
 │   │   ├── 令狐冲/
 │   │   │   ├── base.toml           ← 专属数据（可选）
-│   │   │   ├── narrative/          ← 专属叙事（×10）
+│   │   │   ├── dialogue.toml       ← 专属口上
 │   │   │   └── conversations/       ← 交互式对话
 │   │   ├── 岳灵珊/
 │   │   │   ├── base.toml
-│   │   │   └── narrative/
+│   │   │   └── dialogue.toml
 │   │   └── ...
 │   └── npc.toml                     ← 路人生成规则
 ├── quests/
@@ -247,5 +256,5 @@ mods/武侠/
 └── ...
 ```
 
-随着开发，`named/` 下的角色逐渐增多，通用层块的覆盖范围逐渐缩小。
+随着开发，`named/` 下的角色逐渐增多，`character-dialogue.toml` 的覆盖范围逐渐缩小。
 这就是 ERA 模组的典型开发节奏。

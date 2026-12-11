@@ -133,7 +133,7 @@ mods/武侠/
 │   ├── named/               # 重要角色：独立文件夹（50-100人）
 │   │   └── linghuchong/
 │   │       ├── base.toml
-│   │       ├── narrative/         # 叙事文本（blocks/phrases，docs/narrative-system.md）
+│   │       ├── dialogue.toml      # 反应式口上（场景触发的短台词）
 │   │       ├── conversations/     # 交互式对话（一个文件一个对话树）
 │   │       │   ├── talk_about_sword.toml
 │   │       │   └── daily_chat.toml
@@ -213,7 +213,7 @@ mods/武侠/
 | 存档与迁移 | `docs/save-system.md` |
 | NPC 行为与性能 | `docs/npc-ai-system.md` |
 | 关系 | `docs/relation-system.md` |
-| 对话/叙事 | `docs/dialogue-format.md`、`docs/narrative-system.md` |
+| 对话/口上 | `docs/dialogue-format.md`、`docs/talk-common-system.md` |
 | 任务/场景 | `docs/quest-system.md`、`docs/scene-system.md` |
 | 状态效果 | `docs/status-system.md` |
 | 天赋/能力/势力 | `docs/talent-system.md`、`docs/mod-file-guide.md` |

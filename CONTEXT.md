@@ -167,22 +167,12 @@ An organization defined in `definitions/factions.toml`. Fields: `name`, `descrip
 _Avoid_: Faction as an attribute, faction system plugin (unnecessary for MVP)
 
 **Dialogue**:
-The interactive conversation pipeline for character speech and story text. Two data structures feed it: conversations (interactive, branching) and narrative events (reactive, non-interactive text owned by narrative-system). Dialogue content is tiered: (1) plain text + `{var}` interpolation, (2) TOML conditions + random line selection, (3) JS templates, (4) full JS scripts. Only tiers 1-2 ship in the MVP.
+The rendering pipeline for character speech and story text. Accepts `emitLine(text, speaker?, displayMode?)` from any system. Dialogue content is tiered: (1) plain text + `{var}` interpolation, (2) TOML conditions + random line selection, (3) JS templates, (4) full JS scripts. Only tiers 1-2 ship in the MVP. Two data structures feed the pipeline: reactive lines (scene-triggered, non-interactive) and conversations (interactive, branching).
 _Avoid_: Dialogue as a stand-alone feature, sequencing logic in the dialogue system
 
-**Narrative event**:
-A stable id `{domain}:{action}` (e.g. `instruction:rest`, `h:normal_sex`, `character:greet`) declared in a `narrative-events.toml` with `owner`, `roles` and `params`. It answers "when is text needed?" and is the only identity other systems emit: `narrative.emit(eventId, { actor?, source?, target?, speaker?, params? })`.
-_Avoid_: Free-form scene strings, undeclared event ids, event id == plugin name
-
-**Narrative block**:
-One candidate output unit for an event: `event`, optional `when` condition, `priority`, `weight`, 1..n `lines`, optional `effects`. All blocks for an event across layers share one candidate pool; the highest-priority non-empty group wins, then weighted random picks one block, whose lines are output in order. `when` is the gate, `priority` is hard override, `weight` is soft distribution.
-_Avoid_: Selecting per line instead of per block, implicit premise weights
-
-**Narrative line**:
-The smallest output unit: `speaker` (`narrator` / context role name / character id), `text`, and display params (`style`, `trigger`, `display`, `speed`, `pause`, `color`, `size`, `font`).
-
-**Narrative phrase**:
-A reusable text fragment variable such as `{breast_s}`, defined under `narrative/phrases/**` as `variable` + weighted `[[entries]]` with optional `when`. Phrases may nest (max depth 5, cycle-checked).
+**Reactive line**:
+A short, non-interactive character speech triggered by a game event (e.g. greeting on encounter, reaction to taking damage). Defined in `dialogue.toml` as `[[lines]]` entries with `scene`, `condition`, and `text` fields. Multiple lines matching the same scene with satisfied conditions → random selection. No branching, no player choices. Output goes to the narrative log.
+_Avoid_: Branching dialogue, player interaction, conversation node
 
 **Conversation**:
 An interactive, branching dialogue tree with player choices. Defined as one TOML file per conversation under a character's `conversations/` directory. Contains `[[nodes]]` with `id`, `lines`, `choices`, `effects`, `condition`, and `next` fields. Triggered by the `start_conversation` effect (registered by dialogue-system plugin). Runs in dialogue mode. Ends when a terminal node (no choices, no next) or an `exit_mode` effect is reached. When the player uses a "talk" command, the dialogue system auto-selects the first conversation whose condition is met.
@@ -223,19 +213,23 @@ Layered position calculation for characters. Layer 1 (MVP): `home_locations` wei
 _Avoid_: Full-world simulation, frame-driven AI movement, premature indexing, only simulating current+adjacent characters
 
 **Follow**:
-The companionship system (同行), owned by the follow-system plugin, replicating erArk's `sp_flag.is_follow` int semantics: 0 not following / 1 intelligent (followers at the player's location teleport-sync on player move, arriving together; regular AI skips them via `follow.isControlled`) / 2 forced (move to player position every game hour) / 3 removed (Arknights-specific) / 4 summon (TODO — stored + warning, AI not implemented, premise `IS_FOLLOW_4` registered as a reminder). Auto-end on: fatigue (optional binding `hp` ≤ 1, unbound = skipped with warning), character offline (`character:offline`), hidden-sex start (h-hidden calls the follow API). Followers do not greet on arrival (narrative-system `registerEventFilter('character:greet')` — generic event suppression hook). Condition mirrors `character.{id}.following` (boolean) and `character.{id}.follow_mode` (number) live on the entity top level, kept in sync with `sp_flag.is_follow` by the single write point `setFollowMode`. No follower count limit (erArk's `follow_count` is dead code). Events: `follow:started` `{character, mode}`, `follow:ended` `{character, reason}`.
+The companionship system (同行), owned by the follow-system plugin, replicating erArk's `sp_flag.is_follow` int semantics: 0 not following / 1 intelligent (followers at the player's location teleport-sync on player move, arriving together; regular AI skips them via `follow.isControlled`) / 2 forced (move to player position every game hour) / 3 removed (Arknights-specific) / 4 summon (TODO — stored + warning, AI not implemented, premise `IS_FOLLOW_4` registered as a reminder). Auto-end on: fatigue (optional binding `hp` ≤ 1, unbound = skipped with warning), character offline (`character:offline`), hidden-sex start (h-hidden calls the follow API). Followers do not greet on arrival (dialogue-system `registerSceneCharFilter` greet filter — generic scene-char suppression hook). Condition mirrors `character.{id}.following` (boolean) and `character.{id}.follow_mode` (number) live on the entity top level, kept in sync with `sp_flag.is_follow` by the single write point `setFollowMode`. No follower count limit (erArk's `follow_count` is dead code). Events: `follow:started` `{character, mode}`, `follow:ended` `{character, reason}`.
 _Avoid_: Boolean follow state, per-system instruction folders (system-level instructions live in the native-instructions plugin), direct writes to sp_flag.is_follow from other plugins (use the follow API)
 
 **Offline**:
 A character lifecycle state (前置, 2026-08-10) where the character leaves the active world: `sp_flag.offline = true`, `current_location` cleared, `character:offline` `{id, reason?}` emitted. Owned by character-system (`setOffline`/`setOnline`/`isOffline`); the offline event is the universal cleanup contract — each plugin owning "in-world activity state" cleans its own domain (follow-system ends follow with reason `offline`; h-core/hidden/status handlers are TODO hooks until 装袋/打晕 instructions land). Identity data (attributes/relations/items/experience) is never touched. Offline characters are skipped by AI movement and are not re-placed on load. Future instructions (bagging, knocking out) call `setOffline`.
 _Avoid_: Centralized cleanup in character-system (layer violation), per-instruction ad-hoc offline cleanup, re-placing offline characters on load
 
-**Narrative layer**:
-Where a narrative file lives determines who it belongs to: plugin default (`src/plugins/{owner}/data/default/narrative/`), mod general (`mods/{mod}/definitions/narrative/`), or character-specific (`mods/{mod}/characters/named/{id}/narrative/`, weight ×10). Event declarations merge (id globally unique); blocks coexist in one pool; phrases and styles replace whole same-named variables/keys from higher layers.
-_Avoid_: Predicting override semantics per file type without the layer table, per-character directories outside characters/named
+**Scene**:
+A free-form string identifying a reactive-line trigger context (e.g. `greet`, `hurt`, `rest`, `move`, `enter`). Scenes are not predefined by the engine — mods and plugins define them. Other systems call `dialogue.triggerScene(scene, charId?)` after performing actions; dialogue-system matches scene + condition against reactive line definitions and outputs to the narrative log. Scene-based口上 = the engine's演出 pipeline — nearly every command triggers a scene (rest→rest scene, move→move scene, combat hit→hurt scene). If no matching lines exist for a scene, output is silently skipped (not every scene has口上).
+_Avoid_: Hardcoded scene list,狭义 dialogue (口上 = 演出 not just conversation), requiring every scene to have lines
+
+**Reactive line priority**:
+Three-tier口上 system: (1) scene通用口上 (`definitions/scene-dialogue.toml`) — location/environment descriptions, not bound to a character; (2) character通用口上 (`definitions/character-dialogue.toml`) — fallback default lines for characters without专属口上; (3) character专属口上 (`characters/dialogue/{charId}/dialogue.toml`) — custom lines for specific characters. When triggerScene is called with a charId: character专属 > character通用 (fallback), scene通用 outputs independently (both scene + character lines output if both match). Without charId: only scene通用 is checked. All character tiers (named/roster/npc) can have专属口上.
+_Avoid_: Assuming only named characters can have专属口上, scene vs character as either/or (both output)
 
 **Text formatting**:
-A Markdown-subset + extension syntax supported in narrative log entries and narrative text, parsed by the NarrativeLog renderer. Supported: `**bold**`, `*italic*`, `~~strikethrough~~`, `||spoiler||` (black box, click to reveal like decryption), `{{color:#RRGGBB text}}` / `{{color:#AARRGGBB text}}` (hex RGB with optional alpha transparency), `{{font:fontname text}}` (custom font), `{{size:large text}}` (font size). Enables rich演出 in text-based gameplay.
+A Markdown-subset + extension syntax supported in narrative log entries and口上 text, parsed by the NarrativeLog renderer. Supported: `**bold**`, `*italic*`, `~~strikethrough~~`, `||spoiler||` (black box, click to reveal like decryption), `{{color:#RRGGBB text}}` / `{{color:#AARRGGBB text}}` (hex RGB with optional alpha transparency), `{{font:fontname text}}` (custom font), `{{size:large text}}` (font size). Enables rich演出 in text-based gameplay.
 _Avoid_: Full Markdown, HTML injection, era-style @b@ tags
 
 **Migration**:

@@ -6,6 +6,8 @@
 // 女性：沿用 root sex_to_apply。
 
 import type { FeatureGrowthDef, HeightGenerationDef } from './types'
+import type { GrowthPolicyConfig } from './growth-policy'
+import { projectFeature } from './growth-policy'
 import { errorReporter } from '../../core/error-reporter'
 import { tierOf, type TierTable } from './tiers'
 import { effectiveAgeFor, growthFactor, growthStage, sampleHeight } from './generate'
@@ -20,6 +22,7 @@ export interface HeightRuntime extends TierTable {
   fallback: number
   generation?: HeightGenerationDef
   growth?: FeatureGrowthDef
+  growthPolicy: GrowthPolicyConfig
 }
 
 export interface HeightMetrics {
@@ -89,17 +92,16 @@ export function reconcile(char: any, r: HeightRuntime): boolean {
 
 function compute(char: any, r: HeightRuntime, base: number, ageOverride?: number | null): HeightMetrics {
   const age = ageOverride !== undefined ? ageOverride : readAge(char, r)
-  const factor = growthFactor(age, r.growth, 'height')
-  const current = base * factor
+  const p = projectFeature(char, r.mode, r.growth, 'height', base, r.growthPolicy, ageOverride)
   const stage = growthStage(age, r.growth)
   return {
     成年基准身高: base,
-    当前身高: current,
+    当前身高: p.current,
     年龄: age,
     阶段: stage,
     是否成年: stage === '成人',
-    成长因子: factor,
-    身高档: tierOf(r, current),
+    成长因子: p.factor,
+    身高档: tierOf(r, p.current),
     基准身高档: tierOf(r, base),
   }
 }
@@ -159,7 +161,7 @@ export function setCurrent(
     return null
   }
   const age = typeof patch?.age === 'number' && Number.isFinite(patch.age) ? patch.age : readAge(char, r)
-  const factor = growthFactor(age, r.growth, 'height')
+  const factor = projectFeature(char, r.mode, r.growth, 'height', v, r.growthPolicy, age).factor
   if (!(factor > 0)) return null
   return setBase(char, r, v / factor)
 }

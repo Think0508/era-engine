@@ -36,6 +36,12 @@ describe('growth-policy', () => {
     expect(p.current).toBeCloseTo(150 / 0.978, 6)
   })
 
+  it('ageOverride 直接作为生长年龄', () => {
+    const p = projectFeature(char({ 定型年龄: 14 }, 10), '写实', GROWTH, 'height', 150, CFG, 16)
+    expect(p.factor).toBeCloseTo(1 / 0.978, 6)
+    expect(p.current).toBeCloseTo(150 / 0.978, 6)
+  })
+
   it('跟随：撞到可信上限即停，且快照永不被压低', () => {
     const p = projectFeature(char({ 定型年龄: 10 }, 14), '写实', GROWTH, 'cup', 10, CFG)
     expect(p.ceiling).toBe(36)

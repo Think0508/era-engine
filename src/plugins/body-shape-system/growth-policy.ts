@@ -49,8 +49,9 @@ export function projectFeature(
   channel: string,
   snapshot: number,
   cfg: GrowthPolicyConfig,
+  ageOverride?: number | null,
 ): ProjectionResult {
-  const age = effectiveAgeFor(char, mode, channel as any)
+  const age = ageOverride !== undefined ? ageOverride : effectiveAgeFor(char, mode, channel as any)
   if (age === null) {
     return { factor: 1, current: snapshot, projected: snapshot, ceiling: Infinity, clamped: false }
   }

@@ -158,6 +158,21 @@ describe('body-shape-system 身材系统', () => {
     }
   })
 
+  it('身高：锚点 14 在 14 岁精确；16 岁相对成长与参考角色一致', async () => {
+    makeChar('h_ref14', { base: { 性别: 2, 年龄: 14 }, body_shape: { 成年基准身高: 155 } })
+    makeChar('h_ref16', { base: { 性别: 2, 年龄: 16 }, body_shape: { 成年基准身高: 155 } })
+    makeChar('h_anchor', { base: { 性别: 2, 年龄: 16 }, body_shape: { 定型年龄: 14, 成年基准身高: 155 } })
+    makeChar('h_exact', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 成年基准身高: 155 } })
+
+    const ref14 = await bodyShapeQuery.getHeightMetrics('h_ref14')
+    const ref16 = await bodyShapeQuery.getHeightMetrics('h_ref16')
+    const anchored = await bodyShapeQuery.getHeightMetrics('h_anchor')
+
+    expect((await bodyShapeQuery.getHeightMetrics('h_exact')).当前身高).toBeCloseTo(155, 6)
+    expect(anchored.成长因子).toBeCloseTo(ref16.成长因子 / ref14.成长因子, 6)
+    expect(anchored.当前身高).toBeCloseTo(155 * ref16.当前身高 / ref14.当前身高, 6)
+  })
+
   // ── hgt_N 前提（复刻 jj_0~3：查 actor=sourceId 的身高档 rank）──
   it('hgt_N 前提：0=小车 / 1=标准 / 2=大车', async () => {
     makeChar('ha', { body_shape: { 成年基准身高: 150 } })   // 小车

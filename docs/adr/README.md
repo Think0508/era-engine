@@ -39,6 +39,7 @@
 | [0032-startup-disk-mod-loading.md](0032-startup-disk-mod-loading.md) | ADR-0032：启动时从磁盘加载 mod TOML（覆盖层、仅 Tauri、重启生效） | accepted |
 | [0033-runtime-state-registry.md](0033-runtime-state-registry.md) | ADR-0033：全局可变状态登记表 + 分域 reset + 二次启动指纹 | accepted |
 | [0034-narrative-text-system.md](0034-narrative-text-system.md) | ADR-0034：叙事文本系统（事件/块/行/层/变量）——取代 0017/0018 | accepted |
+| [0035-body-shape-canonical-anchor-growth-policy.md](0035-body-shape-canonical-anchor-growth-policy.md) | ADR-0035：身材定型态锚定与成长策略（三模式 + 可信上限 + 只读成年投影） | accepted |
 
 ## 说明
 

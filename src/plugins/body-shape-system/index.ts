@@ -22,7 +22,7 @@ import * as bodyFat from './body-fat'
 import * as shoulder from './shoulder'
 import * as circumference from './circumference'
 import * as leg from './leg'
-import { buildDims, getHeight, getPenis, heightFor, resetDims } from './runtime'
+import { buildDims, diagnoseImpl, getHeight, getPenis, heightFor, resetDims } from './runtime'
 import { resolvePath } from './resolve-path'
 import { getSnapshot } from './query'
 
@@ -95,7 +95,7 @@ export function onEnable(ctx: PluginContext): void {
     }
   }
 
-  ctx.api.register('body-shape', { getSnapshot, resolvePath })
+  ctx.api.register('body-shape', { getSnapshot, resolvePath, diagnose: diagnoseImpl })
 }
 
 

@@ -278,12 +278,25 @@ ctx.api.call('body-shape', 'getSnapshot', charId, { only? })    // → BodySnaps
 //   penis/penisSizeRank/vagina/excitement/bust/hip/growthTiming
 //   only: 只计算指定字段（其余 null）——热路径只读单项时用，避免全维度计算
 ctx.api.call('body-shape', 'resolvePath', segments, ctx)        // 条件代理 body_shape.* 的转发目标（一般不用手调）
+ctx.api.call('body-shape', 'diagnose', charId)                  // → ProjectionDiagnostic[]（只读投影/相关性诊断；同时报告 warning）
 ```
+
+定型锚点 / 成长策略（低层库面 `bodyShapeQuery.*`，非跨插件契约；`diagnose` 同时是公共 API）：
+
+| 方法 | 返回 | 说明 |
+|---|---|---|
+| `getAnchorAge(charId)` | number \| null | 读定型年龄（缺省 18） |
+| `setAnchorAge(charId, age)` | number \| null | 写定型年龄（≥0，发 `character:changed`） |
+| `getGrowthMode(charId)` | '跟随' \| '封顶' \| '定格' \| null | 读成长模式 |
+| `setGrowthMode(charId, mode)` | mode \| null | 写成长模式（发 `character:changed`） |
+| `getAdultProjection(charId)` | Record<string, { value, clamped, ceiling }> \| null | 只读成年投影 |
+
+- 条件：`body_shape.{id}.定型年龄`、`body_shape.{id}.成长模式`、`body_shape.{id}.成年投影.{channel}`（`.上限` / `.受限`）。
 
 > 低层逐字段 getter/setter 仍以 `bodyShapeQuery` 从插件模块导出，供算法测试与插件内部使用；
 > 它们不再是跨插件的运行时 API 契约（避免几十个字段变成稳定接口）。
 
-- 儿童只存**成年基准**：当前值 = 成年基准 × 年龄因子（读时派生）。`set*Base` 写基准，`set*Current` 把孩子当前值反算成基准。
+- 儿童只存**定型基准**：当前值 = 定型基准 × `f(生长年龄) / f(定型年龄)`（读时派生）。`set*Base` 写快照，`set*Current` 把孩子当前值反算成基准；`applyAcgDesign` 才是「已知年龄的权威数据」导入入口（原样落库 + 设 `定型年龄`）。
 - 条件走代理域 `body_shape.*`；完整方法表（数十个）见 `docs/body-shape-system.md` §API。
 
 #### dialogue — 交互式对话树

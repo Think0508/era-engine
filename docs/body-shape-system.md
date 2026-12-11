@@ -1,8 +1,10 @@
 # 身体特征系统 body-shape-system（2026-11 ACG 双模式 + 数值区间判定）
 
-身体特征数值库：**统一 canonical 通用身材字段**（成年基准身高/体重/体脂率/肩宽/腿长 + `围度.成年基准.*`）——写实与 **ACG 幻想女角色**共用同一套字段；男性**阴茎状态模型**（五个初始量 + 年龄因子）+ **男性四量模型**（身高/体重/肩宽/体脂率：18 岁成熟、不对称 ACG 极端尾部、BMI/BFP 软校验、按角色性别与女性分派）+ 女性**阴道模型**（成年基准静息值 + 双状态 + 三段腔径 + 女性年龄因子；ACG 复用）+ 女性**身高/体重/体脂率/肩宽模型**（成年基准 + 随机分布 + 年龄因子）+ 女性**围度算法库**（四量 → 下胸围/罩杯差/胸围/腰围/臀围/大腿围/臀凸比）+ 女性**腿长模型**（身高锚点 × 腿身比 D 因子；15 岁成熟；ACG 高尾）+ **ACG 模型**（16 岁标准、1→16 年龄成长、发育偏移/胸臀偏移早熟、9 类人设含固有随机 30%、生成偏置区间、30% 可叠加修饰、`applyAcgDesign` 反推、数值区间判定）。
+身体特征数值库：**统一 canonical 通用身材字段**（定型基准身高/体重/体脂率/肩宽/腿长 + `围度.定型基准.*`）——写实与 **ACG 幻想女角色**共用同一套字段；男性**阴茎状态模型**（五个初始量 + 年龄因子）+ **男性四量模型**（身高/体重/肩宽/体脂率：18 岁成熟、不对称 ACG 极端尾部、BMI/BFP 软校验、按角色性别与女性分派）+ 女性**阴道模型**（定型基准静息值 + 双状态 + 三段腔径 + 女性年龄因子；ACG 复用）+ 女性**身高/体重/体脂率/肩宽模型**（定型基准 + 随机分布 + 年龄因子）+ 女性**围度算法库**（四量 → 下胸围/罩杯差/胸围/腰围/臀围/大腿围/臀凸比）+ 女性**腿长模型**（身高锚点 × 腿身比 D 因子；15 岁成熟；ACG 高尾）+ **ACG 模型**（16 岁标准、1→16 年龄成长、发育偏移/胸臀偏移早熟、9 类人设含固有随机 30%、生成偏置区间、30% 可叠加修饰、`applyAcgDesign` 反推、数值区间判定）。
 
 > **旧 `body_shape.胸围/臀围` 静态数值链、旧胸/臀档位表与天赋已于 2026-11 全部删除**：胸/臀数值唯一来源 = `body_shape.围度.胸围/罩杯差/臀围` 当前值；“大/小/高/矮”由内容直接对 canonical 数值做区间比较（例如 `body_shape.selected.围度.胸围 >= 90`），**不再有档位/天赋**。`body_shape.selected.胸围/臀围` 是数值便捷别名。
+
+> **2026-12-11 起采用定型态锚定**：存储的是定型年龄上的快照，当前值 = `快照 × f(生长年龄) / f(定型年龄)`；成年值只是只读投影（见「年龄与成长 §0」）。
 
 ## 特征总览
 
@@ -11,14 +13,14 @@
 | 胸围 chest | **无独立存储**；`body_shape.围度.胸围` 当前值 | 视觉 bust 数值区间（默认） | 女 |
 | 罩杯差 cup | `body_shape.围度.罩杯差` 当前值 | cup 差数值区间（独立口径） | 女 |
 | 臀围 hip | **无独立存储**；`body_shape.围度.臀围` 当前值 | 臀围数值区间 | 女 |
-| 身高 height | `body_shape.成年基准身高` + 当前身高（派生） | 当前/基准身高数值区间；`hgt_N` 沿用旧身高档 | 女 |
-| 体重 weight | `body_shape.成年基准体重` + 当前体重（派生） | 数值区间；无档位 | 女 |
-| 体脂率 body_fat | `body_shape.成年基准体脂率` + 当前体脂率（派生） | 数值区间；无档位 | 女 |
-| 肩宽 shoulder | `body_shape.成年基准肩宽` + 当前肩宽（派生） | 数值区间/肩宽比；无档位 | 女 |
-| 围度 circumference | `body_shape.围度.成年基准.*` + 当前（派生） | 数值区间；无档位 | 女 |
-| 腿长 leg | `body_shape.成年基准腿长` + 当前腿长（派生） | 数值区间；无档位 | 女 |
+| 身高 height | `body_shape.定型基准身高` + 当前身高（派生） | 当前/基准身高数值区间；`hgt_N` 沿用旧身高档 | 女 |
+| 体重 weight | `body_shape.定型基准体重` + 当前体重（派生） | 数值区间；无档位 | 女 |
+| 体脂率 body_fat | `body_shape.定型基准体脂率` + 当前体脂率（派生） | 数值区间；无档位 | 女 |
+| 肩宽 shoulder | `body_shape.定型基准肩宽` + 当前肩宽（派生） | 数值区间/肩宽比；无档位 | 女 |
+| 围度 circumference | `body_shape.围度.定型基准.*` + 当前（派生） | 数值区间；无档位 | 女 |
+| 腿长 leg | `body_shape.定型基准腿长` + 当前腿长（派生） | 数值区间；无档位 | 女 |
 | 阴茎 penis | `body_shape.阴茎.*`（五个初始量） | 当前正常最大长度档（`jj_0~3` 沿用） | **男** |
-| 阴道 vagina | `body_shape.阴道.*`（成年基准五数 + 状态） | 数值；无档位 | **女** |
+| 阴道 vagina | `body_shape.阴道.*`（定型基准五数 + 状态） | 数值；无档位 | **女** |
 | **ACG 模式** | `body_shape.模式` / `发育偏移` / `胸臀偏移`（算法特征量） | 模式/偏移；身体数值区间 | 女 |
 
 ## 阴茎状态模型
@@ -27,27 +29,27 @@
 
 | 概念 | 含义 | 存储 |
 |---|---|---|
-| **成年基准值** | 角色成年后的固有尺寸（S=83 成年常态勃起）+ 两系数 + 最大硬度；**出生时一次定下** | ✅ `body_shape.阴茎` 五字段 |
+| **定型基准值** | 角色成年后的固有尺寸（S=83 成年常态勃起）+ 两系数 + 最大硬度；**出生时一次定下** | ✅ `body_shape.阴茎` 五字段 |
 | **年龄因子** | 当前年龄相对成年的比例；1–11 慢、11–16 快、16+=1 | ❌ 读数据表 + `base.年龄` |
-| **当前值** | 任意 S 下的当前尺寸/硬度 | ❌ `当前 = 成年基准 × 因子` 派生 |
+| **当前值** | 任意 S 下的当前尺寸/硬度 | ❌ `当前 = 定型基准 × 因子` 派生 |
 
 - **S = 性兴奋度**，0–100，**数值上就是相对硬度百分比**（RigiScan：通常 82.9%、单次峰值 91.4%、理论 100）。
 - **正常区间 S ∈ [0, 91]**；**超常区间 S ∈ (91, 100]** 只由天赋/特殊状态/内容开启。
-- **五个初始量不随成长改变**：`成年基准长度/围度`、`kL`、`kC`、`A_max`；游戏后续可通过 `setPenisBase` 修改。
+- **五个初始量不随成长改变**：`定型基准长度/围度`、`kL`、`kC`、`A_max`；游戏后续可通过 `setPenisBase` 修改。
 - **围度是数据语言**：存储/公式用周长（cm）；内容/条件/导入用直径（cm，即「粗细」），`直径 = 围度/π`。
 
 ### 2. 五个初始量（authoring / 导入）
 
 | 字段 | 含义 |
 |------|------|
-| `成年基准长度` | S=83 成年常态勃起长度（cm，>0） |
-| `成年基准围度` | S=83 成年常态勃起围度/周长（cm，>0） |
+| `定型基准长度` | S=83 成年常态勃起长度（cm，>0） |
+| `定型基准围度` | S=83 成年常态勃起围度/周长（cm，>0） |
 | `长度膨胀系数` | 正常最大长度 / 疲软长度（≥1） |
 | `围度膨胀系数` | 正常最大围度 / 疲软围度（≥1） |
 | `最大硬度` | S=100 时的绝对硬度（gf，>0） |
 
-> 孩子的初始数据如果是「当前疲软」，用 `setPenisFlaccid` 输入：`成年基准 = 疲软 × A(83) / 年龄因子`；
-> 存的是成年基准值，当前疲软由基准值派生。
+> 孩子的初始数据如果是「当前疲软」，用 `setPenisFlaccid` 输入：`定型基准 = 疲软 × A(83) / 年龄因子`；
+> 存的是定型基准值，当前疲软由基准值派生。
 
 ### 3. 公式（S 为百分制）
 
@@ -62,11 +64,11 @@ h(S)   = 3t² - 2t³
 A_D(S) = 1 + (k_D - 1)·f_D(S)
 B_D(S) = 1 + δ_D·h(S)
 
-D(S) = P_D · A_D(S) / A_D(83) · B_D(S)       // P_D = 成年基准 × 年龄因子
+D(S) = P_D · A_D(S) / A_D(83) · B_D(S)       // P_D = 定型基准 × 年龄因子
 ```
 
-- 对成人（年龄因子=1）：`D(S) = 成年基准 · A(S)/A(83) · B(S)`，`D(83)=成年基准`、`D(91)=正常最大`、`D(100)=超常最大`。
-- 对儿童：把 `成年基准` 乘年龄因子后再代入同一条曲线；**S 曲线形状不变**，整体缩放。
+- 对成人（年龄因子=1）：`D(S) = 定型基准 · A(S)/A(83) · B(S)`，`D(83)=定型基准`、`D(91)=正常最大`、`D(100)=超常最大`。
+- 对儿童：把 `定型基准` 乘年龄因子后再代入同一条曲线；**S 曲线形状不变**，整体缩放。
 
 | 通道 | s0 | K | n | δ |
 |------:|---:|---:|---:|---:|
@@ -80,8 +82,8 @@ D(S) = P_D · A_D(S) / A_D(83) · B_D(S)       // P_D = 成年基准 × 年龄�
 ```
 factorL = growthFactor(age, growth, 'length')
 factorC = growthFactor(age, growth, 'girth')
-P_L = 成年基准长度 × factorL
-P_C = 成年基准围度 × factorC
+P_L = 定型基准长度 × factorL
+P_C = 定型基准围度 × factorC
 
 当前常态勃起(S=83) = P_L / P_C
 当前疲软(S=0)      = flaccid(P_L) / flaccid(P_C)
@@ -92,15 +94,15 @@ P_C = 成年基准围度 × factorC
 阶段               = growthStage(age, growth)   // 成人 / 儿童
 ```
 
-- `成年基准` 指标 = 未缩放的 `L83/C83/直径`；`当前` 指标 = 缩放后的值。
+- `定型基准` 指标 = 未缩放的 `L83/C83/直径`；`当前` 指标 = 缩放后的值。
 - `阶段` = 该 feature 自己的 growth 判定；`是否成年` = `阶段 === '成人'`。
 - **成人**：因子 1，当前 = 基准值本身；**儿童**：当前 = 基准 × 因子。
-- `档名` = 当前正常最大落档；`基准档名` = 成年基准正常最大落档。
+- `档名` = 当前正常最大落档；`基准档名` = 定型基准正常最大落档。
 - `jj_0~3` / pain-adjust 读本系统 `getPenisSizeRank`（**当前**正常最大档，0–3）；无 `base` 镜像，对成人不变（因子=1）。
 
-### 5. 曲线形状（以成年基准 = 100%；kL=1.64, kC=1.35）
+### 5. 曲线形状（以定型基准 = 100%；kL=1.64, kC=1.35）
 
-| S | 长度 / 成年基准 | 围度 / 成年基准 | 硬度 |
+| S | 长度 / 定型基准 | 围度 / 定型基准 | 硬度 |
 |---:|---:|---:|---:|
 | 0 | 61.8% | 75.6% | 0% |
 | 30 | 74.8% | 75.6% | 30% |
@@ -114,6 +116,19 @@ P_C = 成年基准围度 × factorC
 - 儿童/成人共用同一形状，只是整体乘年龄因子；**硬度不缩放**。
 
 ## 年龄与成长
+
+### 0. 定型态锚定（2026-12-11）
+
+- 存储 `定型基准*` + 角色级 `定型年龄`：快照在 `定型年龄` 上精确（`f(a)/f(A) = 1`）。
+- 当前值 = `定型基准 × f(生长年龄) / f(定型年龄)`；`生长年龄` = `base.年龄` + 该通道早熟偏移。
+- 成长模式（角色级 `成长模式`）：
+  - `跟随`（默认）：`[0, max(快照, 可信上限)]`
+  - `封顶`：`[0, 快照]`
+  - `定格`：`[快照, 快照]`
+- `定型年龄` 缺省 18；`定型 ≠ 成年`：`是否成年` 仍按各 feature 的成熟年龄判定，内容年龄准入仍用 `base.年龄`。
+- 成年投影 = `快照 / f(定型年龄)`，只读：条件 `body_shape.{id}.成年投影.{channel}[.上限|.受限]`。
+- 可信上限来自 `[body_shape.projection.limits.<channel>]`（缺省用 generation 支持上界）或角色 `body_shape.成年上限`；相关性/BMI/联合约束只告警。
+- 下图各 feature 的年龄因子表仍是「相对成熟态的比例」，锚点不是成熟年龄时按比值理解。
 
 ### 1. 年龄来源
 
@@ -148,21 +163,22 @@ P_C = 成年基准围度 × factorC
 
 - 阶段标签：`幼年期 1–11`、`青春期 11–16`（后续成长算法复用）。
 - `0–1` 岁跳过；`age<=0` 用 1 岁因子；小数年龄线性插值。
-- **成长是比例式**：所有人共享同一相对曲线；绝对增量随成年基准值放大；16 岁回到自己的成年基准值。
+- **成长是比例式**：所有人共享同一相对曲线；绝对增量随定型基准值放大；16 岁回到自己的定型基准值。
 
 ### 3. 15–16 的 8.68 与成年 7.42
 
-- 儿童表只提供**相对形状**（15–16 归一为 1.0）；绝对水平用角色自己的成年基准值。
+- 儿童表只提供**相对形状**（15–16 归一为 1.0）；绝对水平用角色自己的定型基准值。
 - 8.68 是儿童单中心研究的绝对值，7.42 是成人 23 项荟萃；不同口径，**不把 8.68 当成年水平**。
 - 模型推算成人疲软 CN 均值约 **7.68**（12.42/A_L(83)），比 7.42 高 3.5%；研究间异质性，可接受。
-- 采用「相对形状 + 成年基准」后，16 岁当前=基准=成人分布，不缩水、不重掷；儿童绝对值会比儿童研究低约 12%。
+- 采用「相对形状 + 定型基准」后，16 岁当前=基准=成人分布，不缩水、不重掷；儿童绝对值会比儿童研究低约 12%。
 
 ### 4. 成长模块接口
 
 - 读 `疲软长度/围度` 或 `当前长度/直径`；按年龄曲线推进 **`base.年龄`**；
-- 当前尺寸/当前档/阶段自动跟随（成年基准值不变）；成人=基准，儿童=基准×因子；
-- 如游戏修改成年基准值/系数/最大硬度（`setPenisBase`），当前值立刻按新值 × 当前因子变化；
+- 当前尺寸/当前档/阶段自动跟随（定型基准值不变）；成人=基准，儿童=基准×因子；
+- 如游戏修改定型基准值/系数/最大硬度（`setPenisBase`），当前值立刻按新值 × 当前因子变化；
 - 成年后可继续用年龄因子（16+=1），或保留/切换任何 authored 值；无需重写当前尺寸。
+- **锚点约定（所有 feature 相同）**：`setCurrent`/`setFlaccid`/`setResting`（以及 `set*Current`）仍是**反算基准的作者工具**，不改锚点；导入已知年龄的真实身材用 `applyAcgDesign`（它把输入原样落为快照并设 `定型年龄`）。
 
 ## 随机生成（成人通用，出生时一次抽定）
 
@@ -233,11 +249,11 @@ exception = { min = 100, max = 300 }
 
 ### 1. 语义
 
-- **存储**：`成年基准静息深度`、`成年基准静息腔径`（cm，中段基准）、`深度膨胀系数`、`内段膨胀系数`、`外段收缩系数` + `状态`（`静息|兴奋`，默认静息）。
+- **存储**：`定型基准静息深度`、`定型基准静息腔径`（cm，中段基准）、`深度膨胀系数`、`内段膨胀系数`、`外段收缩系数` + `状态`（`静息|兴奋`，默认静息）。
 - **没有 S/Hill**：只有两状态，`f=0/1`；H 系统通过 `setVaginaState` 写状态。
 - **中段=基准**；内/外段 = 当前中段 × 固定比例（1.08 / 0.87）；中段本身不随状态变。
 - **单位 cm；腔径=直径**（不乘 π）；深度 cm；AI 原始 mm 全部 ÷10。
-- 当前值不存：`当前静息 = 成年基准 × 女性年龄因子`；`当前兴奋 = 当前静息 × 系数`；`当前` 按状态取。
+- 当前值不存：`当前静息 = 定型基准 × 女性年龄因子`；`当前兴奋 = 当前静息 × 系数`；`当前` 按状态取。
 - **阶段**：`阶段: 成人|儿童`、`是否成年`；成人当前=基准（因子 1），儿童当前=基准×因子；12 岁起成人。
 - **女性成长只属于阴道**：`[body_shape.vagina.growth]`，`age_start=0`、`age_mature=12`；不影响阴茎（16）与未来胸部等。
 
@@ -250,7 +266,7 @@ W_mid  = W0
 W_in   = (W0 × 1.08) × (1 + (kIn - 1) × f)
 W_out  = (W0 × 0.87) × (1 - (1 - kOut) × f)
 
-当前静息 = 成年基准 × 女性年龄因子（深度/宽度各自）
+当前静息 = 定型基准 × 女性年龄因子（深度/宽度各自）
 当前兴奋 = 当前静息 × 上述系数
 当前     = 状态 === '兴奋' ? 兴奋 : 静息
 ```
@@ -276,12 +292,12 @@ W_out  = (W0 × 0.87) × (1 - (1 - kOut) × f)
 
 - 逐年因子：`0=0.56,1=0.56,2=0.585,3=0.61,4=0.635,5=0.66,6=0.715,7=0.77,8=0.825,9=0.88,10=0.88,11=0.94,12=1.0`。
 - 宽度数据稀缺：`width_factors` 缺省=深度因子（成年 W0/D0≈0.478 ≈ 深度一半）。
-- 儿童当前静息 = 成年基准 × 因子；内/外段 = 当前中段 × 比例；兴奋 = 当前静息 × 系数；12 岁当前=成年基准=成人分布。
+- 儿童当前静息 = 定型基准 × 因子；内/外段 = 当前中段 × 比例；兴奋 = 当前静息 × 系数；12 岁当前=定型基准=成人分布。
 - **每 feature 独立**：本曲线只影响阴道；男性 16、未来胸部等各自定义。
 - 12 岁起 `阶段=成人`、`是否成年=true`；0–11 岁 `阶段=儿童`、`是否成年=false`。
-- 孩子初始静息输入：`setVaginaResting({当前静息深度, 当前静息腔径, age})` 反算成年基准。
+- 孩子初始静息输入：`setVaginaResting({当前静息深度, 当前静息腔径, age})` 反算定型基准。
 
-### 5. 随机生成（成年基准）
+### 5. 随机生成（定型基准）
 
 ```toml
 [body_shape.vagina.generation]
@@ -306,7 +322,7 @@ outer_k_tail_prob = 0.05
 outer_k_tail = { min = 0.30, max = 0.50 }
 ```
 
-- `sampleVagina` 抽 D0/W0 + kD + kInner + kOuter；每个参数先按 5% 概率决定是否走对应极值尾部（高尾/低尾），否则走原主体分布；`generateVagina({age})` 返回成年基准 + 当前；`applyGeneratedVagina` 写成年基准。
+- `sampleVagina` 抽 D0/W0 + kD + kInner + kOuter；每个参数先按 5% 概率决定是否走对应极值尾部（高尾/低尾），否则走原主体分布；`generateVagina({age})` 返回定型基准 + 当前；`applyGeneratedVagina` 写定型基准。
 - 五个初始量出生抽定、儿童/成人共用、默认不随年龄改变；游戏可通过 `setVaginaBase` 修改。
 - **ACG 尾部（2026-10）**：主体分布全部不变；深度高尾 9–20cm、腔径高尾 5–6cm、kD 高尾 1.35–2.5、内段高尾 1.35–1.6、外段低尾 0.30–0.50；各 5%。极端组合（如 20cm × 2.5 = 50cm）只作压力测试，不代表写实常态。
 
@@ -321,7 +337,7 @@ outer_k_tail = { min = 0.30, max = 0.50 }
 
 ### 1. 语义
 
-- 存储 **成年基准身高**（出生时一次抽定）；当前身高 = 成年基准 × 年龄因子。
+- 存储 **定型基准身高**（出生时一次抽定）；当前身高 = 定型基准 × 年龄因子。
 - **0–1 岁跳过，出生=1 岁**：`factor(0)=factor(1)`；0/1 当前=1 岁身高（基准 158.5 → 49.7）。
 - **15 岁成熟**：15 岁因子=1，15+ 当前=基准，不再按成长算；与阴道 12、阴茎 16 同属 per-feature。
 - 阶段：age 缺失/>=15 → 成人；否则儿童。
@@ -370,7 +386,7 @@ default = "标准"
 "大车" = { min = 175, max = 999 }
 
 [body_shape.height.fallback]
-"成年基准身高" = 158.5
+"定型基准身高" = 158.5
 
 [body_shape.height.generation]
 main_mean = 158.5
@@ -408,7 +424,7 @@ phases = [ { id = "婴儿期", from = 1, to = 2 }, { id = "儿童期", from = 2,
 ### 5. API / 条件
 
 - API：`getHeight`（当前）、`getHeightBase`（基准）、`getHeightTier`（当前档）、`getHeightBaseTier`（基准档）、`getHeightStage`、`getHeightAdult`、`getHeightMetrics`、`setHeight`（写基准）、`setHeightCurrent`（孩子当前→基准）、`generateHeight`、`applyGeneratedHeight`、`adjust('height')`（改基准）。
-- 条件：`身高`（当前）、`成年基准身高`、`基准身高档`、`身高阶段`、`身高是否成年`。
+- 条件：`身高`（当前）、`定型基准身高`、`基准身高档`、`身高阶段`、`身高是否成年`。
 - `setHeight`/`setHeightCurrent`/`applyGeneratedHeight` → `character:changed`；`adjust` → `body-shape:adjusted`（value=基准、tier=当前档）。
 
 ### 6. 限制
@@ -423,7 +439,7 @@ phases = [ { id = "婴儿期", from = 1, to = 2 }, { id = "儿童期", from = 2,
 
 ### 1. 语义
 
-- 存储 **成年基准体重**（出生时一次抽定）；当前体重 = 成年基准 × 年龄因子。
+- 存储 **定型基准体重**（出生时一次抽定）；当前体重 = 定型基准 × 年龄因子。
 - **0–1 岁跳过、出生=1 岁**：`factor(0)=factor(1)`（1 岁 9.4/51=0.1843）；0/1 当前=9.4（基准 51）。
 - **18 岁成熟**：18 岁因子=1，18+ 当前=基准；16–18 仍成长；与身高 15 不同，per-feature。
 - 阶段：age 缺失/>=18 → 成人；否则儿童。
@@ -460,7 +476,7 @@ else:              W = truncated_normal(51, 8, 40, 78)   # 主体 90%
 - 基准 51 时：0/1=9.4、2=11.92、7=22.64、12=40.77、15=49.82、17=51.2、18=51。
 - 0/1 同一因子；18 岁起成人；16–18 仍成长。
 - 儿童 SD=成年 SD（8）×因子；你表 SD 1.07–4.7 作为参考（模型 1 岁≈1.47、18 岁 8，偏宽）。
-- 18 表 51.41 vs 成年基准 51：模型锚定 51（18 因子=1），差异 0.8%；17 因子 1.0039 → 17→18 有 0.2kg 回落。
+- 18 表 51.41 vs 定型基准 51：模型锚定 51（18 因子=1），差异 0.8%；17 因子 1.0039 → 17→18 有 0.2kg 回落。
 
 ### 4. 数据
 
@@ -469,7 +485,7 @@ else:              W = truncated_normal(51, 8, 40, 78)   # 主体 90%
 sex = "female"
 
 [body_shape.weight.fallback]
-"成年基准体重" = 51.0
+"定型基准体重" = 51.0
 
 [body_shape.weight.generation]
 main_mean = 51.0
@@ -510,7 +526,7 @@ phases = [ { id = "婴儿期", from = 1, to = 2 }, { id = "儿童期", from = 2,
 ### 5. API / 条件
 
 - API：`getWeight`（当前）、`getWeightBase`（基准）、`getWeightStage`、`getWeightAdult`、`getWeightMetrics`、`setWeight`（写基准）、`setWeightCurrent`（孩子当前→基准）、`generateWeight`、`applyGeneratedWeight`、`adjust('weight')`（改基准）。
-- 条件：`体重`（当前）、`成年基准体重`、`体重阶段`、`体重是否成年`。
+- 条件：`体重`（当前）、`定型基准体重`、`体重阶段`、`体重是否成年`。
 - `setWeight`/`setWeightCurrent`/`applyGeneratedWeight` → `character:changed`；`adjust` → `body-shape:adjusted`（value=基准，无档位）。
 - **无 BMI/体脂率条件**；未来体脂率 feature 再读身高+体重。
 
@@ -527,7 +543,7 @@ phases = [ { id = "婴儿期", from = 1, to = 2 }, { id = "儿童期", from = 2,
 
 ### 1. 语义
 
-- 存储 **成年基准体脂率**（出生时一次抽定）；当前体脂率 = 成年基准 × 年龄因子。
+- 存储 **定型基准体脂率**（出生时一次抽定）；当前体脂率 = 定型基准 × 年龄因子。
 - **0–1 跳过、出生=1 岁**；**0–3 岁无数据，用 3 岁 19.0%**；**16 岁成熟**（16+ 当前=基准）；与身高 15/体重 18 不同，per-feature。
 - 阶段：age 缺失/>=16 → 成人；否则儿童。
 - 无档位/镜像；无 BMI/体成分条件；女性（沿用 root `sex_to_apply=female`）。
@@ -571,7 +587,7 @@ else:              B = truncated_normal(26.5, 4.5, 17, 35)   # 主体 90%
 sex = "female"
 
 [body_shape.body_fat.fallback]
-"成年基准体脂率" = 26.5
+"定型基准体脂率" = 26.5
 
 [body_shape.body_fat.generation]
 main_mean = 26.5
@@ -610,7 +626,7 @@ phases = [ { id = "幼儿期", from = 1, to = 3 }, { id = "儿童期", from = 3,
 ### 5. API / 条件
 
 - API：`getBodyFat`（当前）、`getBodyFatBase`（基准）、`getBodyFatStage`、`getBodyFatAdult`、`getBodyFatMetrics`、`setBodyFat`（写基准）、`setBodyFatCurrent`（孩子当前→基准）、`generateBodyFat`、`applyGeneratedBodyFat`、`adjust('body_fat')`（改基准）。
-- 条件：`体脂率`（当前）、`成年基准体脂率`、`体脂率阶段`、`体脂率是否成年`。
+- 条件：`体脂率`（当前）、`定型基准体脂率`、`体脂率阶段`、`体脂率是否成年`。
 - `setBodyFat`/`setBodyFatCurrent`/`applyGeneratedBodyFat` → `character:changed`；`adjust` → `body-shape:adjusted`（value=基准，无档位）。
 - **无 BMI/体成分条件**；体成分/BMI 一致性留给后续 feature。
 
@@ -625,7 +641,7 @@ phases = [ { id = "幼儿期", from = 1, to = 3 }, { id = "儿童期", from = 3,
 
 ### 1. 语义
 
-- 存储 **成年基准肩宽**（出生时一次抽定）；当前肩宽 = 成年基准 × 年龄因子。
+- 存储 **定型基准肩宽**（出生时一次抽定）；当前肩宽 = 定型基准 × 年龄因子。
 - **0–1 跳过、出生=1 岁**；**1–5 岁为 6 岁锚点上的合理推论**；**18 岁成熟**（18+ 当前=基准）；与身高 15/体重 18/体脂率 16 不同，per-feature。
 - 阶段：age 缺失/>=18 → 成人；否则儿童。
 - 无档位/镜像；无 BMI/体成分条件；女性（沿用 root `sex_to_apply=female`）。
@@ -670,7 +686,7 @@ else:              S = truncated_normal(35.43, 1.82, 30.4, 38.7)   # 主体 90%
 sex = "female"
 
 [body_shape.shoulder.fallback]
-"成年基准肩宽" = 35.43
+"定型基准肩宽" = 35.43
 
 [body_shape.shoulder.generation]
 main_mean = 35.43
@@ -711,7 +727,7 @@ phases = [ { id = "幼儿期", from = 1, to = 3 }, { id = "儿童期", from = 3,
 ### 5. API / 条件
 
 - API：`getShoulder`（当前）、`getShoulderBase`（基准）、`getShoulderStage`、`getShoulderAdult`、`getShoulderMetrics`、`setShoulder`（写基准）、`setShoulderCurrent`（孩子当前→基准）、`generateShoulder`、`applyGeneratedShoulder`、`adjust('shoulder')`（改基准）。
-- 条件：`肩宽`（当前）、`成年基准肩宽`、`肩宽阶段`、`肩宽是否成年`、`肩宽比`（当前）、`基准肩宽比`。
+- 条件：`肩宽`（当前）、`定型基准肩宽`、`肩宽阶段`、`肩宽是否成年`、`肩宽比`（当前）、`基准肩宽比`。
 - 肩宽比通过 height runtime 读取；不硬卡；联合可行性（宽松 0.17–0.28）留给后续围度/体成分 feature。
 
 ### 6. 限制
@@ -721,8 +737,8 @@ phases = [ { id = "幼儿期", from = 1, to = 3 }, { id = "儿童期", from = 3,
 
 ## 女性围度生成模块（写实算法库；canonical 胸/臀来源）
 
-2026-10 新增。输入四量成年基准（身高/体重/体脂率/肩宽），生成 **下胸围 / 罩杯差 / 胸围 / 腰围 / 臀围 / 大腿围 / 臀凸比**。
-**唯一 canonical 存储 `body_shape.围度.成年基准`；旧 `body_shape.胸围/臀围` 静态数值链已于 2026-11 删除**——
+2026-10 新增。输入四量定型基准（身高/体重/体脂率/肩宽），生成 **下胸围 / 罩杯差 / 胸围 / 腰围 / 臀围 / 大腿围 / 臀凸比**。
+**唯一 canonical 存储 `body_shape.围度.定型基准`；旧 `body_shape.胸围/臀围` 静态数值链已于 2026-11 删除**——
 旧胸/臀档位/天赋已删除；胸/臀数值只来自 `围度.胸围/臀围`。ACG 模式使用同一存储、独立 generation 参数（见「ACG 幻想女角色模型」）。
 
 ### 1. 设计原则
@@ -735,7 +751,7 @@ phases = [ { id = "幼儿期", from = 1, to = 3 }, { id = "儿童期", from = 3,
 
 ### 2. 输入与体成分
 
-- 四量成年基准：H（cm）、W（kg）、BFP（存储 %，公式内 ÷100）、S（cm）。
+- 四量定型基准：H（cm）、W（kg）、BFP（存储 %，公式内 ÷100）、S（cm）。
 - `dH=H−158.5`、`dS=S−35.43`、`FM=W×(BFP/100)`、`FFM=W−FM`、`dFM=FM−13.515`、`dFFM=FFM−37.485`。
 
 ### 3. D 因子（出生时一次抽定；儿童复用）
@@ -776,10 +792,10 @@ phases = [ { id = "幼儿期", from = 1, to = 3 }, { id = "儿童期", from = 3,
 - 最大重抽 50 次；失败返回最近一次 + warning + `rejected='constraints'`。
 - 儿童：跳过成人绝对 BMI；保留 `bust>under`、`waist<hip`、`thigh<hip`；WHtR/WHR 是生成规则（腰<臀天然成立）。
 
-### 6. 儿童（成年基准 × 因子；下胸/罩杯分开；臀凸比无成长）
+### 6. 儿童（定型基准 × 因子；下胸/罩杯分开；臀凸比无成长）
 
 - 0/1 跳过、出生=1 岁；**0/1–6 均用 7 岁因子**。
-- 当前 = 成年基准 × 因子；胸围当前 = 下胸当前 + 罩杯当前（分别因子）；臀凸比全年龄 = 成年基准。
+- 当前 = 定型基准 × 因子；胸围当前 = 下胸当前 + 罩杯当前（分别因子）；臀凸比全年龄 = 定型基准。
 - 成熟：腰/臀/胸 **16**；大腿 **18**；臀凸比无成熟。
 
 | 部位 | 7 | 10 | 13 | 15 | 16 | 18 |
@@ -791,18 +807,18 @@ phases = [ { id = "幼儿期", from = 1, to = 3 }, { id = "儿童期", from = 3,
 | 大腿围（链接反推 / 51.5） | 0.7379 | 0.7714 | 0.869 | 0.931 | 0.961 | **1.0** |
 | 臀凸比 | 1 | 1 | 1 | 1 | 1 | 1 |
 
-- 腰/臀：7 岁以下 WHtR≈0.45、WHR≈0.84；7–16 按公式；17–18 成人。16 岁=成年基准；15→16 有约 1.4cm 回落，文档标注。
+- 腰/臀：7 岁以下 WHtR≈0.45、WHR≈0.84；7–16 按公式；17–18 成人。16 岁=定型基准；15→16 有约 1.4cm 回落，文档标注。
 - 臀围：`WHR(age)=0.84−(0.08/9)(age−7)`；16 岁以上 0.76。
 - 胸围：AI 分段均值（7=56、10=63、13=79、16=82.5）；儿童罩杯 `1+0.8(age−8)` clamp [1,10]；下胸=胸−罩杯；15→16 切成人（罩杯跳升约 3.9cm）。
 - 大腿：7≈38、11≈40.3、18=51.5，其余线性插值；0/1–6 用 7 岁值。
 - 儿童 SD：模型当前 SD=成人 SD×因子；你给的腰 3–4cm/臀 2.5–3.5cm/胸 3.0/5.5/4.5cm 作为参考。
-- **ACG 尾部继承**：儿童当前=成年基准×因子，所以成年基准的 0 罩杯/超平胸/小臀/大臀/细腿/肉腿都按比例出现在儿童。
+- **ACG 尾部继承**：儿童当前=定型基准×因子，所以定型基准的 0 罩杯/超平胸/小臀/大臀/细腿/肉腿都按比例出现在儿童。
 
 ### 7. 存储 / API / 条件
 
 ```ts
 body_shape.围度 = {
-  成年基准: { 下胸围, 罩杯差, 腰围, 臀围, 大腿围, 臀凸比 }
+  定型基准: { 下胸围, 罩杯差, 腰围, 臀围, 大腿围, 臀凸比 }
   // 当前全部派生：当前 = 基准 × 因子；胸围 = 下胸当前 + 罩杯当前；臀凸比=基准
 }
 ```
@@ -823,12 +839,12 @@ body_shape.围度 = {
 
 ## 女性腿长模型
 
-2026-10 新增。腿长（**全腿长** cm）以**成年基准身高**为绝对锚点 + 独立**腿身比因子 D_leg**；不读体重/体脂率/肩宽，逻辑与围度“基线 + 因子”同构。
+2026-10 新增。腿长（**全腿长** cm）以**定型基准身高**为绝对锚点 + 独立**腿身比因子 D_leg**；不读体重/体脂率/肩宽，逻辑与围度“基线 + 因子”同构。
 
 ### 1. 语义
 
-- 存储 **成年基准腿长**（出生时一次抽定）；当前腿长 = 基准 × 年龄因子；**15 岁成熟**；0/1 跳过、出生=1 岁。
-- 只读**成年基准身高**（不读当前身高）；腿长比 = 当前腿长/当前身高；基准腿长比 = 基准/基准身高。
+- 存储 **定型基准腿长**（出生时一次抽定）；当前腿长 = 基准 × 年龄因子；**15 岁成熟**；0/1 跳过、出生=1 岁。
+- 只读**定型基准身高**（不读当前身高）；腿长比 = 当前腿长/当前身高；基准腿长比 = 基准/基准身高。
 - 女性（root `sex_to_apply`）；无档位/镜像；腿长比只派生、不拒绝。
 
 ### 2. 成人分布（身高锚点 + 腿身比）
@@ -870,7 +886,7 @@ leg = H × R_leg
 sex = "female"
 
 [body_shape.leg.fallback]
-"成年基准腿长" = 73.7
+"定型基准腿长" = 73.7
 
 [body_shape.leg.generation]
 height_bar = 158.5
@@ -910,7 +926,7 @@ age_mature = 15
 ### 5. API / 条件
 
 - API：`getLegLength`（当前）、`getLegLengthBase`（基准）、`getLegLengthStage`、`getLegLengthAdult`、`getLegLengthMetrics`（基准/当前/年龄/阶段/因子/腿长比/基准腿长比）、`getLegLengthRatio`、`getLegLengthBaseRatio`、`setLegLength`（写基准）、`setLegLengthCurrent`（孩子当前→基准）、`generateLegLength(charId, {age?})`、`applyGeneratedLegLength`、`adjust('leg_length')`（改基准）。
-- 条件：`腿长`、`成年基准腿长`、`腿长阶段`、`腿长是否成年`、`腿长比`、`基准腿长比`。
+- 条件：`腿长`、`定型基准腿长`、`腿长阶段`、`腿长是否成年`、`腿长比`、`基准腿长比`。
 - `setLegLength`/`setLegLengthCurrent`/`applyGeneratedLegLength` → `character:changed`；`adjust` → `body-shape:adjusted`（value=基准）。
 
 ### 6. 限制
@@ -923,7 +939,7 @@ age_mature = 15
 
 ## 男性四量模型（身高/体重/肩宽/体脂率；18 岁成熟）
 
-2026-10 新增。与女性四量同构（成年基准 + 主体/尾部 + 儿童因子），但数据独立、尾部不对称、ACG 极端更夸张；按角色性别与女性 runtime 分派。
+2026-10 新增。与女性四量同构（定型基准 + 主体/尾部 + 儿童因子），但数据独立、尾部不对称、ACG 极端更夸张；按角色性别与女性 runtime 分派。
 
 ### 1. 成人分布（用户“修正后”表）
 
@@ -940,7 +956,7 @@ age_mature = 15
 
 ### 2. 儿童成长（18 岁成熟；用户新参考数据）
 
-- 当前 = 成年基准 × 因子；0/1 跳过、出生=1 岁；18 岁因子=1、18+ 当前=基准。
+- 当前 = 定型基准 × 因子；0/1 跳过、出生=1 岁；18 岁因子=1、18+ 当前=基准。
 - 因子 = 儿童均值 ÷ 18 岁均值（身高 172.5、体重 64.5、肩宽 39.5）；体脂率 0–17 = 儿童均值 ÷ 成人中心 24，18 岁=1。
 
 | 量 | 0/1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 |
@@ -956,7 +972,7 @@ age_mature = 15
 
 ### 3. 男/女分派 + BMI/BFP 软校验
 
-- 存储字段共用（`成年基准身高/体重/体脂率/肩宽`）；`heightFor/weightFor/bodyFatFor/shoulderFor` 按角色 `性别` 选 runtime；`generateHeight/Weight/BodyFat/Shoulder({ sex })` 默认 female；`applyGenerated*` 读角色性别；`hgt_N` 按 actor 性别分派。
+- 存储字段共用（`定型基准身高/体重/体脂率/肩宽`）；`heightFor/weightFor/bodyFatFor/shoulderFor` 按角色 `性别` 选 runtime；`generateHeight/Weight/BodyFat/Shoulder({ sex })` 默认 female；`applyGenerated*` 读角色性别；`hgt_N` 按 actor 性别分派。
 - `checkMaleComposition(height, weight, bfpPercent)`：`BMI<18.5 && BFP>30` → `low-bmi-high-bfp`；`BMI>30 && BFP<15` → `high-bmi-low-bfp`；否则 `ok`。
 - `generateMaleInitials(charId)`：身高/体重/体脂率联合抽 + 肩宽独立；违规重抽身高/体重/体脂率（最多 20 次）；写四量并发 `character:changed`。
 - 单量 `generate*` 仍独立、不强制联合校验；女性不启用。
@@ -974,6 +990,18 @@ age_mature = 15
 [body_shape]
 sex_to_apply = "female"
 default_mode = "写实"      # 可改 "ACG"；角色 body_shape.模式 可覆盖
+default_anchor_age = 18    # 定型年龄缺省；必须 ≥ 所有 feature 的 age_mature（否则加载期告警）
+
+[body_shape.projection]    # 投影上限 / 诊断
+support_ceiling = "clamp"   # clamp | warn | off
+correlation = "warn"       # warn | clamp | off
+correlation_bust_height_max = 0.68
+correlation_bmi = [14.0, 32.0]
+
+# 可选：按通道覆盖可信上限（缺省用 generation 支持上界）
+# [body_shape.projection.limits.cup]
+# plausible_max = 36.0
+# warn_at = 28.0
 # …身高/体重/体脂率/肩宽/围度/腿长见各节；胸/臀无档位/天赋（数值判定）；
 #   ACG 数据见 [body_shape.acg.*]（timing/archetypes/height/weight/body_fat/shoulder/circumference/leg）；
 #   男性四量见 [body_shape.male.*]
@@ -995,8 +1023,8 @@ theoretical_max   = 100
 # girth:  s0=35, k=30, n=2.2, super_delta=0.10
 
 [body_shape.penis.fallback]      # 不是随机生成，只是缺失兜底
-"成年基准长度" = 11.0
-"成年基准围度" = 11.0
+"定型基准长度" = 11.0
+"定型基准围度" = 11.0
 "长度膨胀系数" = 1.5
 "围度膨胀系数" = 1.35
 "最大硬度" = 795
@@ -1007,7 +1035,7 @@ theoretical_max   = 100
 sex = "female"
 inner_ratio = 1.08
 outer_ratio = 0.87
-# fallback: 成年基准静息深度=6.27 / 成年基准静息腔径=3.0 / 三系数 1.16/1.16/0.60
+# fallback: 定型基准静息深度=6.27 / 定型基准静息腔径=3.0 / 三系数 1.16/1.16/0.60
 # generation: 见「女性阴道模型 §5」
 # growth: age_start=0, age_mature=12, factors.depth（见 §4）
 ```
@@ -1086,13 +1114,16 @@ char.body_shape = {
   模式?: '写实' | 'ACG',       // 缺省 mod default_mode（默认写实）；角色级覆盖
   发育偏移?: number,           // ACG 全身早熟（年，≥0）；缺省 0
   胸臀偏移?: number,           // ACG 胸/臀额外早熟（年，≥0）；缺省 0
-  成年基准身高?: number,      // cm；当前身高 = 基准×因子（写实 15+ / ACG 16 岁 = 基准）
-  成年基准体重?: number,      // kg；当前体重 = 基准×因子
-  成年基准体脂率?: number,    // %；当前体脂率 = 基准×因子
-  成年基准肩宽?: number,      // cm；当前肩宽 = 基准×因子
-  成年基准腿长?: number,      // cm；当前腿长 = 基准×因子
+  定型年龄?: number,           // 快照对应的年龄（缺省 default_anchor_age = 18）
+  成长模式?: '跟随' | '封顶' | '定格',  // 缺省 跟随
+  成年上限?: Record<string, number>,   // 按通道覆盖可信成年上限（仅跟随模式）
+  定型基准身高?: number,      // cm；当前身高 = 基准×因子（写实 15+ / ACG 16 岁 = 基准）
+  定型基准体重?: number,      // kg；当前体重 = 基准×因子
+  定型基准体脂率?: number,    // %；当前体脂率 = 基准×因子
+  定型基准肩宽?: number,      // cm；当前肩宽 = 基准×因子
+  定型基准腿长?: number,      // cm；当前腿长 = 基准×因子
   围度?: {
-     成年基准: {               // 胸/臀数值唯一 canonical 来源；旧 胸围/臀围 静态字段已删除
+     定型基准: {               // 胸/臀数值唯一 canonical 来源；旧 胸围/臀围 静态字段已删除
        下胸围: number,          // cm
        罩杯差: number,          // cm（可为 0；胸围 = 下胸围+罩杯差）
        腰围: number,            // cm
@@ -1103,15 +1134,15 @@ char.body_shape = {
    },
   性兴奋度?: number,          // S，0–100；缺省 0
   阴茎?: {
-     成年基准长度: number,      // cm，S=83 成年常态勃起
-     成年基准围度: number,      // cm 周长
+     定型基准长度: number,      // cm，S=83 成年常态勃起
+     定型基准围度: number,      // cm 周长
      长度膨胀系数: number,
      围度膨胀系数: number,
      最大硬度: number,          // gf
    },
   阴道?: {
-     成年基准静息深度: number,   // cm
-     成年基准静息腔径: number,   // cm 直径（中段）
+     定型基准静息深度: number,   // cm
+     定型基准静息腔径: number,   // cm 直径（中段）
      深度膨胀系数: number,
      内段膨胀系数: number,
      外段收缩系数: number,
@@ -1121,37 +1152,39 @@ char.body_shape = {
 ```
 
 - **`body_shape` 为 L1（初值可写）**：数值是 authored 数据（角色设计/导入），作者可写；运行时系统独占派生字段（缺失 fallback 补齐、当前值重算；档名不写回 `base` 或天赋）。
+- **定型态锚定**：`定型基准*` 是 `定型年龄` 上的快照；当前值 = 快照 × `f(生长年龄) / f(定型年龄)`。`定型年龄` / `成长模式` / `成年上限` 只由显式 API 或作者数据修改，**不随年龄指令改变**。
+- **成年投影只读**：`body_shape.{id}.成年投影.{channel}`（以及 `.上限` / `.受限`）由快照与定型年龄派生，永不写回；`getAdultProjection` / `diagnose` 同名可见。
 - **年龄不在 payload**：读 `base.年龄`（`ATTR.AGE`），由角色/成长模块维护。
-- **阶段/是否成年不在 payload**：由各 feature 的 growth 数据 + 有效年龄派生；成人=基准值（因子 1），儿童=基准×因子。
+- **阶段/是否成年不在 payload**：由各 feature 的 growth 数据 + 生长年龄派生；`是否成年` 表示该 feature 已到自己的成熟年龄，**不等于「当前值 = 定型快照」**（锚点可能早于成熟年龄）。
 - **ACG 有效年龄** = `base.年龄 + 发育偏移 +（cup/hip 通道再加 胸臀偏移）`，clamp 1–16；只提前、不延长。写实忽略偏移。阴道仍按 `base.年龄`（12 岁成熟），不吃偏移。
-- 身高存 `成年基准身高`；当前 `身高` 派生；`setHeight`/`adjust('height')` 改基准，`setHeightCurrent` 供孩子当前输入。
-- 体重存 `成年基准体重`；当前 `体重` 派生；`setWeight`/`adjust('weight')` 改基准，`setWeightCurrent` 供孩子当前输入；无档位。
-- 体脂率存 `成年基准体脂率`；当前 `体脂率` 派生；`setBodyFat`/`adjust('body_fat')`；无档位。
-- 肩宽存 `成年基准肩宽`；当前 `肩宽` 派生；`setShoulder`/`adjust('shoulder')`；无档位。
-- 围度存 `body_shape.围度.成年基准`；当前全部派生，胸围当前=下胸当前+罩杯当前；`setCircumferenceBase`/`setCircumferenceCurrent`/`adjust('circumference_*')`；无档位。
+- 身高存 `定型基准身高`；当前 `身高` 派生；`setHeight`/`adjust('height')` 改基准，`setHeightCurrent` 供孩子当前输入。
+- 体重存 `定型基准体重`；当前 `体重` 派生；`setWeight`/`adjust('weight')` 改基准，`setWeightCurrent` 供孩子当前输入；无档位。
+- 体脂率存 `定型基准体脂率`；当前 `体脂率` 派生；`setBodyFat`/`adjust('body_fat')`；无档位。
+- 肩宽存 `定型基准肩宽`；当前 `肩宽` 派生；`setShoulder`/`adjust('shoulder')`；无档位。
+- 围度存 `body_shape.围度.定型基准`；当前全部派生，胸围当前=下胸当前+罩杯当前；`setCircumferenceBase`/`setCircumferenceCurrent`/`adjust('circumference_*')`；无档位。
 - **旧 `body_shape.胸围/臀围` 静态字段/旧档位/天赋/`reconcile`/多天赋冲突/默认档 min 懒物化已删除**；`body_shape.胸围/臀围` 条件/API 是 canonical 数值便捷入口（读 `围度.胸围/臀围` 当前值）。
-- 腿长存 `成年基准腿长`；当前 `腿长` 派生；`setLegLength`/`adjust('leg_length')`；无档位；只读成年基准身高。
-- 男性四量共用 `成年基准身高/体重/体脂率/肩宽` 字段；`[body_shape.male.*]` 提供男性 generation/growth；按角色性别分派 runtime。
+- 腿长存 `定型基准腿长`；当前 `腿长` 派生；`setLegLength`/`adjust('leg_length')`；无档位；只读定型基准身高。
+- 男性四量共用 `定型基准身高/体重/体脂率/肩宽` 字段；`[body_shape.male.*]` 提供男性 generation/growth；按角色性别分派 runtime。
 - ACG 女角色共用同一套 canonical 字段；`[body_shape.acg.*]` 提供 ACG generation/growth/人设；按 `模式` 分派 runtime；额外只有模式/两偏移三个算法特征量。
-- 孩子初始疲软/静息输入用 `setPenisFlaccid`/`setVaginaResting` 反算成年基准；当前由基准×因子派生。
-- 导入映射：「长度/直径」→ 成年基准；孩子「疲软」→ 反算；「粗细」=直径，内部存周长；女性腔径=直径。
+- 孩子初始疲软/静息输入用 `setPenisFlaccid`/`setVaginaResting` 反算定型基准；当前由基准×因子派生。
+- 导入映射：「长度/直径」→ 定型基准；孩子「疲软」→ 反算；「粗细」=直径，内部存周长；女性腔径=直径。
 
 ## 统一 canonical 字段（写实 / ACG 共用）
 
-| 通用参数 | 存储（成年基准） | 当前值 / 条件 / API |
+| 通用参数 | 存储（定型基准） | 当前值 / 条件 / API |
 |---|---|---|
-| 身高 | `成年基准身高` | `身高` |
-| 体重 | `成年基准体重` | `体重` |
-| 体脂率 | `成年基准体脂率` | `体脂率` |
-| 肩宽 | `成年基准肩宽` | `肩宽` |
-| 腿长 | `成年基准腿长` | `腿长` / `腿长比` |
-| 下胸围 | `围度.成年基准.下胸围` | `围度.下胸围` |
-| 罩杯差 | `围度.成年基准.罩杯差` | `围度.罩杯差` |
+| 身高 | `定型基准身高` | `身高` |
+| 体重 | `定型基准体重` | `体重` |
+| 体脂率 | `定型基准体脂率` | `体脂率` |
+| 肩宽 | `定型基准肩宽` | `肩宽` |
+| 腿长 | `定型基准腿长` | `腿长` / `腿长比` |
+| 下胸围 | `围度.定型基准.下胸围` | `围度.下胸围` |
+| 罩杯差 | `围度.定型基准.罩杯差` | `围度.罩杯差` |
 | 胸围 | 派生（下胸围+罩杯差） | `围度.胸围`；旧 `胸围` 便捷别名 |
-| 腰围 | `围度.成年基准.腰围` | `围度.腰围` |
-| 臀围 | `围度.成年基准.臀围` | `围度.臀围`；旧 `臀围` 便捷别名 |
-| 大腿围 | `围度.成年基准.大腿围` | `围度.大腿围` |
-| 臀凸比 | `围度.成年基准.臀凸比` | `围度.臀凸比` |
+| 腰围 | `围度.定型基准.腰围` | `围度.腰围` |
+| 臀围 | `围度.定型基准.臀围` | `围度.臀围`；旧 `臀围` 便捷别名 |
+| 大腿围 | `围度.定型基准.大腿围` | `围度.大腿围` |
+| 臀凸比 | `围度.定型基准.臀凸比` | `围度.臀凸比` |
 | 阴道 | `body_shape.阴道.*` | `阴道.*`（女） |
 | 阴茎 | `body_shape.阴茎.*` | `阴茎.*`（男） |
 
@@ -1163,7 +1196,7 @@ char.body_shape = {
 ### 1. 双模式与年龄
 
 - 默认 `default_mode="写实"`；mod 可设 `"ACG"`；角色 `body_shape.模式` 覆盖。
-- 成长读 `base.年龄`；ACG 的 16 岁标准 = 成年基准（100%）；14 岁=97.8% 身高/85% 罩杯/91% 体重。
+- 成长读 `base.年龄`；ACG 的 16 岁标准 = 定型基准（100%）；14 岁=97.8% 身高/85% 罩杯/91% 体重。
 - 1 岁≈3 岁视觉（身高 0.58×）；6–7 岁≈典型低龄（.745/.765×）；10 岁 .855×；12 岁 .92×；14 岁 .978×；16 岁 1.0×。
 - **早熟**：`发育偏移`（全身）+`胸臀偏移`（仅 cup/hip）；有效年龄提前、clamp 16、不延长增长期。生成分布：全身 85% 0/12% +1.5/3% +2.5；胸臀 55% 0/25% +1.5/12% +3/5% +5/3% +7.5（上限 9）。
 - `是否成年`/阶段用有效年龄；内容年龄准入用 `base.年龄`。
@@ -1212,7 +1245,7 @@ char.body_shape = {
 - 9 类：`固有随机` 0.30（无偏置连续基线，等同未开人设）+ 标准均衡 / 凹凸有致 / 纤细贫乳 / 肉感巨乳 / 娇小肉感 / 贫乳萝莉 / 健康少女 / 运动健康，各 0.0875；权重和 = 1。
 - 每个生成偏置区间是 `[body_shape.acg.archetypes.*.bias]` 的「维度→类→权重乘数」：1 不变、>1 提高、<1 降低、多层乘算。区间只用于抽样，不是条件/档位。
 - `optional`：命中人设后按 `probability`（本期 0.30）独立触发额外偏置层；标准均衡有 肉腿/贫乳/纤细 三个独立修饰，其余 7 类各有 1 个（贫乳萝莉无）。`修饰` 只在生成结果返回，不存储。
-- 年龄由创建层设 `base.年龄`；人设只决定身体设计（成年基准）；萝莉/JK/御姐 = 年龄 + 设计。
+- 年龄由创建层设 `base.年龄`；人设只决定身体设计（定型基准）；萝莉/JK/御姐 = 年龄 + 设计。
 - 参考角色与区间映射见 [docs/reference/acg-female-body-reference.md](reference/acg-female-body-reference.md)。
 
 ### 5. 区间判定（无档位）
@@ -1237,10 +1270,10 @@ condition = "body_shape.selected.围度.臀围 >= 88"
 
 ### 6. 反推 `applyAcgDesign`
 
-- 默认 `current=true`：输入是当前年龄的身材，按 ACG 因子反推 16 岁成年基准；作者写看到的数据即可。
-- `current=false`：输入即成年基准（所见即最终）。
+- 默认 `current=true`：输入是当前年龄的身材，**原样落为定型快照**并把 `定型年龄` 设为 `base.年龄`（作者写看到的数据即可；当前值在锚点处精确等于输入）。
+- `current=false`：输入即定型基准（所见即最终），存储的定型年龄取 `default_anchor_age`。
 - 缺失字段：身高→抽；体重→体脂/BMI；体脂→成人由 BMI 反推，current 按混合抽；肩宽→身高公式；下胸/罩杯→公式与胸围拆；腰/臀/大腿→公式期望；臀凸→2.0；腿长→H×0.475；阴道不动。
-- 锚点：美琴 14 岁 161/45/78-56-79 → 当前精确、基准约 164.6/49.5；雏田 12 岁 + 胸臀 3 → 148.3/38.2/91-59-86 精确；伊莉雅 10 岁 133/29/61-47-62 精确；英梨梨 16 岁 current=false 即基准。
+- 锚点：美琴 14 岁 161/45/78-56-79 → 定型年龄 14、当前精确；雏田 12 岁 + 胸臀 3 → 148.3/38.2/91-59-86 精确；伊莉雅 10 岁 133/29/61-47-62 精确；英梨梨 16 岁 current=false 即基准。
 - 约束：bust>under、waist<hip、thigh<hip；违规保留作者值 + warning。
 
 ### 7. 限制
@@ -1258,7 +1291,7 @@ condition = "body_shape.selected.围度.臀围 >= 88"
 ```
 body_shape.selected.胸围 >= 90
 body_shape.selected.性兴奋度 >= 83
-body_shape.selected.阴茎.成年基准长度 >= 15      # 不随年龄变
+body_shape.selected.阴茎.定型基准长度 >= 15      # 不随年龄变
 body_shape.selected.阴茎.当前长度 >= 12          # 当前（基准 × 因子）
 body_shape.selected.阴茎.当前直径 >= 3.4
 body_shape.selected.阴茎.当前硬度 >= 700
@@ -1272,18 +1305,18 @@ body_shape.selected.阴茎.是否成年 == true
 body_shape.selected.阴道.是否成年 == true
 
 body_shape.selected.身高 >= 160
-body_shape.selected.成年基准身高 >= 160
+body_shape.selected.定型基准身高 >= 160
 body_shape.selected.基准身高档 == '标准'
 body_shape.selected.身高阶段 == '成人'
 body_shape.selected.身高是否成年 == true
 
 body_shape.selected.体重 >= 45
-body_shape.selected.成年基准体重 >= 45
+body_shape.selected.定型基准体重 >= 45
 body_shape.selected.体重阶段 == '成人'
 body_shape.selected.体重是否成年 == true
 
 body_shape.selected.体脂率 >= 20
-body_shape.selected.成年基准体脂率 >= 20
+body_shape.selected.定型基准体脂率 >= 20
 body_shape.selected.体脂率阶段 == '成人'
 body_shape.selected.体脂率是否成年 == true
 
@@ -1299,14 +1332,14 @@ body_shape.selected.围度.大腿围.阶段 == '成人'
 
 # 腿长（身高锚点 × 腿身比；15 岁成熟）
 body_shape.selected.腿长 >= 70
-body_shape.selected.成年基准腿长 >= 73
+body_shape.selected.定型基准腿长 >= 73
 body_shape.selected.腿长阶段 == '儿童'
 body_shape.selected.腿长是否成年 == false
 body_shape.selected.腿长比 >= 0.45
 body_shape.selected.基准腿长比 >= 0.46
 
 body_shape.selected.肩宽 >= 30
-body_shape.selected.成年基准肩宽 >= 30
+body_shape.selected.定型基准肩宽 >= 30
 body_shape.selected.肩宽阶段 == '成人'
 body_shape.selected.肩宽是否成年 == true
 body_shape.selected.肩宽比 >= 0.2
@@ -1322,20 +1355,28 @@ body_shape.selected.围度.罩杯差 >= 16
 body_shape.selected.体态模式 == 'ACG'
 body_shape.selected.发育偏移 >= 1.5
 body_shape.selected.胸臀偏移 >= 3
+
+# 定型锚点 / 成长模式 / 成年投影（只读）
+body_shape.selected.定型年龄 == 14
+body_shape.selected.成长模式 == '封顶'
+body_shape.selected.成年投影.cup >= 20
+body_shape.selected.成年投影.cup.上限 >= 36
+body_shape.selected.成年投影.cup.受限 == false
 ```
 
 已注册 `plugin.toml [condition_fields]`：
-`成年基准长度/直径`、`常态勃起长度/直径`、`疲软长度/直径`、`正常最大长度/直径`、`当前长度/直径`、
+`定型基准长度/直径`、`常态勃起长度/直径`、`疲软长度/直径`、`正常最大长度/直径`、`当前长度/直径`、
 `长度膨胀系数`、`围度膨胀系数`、`最大硬度`、`当前硬度`、`性兴奋度`、`阴茎阶段`(string)、`阴茎是否成年`(boolean)；
-阴道：`成年基准静息深度/腔径`、`当前静息深度/腔径`、`兴奋深度`、`内段静息/兴奋/当前腔径`、
+阴道：`定型基准静息深度/腔径`、`当前静息深度/腔径`、`兴奋深度`、`内段静息/兴奋/当前腔径`、
 `外段静息/兴奋/当前腔径`、`当前深度/内段/外段`、`状态`(string)、`兴奋`(boolean)、
 `深度/内段/外段系数`、`阴道阶段`(string)、`阴道是否成年`(boolean)；
-身高：`身高`（当前）、`成年基准身高`、`基准身高档`(string)、`身高阶段`(string)、`身高是否成年`(boolean)；
-体重：`体重`（当前）、`成年基准体重`、`体重阶段`(string)、`体重是否成年`(boolean)；
-体脂率：`体脂率`（当前）、`成年基准体脂率`、`体脂率阶段`(string)、`体脂率是否成年`(boolean)；
-肩宽：`肩宽`（当前）、`成年基准肩宽`、`肩宽阶段`(string)、`肩宽是否成年`(boolean)、`肩宽比`(number)、`基准肩宽比`(number)；
+身高：`身高`（当前）、`定型基准身高`、`基准身高档`(string)、`身高阶段`(string)、`身高是否成年`(boolean)；
+体重：`体重`（当前）、`定型基准体重`、`体重阶段`(string)、`体重是否成年`(boolean)；
+体脂率：`体脂率`（当前）、`定型基准体脂率`、`体脂率阶段`(string)、`体脂率是否成年`(boolean)；
+肩宽：`肩宽`（当前）、`定型基准肩宽`、`肩宽阶段`(string)、`肩宽是否成年`(boolean)、`肩宽比`(number)、`基准肩宽比`(number)；
 ACG：`体态模式`(string)、`发育偏移`(number)、`胸臀偏移`(number)。胸/臀/身高“大不大/高不高”用 `围度.胸围/罩杯差/臀围/身高` 的数值区间判断，不再有 ACG profile 档位条件。
-「常态勃起/疲软/正常最大/当前」都是**当前值**；「成年基准」不随年龄变。
+定型锚点：`定型年龄`(number)、`成长模式`(string)、`成年投影.{channel}`(number)、`成年投影.{channel}.上限`(number)、`成年投影.{channel}.受限`(boolean)。`{channel}` 与投影通道同名（height/weight/body_fat/shoulder/leg/under/cup/waist/hip/thigh/proj/length/girth/depth/width）。
+「常态勃起/疲软/正常最大/当前」都是**当前值**；「定型基准」不随年龄变。
 女性「腔径」是直径（cm），不需要 ×π。
 `body_shape.selected.胸围/臀围` 是 canonical 数值便捷别名；`selected.body_shape.*` 仍禁止。`体态模式` 在写实/男性上返回 `写实`（或角色显式模式）。
 
@@ -1346,12 +1387,13 @@ ACG：`体态模式`(string)、`发育偏移`(number)、`胸臀偏移`(number)�
 
 ## API
 
-运行时公共 API（`ctx.api.call('body-shape', ...)`）只有两个：
+运行时公共 API（`ctx.api.call('body-shape', ...)`）有三个：
 
 | 方法 | 说明 |
 |---|---|
 | `getSnapshot(charId, { only? })` | 一次取全身体快照：`{ id, mode, sex, age, height, weight, bodyFat, shoulder, circumference, leg, penis, penisSizeRank, vagina, excitement, bust, hip, growthTiming }`（各维度为对应 metrics 或 null）。`only` = 只计算列出的字段（其余 null），热路径单项读取用 |
 | `resolvePath(segments, ctx)` | 条件代理 `body_shape.*` 的转发目标（一般不用手调） |
+| `diagnose(charId)` | 只读投影/相关性诊断：返回 `ProjectionDiagnostic[]`（channel/projected/ceiling/warnAt/clamped/reason），并逐条报告 warning；绝不写实体或改数值 |
 
 ### 读取方式怎么选（2026-12-10）
 
@@ -1385,95 +1427,99 @@ const rank = apiSystem.callSync(
 
 | 方法 | 说明 |
 |---|---|
-| `getPenisMetrics(charId)` | 懒物化后返回全部字段：成年基准 / 当前常态勃起 / 当前疲软 / 正常最大 / 超常最大 / 当前 / 硬度 / 档名 / 基准档名 / 年龄 / 阶段 / 是否成年 / 成长因子；女/未配置 → null |
+| `getPenisMetrics(charId)` | 懒物化后返回全部字段：定型基准 / 当前常态勃起 / 当前疲软 / 正常最大 / 超常最大 / 当前 / 硬度 / 档名 / 基准档名 / 年龄 / 阶段 / 是否成年 / 成长因子；女/未配置 → null |
 | `resolvePenis(charId, s?)` | **纯查询、零写入**，可传假想 S |
-| `setPenisBase(charId, patch)` | 写五个初始量：`成年基准长度/围度`、`成年基准直径`（×π）、两系数、最大硬度；当前立刻跟随；发 `character:changed` |
-| `setPenisFlaccid(charId, { 疲软长度, 疲软围度, 疲软直径?, age? })` | 孩子初始疲软 → 反算成年基准写入；当前疲软=输入；发 `character:changed` |
-| `generatePenis(options?)` | `{ age?, population?, tail_mode?, tail_prob? }`；返回成年基准 + 当前 + 系数 + A_max + 硬度组 + 抽样人群；无 generation → null + warning |
+| `setPenisBase(charId, patch)` | 写五个初始量：`定型基准长度/围度`、`定型基准直径`（×π）、两系数、最大硬度；当前立刻跟随；发 `character:changed` |
+| `setPenisFlaccid(charId, { 疲软长度, 疲软围度, 疲软直径?, age? })` | 孩子初始疲软 → 反算定型基准写入；当前疲软=输入；发 `character:changed` |
+| `generatePenis(options?)` | `{ age?, population?, tail_mode?, tail_prob? }`；返回定型基准 + 当前 + 系数 + A_max + 硬度组 + 抽样人群；无 generation → null + warning |
 | `applyGeneratedPenis(charId, options?)` | 生成并写入五个初始量；当前由角色年龄派生（调用方设置 `base.年龄`）；发 `character:changed` |
 | `getPenisTier(charId)` | 当前正常最大档名（= `jj_` 档） |
 | `getPenisSizeRank(charId)` | 当前正常最大档 rank（0–3，`jj_0~3` / pain-adjust 的唯一读取面；零写入） |
-| `adjust(charId, "penis_length"\|"penis_diameter", delta)` | 改**成年基准**长度/直径；钳制 ≥0.1；发 `character:changed` + `body-shape:adjusted`（含年龄/成长因子） |
+| `adjust(charId, "penis_length"\|"penis_diameter", delta)` | 改**定型基准**长度/直径；钳制 ≥0.1；发 `character:changed` + `body-shape:adjusted`（含年龄/成长因子） |
 | `getExcitement` / `setExcitement` | S 读写；写发 `body-shape:excitement_changed` |
-| `getVaginaMetrics(charId, state?)` | 懒物化后返回成年基准 + 当前静息/兴奋/当前 + 年龄/阶段/是否成年/因子；state 可覆盖；男/未配置 → null |
+| `getVaginaMetrics(charId, state?)` | 懒物化后返回定型基准 + 当前静息/兴奋/当前 + 年龄/阶段/是否成年/因子；state 可覆盖；男/未配置 → null |
 | `resolveVagina(charId, state?, age?)` | **纯查询、零写入**，可传假想 state/age |
-| `setVaginaBase(charId, patch)` | 写成年基准五数（`成年基准静息深度/腔径` + 三系数）；发 `character:changed` |
-| `setVaginaResting(charId, { 当前静息深度, 当前静息腔径, age? })` | 孩子初始静息 → 反算成年基准；当前静息=输入；发 `character:changed` |
+| `setVaginaBase(charId, patch)` | 写定型基准五数（`定型基准静息深度/腔径` + 三系数）；发 `character:changed` |
+| `setVaginaResting(charId, { 当前静息深度, 当前静息腔径, age? })` | 孩子初始静息 → 反算定型基准；当前静息=输入；发 `character:changed` |
 | `setVaginaState(charId, state)` | 写 `静息/兴奋`；发 `body-shape:vagina_state_changed`；非法 → null |
 | `getVaginaState(charId)` | 当前状态 |
-| `generateVagina({ age? })` / `applyGeneratedVagina(charId, { age? })` | 抽成年基准五数 + 当前；apply 写成年基准；无 generation → null + warning |
+| `generateVagina({ age? })` / `applyGeneratedVagina(charId, { age? })` | 抽定型基准五数 + 当前；apply 写定型基准；无 generation → null + warning |
 | `getHeight(charId)` | 当前身高（=基准×因子；成人=基准；0/1=1 岁） |
-| `getHeightBase(charId)` | 成年基准身高 |
+| `getHeightBase(charId)` | 定型基准身高 |
 | `getHeightTier(charId)` / `getHeightBaseTier(charId)` | 当前档 / 基准档 |
 | `getHeightStage(charId)` / `getHeightAdult(charId)` | 阶段 / 是否成年 |
 | `getHeightMetrics(charId)` | 全部字段（基准/当前/年龄/阶段/档位） |
-| `setHeight(charId, cm)` | 写成年基准；发 `character:changed` |
-| `setHeightCurrent(charId, { 当前身高, age? })` | 孩子当前身高 → 反算成年基准 |
-| `generateHeight({ age? })` / `applyGeneratedHeight(charId, { age? })` | 抽成年基准 + 当前；apply 写基准 |
-| `adjust(charId, "height", delta)` | 改成年基准；发 `character:changed` + `body-shape:adjusted`（value=基准、tier=当前档） |
-| `getWeight` / `getWeightBase` | 当前 / 成年基准 |
+| `setHeight(charId, cm)` | 写定型基准；发 `character:changed` |
+| `setHeightCurrent(charId, { 当前身高, age? })` | 孩子当前身高 → 反算定型基准 |
+| `generateHeight({ age? })` / `applyGeneratedHeight(charId, { age? })` | 抽定型基准 + 当前；apply 写基准 |
+| `adjust(charId, "height", delta)` | 改定型基准；发 `character:changed` + `body-shape:adjusted`（value=基准、tier=当前档） |
+| `getWeight` / `getWeightBase` | 当前 / 定型基准 |
 | `getWeightStage` / `getWeightAdult` | 阶段 / 是否成年 |
 | `getWeightMetrics` | 基准/当前体重 + 年龄/阶段/因子 |
-| `setWeight(charId, kg)` | 写成年基准；发 `character:changed` |
-| `setWeightCurrent(charId, { 当前体重, age? })` | 孩子当前体重 → 反算成年基准 |
-| `generateWeight({ age? })` / `applyGeneratedWeight(charId, { age? })` | 抽成年基准 + 当前；apply 写基准 |
-| `adjust(charId, "weight", delta)` | 改成年基准；发 `character:changed` + `body-shape:adjusted`（value=基准） |
-| `getBodyFat` / `getBodyFatBase` | 当前 / 成年基准 |
+| `setWeight(charId, kg)` | 写定型基准；发 `character:changed` |
+| `setWeightCurrent(charId, { 当前体重, age? })` | 孩子当前体重 → 反算定型基准 |
+| `generateWeight({ age? })` / `applyGeneratedWeight(charId, { age? })` | 抽定型基准 + 当前；apply 写基准 |
+| `adjust(charId, "weight", delta)` | 改定型基准；发 `character:changed` + `body-shape:adjusted`（value=基准） |
+| `getBodyFat` / `getBodyFatBase` | 当前 / 定型基准 |
 | `getBodyFatStage` / `getBodyFatAdult` | 阶段 / 是否成年 |
 | `getBodyFatMetrics` | 基准/当前体脂率 + 年龄/阶段/因子 |
-| `setBodyFat(charId, pct)` | 写成年基准；发 `character:changed` |
-| `setBodyFatCurrent(charId, { 当前体脂率, age? })` | 孩子当前体脂率 → 反算成年基准 |
-| `generateBodyFat({ age? })` / `applyGeneratedBodyFat(charId, { age? })` | 抽成年基准 + 当前；apply 写基准 |
-| `adjust(charId, "body_fat", delta)` | 改成年基准；发 `character:changed` + `body-shape:adjusted`（value=基准） |
-| `getShoulder` / `getShoulderBase` | 当前 / 成年基准 |
+| `setBodyFat(charId, pct)` | 写定型基准；发 `character:changed` |
+| `setBodyFatCurrent(charId, { 当前体脂率, age? })` | 孩子当前体脂率 → 反算定型基准 |
+| `generateBodyFat({ age? })` / `applyGeneratedBodyFat(charId, { age? })` | 抽定型基准 + 当前；apply 写基准 |
+| `adjust(charId, "body_fat", delta)` | 改定型基准；发 `character:changed` + `body-shape:adjusted`（value=基准） |
+| `getShoulder` / `getShoulderBase` | 当前 / 定型基准 |
 | `getShoulderStage` / `getShoulderAdult` | 阶段 / 是否成年 |
 | `getShoulderMetrics` | 基准/当前肩宽 + 年龄/阶段/因子 + 肩宽比 |
-| `setShoulder(charId, cm)` | 写成年基准；发 `character:changed` |
-| `setShoulderCurrent(charId, { 当前肩宽, age? })` | 孩子当前肩宽 → 反算成年基准 |
-| `generateShoulder({ age? })` / `applyGeneratedShoulder(charId, { age? })` | 抽成年基准 + 当前；apply 写基准 |
-| `adjust(charId, "shoulder", delta)` | 改成年基准；发 `character:changed` + `body-shape:adjusted`（value=基准） |
+| `setShoulder(charId, cm)` | 写定型基准；发 `character:changed` |
+| `setShoulderCurrent(charId, { 当前肩宽, age? })` | 孩子当前肩宽 → 反算定型基准 |
+| `generateShoulder({ age? })` / `applyGeneratedShoulder(charId, { age? })` | 抽定型基准 + 当前；apply 写基准 |
+| `adjust(charId, "shoulder", delta)` | 改定型基准；发 `character:changed` + `body-shape:adjusted`（value=基准） |
 | `getCircumferenceMetrics(charId)` | 围度全量：下胸/罩杯/胸/腰/臀/大腿/臀凸比 + 基准/当前/阶段/因子 |
-| `getCircumference(charId, field)` / `getCircumferenceBase(charId, field)` | 当前 / 成年基准（field：下胸围/罩杯差/胸围/腰围/臀围/大腿围/臀凸比） |
+| `getCircumference(charId, field)` / `getCircumferenceBase(charId, field)` | 当前 / 定型基准（field：下胸围/罩杯差/胸围/腰围/臀围/大腿围/臀凸比） |
 | `getCircumferenceStage(charId, field)` / `getCircumferenceAdult(charId, field)` | 阶段 / 是否成年（臀凸比恒成人） |
-| `generateCircumference(charId, { age? })` | 读该角色四量成年基准 → 抽 D/围度；返回成年基准 + `rejected?`；四量缺失 → null |
-| `applyGeneratedCircumference(charId, { age? })` | 生成并写 `body_shape.围度.成年基准`；发 `character:changed` |
-| `setCircumferenceBase(charId, patch)` | 写围度成年基准（下胸/罩杯/腰/臀/大腿/臀凸比）；发 `character:changed` |
-| `setCircumferenceCurrent(charId, patch, age?)` | 孩子当前围度 → 按因子反算成年基准；发 `character:changed` |
-| `adjust(charId, "circumference_waist"\|..., delta)` | 改围度成年基准（`circumference_under/cup/waist/hip/thigh/proj`）；发 `character:changed` + `body-shape:adjusted`（value=基准） |
-| `getLegLength` / `getLegLengthBase` | 当前腿长 / 成年基准腿长 |
+| `generateCircumference(charId, { age? })` | 读该角色四量定型基准 → 抽 D/围度；返回定型基准 + `rejected?`；四量缺失 → null |
+| `applyGeneratedCircumference(charId, { age? })` | 生成并写 `body_shape.围度.定型基准`；发 `character:changed` |
+| `setCircumferenceBase(charId, patch)` | 写围度定型基准（下胸/罩杯/腰/臀/大腿/臀凸比）；发 `character:changed` |
+| `setCircumferenceCurrent(charId, patch, age?)` | 孩子当前围度 → 按因子反算定型基准；发 `character:changed` |
+| `adjust(charId, "circumference_waist"\|..., delta)` | 改围度定型基准（`circumference_under/cup/waist/hip/thigh/proj`）；发 `character:changed` + `body-shape:adjusted`（value=基准） |
+| `getLegLength` / `getLegLengthBase` | 当前腿长 / 定型基准腿长 |
 | `getLegLengthStage` / `getLegLengthAdult` | 阶段 / 是否成年（15 岁成熟） |
 | `getLegLengthMetrics` | 基准/当前腿长 + 年龄/阶段/因子 + 腿长比/基准腿长比 |
 | `getLegLengthRatio` / `getLegLengthBaseRatio` | 当前腿长/当前身高 / 基准/基准身高 |
-| `setLegLength(charId, cm)` | 写成年基准腿长；发 `character:changed` |
-| `setLegLengthCurrent(charId, { 当前腿长, age? })` | 孩子当前腿长 → 反算成年基准 |
+| `setLegLength(charId, cm)` | 写定型基准腿长；发 `character:changed` |
+| `setLegLengthCurrent(charId, { 当前腿长, age? })` | 孩子当前腿长 → 反算定型基准 |
 | `generateLegLength(charId, { age? })` / `applyGeneratedLegLength` | 读身高基准 + D_leg 抽腿长；apply 写基准 |
-| `adjust(charId, "leg_length", delta)` | 改成年基准腿长；发 `character:changed` + `body-shape:adjusted`（value=基准） |
+| `adjust(charId, "leg_length", delta)` | 改定型基准腿长；发 `character:changed` + `body-shape:adjusted`（value=基准） |
 | `checkMaleComposition(height, weight, bfpPercent)` | BMI/BFP 软校验：`ok` / `low-bmi-high-bfp`（BMI<18.5 且 BFP>30）/ `high-bmi-low-bfp`（BMI>30 且 BFP<15） |
 | `generateMaleInitials(charId, { age? })` | 男性四量组合生成：身高/体重/体脂率联合 + 肩宽独立；违规重抽最多 20 次；写四量并发 `character:changed`；返回四量基准 + `rejected?` |
 | 四量 `generate*({ sex })` | `generateHeight/Weight/BodyFat/Shoulder({ age?, sex? })`；默认 female；`applyGenerated*` 读角色性别 |
 | `getBust/getHip`；`setBust/setHip` | canonical 数值入口：底层读写 `围度.胸围/臀围` 当前值；`setBust` 反算 `罩杯差`，`setHip` 反算 `臀围`；无天赋/档位 |
+| `getAnchorAge(charId)` / `setAnchorAge(charId, age)` | 读/写 `定型年龄`（缺省 18；非法值 → null；写发 `character:changed`） |
+| `getGrowthMode(charId)` / `setGrowthMode(charId, mode)` | 读/写 `成长模式`（`跟随`/`封顶`/`定格`；非法值 → null；写发 `character:changed`） |
+| `getAdultProjection(charId)` | 只读成年投影 `{ [channel]: { value, clamped, ceiling } }` = `快照 / f(定型年龄)`；不 clamp 值、不写实体 |
+| `diagnose(charId)` | 只读投影/相关性诊断 `ProjectionDiagnostic[]`（reason：ceiling/warn/correlation/bmi/constraint）；逐条报告 warning；公共 API 同名可用 |
 | `getShapeMode` / `setShapeMode` | 读/写 `body_shape.模式`（写实/ACG） |
 | `getGrowthTiming` / `setGrowthTiming` | 读/写 ACG `发育偏移`/`胸臀偏移`（clamp 0–3 / 0–9）；发 `character:changed` |
-| `generateAcgInitials(charId, { 人设?, extraBias?, archetypeWeights? })` | ACG 联合生成：抽 16 岁成年基准 + 两偏移 + 可选人设/偏置；返回 `人设/修饰` + canonical 数值；写 canonical；恰一次事件；男性/缺配置 → null |
-| `applyAcgDesign(charId, input)` | 已知三围反推：`current=true` 当前→成年基准；`current=false` 输入即基准；返回 `inferred/warnings`；写 canonical |
+| `generateAcgInitials(charId, { 人设?, extraBias?, archetypeWeights? })` | ACG 联合生成：抽 16 岁定型基准 + 两偏移 + 可选人设/偏置；返回 `人设/修饰` + canonical 数值；写 canonical；恰一次事件；男性/缺配置 → null |
+| `applyAcgDesign(charId, input)` | 已知年龄/三围导入：`current=true` 输入原样落为快照并把 `定型年龄` 设为 `base.年龄`；`current=false` 输入即定型基准（锚点取 default）；返回 `inferred/warnings`；写 canonical 并跑一次 `diagnose` |
 | `getBodyAtAge(charId, age)` | 任意年龄只读快照：以 `base.年龄=age` 的实体副本求值，返回身高/体重/体脂/肩宽/腿长/围度/阴茎/阴道的完整 metrics（含当前/基准/阶段/是否成年/因子）；不改原实体；非法年龄或角色不存在 → null |
 | `generate*({ mode:'ACG' })` | height/weight/bodyfat/shoulder 的 ACG 生成；`applyGenerated*` 按角色模式自动走 ACG；`generateAcgInitials` 是推荐组合入口 |
 
 **事件**
 - `character:changed { id }`：永久值写（set/adjust/apply）。
-- `body-shape:adjusted { id, dim, delta, old, value, 年龄, 成长因子长度, 成长因子围度 }`：增量写（value = 成年基准值；胸/臀不再带 tier）。
+- `body-shape:adjusted { id, dim, delta, old, value, 年龄, 成长因子长度, 成长因子围度 }`：增量写（value = 定型基准值；胸/臀不再带 tier）。
 - `body-shape:excitement_changed { id, s, 当前长度, 当前围度, 当前直径, 当前硬度 }`：S 变化（不发 character:changed）。
 - `body-shape:vagina_state_changed { id, 状态, 兴奋, 当前深度, 当前静息腔径, 当前内段腔径, 当前外段腔径 }`：阴道状态切换（不发 character:changed）。
 
 ## 档位
 
-- 档位基座 = **当前正常最大长度**（S=91）= 成年基准 × 长度因子 × kL / A_L(83)。
-- `getPenisSizeRank` = 当前正常最大档（0–3，`jj_0~3` 的唯一数据源）；`基准档名` 单独暴露成年基准档。
+- 档位基座 = **当前正常最大长度**（S=91）= 定型基准 × 长度因子 × kL / A_L(83)。
+- `getPenisSizeRank` = 当前正常最大档（0–3，`jj_0~3` 的唯一数据源）；`基准档名` 单独暴露定型基准档。
 - 作者换算（成人，因子=1）：`7.5×1.5=11.13→普通`、`15×1.64=15.21→粗大`、`19×1.6=19.26→巨根`。
 - 边界 8/12/16 为占位值；生成落地时用蒙特卡洛按目标分布重标（只改 TOML）。
 - **胸/臀无档位/镜像/天赋**：旧 `[body_shape.chest/hip.tiers]`、旧胸/臀天赋、旧 `ACG体型/胸部/臀部` profile 条件均已删除；“大/小”由内容对 `围度.胸围/罩杯差/臀围` 做数值区间比较。
 - **阴道本期无档位/镜像**：条件/API 直接读当前值；女性档位/镜像延后。
-- **身高**：`身高档` = 当前身高档（儿童 小车；成人按基准）；`基准身高档` = 成年基准档；`hgt_N` 用当前档（这是唯一保留的身高档位）。
+- **身高**：`身高档` = 当前身高档（儿童 小车；成人按基准）；`基准身高档` = 定型基准档；`hgt_N` 用当前档（这是唯一保留的身高档位）。
 - **体重**：无档位/镜像；条件/API 直接读当前值+阶段。
 - **体脂率**：无档位/镜像；条件/API 直接读当前值+阶段。
 - **肩宽**：无档位/镜像；条件/API 直接读当前值+阶段+肩宽比。
@@ -1484,7 +1530,7 @@ const rank = apiSystem.callSync(
 - `generate.test.ts`（unit）：固定种子 LCG；L/C 范围/均值；尾部越界（<7/>20、<6/>16）；kL/kC 80/10/10 范围/均值；A_max 低/高尾分组；儿童当前=基准×因子；16 岁=基准；阶段/是否成年；因子插值；人群覆盖；无 growth 退化。
 - `body-shape-system.test.ts`（integration）：成人/儿童两种年龄；当前 vs 基准；阶段/是否成年；改年龄/改基准跟随；`setPenisFlaccid` 反算；`generatePenis/applyGeneratedPenis`；代理域；adjust；性别闸；现有身材用例。
 - `body-shape-merge.test.ts`：model/fallback/generation/growth 字段级合并；非法参数加载期抛错；阴道同理（比例/fallback/generation/growth）。
-- `jj-premise.test.ts`：成年基准 → 当前档/rank；改 `body_shape` 后 jj_ 无需先读、无镜像；jj_ 前提联动。
+- `jj-premise.test.ts`：定型基准 → 当前档/rank；改 `body_shape` 后 jj_ 无需先读、无镜像；jj_ 前提联动。
 - `vagina.test.ts`（unit/integration）：成人静息/兴奋/三段、阶段/是否成年、状态事件、条件路径、性别闸、`setVaginaResting`、`generateVagina/applyGeneratedVagina`、`sampleVagina` 范围/均值/5% 尾、age 0/1/7/10/11/12/18、**阴茎 16 与阴道 12 每 feature 独立**。
 - `height.test.ts`（unit/integration）：成人随机 90/5/5、阶段、当前/基准档；儿童 0/1=1 岁、2/7/12/14/15/18、非均值基准；`setHeight`/`setHeightCurrent`/`adjust`/`generateHeight`/`applyGeneratedHeight`；条件路径；性别闸；**身高 15 与阴茎/阴道 per-feature 独立**。
 - `weight.test.ts`（unit/integration）：成人 90/5/5、阶段；儿童 0/1=1 岁、2/7/12/15/18、非均值基准；`setWeight`/`setWeightCurrent`/`adjust`/`generateWeight`/`applyGeneratedWeight`；条件路径；性别闸；身高-体重独立；**体重 18 与身高 15/阴道 12/阴茎 16 per-feature 独立**。
@@ -1495,6 +1541,7 @@ const rank = apiSystem.callSync(
 - 统一字段：`getBust/getHip` canonical；`body_shape.selected.胸围/臀围` 与 `围度.胸围/臀围` 一致；旧胸/臀静态字段/档位/天赋不再出现；区间判定直接用 `围度.胸围/罩杯差/臀围/身高`。
 - `leg.test.ts`（unit/integration）：成人 5000 抽样（leg=H×R、主体 [0.38,0.60]、高尾 >0.60 ≈5%、均值≈75.2、身高越大比例略大）；儿童 0/1=18.9、2/5/7/10/12/13/14/15/18、15 岁成熟、13→15 约 +2.6cm；`setLegLength`/`setLegLengthCurrent`/`adjust`/`generateLegLength`/`applyGeneratedLegLength`；腿长比/基准腿长比；条件路径；性别闸；旧特征不受影响。
 - `male-initials.test.ts`（unit/integration）：男性四量成人 5000 抽样（范围/不对称尾部 6/4、5/7、6/7、9/9/均值）；儿童 0/1、2、10、13、14、18（身高 18 岁=1；体脂先升后降）；男/女分派（女性既有值不变、男性新值、`hgt_N` 男性）；`generate*({sex:'male'})`/`apply*`/`set*`/`adjust`；条件；`checkMaleComposition` 三种结果；`generateMaleInitials` 女性→null、男性写四量并发事件。
+- `growth-policy.test.ts` / `diagnostics.test.ts`（unit）：锚点精确（任意定型年龄/偏移）、三模式区间（跟随/封顶/定格）、可信上限与 warn-only 诊断、相关性/BMI/联合约束只告警；读字段缺省与非法值回退。
 - `npm run validate`；`npm run test:unit` / `test:integration`。
 
 ## 附录：数据来源与取舍
@@ -1526,16 +1573,16 @@ const rank = apiSystem.callSync(
 ## 后续衔接（延后项）
 
 - 成长模块（按年龄推进 `base.年龄`；本系统已提供因子/当前值/阶段；ACG 早熟偏移由生成器写，成长模块推进年龄时保持偏移即可）。
-- 女性身高作为围度骨架：围度算法库已读四量成年基准（身高/体重/体脂率/肩宽）；旧胸/臀静态链已收口。
+- 女性身高作为围度骨架：围度算法库已读四量定型基准（身高/体重/体脂率/肩宽）；旧胸/臀静态链已收口。
 - 女性体成分/BMI feature（下一步）：读当前/基准身高+体重+体脂率；体脂率/BMI 一致性；**本轮体脂率独立、不读身高/体重**。
 - 围度联动的体成分/腰臀比/腰高比联合可行性（BMI<13/>40、BMI<15 且腰>臀等在围度模块已实现成人重抽/儿童跳过；跨系统体成分一致性后续）。
 - 腿长作为骨架/展示特征：后续可与大腿围/小腿围、体成分比例等联动；腿长比只派生、未接入拒绝或修饰逻辑。
 - 男性四量后续：与男性围度/体成分 feature 联动；成年体脂随年龄下降、BMI/体成分跨系统一致性可后续接入；当前 BMI/BFP 软校验只在 `generateMaleInitials` 组合生成中生效。
 - **ACG 后续**：更多/更细分人设（只改 `[body_shape.acg.archetypes]`）；晚熟（负偏移）如需要；ACG 男性/扶她；人设先验随机年龄阶段（当前由创建层设 `base.年龄`）；人设名回写/UI 展示；`applyAcgDesign` 与阴道的更多联动；参考角色文档 `docs/reference/acg-female-body-reference.md`。
-- 女性胸部等其它 feature（同一套「成年基准 + 状态/年龄因子」骨架；各自 growth 阈值，互不影响）。
+- 女性胸部等其它 feature（同一套「定型基准 + 状态/年龄因子」骨架；各自 growth 阈值，互不影响）。
 - 女性阴道档位/镜像（如 紧致/普通/宽松）与 H 内容接入（`setVaginaState` 等）。
 - 粗细档 / `jg_` 前提（内容需要时再加）。
-- 属性面板展示成年基准 + 当前 cm + 「粗细」标签。
+- 属性面板展示定型基准 + 当前 cm + 「粗细」标签。
 - 目标档位分布重标（生成落地后）。
 
 

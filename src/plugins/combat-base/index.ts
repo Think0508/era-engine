@@ -29,13 +29,12 @@ import { errorReporter } from '../../core/error-reporter'
 import { registerSkipRule } from '../../core/skip-registry'
 import { apiSystem } from '../../core/api'
 import { registerDefinitionLoader } from '../../core/definition-registry'
+import type { CommandDef } from '../../core/command-registry'
 import { loadBattleEffects, getBattleEffects } from './load'
 import { registerCombatActions } from './actions'
-import { buildCombatant, getSkillLevel, recalcStats, writeBackCombatant } from './combatant'
+import { buildCombatant, recalcStats } from './combatant'
 import { getAbilities } from '../ability-progression/load'
-import type { CommandDef } from '../../core/command-registry'
-import type { BattleEffectDef } from './def-types'
-import { getChannelDefs, normalizeFormulaResult, registerChannel, zeroChannelBag } from './formula-channels'
+import { getChannelDefs, registerChannel } from './formula-channels'
 import {
   PARAM_VOCAB, displayNameOf,
   resolveEffectRef, toCatalogEntry,
@@ -43,38 +42,29 @@ import {
 import { validateBattleEffectDefs } from './effect-validate'
 import type { EffectOrigin, EffectValue, ResolvedEffect } from './effect-entry'
 import {
-  instantiateSkill, instantiateZone,
-  makeZoneEffect, maxValue, toSnapshot, zeroOverlay, zeroStats,
-  type BattleTrigger, type PhaseEffect, type StatOverlay, type ZoneEffect,
+  instantiateZone,
+  makeZoneEffect, maxValue, toSnapshot, zeroOverlay,
+  type ZoneEffect,
 } from './effect-instance'
 import {
-  addOverlays, callHook, callHookAsync, channelBagOf, clearFormulaHistory,
-  getApplyHandlerNames, getBattleAction, getBattleActionNames,
-  getCharName, getFormulaCount, getFormulaDetail, getFormulaHistory, getFormulasSince,
-  getLastFormula, recordFormula, registerCombatRuleSet, registerSkillCostProvider,
-  resetCombatRuntime, resolveSkillCost, runChainHooks, runFormulaHook, setFormulaDetail,
+  MAX_JOB_DEPTH,
+  clearFormulaHistory, getApplyHandlerNames, getBattleActionNames, getFormulaDetail,
+  getFormulaHistory, getLastFormula, recordFormula, registerCombatRuleSet,
+  registerSkillCostProvider, resetCombatRuntime, resolveSkillCost, runChainHooks,
+  setFormulaDetail, getCharName,
 } from './runtime'
-import type {
-  AttackJob, CombatRuleSet, CombatScene, Combatant, HitResult, SkillCostProvider,
-} from './types'
+import { getCurrentCombat, setCurrentCombat } from './combat-state'
+import { endCombat } from './lifecycle'
+import { applyDamageTo, executePlayerAction } from './action-pipeline'
+import { advanceTurn, nextTurn } from './turn-loop'
+import type { CombatRuleSet, CombatScene, Combatant, SkillCostProvider } from './types'
 
 export type { AttackJob, Combatant, CombatScene, SkillCostProvider } from './types'
 export { __resetSkillCostProviders } from './runtime'
+export { checkBattleEnd, endCombat } from './lifecycle'
+export { applyDamageTo } from './action-pipeline'
 
 // ── 类型定义 ────────────────────────────────────────────────────────────
-
-interface PhaseCtx {
-  combat: CombatScene
-  job: AttackJob | null
-  attacker: Combatant
-  defender: Combatant
-  pendingDamage: number
-  includeSkillEffects: boolean   // 攻击方相位：技能自带效果条目参与
-  skillDef?: any
-  skillLevel?: number
-  canceledRef?: { canceled: boolean }
-  blockedRef?: { blocked: boolean }   // action_pre：禁止本次行动（禁技）
-}
 
 /** 缺省施加器：按条目规格直接挂载到目标（来源沿用"词条实例"的 origin） */
 async function defaultMountApply(a: any): Promise<void> {
@@ -89,13 +79,8 @@ async function defaultMountApply(a: any): Promise<void> {
 export function __resetCombatModule(): void {
   resetCombatRuntime()
   registerCombatRuleSet({ id: 'combat-base-mount', appliers: { mount: defaultMountApply } })
-  currentCombat = null
+  setCurrentCombat(null)
 }
-
-let currentCombat: CombatScene | null = null
-
-// 递归深度上限（合同：64 层强制断链）
-const MAX_JOB_DEPTH = 64
 
 // ── onLoad：effect type 注册 ─────────────────────────────────────────────
 
@@ -116,9 +101,10 @@ export function onLoad(_ctx: PluginContext): void {
     const targetIds = execCtx._targetIds as string[]
     for (const targetId of targetIds) {
       const dmg = params?.value ?? params?.amount ?? 1
-      if (currentCombat && currentCombat.combatants.has(targetId)) {
-        const tt = currentCombat.combatants.get(targetId)!
-        await applyDamageTo(currentCombat, tt, dmg, {
+      const combat = getCurrentCombat()
+      if (combat && combat.combatants.has(targetId)) {
+        const tt = combat.combatants.get(targetId)!
+        await applyDamageTo(combat, tt, dmg, {
           source: execCtx.sourceId ?? 'system', kind: 'external',
         })
       } else {
@@ -144,7 +130,8 @@ export function onLoad(_ctx: PluginContext): void {
 
 export function onEnable(ctx: PluginContext): void {
   registerSkipRule('in_combat', (charId: string) => {
-    return !!currentCombat && currentCombat.participants.includes(charId)
+    const combat = getCurrentCombat()
+    return !!combat && combat.participants.includes(charId)
   })
 
   // 战斗效果库条目校验（加载期 + mod 热重载后；语义见 effect-validate.ts）
@@ -162,31 +149,33 @@ export function onEnable(ctx: PluginContext): void {
       registerSkillCostProvider(fn)
     },
     getCombatContext: (): any => {
-      if (!currentCombat) return null
+      const combat = getCurrentCombat()
+      if (!combat) return null
       return {
-        enemies: currentCombat.enemies,
-        allies: currentCombat.allies,
-        target: currentCombat.target,
+        enemies: combat.enemies,
+        allies: combat.allies,
+        target: combat.target,
       }
     },
     // 战斗状态快照（UI/自定义脚本/子插件读取）
     getCombatState: (): any => {
-      if (!currentCombat) return null
+      const combat = getCurrentCombat()
+      if (!combat) return null
       const state: any = {
-        round: currentCombat.round,
-        order: [...currentCombat.order],
-        orderIndex: currentCombat.orderIndex,
-        enemies: [...currentCombat.enemies],
-        allies: [...currentCombat.allies],
-        target: currentCombat.target,
+        round: combat.round,
+        order: [...combat.order],
+        orderIndex: combat.orderIndex,
+        enemies: [...combat.enemies],
+        allies: [...combat.allies],
+        target: combat.target,
         combatants: {},
       }
-      for (const [id, c] of currentCombat.combatants) {
+      for (const [id, c] of combat.combatants) {
         state.combatants[id] = {
           entityId: id,
           hp: c.hp, maxHp: c.maxHp, mp: c.mp, maxMp: c.maxMp,
           absorbedMaxMp: c.absorbedMaxMp, dead: c.dead,
-          extraTurns: currentCombat.extraTurns.get(id) ?? 0,
+          extraTurns: combat.extraTurns.get(id) ?? 0,
           stats: { ...c.stats },
           channels: { ...c.channels },
           effects: c.zone.map(toSnapshot),
@@ -200,13 +189,13 @@ export function onEnable(ctx: PluginContext): void {
     },
     // 效果区内部操作（combatant_init 编译钩子用——战斗进行中直接加效果条目）
     addZoneEffect: (entityId: string, partial: any): void => {
-      const c = currentCombat?.combatants.get(entityId)
+      const c = getCurrentCombat()?.combatants.get(entityId)
       if (!c) return
       c.zone.push(makeZoneEffect({ ...partial, sourceId: partial.sourceId ?? entityId }))
       recalcStats(c)
     },
     recalcStats: (entityId: string): void => {
-      const c = currentCombat?.combatants.get(entityId)
+      const c = getCurrentCombat()?.combatants.get(entityId)
       if (c) recalcStats(c)
     },
     // 已注册战斗动作名（数据校验用）
@@ -223,7 +212,7 @@ export function onEnable(ctx: PluginContext): void {
      * origin 决定 UI 里的来源分组（passive / talent）。
      */
     addResolvedEffect: (entityId: string, entry: ResolvedEffect, opts?: any): void => {
-      const c = currentCombat?.combatants.get(entityId)
+      const c = getCurrentCombat()?.combatants.get(entityId)
       if (!c || !entry) return
       c.zone.push(instantiateZone(entry, {
         id: opts?.id ?? entry.id,
@@ -239,10 +228,11 @@ export function onEnable(ctx: PluginContext): void {
      * value/turns 可覆盖（如毒施加器算出的 M 快照）；origin 缺省沿用调用链的来源。
      */
     mountResolved: async (entityId: string, entry: ResolvedEffect, opts?: any): Promise<any> => {
-      if (!currentCombat) return null
-      const c = currentCombat.combatants.get(entityId)
+      const combat = getCurrentCombat()
+      if (!combat) return null
+      const c = combat.combatants.get(entityId)
       if (!c || !entry) return null
-      return mountInstance(currentCombat, c, entry, {
+      return mountInstance(combat, c, entry, {
         sourceId: opts?.sourceId ?? entityId,
         valueOverride: opts?.value,
         turnsOverride: opts?.turns,
@@ -255,8 +245,9 @@ export function onEnable(ctx: PluginContext): void {
      * params 走参数白名单覆盖（stacks/value/merge…），value/turns 为便捷覆盖。
      */
     mountEffect: async (entityId: string, effectId: string, opts?: any): Promise<any> => {
-      if (!currentCombat) return null
-      const c = currentCombat.combatants.get(entityId)
+      const combat = getCurrentCombat()
+      if (!combat) return null
+      const c = combat.combatants.get(entityId)
       if (!c) return null
       const r = resolveEffectRef(
         opts?.params ? { effect: effectId, ...opts.params } : { effect: effectId },
@@ -269,7 +260,7 @@ export function onEnable(ctx: PluginContext): void {
         })
         return null
       }
-      return mountInstance(currentCombat, c, r.entry, {
+      return mountInstance(combat, c, r.entry, {
         sourceId: opts?.sourceId ?? entityId,
         valueOverride: opts?.value,
         turnsOverride: opts?.turns,
@@ -279,10 +270,11 @@ export function onEnable(ctx: PluginContext): void {
     },
     /** 直接扣血（子插件自定义伤害阶段：毒 DoT 等）——走死亡相位/复活/(可选)受伤害后相位 */
     applyDamage: async (entityId: string, amount: number, opts?: any): Promise<void> => {
-      if (!currentCombat) return
-      const c = currentCombat.combatants.get(entityId)
+      const combat = getCurrentCombat()
+      if (!combat) return
+      const c = combat.combatants.get(entityId)
       if (!c) return
-      await applyDamageTo(currentCombat, c, amount, {
+      await applyDamageTo(combat, c, amount, {
         source: opts?.source ?? 'system',
         kind: opts?.kind ?? 'periodic',
         triggerTakenPhase: !!opts?.triggerTakenPhase,
@@ -315,7 +307,8 @@ export function onEnable(ctx: PluginContext): void {
     },
     // RNG 注入（测试确定性）
     setRng: (fn: () => number): void => {
-      if (currentCombat) currentCombat.rng = fn
+      const combat = getCurrentCombat()
+      if (combat) combat.rng = fn
     },
     start: async (enemies: string[], allies: string[]): Promise<void> => {
       await startCombat(enemies, allies, allies[0])
@@ -324,9 +317,9 @@ export function onEnable(ctx: PluginContext): void {
     // 新签名 executeAction(actor, { type:'skill', skillId?, targetId? })
     executeAction: async (actorId: string, actionOrOptions: any, targetId?: string): Promise<void> => {
       if (typeof actionOrOptions === 'object' && actionOrOptions !== null) {
-        await executePlayerAction(actorId, actionOrOptions)
+        await executePlayerAction(actorId, actionOrOptions, advanceTurn)
       } else if (actionOrOptions === 'attack') {
-        await executePlayerAction(actorId, { type: 'skill', skillId: null, targetId })
+        await executePlayerAction(actorId, { type: 'skill', skillId: null, targetId }, advanceTurn)
       } else if (actionOrOptions === 'flee') {
         await endCombat('', 'fled')
       }
@@ -348,12 +341,13 @@ export function onEnable(ctx: PluginContext): void {
     handler: async (execCtx: any) => {
       const actorId = execCtx?.gameStore?.player?.id
       const targetId = execCtx?.uiStore?.selectedCharacterId ?? firstAliveEnemy()
-      if (!actorId || !targetId || !currentCombat) return
-      if (!currentCombat.enemies.includes(targetId)) {
+      const combat = getCurrentCombat()
+      if (!actorId || !targetId || !combat) return
+      if (!combat.enemies.includes(targetId)) {
         narrativeLog.write(`${getCharName(actorId)} 不能攻击 ${getCharName(targetId)}，不在战斗中`, 'combat', 'combat-base')
         return
       }
-      await executePlayerAction(actorId, { type: 'skill', skillId: null, targetId })
+      await executePlayerAction(actorId, { type: 'skill', skillId: null, targetId }, advanceTurn)
     },
   }
   ctx.commands.register(attackCmd)
@@ -366,7 +360,7 @@ export function onEnable(ctx: PluginContext): void {
     priority: 90,
     source: 'plugin:combat-base',
     handler: async () => {
-      if (currentCombat) {
+      if (getCurrentCombat()) {
         await endCombat('', 'fled')
       }
     },
@@ -380,13 +374,13 @@ export function onEnable(ctx: PluginContext): void {
   })
 
   ctx.events.on('game:load', () => {
-    currentCombat = null
+    setCurrentCombat(null)
     // 读档清扫战斗期属性修正：读档会丢弃战斗（战斗状态不入档），但**修正条目是持久化字段**
     // （char.attr_mods 随存档整对象往返），而 combat: 条目没有 expiresAt——它的生命周期**只**由
     // endCombat 清理。于是"战斗中存档 → 读档"会让修正**活过它的来源**：pagehide 自动存档与崩溃
     // 存档在战斗中同样触发（模式门控只挡手动存档/退出标题），mod 脚本还能直调 saveGame →
     // 关掉标签页再进来，角色就带着战斗 buff 逛街，直到下一场战斗才自愈（而"下一场战斗"可能永远不来）。
-    // 参战者表读档后已不存在（currentCombat 已丢），故只能扫**角色池**整批清 combat: 前缀。
+    // 参战者表读档后已不存在（当前战斗已丢），故只能扫**角色池**整批清 combat: 前缀。
     for (const entity of entitySystem.getAll('character')) {
       removeRuntimeModsByPrefix(entity, 'combat:')
     }
@@ -402,7 +396,7 @@ async function startCombat(enemies: string[], allies: string[], _sourceId: strin
     narrativeLog.write('时停中无法开始战斗——时间尚未流动', 'system', 'combat-base')
     return
   }
-  if (currentCombat) {
+  if (getCurrentCombat()) {
     await endCombat('', 'interrupted')
   }
   const participants = [...allies, ...enemies]
@@ -410,7 +404,7 @@ async function startCombat(enemies: string[], allies: string[], _sourceId: strin
   // 公式明细：新战斗清空（保留上一场便于战后查看的语义由 clearFormulaHistory 显式调用）
   clearFormulaHistory()
 
-  currentCombat = {
+  setCurrentCombat({
     participants,
     enemies: [...enemies],
     allies: [...allies],
@@ -426,8 +420,8 @@ async function startCombat(enemies: string[], allies: string[], _sourceId: strin
     target: enemies[0] ?? null,
     actionOverlay: zeroOverlay(),
     actionOverlayOwner: null,
-  }
-  const scene = currentCombat
+  })
+  const scene = getCurrentCombat()!
 
   // 构建战斗实体（战斗隔离值 + 效果区初始化）
   for (const id of participants) {
@@ -437,7 +431,7 @@ async function startCombat(enemies: string[], allies: string[], _sourceId: strin
         source: 'combat-base', severity: 'error',
         message: `战斗参与者 '${id}' 不是有效角色，战斗中止`,
       })
-      currentCombat = null
+      setCurrentCombat(null)
       return
     }
     scene.combatants.set(id, c)
@@ -470,7 +464,7 @@ export async function mountInstance(
   entry: ResolvedEffect,
   opts: { sourceId: string; valueOverride?: EffectValue; turnsOverride?: number; origin?: EffectOrigin; originId?: string },
 ): Promise<ZoneEffect | null> {
-  if (!currentCombat || combat !== currentCombat) return null
+  if (getCurrentCombat() !== combat) return null
   const spec = entry.spec
   const value = opts.valueOverride ?? spec.value
   const origin: EffectOrigin = opts.origin ?? 'system'
@@ -530,847 +524,11 @@ function reportMount(owner: Combatant, inst: ZoneEffect): void {
   narrativeLog.write(`${getCharName(owner.entityId)} 被挂上【${inst.displayName ?? inst.id}】${turns}`, 'combat', 'combat-base')
 }
 
-// ── 回合循环 ─────────────────────────────────────────────────────────────
-
-function aliveActors(combat: CombatScene): string[] {
-  return combat.participants.filter(id => {
-    const c = combat.combatants.get(id)
-    return c && !c.dead && c.hp > 0
-  })
-}
-
-// 轻功碾压连动：先攻比值每翻一倍多一次行动（2 倍 +1、4 倍 +2、8 倍 +3…），封顶后快方每轮最多 1+3 = 4 次行动。
-// 调平衡改这一行即可（刻意不做数据配置/API——避免新增数据桶）。
-const EXTRA_TURN_CAP = 3
-
-/** 先攻比值 → 本轮额外行动次数（采样时机 = 轮初，与「缓慢下一轮生效」同源） */
-function extraTurnsFor(own: number, bestOpponent: number): number {
-  if (!(own > 0)) return 0                        // 自己没先攻（含 NaN/负）→ 谈不上碾压
-  if (!(bestOpponent > 0)) return EXTRA_TURN_CAP  // 对方先攻 ≤ 0 → 比值无穷 = 满档
-  // 容差：0.6/0.3 = 1.9999999999999998，不补容差会把「正好 2/4/8 倍」判低一档
-  const tiers = Math.floor(Math.log2(own / bestOpponent) + 1e-9)
-  return Math.min(Math.max(tiers, 0), EXTRA_TURN_CAP)
-}
-
-// 每轮重排行动序（initiative 钩子；平速 rng）+ 先攻碾压连动（按展开后的行动序连续行动）
-// 每个参战者只求值一次（排序比较器内多次调用会重复触发钩子/明细记录，且带状态钩子结果不稳定）
-function buildRound(combat: CombatScene): void {
-  const alive = aliveActors(combat)
-  const initiative = new Map<string, number>()
-  for (const id of alive) {
-    const c = combat.combatants.get(id)
-    const channels = { source: channelBagOf(c), target: zeroChannelBag() }
-    const norm = normalizeFormulaResult(callHook('initiative', { sourceId: id, combat, source: c, channels }))
-    initiative.set(id, norm.value)
-    recordFormula({ hook: 'initiative', sourceId: id, parts: norm.parts, channels, value: norm.value })
-  }
-  const order = alive.slice().sort((a, b) => {
-    const ia = initiative.get(a) ?? 0
-    const ib = initiative.get(b) ?? 0
-    if (ia === ib) return combat.rng() < 0.5 ? -1 : 1
-    return ib - ia
-  })
-  // 碾压连动：跟**对方存活者中最快的先攻**比（必须碾过对方全员）；档位轮初冻结，轮中先攻变化下一轮生效
-  const isFoe = (a: string, b: string): boolean => combat.allies.includes(a) !== combat.allies.includes(b)
-  const extras = new Map<string, number>()
-  const expanded: string[] = []
-  for (const id of order) {
-    const foes = alive.filter(o => o !== id && isFoe(id, o))
-    const extra = foes.length
-      ? extraTurnsFor(initiative.get(id) ?? 0, Math.max(...foes.map(o => initiative.get(o) ?? 0)))
-      : 0
-    extras.set(id, extra)
-    for (let i = 0; i <= extra; i++) expanded.push(id)
-  }
-  combat.round++
-  combat.order = expanded
-  combat.extraTurns = extras
-  combat.orderIndex = 0
-  narrativeLog.write(`—— 第 ${combat.round} 轮 ——`, 'combat', 'combat-base')
-  for (const [id, extra] of extras) {
-    if (extra > 0) {
-      narrativeLog.write(`轻功碾压——${getCharName(id)} 本轮连动 ${extra} 次（共 ${extra + 1} 次行动）`, 'combat', 'combat-base')
-    }
-  }
-}
-
-async function nextTurn(): Promise<void> {
-  if (!currentCombat) return
-  const combat = currentCombat
-  if (await checkBattleEnd()) return
-
-  if (combat.orderIndex >= combat.order.length) {
-    buildRound(combat)
-  }
-  // 防御性跳死（复活时序等边界）
-  let guard = 0
-  while (combat.orderIndex < combat.order.length) {
-    const c = combat.combatants.get(combat.order[combat.orderIndex])
-    if (c && !c.dead && c.hp > 0) break
-    combat.orderIndex++
-    if (++guard > combat.participants.length * 3 + 1) break
-  }
-  if (combat.orderIndex >= combat.order.length) {
-    if (await checkBattleEnd()) return
-    buildRound(combat)
-  }
-  const actorId = combat.order[combat.orderIndex]
-  const actor = combat.combatants.get(actorId)!
-  if (actor.dead || actor.hp <= 0) { await advanceTurn(); return }
-
-  // 回合初相位（毒结算/到期削减在相位后）
-  await runPhase(combat, 'turn_start', actor, makePhaseCtx(combat, null, actor, actor))
-  tickDurations(actor, 'turn_start')
-  if (!currentCombat) return
-  if (await checkBattleEnd()) return
-  if (actor.dead || actor.hp <= 0) { await advanceTurn(); return }
-
-  await runChainHooks('turn_start', { actorId, combat })
-
-  // 玩家或玩家控制的队友 → 回 IDLE 等指令
-  if (combat.allies.includes(actorId)) {
-    narrativeLog.write(`轮到 ${getCharName(actorId)} 行动。`, 'combat', 'combat-base')
-    return
-  }
-  // NPC 自动行动
-  await npcAutoAction(actorId)
-  if (!currentCombat) return
-  await advanceTurn()
-}
-
-async function advanceTurn(): Promise<void> {
-  if (!currentCombat) return
-  const combat = currentCombat
-  const actorId = combat.order[combat.orderIndex]
-  const actor = combat.combatants.get(actorId)
-  if (actor) {
-    await runPhase(combat, 'turn_end', actor, makePhaseCtx(combat, null, actor, actor))
-    await runChainHooks('turn_end', { actorId, combat })
-    // turn_end 结算的条目在相位之后再扣时长（turns = N 恰好结算 N 次）
-    if (currentCombat === combat) tickDurations(actor, 'turn_end')
-  }
-  combat.orderIndex++
-  await nextTurn()
-}
-
-// 回合初/回合末的 duration 扣减（相位结算之后）
-// 分桶规则：settle === 'turn_end' 的条目在 turn_end 相位之后扣，其余在 turn_start 相位之后扣
-// ——保证 turns = N 对两种结算相位都恰好结算 N 次（与施加时机无关）
-function tickDurations(c: Combatant, phase: 'turn_start' | 'turn_end'): void {
-  let changed = false
-  for (let i = c.zone.length - 1; i >= 0; i--) {
-    const inst = c.zone[i]
-    if (typeof inst.duration !== 'object') continue
-    const bucket = inst.trigger === 'turn_end' ? 'turn_end' : 'turn_start'
-    if (bucket !== phase) continue
-    inst.remainingTurns--
-    if (inst.remainingTurns <= 0) {
-      c.zone.splice(i, 1)
-      changed = true
-    }
-  }
-  if (changed) recalcStats(c)
-}
-
-// ── 行动执行 ─────────────────────────────────────────────────────────────
-
-// 玩家侧行动（指令/API 入口）
-type ActionChoice =
-  | { type: 'flee' }
-  | { type: 'attack'; targetId: string }
-  | { type: 'skill'; skillId: string | null; targetId: string }
-
-type ActionOutcome = 'acted' | 'blocked' | 'retry' | 'fled'
-
-interface PerformOptions {
-  /** 玩家路径把选择的目标写回 combat.target（NPC 随机目标不写） */
-  setTarget?: boolean
-  /** NPC 路径在默认攻击时补一条日志（玩家路径不补） */
-  announceDefaultAttack?: boolean
-  /** combat:turn 的 action 归类沿用各自旧口径 */
-  npcEventStyle?: boolean
-}
-
-// 行动主体：玩家与 NPC 共用（action_pre → 扣费 → on_use → 攻击 → 事件 → 胜负）
-// 返回结果由调用方决定是否 advanceTurn（玩家命令与 nextTurn 的推进时机不同）。
-async function performAction(
-  actorId: string, choice: ActionChoice, opts: PerformOptions = {},
-): Promise<ActionOutcome> {
-  if (!currentCombat) return 'retry'
-  const combat = currentCombat
-  const actor = combat.combatants.get(actorId)
-  if (!actor || actor.dead) return 'retry'
-
-  if (choice.type === 'flee') {
-    await endCombat('', 'fled')
-    return 'fled'
-  }
-
-  const targetId = choice.targetId
-  if (!targetId || !combat.combatants.has(targetId)) {
-    narrativeLog.write('没有攻击目标。', 'combat', 'combat-base')
-    return 'retry'
-  }
-  if (opts.setTarget) combat.target = targetId
-
-  // 技能校验（无 skillId = 默认攻击）
-  const skillId = choice.type === 'skill' ? choice.skillId : null
-  const skillDef = skillId ? getAbilities()[skillId] : null
-  if (skillId && !skillDef) {
-    errorReporter.reportDedup(`combat-skill:${skillId}`, {
-      source: 'combat-base', severity: 'warning',
-      message: `技能 '${skillId}' 不存在，行动被拒绝`,
-    })
-    return 'retry'
-  }
-  // 消耗校验（默认攻击无消耗；技能未写 cost 时由蓝耗提供者按品级给）
-  const cost = resolveSkillCost(actorId, skillId, skillDef)
-  if (actor.mp < cost) {
-    narrativeLog.write(`${getCharName(actorId)} 内力不足，无法使用 ${skillDef?.name ?? skillId}（需 ${cost}）`, 'combat', 'combat-base')
-    return 'retry'
-  }
-
-  const skillLevel = getSkillLevel(actorId, skillId ?? '')
-  const formulaStart = getFormulaCount()
-
-  // action_pre 相位：用技能前生效的效果（禁技 action_block / 对该技能加成 modify_stat·modify_channel）
-  // 注意在扣消耗之前——被禁则内力不扣、**该次行动作废（轮到下一位）**，玩家与 NPC 一致
-  const blockedRef = { blocked: false }
-  combat.actionOverlay = zeroOverlay()
-  combat.actionOverlayOwner = actorId
-  combat.extraAttacksLeft = 1
-  await runPhase(combat, 'action_pre', actor, makePhaseCtx(combat, null, actor, combat.combatants.get(targetId) ?? actor, {
-    skillDef, skillLevel, blockedRef,
-  }), combat.actionOverlay)
-  if (!currentCombat) return 'retry'
-  if (blockedRef.blocked) return 'blocked'
-
-  if (cost > 0) actor.mp -= cost
-  if (skillDef) {
-    narrativeLog.write(`${getCharName(actorId)} 使用 ${skillDef.name ?? skillId}！`, 'combat', 'combat-base')
-  } else if (opts.announceDefaultAttack) {
-    narrativeLog.write(`${getCharName(actorId)} 攻击了 ${getCharName(targetId)}！`, 'combat', 'combat-base')
-  }
-
-  const result: any = { damage: 0, hits: 0, crits: 0 }
-
-  // on_use 效果（蓄势类：蛤蟆功）
-  await runPhase(combat, 'on_use', actor, makePhaseCtx(combat, null, actor, actor, { skillDef, skillLevel }))
-  if (!currentCombat) return 'retry'
-  combat.depthBudget = MAX_JOB_DEPTH
-
-  // 有 power（或子插件判定为攻击技）= 攻击技；否则 = 增益/架势技（本回合不攻击）
-  const isAttack = (await callHookAsync('is_attack_skill', { skill: skillDef }))
-    ?? (typeof skillDef?.power === 'number')
-  if (skillDef && isAttack) {
-    const totals = await battleRunAction(actorId, skillId, targetId, skillLevel)
-    result.damage = totals.damage
-    result.hits = totals.hits
-    result.crits = totals.crits
-  } else if (!skillDef) {
-    const totals = await battleRunAction(actorId, null, targetId, skillLevel)
-    result.damage = totals.damage
-    result.hits = totals.hits
-    result.crits = totals.crits
-  }
-  result.formulas = getFormulasSince(formulaStart)
-
-  // 注释：技能使用事件（2026-09-23 秘籍-技能系统）——"这一次真的用了这招"的**唯一**判定点：
-  // 内力已扣、on_use 已跑完、行动未被 action_block 作废。**不论命中与否都发出**
-  // （经验是"练招"的报酬，不是"打中"的报酬）；默认攻击（skillId=null）不发。
-  // 谁积累技能经验由监听方（manual-system 的闸门：玩家/在队）决定，本插件不做判断。
-  if (skillId) await emitSkillUsed(actorId, skillId, targetId, result, skillLevel)
-
-  const actionKind = opts.npcEventStyle
-    ? (skillDef ? 'skill' : 'attack')
-    : (skillId ? (skillDef?.power !== undefined ? 'skill' : 'skill_buff') : 'attack')
-  await eventBus.emit('combat:turn', {
-    actor: actorId,
-    action: actionKind,
-    skillId,
-    target: targetId,
-    result,
-  })
-  await checkBattleEnd()
-  return 'acted'
-}
-
-// 玩家侧行动（指令/API 入口）：回合校验 + 目标缺省 + 推进时机
-async function executePlayerAction(actorId: string, options: { type: string; skillId?: string | null; targetId?: string }): Promise<void> {
-  if (!currentCombat) return
-  const combat = currentCombat
-  const actor = combat.combatants.get(actorId)
-  if (!actor || actor.dead) return
-  // 必须是当前行动者（玩家或玩家控制的队友）
-  if (combat.order[combat.orderIndex] !== actorId) {
-    narrativeLog.write(`还没轮到 ${getCharName(actorId)}。`, 'combat', 'combat-base')
-    return
-  }
-  if (options.type === 'flee') {
-    await performAction(actorId, { type: 'flee' })
-    return
-  }
-  const targetId = options.targetId ?? combat.target ?? combat.enemies[0] ?? null
-  if (!targetId || !combat.combatants.has(targetId)) {
-    narrativeLog.write('没有攻击目标。', 'combat', 'combat-base')
-    return
-  }
-  const choice: ActionChoice = options.type === 'skill' || options.skillId
-    ? { type: 'skill', skillId: options.skillId ?? null, targetId }
-    : { type: 'attack', targetId }
-  const outcome = await performAction(actorId, choice, { setTarget: true })
-  if (outcome === 'acted' || outcome === 'blocked') await advanceTurn()
-}
-
-// NPC 自动行动——MVP 随机选可用主动技能（或默认攻击）打随机敌方
-async function npcAutoAction(actorId: string): Promise<void> {
-  if (!currentCombat) return
-  const combat = currentCombat
-  const actor = combat.combatants.get(actorId)
-  if (!actor || actor.dead) return
-  const aliveTargets = combat.allies.filter(id => {
-    const c = combat.combatants.get(id)
-    return c && c.hp > 0
-  })
-  if (aliveTargets.length === 0) return
-  const targetId = aliveTargets[Math.floor(combat.rng() * aliveTargets.length)]
-
-  const usable = getUsableSkills(actorId, actor.mp)
-  const pick = usable.length > 0 ? usable[Math.floor(combat.rng() * usable.length)] : null
-  const skillId = pick?.id ?? null
-  await performAction(
-    actorId,
-    skillId ? { type: 'skill', skillId, targetId } : { type: 'attack', targetId },
-    { announceDefaultAttack: true, npcEventStyle: true },
-  )
-}
-
-/** 发 `combat:skill_used`（标准事件，战斗域）——payload：
- *  `{ actor, skillId, level, target, result }`。见 executePlayerAction 处的语义注释。 */
-async function emitSkillUsed(
-  actorId: string,
-  skillId: string,
-  targetId: string | null,
-  result: any,
-  level: number,
-): Promise<void> {
-  await eventBus.emit('combat:skill_used', {
-    actor: actorId,
-    skillId,
-    level,
-    target: targetId,
-    result,
-  })
-}
-
-// 可用技能列表（主动、有定义、内力足够）
-function getUsableSkills(actorId: string, mp: number): { id: string; level: number }[] {
-  const char = entitySystem.get('character', actorId) as any
-  if (!char?.abilities) return []
-  const result: { id: string; level: number }[] = []
-  for (const [abilityId, entry] of Object.entries(char.abilities)) {
-    const def = getAbilities()[abilityId]
-    if (!def || def.type !== 'active') continue
-    if (resolveSkillCost(actorId, abilityId, def) > mp) continue
-    result.push({ id: abilityId, level: typeof (entry as any)?.level === 'number' ? (entry as any).level : 0 })
-  }
-  return result
-}
-
-// 行动执行主入口：主攻击作业 + 反击/复读作业队列（迭代执行 + 深度预算）
-async function battleRunAction(
-  actorId: string,
-  skillId: string | null,
-  targetId: string,
-  skillLevel: number,
-): Promise<{ damage: number; hits: number; crits: number }> {
-  if (!currentCombat) return { damage: 0, hits: 0, crits: 0 }
-  const combat = currentCombat
-  combat.depthBudget = MAX_JOB_DEPTH
-  const skillDef = skillId ? getAbilities()[skillId] : null
-  const totals = { damage: 0, hits: 0, crits: 0 }
-
-  const mainJob: AttackJob = { source: actorId, target: targetId, skillId, isCounter: false, isOriginal: true }
-  const mn = await executeJob(combat, mainJob, getJobHits(skillDef), skillLevel, skillDef)
-  totals.damage += mn.damage
-  totals.hits += mn.hits
-  totals.crits += mn.crits
-  // 注：action_end（复读触发）在 executeJob 内对原发行动结算（复读作业同样递归走它）
-  return totals
-}
-
-function getJobHits(skillDef: any): number {
-  return skillDef && typeof skillDef.hits === 'number' && skillDef.hits >= 1 ? skillDef.hits : 1
-}
-
-// 反击/复读作业队列（迭代，不递归）
-async function drainJobs(combat: CombatScene): Promise<void> {
-  while (combat.pendingJobs.length > 0) {
-    if (combat.depthBudget <= 0) {
-      combat.pendingJobs = []
-      errorReporter.report({
-        source: 'combat-base', severity: 'error',
-        message: '战斗结算超过递归深度上限（64），已强制断链',
-        suggestion: '检查联动效果（连绵/反击/反震等）是否构成循环触发',
-      })
-      return
-    }
-    combat.depthBudget--
-    const job = combat.pendingJobs.shift()!
-    if (!currentCombat || combat !== currentCombat) return
-    const target = combat.combatants.get(job.target)
-    if (!target || target.dead || target.hp <= 0) continue
-    const jobSkillDef = job.skillId ? getAbilities()[job.skillId] : null
-    await executeJob(combat, job, getJobHits(jobSkillDef), getSkillLevel(job.source, job.skillId ?? ''), jobSkillDef)
-    if (!currentCombat || combat !== currentCombat) return
-    await checkBattleEnd()
-    if (!currentCombat) return
-  }
-}
-
-// 单作业执行：hits 段 × 完整攻击管线
-async function executeJob(
-  combat: CombatScene,
-  job: AttackJob,
-  hits: number,
-  skillLevel: number,
-  skillDef: any,
-): Promise<{ damage: number; hits: number; crits: number }> {
-  const attacker = combat.combatants.get(job.source)
-  const defender = combat.combatants.get(job.target)
-  const out = { damage: 0, hits: 0, crits: 0 }
-  if (!attacker || !defender) return out
-  if (defender.dead || defender.hp <= 0) return out
-
-  for (let hitIdx = 0; hitIdx < hits; hitIdx++) {
-    if (!currentCombat || combat !== currentCombat) return out
-    if (defender.dead || defender.hp <= 0) {
-      narrativeLog.write(`${getCharName(job.target)} 已倒下，后续 ${hits - hitIdx} 段落空`, 'combat', 'combat-base')
-      break
-    }
-    const r = await executeHit(combat, job, hitIdx, hits, skillLevel, skillDef)
-    out.damage += r.damage
-    out.hits += 1
-    if (r.crit) out.crits += 1
-    await checkBattleEnd()
-    if (!currentCombat) return out
-  }
-  // 作业结束后立即结算队列中的反击
-  await drainJobs(combat)
-  // 原发行动的整招结算完成（action_end：连绵复读递归入口——复读作业同样走这里）
-  if (job.isOriginal && currentCombat === combat) {
-    const atk = combat.combatants.get(job.source)
-    const dfd = combat.combatants.get(job.target)
-    if (atk && dfd) {
-      await runPhase(combat, 'action_end', atk, makePhaseCtx(combat, job, atk, dfd, { skillDef, skillLevel }))
-      await drainJobs(combat)
-    }
-  }
-  return out
-}
-
-// 单段攻击管线（合同：attack_pre → attack_launch → hit_roll → [miss|命中链] → attack_end）
-async function executeHit(
-  combat: CombatScene,
-  job: AttackJob,
-  hitIdx: number,
-  hits: number,
-  skillLevel: number,
-  skillDef: any,
-): Promise<HitResult> {
-  const attacker = combat.combatants.get(job.source)!
-  const defender = combat.combatants.get(job.target)!
-  const baseCtx = makePhaseCtx(combat, job, attacker, defender, { skillDef, skillLevel })
-
-  // a. 出手前 b. 出手时（相位的统计/通道修正作用于本段的命中/暴击/伤害判定）
-  // 起点 = action_pre 相位的叠加（本次行动全部段共享；仅归属者可享——反击/复读作业不得借用）
-  const actionOverlay = combat.actionOverlayOwner === attacker.entityId ? combat.actionOverlay : zeroOverlay()
-  const preOverlay = zeroOverlay()
-  await runPhase(combat, 'attack_pre', attacker, baseCtx, preOverlay)
-  await runPhase(combat, 'attack_launch', attacker, baseCtx, preOverlay)
-
-  // c. 命中判定（命中公式钩子 + hit_roll 相位叠加；不截断——>100 必中 / <0 必 Miss）
-  const hitOverlay = await runPhaseStats(combat, 'hit_roll', attacker, baseCtx)
-  const hitChannels = {
-    source: channelBagOf(attacker, actionOverlay, preOverlay, hitOverlay),
-    target: channelBagOf(defender),
-  }
-  const hitNorm = await runFormulaHook('hit_rate', {
-    source: attacker, target: defender, skill: skillDef, hits, hitIdx, combat, channels: hitChannels,
-  }, 100)
-  const hitRate = hitNorm.value + actionOverlay.hit_bonus + preOverlay.hit_bonus + hitOverlay.hit_bonus
-  recordFormula({
-    hook: 'hit_rate', sourceId: job.source, targetId: job.target, skillId: job.skillId, hitIdx,
-    parts: hitNorm.parts, channels: hitChannels, value: hitRate,
-  })
-  const isHit = combat.rng() * 100 < hitRate
-
-  if (!isHit) {
-    // d. 未命中 → 出手结束
-    await runPhase(combat, 'attack_miss', attacker, baseCtx)
-    await runPhase(combat, 'attack_end', attacker, baseCtx)
-    narrativeLog.write(`${getCharName(defender.entityId)} 闪避了攻击！`, 'combat', 'combat-base')
-    return { damage: 0, crit: false }
-  }
-
-  // e1. 命中：on_hit（攻击方效果：吸收/施加/乘势/增伤——合同 e5 的"双方效果区"
-  // 检查点是 damage_on_target（防御方相位），on_hit 只归攻击方）
-  const onHitOverlay = await runPhaseStats(combat, 'on_hit', attacker, baseCtx)
-  if (!currentCombat || combat !== currentCombat) return { damage: 0, crit: false }
-  const dmgOverlay = await runPhaseStats(combat, 'damage_base', attacker, baseCtx)
-  // 出手前/出手时/命中后/基础伤害相位的统计一并作用于本次伤害（原先 attack_* 相位的修正被静默丢弃）
-  const mergedStats = addOverlays(attacker.stats, actionOverlay, preOverlay, onHitOverlay, dmgOverlay)
-  const baseDamageChannels = {
-    source: channelBagOf(attacker, actionOverlay, preOverlay, onHitOverlay, dmgOverlay, hitOverlay),
-    target: channelBagOf(defender),
-  }
-  const baseNorm = await runFormulaHook('base_damage', {
-    source: attacker, target: defender, skill: skillDef, hits, hitIdx, combat,
-    talentMods: attacker.talentDamageMods, skillLevel, channels: baseDamageChannels,
-  }, 0)
-  const base = Math.max(0, baseNorm.value * (1 + mergedStats.damage_out))
-  recordFormula({
-    hook: 'base_damage', sourceId: job.source, targetId: job.target, skillId: job.skillId, hitIdx,
-    parts: { ...baseNorm.parts, 基础伤害: base, 伤害加成: mergedStats.damage_out },
-    channels: baseDamageChannels, value: base,
-  })
-
-  // e2-e3. 暴击
-  const critOverlay = await runPhaseStats(combat, 'damage_crit', attacker, baseCtx)
-  const critChannels = {
-    source: channelBagOf(attacker, actionOverlay, preOverlay, onHitOverlay, dmgOverlay, hitOverlay, critOverlay),
-    target: channelBagOf(defender),
-  }
-  // 只叠加**相位** overlay——常驻统计值由公式钩子自己读 ctx.source.stats（与上面 hit_rate 对
-  // hit_bonus/dodge_bonus 的处理一致）。此前把 attacker.stats 也并进来，导致常驻
-  // crit_rate/crit_mul 被「钩子读一次 + 这里加一次」双重计费（实测 +50 点变 +100 点、
-  // crit_mul +1.0 变 ×3.5）。damage_out/damage_in 不在此列：那两个键的常驻值由本文件自己应用。
-  const critStats = addOverlays(zeroStats(), actionOverlay, preOverlay, onHitOverlay, dmgOverlay, critOverlay)
-  const critRate = (await runFormulaHook('crit_rate', {
-    source: attacker, target: defender, skill: skillDef, combat, channels: critChannels,
-  }, 0)).value + critStats.crit_rate
-  const isCrit = combat.rng() * 100 < clamp(critRate, 0, 100)
-  const critMul = isCrit
-    ? (await runFormulaHook('crit_mul', {
-        source: attacker, target: defender, skill: skillDef, combat, channels: critChannels,
-      }, 1.5)).value + critStats.crit_mul
-    : 1
-
-  // e4. 浮动（damage_output 相位的统计/通道作用于最终伤害）
-  const outputOverlay = await runPhaseStats(combat, 'damage_output', attacker, baseCtx)
-  const floatChannels = {
-    source: channelBagOf(attacker, actionOverlay, preOverlay, onHitOverlay, dmgOverlay, hitOverlay, critOverlay, outputOverlay),
-    target: channelBagOf(defender),
-  }
-  const floatNorm = await runFormulaHook('float_mul', {
-    combat, source: attacker, target: defender, channels: floatChannels,
-  }, 0.9 + combat.rng() * 0.2)
-  const floatMul = floatNorm.value
-  let pending = Math.max(0, Math.round(base * critMul * floatMul))
-  recordFormula({
-    hook: 'float_mul', sourceId: job.source, targetId: job.target, skillId: job.skillId, hitIdx,
-    parts: { 伤害: base, 暴击率: critRate, 暴击倍率: critMul, 浮动系数: floatMul, 输出伤害: pending },
-    channels: floatChannels, value: pending,
-  })
-  if (isCrit) narrativeLog.write(`**暴击！**`, 'combat', 'combat-base')
-  if (outputOverlay.damage_out) {
-    pending = Math.max(0, Math.round(pending * (1 + outputOverlay.damage_out)))
-  }
-
-  // e5. 伤害落在对方身上（取消类：以柔克刚——priority 最高）
-  const canceledRef: any = { canceled: false }
-  const onTargetCtx = { ...baseCtx, pendingDamage: pending, canceledRef }
-  const onTargetOverlay = await runPhaseStats(combat, 'damage_on_target', defender, onTargetCtx)
-  if (!currentCombat || combat !== currentCombat) return { damage: 0, crit: false }
-  if (canceledRef.canceled) pending = 0
-
-  // e6. 真伤害前（护体减伤/反震/反击）
-  const mitigateOverlay = await runPhaseStats(combat, 'damage_mitigate', defender, { ...onTargetCtx, includeSkillEffects: false })
-  if (!currentCombat || combat !== currentCombat) return { damage: 0, crit: false }
-  const defenderStats = addOverlays(defender.stats, onTargetOverlay, mitigateOverlay)
-  const dmgInReduction = defenderStats.damage_in
-  // 减伤/易伤：正 = 减伤、负 = 易伤（破绽类）。**不截断**——易伤侧无上限（伤害加深可无限叠），
-  // 数据层负责平衡；校验期对 |damage_in| > 3 的条目发 warning。
-  pending = Math.max(0, Math.round(pending * (1 - dmgInReduction)))
-  // e7. −防御（归 0 规则）
-  const attackerFullBag = channelBagOf(attacker, actionOverlay, preOverlay, onHitOverlay, dmgOverlay, hitOverlay, critOverlay, outputOverlay)
-  const defenderChannels = channelBagOf(defender, onTargetOverlay, mitigateOverlay)
-  const defNorm = await runFormulaHook('defense_value', {
-    source: attacker, target: defender, skill: skillDef, combat,
-    channels: { source: attackerFullBag, target: defenderChannels },
-  }, 0)
-  const defVal = defNorm.value
-  const afterDefense = Math.max(0, pending - defVal)
-  // e7.5 最终伤害：**扣防御之后**的最后一道修正（数值链的⑨ → ⑩ 之间）。
-  // 这是"最终伤害 ×0.5 / +N 点"的唯一落点——通道名与语义由上层插件解释（本文件不认识"最终伤害"）。
-  const finalNorm = await runFormulaHook('final_damage', {
-    source: attacker, target: defender, skill: skillDef, combat,
-    channels: { source: attackerFullBag, target: defenderChannels },
-    input: afterDefense,
-  }, afterDefense)
-  const final = Math.max(0, Math.round(finalNorm.value))
-  recordFormula({
-    hook: 'defense_value', sourceId: job.source, targetId: job.target, skillId: job.skillId, hitIdx,
-    parts: {
-      ...defNorm.parts, 减伤: dmgInReduction, 防御: defVal, 扣防前: pending,
-      ...finalNorm.parts, 扣防御后: afterDefense, 最终伤害: final,
-    },
-    channels: { source: attackerFullBag, target: defenderChannels }, value: defVal,
-  })
-
-  // e8. 扣血 + 受伤害后效果
-  // dealt = **实际扣掉的血量**（溢出的过量伤害不计入）——饮血等按实际伤害结算的效果用它
-  let dealt = 0
-  if (final > 0) {
-    dealt = await applyDamageTo(combat, defender, final, { source: job.source, kind: 'hit' })
-  }
-  if (!currentCombat || combat !== currentCombat) return { damage: final, crit: isCrit }
-  if (defender.dead || defender.hp <= 0) {
-    narrativeLog.write(`${getCharName(defender.entityId)} 倒下了！`, 'combat', 'combat-base')
-  } else {
-    await runPhaseStats(combat, 'damage_taken', defender, { ...baseCtx, pendingDamage: dealt })
-  }
-  // 出手结束（命中路径）——pendingDamage = 本段实际扣血量（miss 路径为 0）
-  await runPhase(combat, 'attack_end', attacker, { ...baseCtx, pendingDamage: dealt })
-  return { damage: final, crit: isCrit }
-}
-
-// 扣血 + 死亡处理（检查点：死亡相位 → 复活 → 胜负检查由调用方）
-// 返回**实际扣掉的血量**（0 = 没扣到，如已死亡/伤害为 0/被钳到 0）
-export async function applyDamageTo(
-  combat: CombatScene,
-  target: Combatant,
-  damage: number,
-  opts: { source: string; kind: 'hit' | 'periodic' | 'reflect' | 'external'; triggerTakenPhase?: boolean },
-): Promise<number> {
-  void opts
-  if (damage <= 0 || target.dead) return 0
-  const prev = target.hp
-  target.hp = Math.max(0, target.hp - Math.round(damage))
-  const dealt = prev - target.hp
-  narrativeLog.write(`${getCharName(target.entityId)} 受到 ${Math.round(damage)} 点伤害（HP: ${prev}→${target.hp}）`, 'combat', 'combat-base')
-  if (target.hp <= 0 && !target.dead) {
-    target.dead = true
-    // 死亡相位（神照经等复活，优先于一切）
-    await runPhase(combat, 'death', target, makePhaseCtx(combat, null, target, target))
-    if (target.dead) {
-      narrativeLog.write(`${getCharName(target.entityId)} 力竭倒地。`, 'combat', 'combat-base')
-    }
-  }
-  // 受伤害后相位（周期伤害/毒等"简化流程"的伤害也可声明触发——受伤害后效果照常生效）
-  if (opts.triggerTakenPhase && currentCombat === combat && !target.dead) {
-    await runPhase(combat, 'damage_taken', target, makePhaseCtx(combat, null, target, target, { pendingDamage: dealt }))
-  }
-  // 串行 await：避免多发 character:changed 在异步分发中互相 same-tick 覆盖
-  await eventBus.emit('character:changed', { id: target.entityId })
-  return dealt
-}
-
-// ── 相位执行器 ───────────────────────────────────────────────────────────
-
-function makePhaseCtx(
-  combat: CombatScene, job: AttackJob | null, attacker: Combatant, defender: Combatant,
-  extra?: Partial<PhaseCtx>,
-): PhaseCtx {
-  return {
-    combat, job, attacker, defender, pendingDamage: 0,
-    includeSkillEffects: true, ...extra,
-  }
-}
-
-// 相位（收集效果 + 概率/条件/次数 + 动作分发）
-// overlay 存在时：本相位的统计/通道修正写进该叠加包（attack_pre 等）；
-// 不存在时：动作照常执行，actCtx.overlay = null（回合级相位）。
-async function runPhase(
-  combat: CombatScene, phase: BattleTrigger, owner: Combatant, ctx: PhaseCtx, overlay?: StatOverlay,
-): Promise<void> {
-  if (!currentCombat || combat !== currentCombat) return
-  const candidates = collectPhaseEffects(owner, phase, ctx)
-  for (const effect of candidates) {
-    if (!currentCombat || combat !== currentCombat) break
-    const usesLeft = effect.kind === 'zone'
-      ? effect.usesLeft
-      : (typeof effect.resolved.spec.uses === 'number' ? effect.resolved.spec.uses : null)
-    if (usesLeft !== null && usesLeft <= 0) continue
-    const chance = effect.kind === 'skill' ? effect.chance : 1
-    if (chance < 1 && combat.rng() >= chance) continue
-    if (effect.condition && !evalBattleCondition(effect.condition, ctx, owner)) continue
-    const actCtx: any = {
-      combat, job: ctx.job, self: owner,
-      target: ctx.job ? combat.combatants.get(ctx.job.target) ?? owner : ctx.defender,
-      effect,
-      pendingDamage: ctx.pendingDamage,
-      overlay: overlay ?? null,
-      canceledRef: ctx.canceledRef,
-      blockedRef: ctx.blockedRef,
-      // 通道包（v1.2）：插件自定义动作（如毒 DoT 的「毒伤害」减免）需要读修正
-      channels: {
-        self: channelBagOf(owner, ...(overlay ? [overlay] : [])),
-        target: channelBagOf(ctx.job ? combat.combatants.get(ctx.job.target) : ctx.defender),
-      },
-      skillLevel: ctx.skillLevel,
-    }
-    try {
-      const handler = getBattleAction(effect.action)
-      if (!handler) {
-        errorReporter.reportDedup(`battle-action:${effect.action}`, {
-          source: 'combat-base', severity: 'warning',
-          message: `战斗动作 '${effect.action}' 未注册，跳过`,
-        })
-        continue
-      }
-      await handler(actCtx)
-    } catch (err) {
-      errorReporter.report({
-        source: 'combat-base', severity: 'error',
-        message: `战斗效果 '${effect.id}' (${effect.action}) 执行抛错：${err instanceof Error ? err.message : String(err)}`,
-      })
-    }
-    if (ctx.canceledRef?.canceled) break
-    if (effect.kind === 'zone' && effect.usesLeft !== null && effect.usesLeft > 0) {
-      effect.usesLeft--
-      if (effect.usesLeft <= 0) {
-        const idx = owner.zone.indexOf(effect)
-        if (idx >= 0) owner.zone.splice(idx, 1)
-        recalcStats(owner)
-      }
-    }
-  }
-}
-
-// 统计叠加相位（modify_stat 类 → overlay 临时统计）
-async function runPhaseStats(combat: CombatScene, phase: BattleTrigger, owner: Combatant, ctx: PhaseCtx): Promise<StatOverlay> {
-  const overlay = zeroOverlay()
-  await runPhase(combat, phase, owner, ctx, overlay)
-  return overlay
-}
-
-// 收集相位候选：效果区 + 攻击方技能自带效果条目（min_level 过滤）+ whenSkill 过滤
-function collectPhaseEffects(owner: Combatant, phase: BattleTrigger, ctx: PhaseCtx): PhaseEffect[] {
-  const list: ZoneEffect[] = owner.zone.filter(z => z.trigger === phase)
-  // 技能 id 优先取作业，on_use 等行动前相位未建作业时回退 ctx.skillDef
-  const skillId = ctx.job?.skillId ?? (ctx.skillDef as any)?.id ?? null
-  // whenSkill：条目只在施展该技能时参与（不改变 skill 字段原有的"反击用技能"语义）
-  const applicable = skillId ? list : list.filter(z => !z.whenSkill)
-  const filtered: PhaseEffect[] = applicable.filter(z => !z.whenSkill || z.whenSkill === skillId)
-  if (ctx.includeSkillEffects && skillId && ctx.attacker.entityId === owner.entityId) {
-    const def = getAbilities()[skillId]
-    const effects = def?.battle_effects as BattleEffectDef[] | undefined
-    if (Array.isArray(effects)) {
-      const level = getSkillLevel(owner.entityId, skillId)
-      for (const rawEntry of effects) {
-        if (!rawEntry) continue
-        const r = resolveEffectRef(rawEntry, getBattleEffects())
-        if (!r.ok) {
-          errorReporter.reportDedup(`battle-ref:${skillId}:${JSON.stringify(rawEntry)}`, {
-            source: 'combat-base', severity: 'error',
-            message: `技能 '${skillId}' 的战斗效果引用无效：${r.error}`,
-            suggestion: '检查 definitions/battle-effects.toml 的 [effects] 表',
-          })
-          continue
-        }
-        const e = r.entry
-        if (e.at !== phase) continue
-        if (typeof e.spec.minLevel === 'number' && level < e.spec.minLevel) continue
-        filtered.push(instantiateSkill(e, {
-          id: `${skillId}#${e.id}`,
-          trigger: phase,
-          chance: e.chance,
-          resolved: e,
-          origin: 'skill',
-          originId: skillId,
-          sourceId: owner.entityId,
-        }))
-      }
-    }
-  }
-  // 反击链一层：反击产生的攻击，对方反击类效果（取消/反震/反击）不参与结算
-  if (ctx.job?.isCounter && (phase === 'damage_on_target' || phase === 'damage_mitigate')) {
-    return filtered.filter(z => z.action !== 'cancel' && z.action !== 'counter' && z.action !== 'reflect')
-      .sort((a, b) => b.priority - a.priority)
-  }
-  return filtered.sort((a, b) => b.priority - a.priority)
-}
-
-// 战斗条件（内置字面量）
-function evalBattleCondition(condition: string, ctx: PhaseCtx, owner: Combatant): boolean {
-  const has = (who: Combatant, cat: 'buff' | 'debuff') => who.zone.some(z => z.category === cat)
-  const target = ctx.job ? (ctx.combat.combatants.get(ctx.job.target) ?? owner) : ctx.defender
-  switch (condition.trim()) {
-    case 'target_has_debuff': return has(target, 'debuff')
-    case 'target_has_buff': return has(target, 'buff')
-    case 'self_has_debuff': return has(owner, 'debuff')
-    case 'self_has_buff': return has(owner, 'buff')
-    default:
-      errorReporter.reportDedup(`battle-cond:${condition}`, {
-        source: 'combat-base', severity: 'warning',
-        message: `未识别的战斗条件 '${condition}'，按通过处理`,
-        suggestion: '当前支持：target_has_debuff / target_has_buff / self_has_debuff / self_has_buff',
-      })
-      return true
-  }
-}
-
-// ── 胜负与回写 ───────────────────────────────────────────────────────────
-
-export async function checkBattleEnd(): Promise<boolean> {
-  if (!currentCombat) return false
-  const combat = currentCombat
-  const enemyAlive = combat.enemies.some(id => {
-    const c = combat.combatants.get(id)
-    return c && c.hp > 0 && !c.dead
-  })
-  const allyAlive = combat.allies.some(id => {
-    const c = combat.combatants.get(id)
-    return c && c.hp > 0 && !c.dead
-  })
-
-  if (!allyAlive && !enemyAlive) {
-    await endCombat('enemies', 'lose') // 同归于尽 → 判败
-    return true
-  }
-  if (!enemyAlive) {
-    await endCombat('allies', 'win')
-    return true
-  }
-  if (!allyAlive) {
-    await endCombat('enemies', 'lose')
-    return true
-  }
-  return false
-}
-
-// 结束战斗：效果区全清不回写（本场限定）；hp/mp/permanent 吸收回写实体
-async function endCombat(winner: string, outcome: string): Promise<void> {
-  if (!currentCombat) return
-  const combat = currentCombat
-  const participants = combat.participants
-  currentCombat = null
-
-  for (const c of combat.combatants.values()) {
-    await writeBackCombatant(c)
-    // 临时属性修正整批撤销（本场限定）：放在回写**之后**、且刻意不放进 writeBackCombatant——
-    // 那个函数的职责是 hp/mp 与 permanent 吸收的**基础值域**读-改-写，与"清临时修正"是两件事；
-    // 混在一起以后容易再引入基础值污染。按前缀清（而非逐条）确保效果区已不可考时也能清干净。
-    const entity = entitySystem.get('character', c.entityId)
-    if (entity) removeRuntimeModsByPrefix(entity, 'combat:')
-  }
-
-  await gameContext.exitMode()
-  // 注释：payload 增 `enemies`（2026-09-23 秘籍-经验经济）——胜负经验的结算需要"打败了谁"
-  // （数值取各敌方的血量上限）。participants 保持原样；enemies = 本场敌方实体 ID（含已阵亡者）。
-  await eventBus.emit('combat:end', { winner, outcome, participants, enemies: combat.enemies.slice() })
-  narrativeLog.write(`战斗结束（${outcome}）`, 'combat', 'combat-base')
-}
-
-function clamp(v: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, v))
-}
-
 function firstAliveEnemy(): string | null {
-  if (!currentCombat) return null
-  for (const id of currentCombat.enemies) {
-    const c = currentCombat.combatants.get(id)
+  const combat = getCurrentCombat()
+  if (!combat) return null
+  for (const id of combat.enemies) {
+    const c = combat.combatants.get(id)
     if (c && c.hp > 0) return id
   }
   return null

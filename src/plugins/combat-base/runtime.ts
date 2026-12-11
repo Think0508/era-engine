@@ -1,6 +1,6 @@
 // combat-base 运行时服务（2026-12-10 从 index.ts 拆出）。
 // 拥有：钩子表、战斗动作表、施加器表、技能蓝耗提供者、公式明细环形缓冲。
-// 不拥有：当前战斗场景（currentCombat 留在组合根）、回合循环、伤害管线。
+// 不拥有：当前战斗场景（见 combat-state.ts）、回合循环、伤害管线。
 import { bindingResolver } from '../../core/binding-resolver'
 import { entitySystem } from '../../core/entity-system'
 import { errorReporter } from '../../core/error-reporter'
@@ -12,6 +12,9 @@ import {
 import type { ChannelBag, FormulaRecord } from './formula-channels'
 import type { CombatStats, StatOverlay } from './effect-instance'
 import type { ApplyHandler, BattleActionHandler, CombatRuleSet, HookHandler, SkillCostProvider } from './types'
+
+/** 效果/反击链递归深度上限（合同：64 层强制断链；CombatScene.depthBudget 的初值） */
+export const MAX_JOB_DEPTH = 64
 
 // ── 钩子系统 ────────────────────────────────────────────────────────────
 // 覆盖型（子插件独占）：initiative / hit_rate / base_damage / crit_rate / crit_mul / float_mul / defense_value

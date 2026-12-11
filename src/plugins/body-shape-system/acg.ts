@@ -1,6 +1,6 @@
 // 注释：ACG 幻想女角色纯算法库（零 core/entity 依赖）。
 //
-// 生成：成年基准（16 岁标准）+ 发育偏移/胸臀偏移 + 可选人设先验。
+// 生成：定型基准（16 岁标准）+ 发育偏移/胸臀偏移 + 可选人设先验。
 //   体脂（软度轴）→ BMI → 体重；身高独立；肩宽条件于身高；围度读四量 + 强调轴；
 //   腿长以身高为锚点。人设先验默认关闭；显式 { 人设 } 始终可用。
 //   早熟 = 有效年龄提前（base.年龄 + 偏移，clamp 16），不延长增长期；见 generate.effectiveAgeFor。
@@ -56,12 +56,12 @@ export interface GeneratedAcgInitials {
   修饰: string[]
   发育偏移: number
   胸臀偏移: number
-  成年基准身高: number
-  成年基准体重: number
-  成年基准体脂率: number
-  成年基准肩宽: number
+  定型基准身高: number
+  定型基准体重: number
+  定型基准体脂率: number
+  定型基准肩宽: number
   围度: CircumferenceBase
-  成年基准腿长: number
+  定型基准腿长: number
   rejected?: 'constraints'
 }
 
@@ -422,7 +422,7 @@ function rollOptional(archetype: AcgArchetypeDef | null | undefined, rng: Rng): 
 }
 
 // 注释：ACG 联合生成（纯计算；entity 写入由 index.ts 负责）。
-// 返回值均为 16 岁成年基准；当前值由创建层用 base.年龄 + 偏移投影。
+// 返回值均为 16 岁定型基准；当前值由创建层用 base.年龄 + 偏移投影。
 export function generateAcgInitials(
   def: BodyShapeAcgDef,
   options: AcgGenerateOptions = {},
@@ -455,19 +455,19 @@ export function generateAcgInitials(
     修饰: optional.names,
     发育偏移: timing.发育偏移,
     胸臀偏移: timing.胸臀偏移,
-    成年基准身高: height,
-    成年基准体重: weight,
-    成年基准体脂率: bfp,
-    成年基准肩宽: shoulder,
+    定型基准身高: height,
+    定型基准体重: weight,
+    定型基准体脂率: bfp,
+    定型基准肩宽: shoulder,
     围度: circ.base,
-    成年基准腿长: leg.leg,
+    定型基准腿长: leg.leg,
     rejected: circ.rejected,
   }
 }
 
 // ===== 已知角色反推（applyAcgDesign）=====
-// 默认 current=true：输入是「当前年龄的身材」，按 ACG 因子反推 16 岁成年基准；
-// current=false：输入即成年基准（所见即最终）；缺失字段用公式/生成器补齐。
+// 默认 current=true：输入是「当前年龄的身材」，按 ACG 因子反推 16 岁定型基准；
+// current=false：输入即定型基准（所见即最终）；缺失字段用公式/生成器补齐。
 export interface AcgDesignInput {
   身高?: number
   体重?: number
@@ -487,12 +487,12 @@ export interface AcgDesignInput {
 }
 
 export interface AcgDesignResult {
-  成年基准身高: number
-  成年基准体重: number
-  成年基准体脂率: number
-  成年基准肩宽: number
+  定型基准身高: number
+  定型基准体重: number
+  定型基准体脂率: number
+  定型基准肩宽: number
   围度: CircumferenceBase
-  成年基准腿长: number
+  定型基准腿长: number
   定型年龄: number | null
   发育偏移: number
   胸臀偏移: number
@@ -648,14 +648,14 @@ export function deriveAcgDesign(
     : legBase
 
   return {
-    成年基准身高: current ? Hc : Hbase,
-    成年基准体重: current ? Wc : Wbase,
-    成年基准体脂率: current ? Bc : Bbase,
-    成年基准肩宽: current ? Sc : Sbase,
+    定型基准身高: current ? Hc : Hbase,
+    定型基准体重: current ? Wc : Wbase,
+    定型基准体脂率: current ? Bc : Bbase,
+    定型基准肩宽: current ? Sc : Sbase,
     围度: current
       ? { 下胸围: underCur, 罩杯差: cupCur, 腰围: waistCur, 臀围: hipCur, 大腿围: thighCur, 臀凸比: proj }
       : { 下胸围: underBase, 罩杯差: cupBase, 腰围: waistBase, 臀围: hipBase, 大腿围: thighBase, 臀凸比: proj },
-    成年基准腿长: legOut,
+    定型基准腿长: legOut,
     定型年龄: current ? age : null,
     发育偏移: global,
     胸臀偏移: chest,

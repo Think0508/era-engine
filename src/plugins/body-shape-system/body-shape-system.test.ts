@@ -4,7 +4,7 @@
 //          canonical = 围度.胸围/臀围 当前值；“大/小”由内容直接用数值区间判断。
 //   性别闸：男/未写性别 → 一律跳过（返回 null，零写入）
 //   双向 set：setBust/setHip → 写围度当前值 + 发 character:changed
-//   阴茎：五个初始量（成年基准长度/围度 + 系数 + 最大硬度）；当前 = 潜在 × 年龄因子；S 派生当前长度/直径/硬度；档位=当前正常最大
+//   阴茎：五个初始量（定型基准长度/围度 + 系数 + 最大硬度）；当前 = 潜在 × 年龄因子；S 派生当前长度/直径/硬度；档位=当前正常最大
 
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest'
 import { entitySystem } from '../../core/entity-system'
@@ -56,8 +56,8 @@ describe('body-shape-system 身材系统', () => {
     expect(await bodyShapeQuery.getHip('a1')).toBe(89)
     expect(ch.body_shape?.['胸围']).toBeUndefined()
     expect(ch.body_shape?.['臀围']).toBeUndefined()
-    expect(ch.body_shape['围度']['成年基准']['下胸围']).toBe(73.5)
-    expect(ch.body_shape['围度']['成年基准']['罩杯差']).toBe(10.5)
+    expect(ch.body_shape['围度']['定型基准']['下胸围']).toBe(73.5)
+    expect(ch.body_shape['围度']['定型基准']['罩杯差']).toBe(10.5)
   })
 
   it('getSnapshot 投影：只算请求字段（其余 null），请求字段与全量一致', () => {
@@ -73,7 +73,7 @@ describe('body-shape-system 身材系统', () => {
   it('胸/臀：自定义围度 → canonical 数值（不再有天赋标签）', async () => {
     makeChar('a2', {
       body_shape: {
-        围度: { 成年基准: { 下胸围: 73.5, 罩杯差: 21.5, 腰围: 58, 臀围: 92, 大腿围: 48, 臀凸比: 2 } },
+        围度: { 定型基准: { 下胸围: 73.5, 罩杯差: 21.5, 腰围: 58, 臀围: 92, 大腿围: 48, 臀凸比: 2 } },
       },
     })
     expect(await bodyShapeQuery.getBust('a2')).toBe(95)
@@ -118,14 +118,14 @@ describe('body-shape-system 身材系统', () => {
     expect(await bodyShapeQuery.setHip('i1', 75)).toBe(75)
     expect(await bodyShapeQuery.getHip('i1')).toBe(75)
   })
-// ── 身高维度（成年基准 + 当前/阶段；档位纯派生标签，不写天赋）──
-  it('身高：懒物化默认成年基准 158.5 + 当前 158.5 + 小车档，且不写任何天赋', async () => {
+// ── 身高维度（定型基准 + 当前/阶段；档位纯派生标签，不写天赋）──
+  it('身高：懒物化默认定型基准 158.5 + 当前 158.5 + 小车档，且不写任何天赋', async () => {
     makeChar('h1')
     let ch = entitySystem.get('character', 'h1') as any
-    expect(ch.body_shape?.['成年基准身高']).toBeUndefined()
+    expect(ch.body_shape?.['定型基准身高']).toBeUndefined()
     expect(await bodyShapeQuery.getHeight('h1')).toBe(158.5)
     ch = entitySystem.get('character', 'h1') as any
-    expect(ch.body_shape['成年基准身高']).toBe(158.5)
+    expect(ch.body_shape['定型基准身高']).toBe(158.5)
     expect(ch.body_shape?.['身高']).toBeUndefined()   // 当前身高是派生值，不存储
     expect(await bodyShapeQuery.getHeightTier('h1')).toBe('小车')
     // 身高不落天赋：小车/标准/大车（身高档标签）不得出现在 talents
@@ -142,7 +142,7 @@ describe('body-shape-system 身材系统', () => {
   it('身高性别分派：男性 → 男性 runtime 169.5（懒物化）', async () => {
     makeChar('h3', { base: { 性别: 1 } })
     expect(await bodyShapeQuery.getHeight('h3')).toBe(169.5)
-    expect((entitySystem.get('character', 'h3') as any).body_shape?.['成年基准身高']).toBe(169.5)
+    expect((entitySystem.get('character', 'h3') as any).body_shape?.['定型基准身高']).toBe(169.5)
   })
 
   it('身高 set 发 character:changed', async () => {
@@ -159,10 +159,10 @@ describe('body-shape-system 身材系统', () => {
   })
 
   it('身高：锚点 14 在 14 岁精确；16 岁相对成长与参考角色一致', async () => {
-    makeChar('h_ref14', { base: { 性别: 2, 年龄: 14 }, body_shape: { 成年基准身高: 155 } })
-    makeChar('h_ref16', { base: { 性别: 2, 年龄: 16 }, body_shape: { 成年基准身高: 155 } })
-    makeChar('h_anchor', { base: { 性别: 2, 年龄: 16 }, body_shape: { 定型年龄: 14, 成年基准身高: 155 } })
-    makeChar('h_exact', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 成年基准身高: 155 } })
+    makeChar('h_ref14', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型基准身高: 155 } })
+    makeChar('h_ref16', { base: { 性别: 2, 年龄: 16 }, body_shape: { 定型基准身高: 155 } })
+    makeChar('h_anchor', { base: { 性别: 2, 年龄: 16 }, body_shape: { 定型年龄: 14, 定型基准身高: 155 } })
+    makeChar('h_exact', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 定型基准身高: 155 } })
 
     const ref14 = await bodyShapeQuery.getHeightMetrics('h_ref14')
     const ref16 = await bodyShapeQuery.getHeightMetrics('h_ref16')
@@ -174,10 +174,10 @@ describe('body-shape-system 身材系统', () => {
   })
 
   it('定型锚点：体重/体脂/肩宽/腿长在锚点年龄精确', async () => {
-    makeChar('w_a', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 成年基准体重: 45 } })
-    makeChar('bf_a', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 成年基准体脂率: 22 } })
-    makeChar('s_a', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 成年基准肩宽: 35 } })
-    makeChar('l_a', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 成年基准腿长: 70 } })
+    makeChar('w_a', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 定型基准体重: 45 } })
+    makeChar('bf_a', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 定型基准体脂率: 22 } })
+    makeChar('s_a', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 定型基准肩宽: 35 } })
+    makeChar('l_a', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 定型基准腿长: 70 } })
 
     expect((await bodyShapeQuery.getWeightMetrics('w_a')).当前体重).toBeCloseTo(45, 6)
     expect((await bodyShapeQuery.getBodyFatMetrics('bf_a')).当前体脂率).toBeCloseTo(22, 6)
@@ -186,7 +186,7 @@ describe('body-shape-system 身材系统', () => {
   })
 
   it('阴茎：锚点 11 时当前 = 快照，jj 档位与成人同源', async () => {
-    const authored = { 成年基准长度: 15, 成年基准围度: 11, 长度膨胀系数: 1.6, 围度膨胀系数: 1.3, 最大硬度: 900 }
+    const authored = { 定型基准长度: 15, 定型基准围度: 11, 长度膨胀系数: 1.6, 围度膨胀系数: 1.3, 最大硬度: 900 }
     makeChar('p_a', { base: { 性别: 1, 年龄: 11 }, body_shape: { 定型年龄: 11, 阴茎: authored } })
     makeChar('p_ref', { base: { 性别: 1, 年龄: 18 }, body_shape: { 阴茎: authored } })
 
@@ -199,7 +199,7 @@ describe('body-shape-system 身材系统', () => {
   it('阴道：锚点 10 时静息 = 快照', async () => {
     makeChar('v_a', {
       base: { 性别: 2, 年龄: 10 },
-      body_shape: { 定型年龄: 10, 阴道: { 成年基准静息深度: 6, 成年基准静息腔径: 2.5 } },
+      body_shape: { 定型年龄: 10, 阴道: { 定型基准静息深度: 6, 定型基准静息腔径: 2.5 } },
     })
     const m = await bodyShapeQuery.getVaginaMetrics('v_a')
     expect(m.当前静息深度).toBeCloseTo(6, 6)
@@ -208,9 +208,9 @@ describe('body-shape-system 身材系统', () => {
 
   // ── hgt_N 前提（复刻 jj_0~3：查 actor=sourceId 的身高档 rank）──
   it('hgt_N 前提：0=小车 / 1=标准 / 2=大车', async () => {
-    makeChar('ha', { body_shape: { 成年基准身高: 150 } })   // 小车
-    makeChar('hb', { body_shape: { 成年基准身高: 168 } })   // 标准
-    makeChar('hc', { body_shape: { 成年基准身高: 190 } })   // 大车
+    makeChar('ha', { body_shape: { 定型基准身高: 150 } })   // 小车
+    makeChar('hb', { body_shape: { 定型基准身高: 168 } })   // 标准
+    makeChar('hc', { body_shape: { 定型基准身高: 190 } })   // 大车
     const mkCtx = (id: string) => ({ player: null, location: null, time: { minute: 0, hour: 8, day: 1, month: 1, year: 1 }, selectedCharacterId: id, sourceId: id } as any)
     for (let n = 0; n <= 2; n++) {
       expect(conditionEngine.getPremiseValue(`hgt_${n}`, mkCtx('ha'))).toBe(n === 0)
@@ -227,7 +227,7 @@ describe('body-shape-system 身材系统', () => {
     expect(conditionEngine.evaluate('body_shape.selected.臀围 >= 80', ctx)).toBe(true)
     const ch = entitySystem.get('character', 'pa') as any
     expect(ch.body_shape?.['胸围']).toBeUndefined()
-    expect(ch.body_shape['围度']['成年基准']['下胸围']).toBe(73.5)
+    expect(ch.body_shape['围度']['定型基准']['下胸围']).toBe(73.5)
   })
 
   it('代理域：body_shape.{id}.臀围 / .身高 也读 canonical', async () => {
@@ -254,9 +254,9 @@ describe('body-shape-system 身材系统', () => {
   it('阴茎：男懒物化 → fallback 五数 + 正常最大档 + rank API（无随机、无镜像）', async () => {
     makeChar('jm', { base: { 性别: 1 } })
     const m = await bodyShapeQuery.getPenisMetrics('jm')
-    expect(m.成年基准长度).toBe(11)
-    expect(m.成年基准围度).toBe(11)
-    expect(m.成年基准直径).toBeCloseTo(11 / Math.PI, 6)
+    expect(m.定型基准长度).toBe(11)
+    expect(m.定型基准围度).toBe(11)
+    expect(m.定型基准直径).toBeCloseTo(11 / Math.PI, 6)
     expect(m.常态勃起长度).toBe(11)
     expect(m.常态勃起围度).toBe(11)
     expect(m.常态勃起直径).toBeCloseTo(11 / Math.PI, 6)
@@ -286,14 +286,14 @@ describe('body-shape-system 身材系统', () => {
     let m: any
     try {
       m = await bodyShapeQuery.setPenisBase('jb', {
-        成年基准长度: 15, 成年基准直径: 3.5,
+        定型基准长度: 15, 定型基准直径: 3.5,
         长度膨胀系数: 1.64, 围度膨胀系数: 1.35, 最大硬度: 900,
       })
     } finally {
       eventBus.off('character:changed', handler)
     }
-    expect(m.成年基准长度).toBe(15)
-    expect(m.成年基准直径).toBeCloseTo(3.5, 6)
+    expect(m.定型基准长度).toBe(15)
+    expect(m.定型基准直径).toBeCloseTo(3.5, 6)
     expect(m.年龄).toBeNull()
     expect(m.常态勃起长度).toBe(15)
     expect(m.常态勃起围度).toBeCloseTo(3.5 * Math.PI, 6)
@@ -311,7 +311,7 @@ describe('body-shape-system 身材系统', () => {
   it('阴茎：setExcitement 改当前长度/直径/硬度、档不变、发专用事件（不发 character:changed）', async () => {
     makeChar('je', { base: { 性别: 1 } })
     await bodyShapeQuery.setPenisBase('je', {
-      成年基准长度: 15, 成年基准直径: 3.5,
+      定型基准长度: 15, 定型基准直径: 3.5,
       长度膨胀系数: 1.64, 围度膨胀系数: 1.35, 最大硬度: 900,
     })
     let stateEvt: any = null
@@ -343,7 +343,7 @@ describe('body-shape-system 身材系统', () => {
   it('阴茎：S=91/100 派生（正常最大 ×1.2 / 围度 ×1.1；硬度线性）', async () => {
     makeChar('js', { base: { 性别: 1 } })
     await bodyShapeQuery.setPenisBase('js', {
-      成年基准长度: 15, 成年基准直径: 3.5,
+      定型基准长度: 15, 定型基准直径: 3.5,
       长度膨胀系数: 1.64, 围度膨胀系数: 1.35, 最大硬度: 900,
     })
     await bodyShapeQuery.setExcitement('js', 91)
@@ -360,7 +360,7 @@ describe('body-shape-system 身材系统', () => {
   it('阴茎：代理域 13 条路径（男真/女假）', async () => {
     makeChar('jp', { base: { 性别: 1 } })
     await bodyShapeQuery.setPenisBase('jp', {
-      成年基准长度: 15, 成年基准直径: 3.5,
+      定型基准长度: 15, 定型基准直径: 3.5,
       长度膨胀系数: 1.64, 围度膨胀系数: 1.35, 最大硬度: 900,
     })
     await bodyShapeQuery.setExcitement('jp', 83)
@@ -368,8 +368,8 @@ describe('body-shape-system 身材系统', () => {
     expect(conditionEngine.evaluate('body_shape.selected.性兴奋度 >= 83', ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.阴茎.常态勃起长度 >= 15', ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.阴茎.常态勃起直径 >= 3.4', ctx)).toBe(true)
-    expect(conditionEngine.evaluate('body_shape.selected.阴茎.成年基准长度 >= 15', ctx)).toBe(true)
-    expect(conditionEngine.evaluate('body_shape.selected.阴茎.成年基准直径 >= 3.4', ctx)).toBe(true)
+    expect(conditionEngine.evaluate('body_shape.selected.阴茎.定型基准长度 >= 15', ctx)).toBe(true)
+    expect(conditionEngine.evaluate('body_shape.selected.阴茎.定型基准直径 >= 3.4', ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.阴茎.疲软长度 < 10', ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.阴茎.疲软直径 < 3', ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.阴茎.正常最大长度 >= 15', ctx)).toBe(true)
@@ -388,7 +388,7 @@ describe('body-shape-system 身材系统', () => {
   it('阴茎：adjust penis_length / penis_diameter（内容面单位）', async () => {
     makeChar('ja', { base: { 性别: 1 } })
     await bodyShapeQuery.setPenisBase('ja', {
-      成年基准长度: 11, 成年基准直径: 3.5,
+      定型基准长度: 11, 定型基准直径: 3.5,
       长度膨胀系数: 1.5, 围度膨胀系数: 1.35, 最大硬度: 795,
     })
     let adj: any = null
@@ -401,7 +401,7 @@ describe('body-shape-system 身材系统', () => {
       eventBus.off('body-shape:adjusted', h)
     }
     const m = await bodyShapeQuery.getPenisMetrics('ja')
-    expect(m.成年基准长度).toBe(13)
+    expect(m.定型基准长度).toBe(13)
     expect(m.常态勃起长度).toBe(13)
     expect(m.常态勃起直径).toBeCloseTo(3.6, 6)
     expect(adj.dim).toBe('penis_diameter')
@@ -417,14 +417,14 @@ describe('body-shape-system 身材系统', () => {
     expect(await bodyShapeQuery.setExcitement('jx', -5)).toBe(0)
   })
 
-  it('阴茎：儿童 age=11 → 当前 = 成年基准 × 因子；当前档/潜在档分离；改年龄/改潜在跟随', async () => {
+  it('阴茎：儿童 age=11 → 当前 = 定型基准 × 因子；当前档/潜在档分离；改年龄/改潜在跟随', async () => {
     makeChar('jc', { base: { 性别: 1, 年龄: 11 } })
     await bodyShapeQuery.setPenisBase('jc', {
-      成年基准长度: 15, 成年基准直径: 3.5,
+      定型基准长度: 15, 定型基准直径: 3.5,
       长度膨胀系数: 1.64, 围度膨胀系数: 1.35, 最大硬度: 900,
     })
     let m = await bodyShapeQuery.getPenisMetrics('jc')
-    expect(m.成年基准长度).toBe(15)
+    expect(m.定型基准长度).toBe(15)
     expect(m.年龄).toBe(11)
     expect(m.阶段).toBe('儿童')
     expect(m.是否成年).toBe(false)
@@ -434,7 +434,7 @@ describe('body-shape-system 身材系统', () => {
     expect(m.常态勃起直径).toBeCloseTo(3.5 * 0.553, 2)
     expect(m.疲软长度).toBeCloseTo(9.276 * 0.585, 2)
     expect(m.档名).toBe('普通')       // 当前正常最大 ≈8.90
-    expect(m.基准档名).toBe('粗大')    // 成年基准正常最大 15.21
+    expect(m.基准档名).toBe('粗大')    // 定型基准正常最大 15.21
     const ch = entitySystem.get('character', 'jc') as any
     expect(await bodyShapeQuery.getPenisSizeRank('jc')).toBe(1)
     // 硬度不随年龄缩放
@@ -444,43 +444,43 @@ describe('body-shape-system 身材系统', () => {
     // 改年龄 → 当前尺寸/当前档/rank 实时跟随；潜在值不变
     ch.base['年龄'] = 13
     m = await bodyShapeQuery.getPenisMetrics('jc')
-    expect(m.成年基准长度).toBe(15)
+    expect(m.定型基准长度).toBe(15)
     expect(m.成长因子长度).toBeCloseTo(0.826, 3)
     expect(m.常态勃起长度).toBeCloseTo(15 * 0.826, 3)
     expect(m.档名).toBe('粗大')       // 12.57
     expect(await bodyShapeQuery.getPenisSizeRank('jc')).toBe(2)
     // 改潜在值 → 当前立刻跟随
-    await bodyShapeQuery.setPenisBase('jc', { 成年基准长度: 18 })
+    await bodyShapeQuery.setPenisBase('jc', { 定型基准长度: 18 })
     m = await bodyShapeQuery.getPenisMetrics('jc')
-    expect(m.成年基准长度).toBe(18)
+    expect(m.定型基准长度).toBe(18)
     expect(m.常态勃起长度).toBeCloseTo(18 * 0.826, 3)
   })
 
-  it('阴茎：setPenisFlaccid 孩子初始疲软 → 反算成年基准（当前疲软=输入）', async () => {
+  it('阴茎：setPenisFlaccid 孩子初始疲软 → 反算定型基准（当前疲软=输入）', async () => {
     makeChar('jfd', { base: { 性别: 1, 年龄: 11 } })
     const m = await bodyShapeQuery.setPenisFlaccid('jfd', { 疲软长度: 5.0, 疲软围度: 4.8 })
     expect(m.疲软长度).toBeCloseTo(5.0, 3)
     expect(m.疲软围度).toBeCloseTo(4.8, 3)
-    expect(m.常态勃起长度).toBeCloseTo(m.成年基准长度 * 0.585, 3)
-    expect(m.成年基准长度).toBeCloseTo(5.0 * 1.48205 / 0.585, 2)
-    expect(m.成年基准围度).toBeCloseTo(4.8 * 1.32359 / 0.553, 2)
+    expect(m.常态勃起长度).toBeCloseTo(m.定型基准长度 * 0.585, 3)
+    expect(m.定型基准长度).toBeCloseTo(5.0 * 1.48205 / 0.585, 2)
+    expect(m.定型基准围度).toBeCloseTo(4.8 * 1.32359 / 0.553, 2)
   })
 
   it('阴茎：generatePenis / applyGeneratedPenis 写入五个初始量', async () => {
     makeChar('jg', { base: { 性别: 1, 年龄: 11 } })
     const g = await bodyShapeQuery.generatePenis({ age: 11 })
-    expect(g.成年基准长度).toBeGreaterThanOrEqual(1)
-    expect(g.成年基准长度).toBeLessThanOrEqual(22)
-    expect(g.成年基准围度).toBeGreaterThanOrEqual(3)
-    expect(g.成年基准围度).toBeLessThanOrEqual(17)
+    expect(g.定型基准长度).toBeGreaterThanOrEqual(1)
+    expect(g.定型基准长度).toBeLessThanOrEqual(22)
+    expect(g.定型基准围度).toBeGreaterThanOrEqual(3)
+    expect(g.定型基准围度).toBeLessThanOrEqual(17)
     expect(g.成长因子长度).toBeCloseTo(0.585, 3)
     expect(g.阶段).toBe('儿童')
     expect(g.是否成年).toBe(false)
-    expect(g.常态勃起长度).toBeCloseTo(g.成年基准长度 * 0.585, 3)
+    expect(g.常态勃起长度).toBeCloseTo(g.定型基准长度 * 0.585, 3)
     const m = await bodyShapeQuery.applyGeneratedPenis('jg', { age: 11 })
-    expect(m.成年基准长度).toBeGreaterThanOrEqual(1)
-    expect(m.成年基准长度).toBeLessThanOrEqual(22)
-    expect(m.常态勃起长度).toBeCloseTo(m.成年基准长度 * 0.585, 3)
+    expect(m.定型基准长度).toBeGreaterThanOrEqual(1)
+    expect(m.定型基准长度).toBeLessThanOrEqual(22)
+    expect(m.常态勃起长度).toBeCloseTo(m.定型基准长度 * 0.585, 3)
     expect(m.长度膨胀系数).toBeGreaterThanOrEqual(1.02)
     expect(m.长度膨胀系数).toBeLessThanOrEqual(2.8)
     expect(m.最大硬度).toBeGreaterThanOrEqual(100)
@@ -502,7 +502,7 @@ describe('body-shape-system 身材系统', () => {
     await bodyShapeQuery.setBust('k2', 85)
     expect(await bodyShapeQuery.adjust('k2', 'bust', -30)).toBeCloseTo(73.5, 6)
     const ch = entitySystem.get('character', 'k2') as any
-    expect(ch.body_shape['围度']['成年基准']['罩杯差']).toBe(0)
+    expect(ch.body_shape['围度']['定型基准']['罩杯差']).toBe(0)
     let fired = 0
     const handler = () => { fired++ }
     eventBus.on('body-shape:adjusted', handler)
@@ -567,7 +567,7 @@ describe('body-shape-system 身材系统', () => {
       expect(at8.年龄).toBe(8)
       expect(at8.模式).toBe('ACG')
       expect(at8.身高.当前身高).toBeLessThan(at16.身高.当前身高)
-      expect(at16.身高.当前身高).toBeCloseTo(at16.身高.成年基准身高, 6)
+      expect(at16.身高.当前身高).toBeCloseTo(at16.身高.定型基准身高, 6)
       expect(at8.围度.胸围.当前).toBeCloseTo(at8.围度.下胸围.当前 + at8.围度.罩杯差.当前, 6)
       expect(at8.阴道.当前静息深度).toBeLessThan(at16.阴道.当前静息深度)
       expect(at8.阴茎).toBeNull()
@@ -623,8 +623,8 @@ describe('body-shape-system 身材系统', () => {
       base: { 性别: 2, 年龄: 13 },
       body_shape: {
         定型年龄: 14,
-        成年基准身高: 155,
-        围度: { 成年基准: { 下胸围: 65, 罩杯差: 15, 腰围: 55, 臀围: 80, 大腿围: 44, 臀凸比: 2 } },
+        定型基准身高: 155,
+        围度: { 定型基准: { 下胸围: 65, 罩杯差: 15, 腰围: 55, 臀围: 80, 大腿围: 44, 臀凸比: 2 } },
       },
     })
     const before = await bodyShapeQuery.getHeightMetrics('ap1')
@@ -638,7 +638,7 @@ describe('body-shape-system 身材系统', () => {
   })
 
   it('成年投影条件：body_shape.{id}.成年投影.height 可读', async () => {
-    makeChar('ap2', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 成年基准身高: 155 } })
+    makeChar('ap2', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 定型基准身高: 155 } })
     const ctx = { player: null, location: null, time: { minute: 0, hour: 8, day: 1, month: 1, year: 1 }, getEntity: () => null } as any
     expect(conditionEngine.evaluate('body_shape.ap2.成年投影.height > 0', ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.ap2.成年投影.height.受限 == false', ctx)).toBe(true)
@@ -652,7 +652,7 @@ describe('body-shape-system 身材系统', () => {
   it('diagnose：返回数组且不改动身材数值', async () => {
     makeChar('dg1', {
       base: { 性别: 2, 年龄: 14 },
-      body_shape: { 定型年龄: 14, 成年基准身高: 135, 围度: { 成年基准: { 下胸围: 66, 罩杯差: 36 } } },
+      body_shape: { 定型年龄: 14, 定型基准身高: 135, 围度: { 定型基准: { 下胸围: 66, 罩杯差: 36 } } },
     })
     const before = await bodyShapeQuery.getBust('dg1')
     const ds = bodyShapeQuery.diagnose('dg1')

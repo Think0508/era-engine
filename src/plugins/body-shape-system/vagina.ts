@@ -1,10 +1,10 @@
 // 注释：女性阴道 feature 的存储/派生逻辑（body-shape-system 内部模块，与 penis.ts 并列）。
 //
 // 存储（char.body_shape.阴道）：五个初始量——
-//   成年基准静息深度 / 成年基准静息腔径（cm，中段基准；= 成年静息值）/
+//   定型基准静息深度 / 定型基准静息腔径（cm，中段基准；= 成年静息值）/
 //   深度膨胀系数 / 内段膨胀系数 / 外段收缩系数；
 //   状态：'静息' | '兴奋'（默认静息；H 系统写）。
-// 当前值：成年基准 × 女性年龄因子（growth，12 岁=1）；兴奋 = 当前静息 × 系数；成人因子=1，当前=基准。
+// 当前值：定型基准 × 女性年龄因子（growth，12 岁=1）；兴奋 = 当前静息 × 系数；成人因子=1，当前=基准。
 //   中段=基准；内/外段 = 当前中段 × 固定比例（1.08 / 0.87）；外段兴奋收缩。
 // 单位：cm；腔径=直径（不乘 π）。女性成长阈值只属于阴道（age_mature=12），不影响阴茎/未来胸部。
 
@@ -19,7 +19,7 @@ const PAYLOAD = 'body_shape'
 const VAGINA = '阴道'
 const STATE_KEY = '状态'
 
-const AUTH_KEYS = ['成年基准静息深度', '成年基准静息腔径', '深度膨胀系数', '内段膨胀系数', '外段收缩系数'] as const
+const AUTH_KEYS = ['定型基准静息深度', '定型基准静息腔径', '深度膨胀系数', '内段膨胀系数', '外段收缩系数'] as const
 export type VaginaAuthoredKey = typeof AUTH_KEYS[number]
 export type VaginaState = '静息' | '兴奋'
 
@@ -34,8 +34,8 @@ export interface VaginaRuntime {
 }
 
 export interface VaginaAuthored {
-  成年基准静息深度: number
-  成年基准静息腔径: number
+  定型基准静息深度: number
+  定型基准静息腔径: number
   深度膨胀系数: number
   内段膨胀系数: number
   外段收缩系数: number
@@ -149,8 +149,8 @@ function compute(
   ageOverride?: number | null,
 ): VaginaMetrics {
   const age = ageOverride !== undefined ? ageOverride : readAge(char)
-  const pD = projectFeature(char, undefined, r.growth, 'depth', a.成年基准静息深度, r.growthPolicy, ageOverride)
-  const pW = projectFeature(char, undefined, r.growth, 'width', a.成年基准静息腔径, r.growthPolicy, ageOverride)
+  const pD = projectFeature(char, undefined, r.growth, 'depth', a.定型基准静息深度, r.growthPolicy, ageOverride)
+  const pW = projectFeature(char, undefined, r.growth, 'width', a.定型基准静息腔径, r.growthPolicy, ageOverride)
   const f = { depth: pD.factor, width: pW.factor }
   const stage = growthStage(age, r.growth)
   const currentD = pD.current
@@ -273,7 +273,7 @@ export function setResting(
       warnOnce(char, `当前静息深度=${String(v)} 非法（需 > 0）`)
       return null
     }
-    p.成年基准静息深度 = v / f.depth
+    p.定型基准静息深度 = v / f.depth
     wrote = true
   }
   if (patch?.当前静息腔径 !== undefined) {
@@ -282,7 +282,7 @@ export function setResting(
       warnOnce(char, `当前静息腔径=${String(v)} 非法（需 > 0）`)
       return null
     }
-    p.成年基准静息腔径 = v / f.width
+    p.定型基准静息腔径 = v / f.width
     wrote = true
   }
   if (!wrote) return getMetrics(char, r)

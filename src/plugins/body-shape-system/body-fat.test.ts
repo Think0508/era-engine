@@ -66,7 +66,7 @@ describe('body-shape-system 女性体脂率', () => {
   it('成人：基准=当前=26.5、阶段成人；无档位', async () => {
     makeChar('bv')
     const m = await bodyShapeQuery.getBodyFatMetrics('bv')
-    expect(m.成年基准体脂率).toBe(26.5)
+    expect(m.定型基准体脂率).toBe(26.5)
     expect(m.当前体脂率).toBe(26.5)
     expect(m.年龄).toBeNull()
     expect(m.阶段).toBe('成人')
@@ -78,7 +78,7 @@ describe('body-shape-system 女性体脂率', () => {
     expect(await bodyShapeQuery.getBodyFatAdult('bv')).toBe(true)
   })
 
-  it('setBodyFat 写成年基准；当前立即跟随；发 character:changed', async () => {
+  it('setBodyFat 写定型基准；当前立即跟随；发 character:changed', async () => {
     makeChar('bs')
     let fired = 0
     const h = () => { fired++ }
@@ -116,9 +116,9 @@ describe('body-shape-system 女性体脂率', () => {
       [0, 21.51], [4, 20.37], [5, 19.8], [10, 24.9], [14, 31.71], [15, 32.82], [16, 30],
     ]
     for (const [age, want] of cases) {
-      makeChar(`bb${age}`, { base: { 性别: 2, 年龄: age }, body_shape: { 成年基准体脂率: 30 } })
+      makeChar(`bb${age}`, { base: { 性别: 2, 年龄: age }, body_shape: { 定型基准体脂率: 30 } })
       const m = await bodyShapeQuery.getBodyFatMetrics(`bb${age}`)
-      expect(m.成年基准体脂率).toBe(30)
+      expect(m.定型基准体脂率).toBe(30)
       expect(m.当前体脂率).toBeCloseTo(want, 2)
     }
   })
@@ -127,19 +127,19 @@ describe('body-shape-system 女性体脂率', () => {
     makeChar('bc', { base: { 性别: 2, 年龄: 10 } })
     const m = await bodyShapeQuery.setBodyFatCurrent('bc', { 当前体脂率: 22 })
     expect(m.当前体脂率).toBeCloseTo(22, 6)
-    expect(m.成年基准体脂率).toBeCloseTo(22 / 0.83, 2)
+    expect(m.定型基准体脂率).toBeCloseTo(22 / 0.83, 2)
     expect(await bodyShapeQuery.getBodyFat('bc')).toBeCloseTo(22, 6)
     makeChar('bc16', { base: { 性别: 2, 年龄: 16 } })
     const m16 = await bodyShapeQuery.setBodyFatCurrent('bc16', { 当前体脂率: 26.5 })
-    expect(m16.成年基准体脂率).toBe(26.5)
+    expect(m16.定型基准体脂率).toBe(26.5)
     expect(m16.当前体脂率).toBe(26.5)
     makeChar('bc3', { base: { 性别: 2, 年龄: 3 } })
     const m3 = await bodyShapeQuery.setBodyFatCurrent('bc3', { 当前体脂率: 19 })
-    expect(m3.成年基准体脂率).toBeCloseTo(26.5, 1)
+    expect(m3.定型基准体脂率).toBeCloseTo(26.5, 1)
     expect(m3.当前体脂率).toBeCloseTo(19, 2)
   })
 
-  it('adjust body_fat 改成年基准；当前跟随；事件 value=基准', async () => {
+  it('adjust body_fat 改定型基准；当前跟随；事件 value=基准', async () => {
     makeChar('bj', { base: { 性别: 2, 年龄: 10 } })
     await bodyShapeQuery.setBodyFat('bj', 26.5)
     let evt: any = null
@@ -161,19 +161,19 @@ describe('body-shape-system 女性体脂率', () => {
   it('generateBodyFat / applyGeneratedBodyFat（age 10 当前按因子）', async () => {
     makeChar('bg', { base: { 性别: 2, 年龄: 10 } })
     const g = await bodyShapeQuery.generateBodyFat({ age: 10 })
-    // 模型性质：成年基准的生成范围是 [10,45]（主体 [17,35]、低尾 [10,17]、高尾 [35,45]）。
-    expect(g.成年基准体脂率).toBeGreaterThanOrEqual(10)
-    expect(g.成年基准体脂率).toBeLessThanOrEqual(45)
+    // 模型性质：定型基准的生成范围是 [10,45]（主体 [17,35]、低尾 [10,17]、高尾 [35,45]）。
+    expect(g.定型基准体脂率).toBeGreaterThanOrEqual(10)
+    expect(g.定型基准体脂率).toBeLessThanOrEqual(45)
     expect(g.阶段).toBe('儿童')
-    expect(g.当前体脂率).toBeCloseTo(g.成年基准体脂率 * 0.83, 6)
+    expect(g.当前体脂率).toBeCloseTo(g.定型基准体脂率 * 0.83, 6)
     const m = await bodyShapeQuery.applyGeneratedBodyFat('bg', { age: 10 })
-    expect(m.当前体脂率).toBeCloseTo(m.成年基准体脂率 * 0.83, 6)
+    expect(m.当前体脂率).toBeCloseTo(m.定型基准体脂率 * 0.83, 6)
     expect(m.阶段).toBe('儿童')
     // 成人（无年龄）：当前=基准
     makeChar('bga')
     const ga = await bodyShapeQuery.generateBodyFat()
     expect(ga.阶段).toBe('成人')
-    expect(ga.当前体脂率).toBe(ga.成年基准体脂率)
+    expect(ga.当前体脂率).toBe(ga.定型基准体脂率)
   })
 
   it('sampleBodyFat：90/5/5 主体/极低/极高；范围/均值/主体 SD', () => {
@@ -207,7 +207,7 @@ describe('body-shape-system 女性体脂率', () => {
     expect(sumAll / n).toBeCloseTo(26.43, 0)
   })
 
-  it('条件：体脂率/成年基准/阶段/是否成年；女真男假', async () => {
+  it('条件：体脂率/定型基准/阶段/是否成年；女真男假', async () => {
     makeChar('cv')
     const ctx = {
       player: null, location: null,
@@ -215,7 +215,7 @@ describe('body-shape-system 女性体脂率', () => {
       selectedCharacterId: 'cv', getEntity: () => null,
     } as any
     expect(conditionEngine.evaluate('body_shape.selected.体脂率 >= 20', ctx)).toBe(true)
-    expect(conditionEngine.evaluate('body_shape.selected.成年基准体脂率 >= 20', ctx)).toBe(true)
+    expect(conditionEngine.evaluate('body_shape.selected.定型基准体脂率 >= 20', ctx)).toBe(true)
     expect(conditionEngine.evaluate("body_shape.selected.体脂率阶段 == '成人'", ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.体脂率是否成年 == true', ctx)).toBe(true)
     // 儿童
@@ -238,8 +238,8 @@ describe('body-shape-system 女性体脂率', () => {
     makeChar('bx')
     expect(await bodyShapeQuery.getBodyFat('bx')).toBe(26.5)          // 空 payload → fallback
     const ch = entitySystem.get('character', 'bx') as any
-    expect(ch.body_shape['成年基准体脂率']).toBe(26.5)
-    ch.body_shape['成年基准体脂率'] = -1
+    expect(ch.body_shape['定型基准体脂率']).toBe(26.5)
+    ch.body_shape['定型基准体脂率'] = -1
     expect(await bodyShapeQuery.getBodyFat('bx')).toBe(26.5)          // 非法 → fallback
     makeChar('b01', { base: { 性别: 2, 年龄: 0 } })
     makeChar('b11', { base: { 性别: 2, 年龄: 1 } })

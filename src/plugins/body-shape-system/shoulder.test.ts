@@ -66,7 +66,7 @@ describe('body-shape-system 女性肩宽', () => {
   it('成人：基准=当前=35.43、阶段成人、肩宽比≈0.2214；无档位', async () => {
     makeChar('sv')
     const m = await bodyShapeQuery.getShoulderMetrics('sv')
-    expect(m.成年基准肩宽).toBe(35.43)
+    expect(m.定型基准肩宽).toBe(35.43)
     expect(m.当前肩宽).toBe(35.43)
     expect(m.年龄).toBeNull()
     expect(m.阶段).toBe('成人')
@@ -80,7 +80,7 @@ describe('body-shape-system 女性肩宽', () => {
     expect(await bodyShapeQuery.getShoulderAdult('sv')).toBe(true)
   })
 
-  it('setShoulder 写成年基准；当前立即跟随；发 character:changed', async () => {
+  it('setShoulder 写定型基准；当前立即跟随；发 character:changed', async () => {
     makeChar('ss')
     let fired = 0
     const h = () => { fired++ }
@@ -118,9 +118,9 @@ describe('body-shape-system 女性肩宽', () => {
       [0, 19.76], [2, 21.44], [6, 29.92], [10, 34.44], [15, 39.16], [18, 40],
     ]
     for (const [age, want] of cases) {
-      makeChar(`sb${age}`, { base: { 性别: 2, 年龄: age }, body_shape: { 成年基准肩宽: 40 } })
+      makeChar(`sb${age}`, { base: { 性别: 2, 年龄: age }, body_shape: { 定型基准肩宽: 40 } })
       const m = await bodyShapeQuery.getShoulderMetrics(`sb${age}`)
-      expect(m.成年基准肩宽).toBe(40)
+      expect(m.定型基准肩宽).toBe(40)
       expect(m.当前肩宽).toBeCloseTo(want, 1)
     }
   })
@@ -129,15 +129,15 @@ describe('body-shape-system 女性肩宽', () => {
     makeChar('sc', { base: { 性别: 2, 年龄: 10 } })
     const m = await bodyShapeQuery.setShoulderCurrent('sc', { 当前肩宽: 30.5 })
     expect(m.当前肩宽).toBeCloseTo(30.5, 6)
-    expect(m.成年基准肩宽).toBeCloseTo(30.5 / 0.861, 2)
+    expect(m.定型基准肩宽).toBeCloseTo(30.5 / 0.861, 2)
     expect(await bodyShapeQuery.getShoulder('sc')).toBeCloseTo(30.5, 6)
     makeChar('sc18', { base: { 性别: 2, 年龄: 18 } })
     const m18 = await bodyShapeQuery.setShoulderCurrent('sc18', { 当前肩宽: 35.43 })
-    expect(m18.成年基准肩宽).toBe(35.43)
+    expect(m18.定型基准肩宽).toBe(35.43)
     expect(m18.当前肩宽).toBe(35.43)
   })
 
-  it('adjust shoulder 改成年基准；当前跟随；事件 value=基准', async () => {
+  it('adjust shoulder 改定型基准；当前跟随；事件 value=基准', async () => {
     makeChar('sj', { base: { 性别: 2, 年龄: 10 } })
     await bodyShapeQuery.setShoulder('sj', 35.43)
     let evt: any = null
@@ -158,18 +158,18 @@ describe('body-shape-system 女性肩宽', () => {
   it('generateShoulder / applyGeneratedShoulder（age 10 当前按因子）', async () => {
     makeChar('sg', { base: { 性别: 2, 年龄: 10 } })
     const g = await bodyShapeQuery.generateShoulder({ age: 10 })
-    expect(g.成年基准肩宽).toBeGreaterThanOrEqual(27.0)
-    expect(g.成年基准肩宽).toBeLessThanOrEqual(44.0)
+    expect(g.定型基准肩宽).toBeGreaterThanOrEqual(27.0)
+    expect(g.定型基准肩宽).toBeLessThanOrEqual(44.0)
     expect(g.阶段).toBe('儿童')
-    expect(g.当前肩宽).toBeCloseTo(g.成年基准肩宽 * 0.861, 6)
+    expect(g.当前肩宽).toBeCloseTo(g.定型基准肩宽 * 0.861, 6)
     const m = await bodyShapeQuery.applyGeneratedShoulder('sg', { age: 10 })
-    expect(m.当前肩宽).toBeCloseTo(m.成年基准肩宽 * 0.861, 6)
+    expect(m.当前肩宽).toBeCloseTo(m.定型基准肩宽 * 0.861, 6)
     expect(m.阶段).toBe('儿童')
     // 成人（无年龄）：当前=基准
     makeChar('sga')
     const ga = await bodyShapeQuery.generateShoulder()
     expect(ga.阶段).toBe('成人')
-    expect(ga.当前肩宽).toBe(ga.成年基准肩宽)
+    expect(ga.当前肩宽).toBe(ga.定型基准肩宽)
   })
 
   it('肩宽比：正常 0.2235；极端 44.0/146.5≈0.300、27.0/177.6≈0.152；身高变化跟随；身高缺失 fallback 158.5', async () => {
@@ -178,11 +178,11 @@ describe('body-shape-system 女性肩宽', () => {
     expect(m.肩宽比).toBeCloseTo(35.43 / 158.5, 4)
     expect(m.基准肩宽比).toBeCloseTo(35.43 / 158.5, 4)
     // 极端宽肩 + 矮身
-    makeChar('sr1', { base: { 性别: 2 }, body_shape: { 成年基准肩宽: 44.0, 成年基准身高: 146.5 } })
+    makeChar('sr1', { base: { 性别: 2 }, body_shape: { 定型基准肩宽: 44.0, 定型基准身高: 146.5 } })
     const m1 = await bodyShapeQuery.getShoulderMetrics('sr1')
     expect(m1.肩宽比).toBeCloseTo(44.0 / 146.5, 3)
     // 极端窄肩 + 高身
-    makeChar('sr2', { base: { 性别: 2 }, body_shape: { 成年基准肩宽: 27.0, 成年基准身高: 177.6 } })
+    makeChar('sr2', { base: { 性别: 2 }, body_shape: { 定型基准肩宽: 27.0, 定型基准身高: 177.6 } })
     const m2 = await bodyShapeQuery.getShoulderMetrics('sr2')
     expect(m2.肩宽比).toBeCloseTo(27.0 / 177.6, 3)
     // 身高变化 → 比值跟随
@@ -223,7 +223,7 @@ describe('body-shape-system 女性肩宽', () => {
     expect(sumAll / n).toBeCloseTo(35.27, 0)
   })
 
-  it('条件：肩宽/成年基准/阶段/是否成年/肩宽比/基准肩宽比；女真男假', async () => {
+  it('条件：肩宽/定型基准/阶段/是否成年/肩宽比/基准肩宽比；女真男假', async () => {
     makeChar('cv')
     const ctx = {
       player: null, location: null,
@@ -231,7 +231,7 @@ describe('body-shape-system 女性肩宽', () => {
       selectedCharacterId: 'cv', getEntity: () => null,
     } as any
     expect(conditionEngine.evaluate('body_shape.selected.肩宽 >= 30', ctx)).toBe(true)
-    expect(conditionEngine.evaluate('body_shape.selected.成年基准肩宽 >= 30', ctx)).toBe(true)
+    expect(conditionEngine.evaluate('body_shape.selected.定型基准肩宽 >= 30', ctx)).toBe(true)
     expect(conditionEngine.evaluate("body_shape.selected.肩宽阶段 == '成人'", ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.肩宽是否成年 == true', ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.肩宽比 >= 0.2', ctx)).toBe(true)
@@ -256,8 +256,8 @@ describe('body-shape-system 女性肩宽', () => {
     makeChar('sx')
     expect(await bodyShapeQuery.getShoulder('sx')).toBe(35.43)          // 空 payload → fallback
     const ch = entitySystem.get('character', 'sx') as any
-    expect(ch.body_shape['成年基准肩宽']).toBe(35.43)
-    ch.body_shape['成年基准肩宽'] = -1
+    expect(ch.body_shape['定型基准肩宽']).toBe(35.43)
+    ch.body_shape['定型基准肩宽'] = -1
     expect(await bodyShapeQuery.getShoulder('sx')).toBe(35.43)          // 非法 → fallback
     makeChar('s01', { base: { 性别: 2, 年龄: 0 } })
     makeChar('s11', { base: { 性别: 2, 年龄: 1 } })

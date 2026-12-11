@@ -36,9 +36,9 @@ default = "标准"
 "标准" = { min = 160, max = 175 }
 "大车" = { min = 175, max = 999 }
 
-# 成年基准身高（出生时一次抽定；成人当前=基准；孩子当前=基准×年龄因子）
+# 定型基准身高（出生时一次抽定；成人当前=基准；孩子当前=基准×年龄因子）
 [body_shape.height.fallback]
-"成年基准身高" = 158.5
+"定型基准身高" = 158.5
 
 # 成人随机分布：90% 主体 + 5% 低尾 + 5% 高尾（tail_prob 为每侧概率）
 [body_shape.height.generation]
@@ -74,13 +74,13 @@ phases = [ { id = "婴儿期", from = 1, to = 2 }, { id = "儿童期", from = 2,
 15 = 1.0
 # 16–18 不需要：15 岁起已成人
 
-# 女性体重：成年基准 + 90/5/5 随机 + 0–18 成长（出生=1 岁、18 岁成熟）
+# 女性体重：定型基准 + 90/5/5 随机 + 0–18 成长（出生=1 岁、18 岁成熟）
 # 不耦合身高/BMI/体脂率：独立 feature；体脂率后续 feature 再读身高+体重
 [body_shape.weight]
 sex = "female"
 
 [body_shape.weight.fallback]
-"成年基准体重" = 51.0
+"定型基准体重" = 51.0
 
 # 成人随机分布：90% 主体 + 5% 低尾 + 5% 高尾（tail_prob 为每侧概率）
 [body_shape.weight.generation]
@@ -119,13 +119,13 @@ phases = [ { id = "婴儿期", from = 1, to = 2 }, { id = "儿童期", from = 2,
 18 = 1.0
 # 0/1 同为 1 岁；18 起成人；16–18 仍成长
 
-# 女性体脂率：成年基准 + 90/5/5 随机 + 0–16 成长（出生=1 岁、16 岁成人）
+# 女性体脂率：定型基准 + 90/5/5 随机 + 0–16 成长（出生=1 岁、16 岁成人）
 # 独立生成：不读身高/体重、不算 BMI；体成分/BMI 一致性留给后续 feature
 [body_shape.body_fat]
 sex = "female"
 
 [body_shape.body_fat.fallback]
-"成年基准体脂率" = 26.5
+"定型基准体脂率" = 26.5
 
 # 成人随机分布：90% 主体 + 5% 极低尾 + 5% 极高尾（tail_prob 为每侧概率）
 [body_shape.body_fat.generation]
@@ -162,13 +162,13 @@ phases = [ { id = "幼儿期", from = 1, to = 3 }, { id = "儿童期", from = 3,
 16 = 1.0
 # 17/18 不需要：16 岁起已成人
 
-# 女性肩宽：成年基准 + 90/5/5 随机 + 0–18 成长（出生=1 岁、18 岁成人；1–5 岁推论）
+# 女性肩宽：定型基准 + 90/5/5 随机 + 0–18 成长（出生=1 岁、18 岁成人；1–5 岁推论）
 # 单位 cm（源数据 mm ÷10）；肩宽独立，不读身高；肩宽比仅派生指标
 [body_shape.shoulder]
 sex = "female"
 
 [body_shape.shoulder.fallback]
-"成年基准肩宽" = 35.43
+"定型基准肩宽" = 35.43
 
 # 成人随机分布：90% 主体 + 5% 窄肩尾 + 5% 宽肩尾（tail_prob 为每侧概率）
 [body_shape.shoulder.generation]
@@ -242,8 +242,8 @@ super_delta = 0.10         # S>91 后最多再 +10%
 
 # 缺失/非法时的确定性兜底（不是随机生成）。正常最大 ≈11.13 → 普通
 [body_shape.penis.fallback]
-"成年基准长度" = 11.0
-"成年基准围度" = 11.0        # 周长；对应直径 3.5cm
+"定型基准长度" = 11.0
+"定型基准围度" = 11.0        # 周长；对应直径 3.5cm
 "长度膨胀系数" = 1.5
 "围度膨胀系数" = 1.35
 "最大硬度" = 795
@@ -294,7 +294,7 @@ high_tail = { min = 1300, max = 2000 }
 main = { mean = 795, sd = 175, min = 300, max = 1500 }
 exception = { min = 100, max = 300 }
 
-# ── 随年龄成长（当前尺寸 = 成年基准值 × 因子；15–16 岁 = 1.0）──
+# ── 随年龄成长（当前尺寸 = 定型基准值 × 因子；15–16 岁 = 1.0）──
 # 通用契约：每 feature 自己的 age_start/age_mature/factors（通道 → 年龄 → 因子）；无全局成人年龄。
 [body_shape.penis.growth]
 age_start = 1
@@ -338,17 +338,17 @@ phases = [ { id = "幼年期", from = 1, to = 11 }, { id = "青春期", from = 1
 15 = 1.0
 16 = 1.0
 
-# ── 女性阴道：成年基准静息值 + 三系数 + 双状态（无 S/Hill）──
+# ── 女性阴道：定型基准静息值 + 三系数 + 双状态（无 S/Hill）──
 # 单位 cm（AI 原始 mm ÷10）；腔径=直径（不乘 π）；中段=基准，内/外段按固定比例。
-# 当前值 = 成年基准 × 女性年龄因子 × 状态系数；女性年龄因子在本段 growth（12 岁=1.0）。
+# 当前值 = 定型基准 × 女性年龄因子 × 状态系数；女性年龄因子在本段 growth（12 岁=1.0）。
 [body_shape.vagina]
 sex = "female"
 inner_ratio = 1.08
 outer_ratio = 0.87
 
 [body_shape.vagina.fallback]
-"成年基准静息深度" = 6.27
-"成年基准静息腔径" = 3.0
+"定型基准静息深度" = 6.27
+"定型基准静息腔径" = 3.0
 "深度膨胀系数" = 1.16
 "内段膨胀系数" = 1.16
 "外段收缩系数" = 0.60
@@ -399,7 +399,7 @@ age_mature = 12
 
 # ═══════════════════════════════════════════════════════════════
 # 女性围度生成模块（独立算法库）
-# 胸/下胸/罩杯差/腰/臀/大腿/臀凸比；输入四量成年基准；D 出生定；儿童当前=基准×因子。
+# 胸/下胸/罩杯差/腰/臀/大腿/臀凸比；输入四量定型基准；D 出生定；儿童当前=基准×因子。
 # 旧 body_shape.胸围/臀围 静态作者值/档位/天赋不在本段——「生成值→档位」映射为后续 TODO。
 # ═══════════════════════════════════════════════════════════════
 
@@ -499,7 +499,7 @@ under_bounds = [-3.0, 3.0]
 low_fm_lambda = 0.08
 low_fm_cap = 2.5
 
-# 儿童成长（当前=成年基准×因子；0/1–6 用 7 岁值；腰/臀/胸 16，大腿 18，臀凸比无成长）
+# 儿童成长（当前=定型基准×因子；0/1–6 用 7 岁值；腰/臀/胸 16，大腿 18，臀凸比无成长）
 # 腰：7 岁 WHtR 0.425 × 儿童身高 / 成人 66；臀：腰/WHR / 89；胸：下胸(D−cup)/73.5 与罩杯 cup/10.5 分开。
 [body_shape.circumference.child.waist]
 age_start = 0
@@ -619,15 +619,15 @@ age_mature = 18
 18 = 1.0
 
 # ═══════════════════════════════════════════════════════════════
-# 女性腿长（全腿长 cm）：成年基准 + 身高锚点×腿身比 D_leg + 0–15 儿童成长
-# 只读成年基准身高；不读体重/体脂率/肩宽；高尾覆盖 ACG 大长腿。
+# 女性腿长（全腿长 cm）：定型基准 + 身高锚点×腿身比 D_leg + 0–15 儿童成长
+# 只读定型基准身高；不读体重/体脂率/肩宽；高尾覆盖 ACG 大长腿。
 # ═══════════════════════════════════════════════════════════════
 
 [body_shape.leg]
 sex = "female"
 
 [body_shape.leg.fallback]
-"成年基准腿长" = 73.7
+"定型基准腿长" = 73.7
 
 # 成人：R_leg = 0.465 + 0.0015×(H−158.5) + 0.035×D_leg + N(0,0.018²)
 # 主体 95% clamp [0.38,0.60]；高尾 5% U(0.60,0.70)（无显式低尾）
@@ -677,7 +677,7 @@ age_mature = 15
 sex = "male"
 
 [body_shape.male.height.fallback]
-"成年基准身高" = 169.5
+"定型基准身高" = 169.5
 
 [body_shape.male.height.generation]
 main_mean = 169.5
@@ -718,7 +718,7 @@ age_mature = 18
 sex = "male"
 
 [body_shape.male.weight.fallback]
-"成年基准体重" = 68.0
+"定型基准体重" = 68.0
 
 [body_shape.male.weight.generation]
 main_mean = 68.0
@@ -759,7 +759,7 @@ age_mature = 18
 sex = "male"
 
 [body_shape.male.body_fat.fallback]
-"成年基准体脂率" = 24.0
+"定型基准体脂率" = 24.0
 
 [body_shape.male.body_fat.generation]
 main_mean = 24.0
@@ -800,7 +800,7 @@ age_mature = 18
 sex = "male"
 
 [body_shape.male.shoulder.fallback]
-"成年基准肩宽" = 39.5
+"定型基准肩宽" = 39.5
 
 [body_shape.male.shoulder.generation]
 main_mean = 39.5
@@ -840,8 +840,8 @@ age_mature = 18
 
 # ═══════════════════════════════════════════════════════════════
 # ACG 幻想女角色模型（2026-11；默认 default_mode="写实"）
-# 注释：写实/ACG 共用同一套 canonical 字段（成年基准身高/体重/体脂率/肩宽/腿长 +
-#   围度.成年基准.*）；ACG 只多出「模式 / 发育偏移 / 胸臀偏移」三个算法特征量。
+# 注释：写实/ACG 共用同一套 canonical 字段（定型基准身高/体重/体脂率/肩宽/腿长 +
+#   围度.定型基准.*）；ACG 只多出「模式 / 发育偏移 / 胸臀偏移」三个算法特征量。
 #   成长读 base.年龄；16 岁成年；早熟用偏移（只提前、不延长）；阴道复用写实模型。
 #   人设先验默认关闭（archetypes_enabled=false）；显式 generateAcgInitials({人设}) 仍可用。
 # ═══════════════════════════════════════════════════════════════
@@ -965,7 +965,7 @@ default = "标准"
 "大车" = { min = 162, max = 999 }
 
 [body_shape.acg.height.fallback]
-"成年基准身高" = 156.5
+"定型基准身高" = 156.5
 
 [body_shape.acg.height.generation]
 main_mean = 156.5
@@ -1007,7 +1007,7 @@ phases = [
 
 # ── 体重：体脂 → BMI → 体重；不是独立单峰体重分布 ──
 [body_shape.acg.weight]
-fallback = { "成年基准体重" = 43.0 }
+fallback = { "定型基准体重" = 43.0 }
 
 [body_shape.acg.weight.generation]
 bmi_base = 17.4
@@ -1045,7 +1045,7 @@ age_mature = 16
 
 # ── 体脂：三分类混合（纤细/标准/丰满） ──
 [body_shape.acg.body_fat]
-fallback = { "成年基准体脂率" = 20.0 }
+fallback = { "定型基准体脂率" = 20.0 }
 
 [body_shape.acg.body_fat.generation]
 classes = [
@@ -1079,7 +1079,7 @@ age_mature = 16
 
 # ── 肩宽：身高条件项 ──
 [body_shape.acg.shoulder]
-fallback = { "成年基准肩宽" = 34.2 }
+fallback = { "定型基准肩宽" = 34.2 }
 
 [body_shape.acg.shoulder.generation]
 main_mean = 34.2
@@ -1331,7 +1331,7 @@ age_mature = 16
 
 # ── 腿长：身高锚点 × 腿身比；16 岁成熟 ──
 [body_shape.acg.leg]
-fallback = { "成年基准腿长" = 74.3 }
+fallback = { "定型基准腿长" = 74.3 }
 
 [body_shape.acg.leg.generation]
 height_bar = 156.5

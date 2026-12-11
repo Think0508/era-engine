@@ -53,7 +53,7 @@ export const bodyShapeQuery: any = {
     getAdultProjection,
     diagnose: diagnoseImpl,
 
-    // ── 身高（成年基准 + 当前/阶段/档位；男/女分派）──
+    // ── 身高（定型基准 + 当前/阶段/档位；男/女分派）──
     getHeight: (charId: string): number | null => {
       const char = entitySystem.get('character', charId) as any
       const r = heightFor(char)
@@ -138,12 +138,12 @@ export const bodyShapeQuery: any = {
       if (!r || !char) return null
       const g = height.generate(r, { age: options?.age })
       if (!g) return null
-      const m = height.setBase(char, r, g.成年基准身高)
+      const m = height.setBase(char, r, g.定型基准身高)
       if (m) eventBus.emit('character:changed', { id: charId })
       return m
     },
 
-    // ── 体重（成年基准 + 当前/阶段；无档位）──
+    // ── 体重（定型基准 + 当前/阶段；无档位）──
     getWeight: (charId: string): number | null => {
       const char = entitySystem.get('character', charId) as any
       const r = weightFor(char)
@@ -227,12 +227,12 @@ export const bodyShapeQuery: any = {
         g = weight.generate(r, options ?? {})
       }
       if (!g) return null
-      const m = weight.setBase(char, r, g.成年基准体重)
+      const m = weight.setBase(char, r, g.定型基准体重)
       if (m) eventBus.emit('character:changed', { id: charId })
       return m
     },
 
-    // ── 体脂率（成年基准 + 当前/阶段；无档位）──
+    // ── 体脂率（定型基准 + 当前/阶段；无档位）──
     getBodyFat: (charId: string): number | null => {
       const char = entitySystem.get('character', charId) as any
       const r = bodyFatFor(char)
@@ -306,12 +306,12 @@ export const bodyShapeQuery: any = {
       if (!r || !char) return null
       const g = isAcgFemale(char) ? acgGeneratedBodyFatResult({ age: options?.age }) : bodyFat.generate(r, { age: options?.age })
       if (!g) return null
-      const m = bodyFat.setBase(char, r, g.成年基准体脂率)
+      const m = bodyFat.setBase(char, r, g.定型基准体脂率)
       if (m) eventBus.emit('character:changed', { id: charId })
       return m
     },
 
-    // ── 肩宽（成年基准 + 当前/阶段/比值；无档位）──
+    // ── 肩宽（定型基准 + 当前/阶段/比值；无档位）──
     getShoulder: (charId: string): number | null => {
       const char = entitySystem.get('character', charId) as any
       const r = shoulderFor(char)
@@ -392,7 +392,7 @@ export const bodyShapeQuery: any = {
         g = shoulder.generate(r, { age: options?.age })
       }
       if (!g) return null
-      const m = shoulder.setBase(char, r, g.成年基准肩宽, heightFor(char))
+      const m = shoulder.setBase(char, r, g.定型基准肩宽, heightFor(char))
       if (m) eventBus.emit('character:changed', { id: charId })
       return m
     },
@@ -552,7 +552,7 @@ export const bodyShapeQuery: any = {
       if (!r || !char) return null
       const g = sampleGeneratedLeg(char, r, options)
       if (!g) return null
-      const m = leg.setBase(char, r, g.成年基准腿长, heightFor(char))
+      const m = leg.setBase(char, r, g.定型基准腿长, heightFor(char))
       if (m) eventBus.emit('character:changed', { id: charId })
       return m
     },
@@ -587,8 +587,8 @@ export const bodyShapeQuery: any = {
       const g = sampleGeneratedPenis(r, options)
       if (!g) return null
       const m = penis.setBase(char, r, {
-        成年基准长度: g.成年基准长度,
-        成年基准围度: g.成年基准围度,
+        定型基准长度: g.定型基准长度,
+        定型基准围度: g.定型基准围度,
         长度膨胀系数: g.长度膨胀系数,
         围度膨胀系数: g.围度膨胀系数,
         最大硬度: g.最大硬度,
@@ -707,8 +707,8 @@ export const bodyShapeQuery: any = {
       const g = sampleGeneratedVagina(r, options)
       if (!g) return null
       const m = vagina.setBase(char, r, {
-        成年基准静息深度: g.成年基准静息深度,
-        成年基准静息腔径: g.成年基准静息腔径,
+        定型基准静息深度: g.定型基准静息深度,
+        定型基准静息腔径: g.定型基准静息腔径,
         深度膨胀系数: g.深度膨胀系数,
         内段膨胀系数: g.内段膨胀系数,
         外段收缩系数: g.外段收缩系数,
@@ -718,7 +718,7 @@ export const bodyShapeQuery: any = {
     },
 
     // ── 增量写 ──
-    // dim: bust/hip（胸/臀）| height（身高成年基准）| weight（体重成年基准）| body_fat（体脂率成年基准）| shoulder（肩宽成年基准）| penis_length/penis_diameter（阴茎，内容面单位）
+    // dim: bust/hip（胸/臀）| height（身高定型基准）| weight（体重定型基准）| body_fat（体脂率定型基准）| shoulder（肩宽定型基准）| penis_length/penis_diameter（阴茎，内容面单位）
     adjust: (charId: string, dimKey: string, delta: number): number | null => {
       if (dimKey === 'height') {
         const char = entitySystem.get('character', charId) as any

@@ -1,7 +1,7 @@
 // 注释：女性肩宽 feature 的存储/派生逻辑（body-shape-system 内部模块，与 height/weight/body-fat 并列）。
 //
-// 存储（char.body_shape.成年基准肩宽）：出生时一次抽定的成年肩宽（cm；源数据 mm ÷10）。
-// 当前肩宽 = 成年基准 × 年龄因子（shoulder.growth；0–1 跳过=1 岁；1–5 推论；18 岁成熟 → 当前=基准）。
+// 存储（char.body_shape.定型基准肩宽）：出生时一次抽定的成年肩宽（cm；源数据 mm ÷10）。
+// 当前肩宽 = 定型基准 × 年龄因子（shoulder.growth；0–1 跳过=1 岁；1–5 推论；18 岁成熟 → 当前=基准）。
 // 阶段 = age 缺失/>=18 ? 成人 : 儿童；无档位/镜像；独立生成、不读身高；
 // 肩宽比 = 当前肩宽 / 当前身高（派生指标，不拒绝）；联合可行性留给后续围度/体成分 feature。
 // 女性：沿用 root sex_to_apply。
@@ -14,7 +14,7 @@ import { effectiveAgeFor, growthFactor, growthStage, sampleShoulder } from './ge
 import * as height from './height'
 
 const PAYLOAD = 'body_shape'
-const BASE_KEY = '成年基准肩宽'
+const BASE_KEY = '定型基准肩宽'
 const MIN_CM = 1
 
 export interface ShoulderRuntime {
@@ -27,7 +27,7 @@ export interface ShoulderRuntime {
 }
 
 export interface ShoulderMetrics {
-  成年基准肩宽: number
+  定型基准肩宽: number
   当前肩宽: number
   年龄: number | null
   阶段: '成人' | '儿童'
@@ -38,7 +38,7 @@ export interface ShoulderMetrics {
 }
 
 export interface GeneratedShoulder {
-  成年基准肩宽: number
+  定型基准肩宽: number
   年龄: number | null
   阶段: '成人' | '儿童'
   是否成年: boolean
@@ -74,17 +74,17 @@ function readAge(char: any, r: any): number | null {
 function readBase(char: any, r: ShoulderRuntime): number {
   const v = char?.[PAYLOAD]?.[BASE_KEY]
   if (typeof v === 'number' && Number.isFinite(v) && v > 0) return v
-  if (v !== undefined) warnOnce(char, `成年基准肩宽=${String(v)} 非法（需 > 0），使用 fallback`)
+  if (v !== undefined) warnOnce(char, `定型基准肩宽=${String(v)} 非法（需 > 0），使用 fallback`)
   return r.fallback
 }
 
-// 一致化 + 懒物化：缺/非法成年基准 → fallback；不再物化 body_shape.肩宽
+// 一致化 + 懒物化：缺/非法定型基准 → fallback；不再物化 body_shape.肩宽
 export function reconcile(char: any, r: ShoulderRuntime): boolean {
   if (!isApplicable(char, r)) return false
   if (!char[PAYLOAD] || typeof char[PAYLOAD] !== 'object') char[PAYLOAD] = {}
   const v = char[PAYLOAD][BASE_KEY]
   if (typeof v === 'number' && Number.isFinite(v) && v > 0) return false
-  if (v !== undefined) warnOnce(char, `成年基准肩宽=${String(v)} 非法（需 > 0），使用 fallback`)
+  if (v !== undefined) warnOnce(char, `定型基准肩宽=${String(v)} 非法（需 > 0），使用 fallback`)
   char[PAYLOAD][BASE_KEY] = r.fallback
   return true
 }
@@ -108,7 +108,7 @@ function compute(
     if (typeof baseH === 'number' && baseH > 0) baseRatio = base / baseH
   }
   return {
-    成年基准肩宽: base,
+    定型基准肩宽: base,
     当前肩宽: p.current,
     年龄: age,
     阶段: stage,
@@ -134,7 +134,7 @@ export function getShoulder(char: any, r: ShoulderRuntime, heightRuntime?: heigh
 }
 
 export function getShoulderBase(char: any, r: ShoulderRuntime, heightRuntime?: height.HeightRuntime | null): number | null {
-  return getMetrics(char, r, heightRuntime)?.成年基准肩宽 ?? null
+  return getMetrics(char, r, heightRuntime)?.定型基准肩宽 ?? null
 }
 
 export function getShoulderStage(char: any, r: ShoulderRuntime): '成人' | '儿童' | null {
@@ -145,7 +145,7 @@ export function getShoulderAdult(char: any, r: ShoulderRuntime): boolean | null 
   return getMetrics(char, r)?.是否成年 ?? null
 }
 
-// 永久写成年基准；当前立刻跟随
+// 永久写定型基准；当前立刻跟随
 export function setBase(
   char: any,
   r: ShoulderRuntime,
@@ -154,7 +154,7 @@ export function setBase(
 ): ShoulderMetrics | null {
   if (!isApplicable(char, r)) return null
   if (typeof cm !== 'number' || !Number.isFinite(cm) || cm <= 0) {
-    warnOnce(char, `成年基准肩宽=${String(cm)} 非法（需 > 0）`)
+    warnOnce(char, `定型基准肩宽=${String(cm)} 非法（需 > 0）`)
     return null
   }
   if (!char[PAYLOAD] || typeof char[PAYLOAD] !== 'object') char[PAYLOAD] = {}
@@ -162,7 +162,7 @@ export function setBase(
   return getMetrics(char, r, heightRuntime)
 }
 
-// 孩子当前肩宽 → 反算成年基准
+// 孩子当前肩宽 → 反算定型基准
 export function setCurrent(
   char: any,
   r: ShoulderRuntime,
@@ -186,7 +186,7 @@ export interface ShoulderAdjustResult {
   value: number
 }
 
-// 增量改成年基准；当前肩宽跟随
+// 增量改定型基准；当前肩宽跟随
 export function adjustBase(char: any, r: ShoulderRuntime, delta: number): ShoulderAdjustResult | null {
   if (!isApplicable(char, r)) return null
   if (typeof delta !== 'number' || !Number.isFinite(delta)) return null
@@ -198,7 +198,7 @@ export function adjustBase(char: any, r: ShoulderRuntime, delta: number): Should
   return { old: base, value }
 }
 
-// 随机生成成年基准 + 当前（按 age）；不写 payload（由 index 的 apply 写）
+// 随机生成定型基准 + 当前（按 age）；不写 payload（由 index 的 apply 写）
 export function generate(r: ShoulderRuntime, options: { age?: number | null } = {}): GeneratedShoulder | null {
   if (!r.generation) return null
   const base = sampleShoulder(r.generation)
@@ -207,7 +207,7 @@ export function generate(r: ShoulderRuntime, options: { age?: number | null } = 
   const current = base * factor
   const stage = growthStage(age, r.growth)
   return {
-    成年基准肩宽: base,
+    定型基准肩宽: base,
     年龄: age,
     阶段: stage,
     是否成年: stage === '成人',

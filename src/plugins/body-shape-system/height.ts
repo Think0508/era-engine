@@ -1,7 +1,7 @@
 // 注释：女性身高 feature 的存储/派生逻辑（body-shape-system 内部模块，与 penis/vagina 并列）。
 //
-// 存储（char.body_shape.成年基准身高）：出生时一次抽定的成年身高（cm）。
-// 当前身高 = 成年基准 × 年龄因子（height.growth；0–1 跳过=1 岁；15 岁成熟 → 当前=基准）。
+// 存储（char.body_shape.定型基准身高）：出生时一次抽定的成年身高（cm）。
+// 当前身高 = 定型基准 × 年龄因子（height.growth；0–1 跳过=1 岁；15 岁成熟 → 当前=基准）。
 // 阶段 = age 缺失/>=15 ? 成人 : 儿童；身高档 = tier(当前)；基准身高档 = tier(基准)。
 // 女性：沿用 root sex_to_apply。
 
@@ -13,7 +13,7 @@ import { tierOf, type TierTable } from './tiers'
 import { effectiveAgeFor, growthFactor, growthStage, sampleHeight } from './generate'
 
 const PAYLOAD = 'body_shape'
-const BASE_KEY = '成年基准身高'
+const BASE_KEY = '定型基准身高'
 const MIN_CM = 1
 
 export interface HeightRuntime extends TierTable {
@@ -26,7 +26,7 @@ export interface HeightRuntime extends TierTable {
 }
 
 export interface HeightMetrics {
-  成年基准身高: number
+  定型基准身高: number
   当前身高: number
   年龄: number | null
   阶段: '成人' | '儿童'
@@ -37,7 +37,7 @@ export interface HeightMetrics {
 }
 
 export interface GeneratedHeight {
-  成年基准身高: number
+  定型基准身高: number
   年龄: number | null
   阶段: '成人' | '儿童'
   是否成年: boolean
@@ -75,17 +75,17 @@ function readAge(char: any, r: HeightRuntime): number | null {
 function readBase(char: any, r: HeightRuntime): number {
   const v = char?.[PAYLOAD]?.[BASE_KEY]
   if (typeof v === 'number' && Number.isFinite(v) && v > 0) return v
-  if (v !== undefined) warnOnce(char, `成年基准身高=${String(v)} 非法（需 > 0），使用 fallback`)
+  if (v !== undefined) warnOnce(char, `定型基准身高=${String(v)} 非法（需 > 0），使用 fallback`)
   return r.fallback
 }
 
-// 一致化 + 懒物化：缺/非法成年基准 → fallback；不再物化 body_shape.身高
+// 一致化 + 懒物化：缺/非法定型基准 → fallback；不再物化 body_shape.身高
 export function reconcile(char: any, r: HeightRuntime): boolean {
   if (!isApplicable(char, r)) return false
   if (!char[PAYLOAD] || typeof char[PAYLOAD] !== 'object') char[PAYLOAD] = {}
   const v = char[PAYLOAD][BASE_KEY]
   if (typeof v === 'number' && Number.isFinite(v) && v > 0) return false
-  if (v !== undefined) warnOnce(char, `成年基准身高=${String(v)} 非法（需 > 0），使用 fallback`)
+  if (v !== undefined) warnOnce(char, `定型基准身高=${String(v)} 非法（需 > 0），使用 fallback`)
   char[PAYLOAD][BASE_KEY] = r.fallback
   return true
 }
@@ -95,7 +95,7 @@ function compute(char: any, r: HeightRuntime, base: number, ageOverride?: number
   const p = projectFeature(char, r.mode, r.growth, 'height', base, r.growthPolicy, ageOverride)
   const stage = growthStage(age, r.growth)
   return {
-    成年基准身高: base,
+    定型基准身高: base,
     当前身高: p.current,
     年龄: age,
     阶段: stage,
@@ -117,7 +117,7 @@ export function getHeight(char: any, r: HeightRuntime): number | null {
 }
 
 export function getHeightBase(char: any, r: HeightRuntime): number | null {
-  return getMetrics(char, r)?.成年基准身高 ?? null
+  return getMetrics(char, r)?.定型基准身高 ?? null
 }
 
 export function getHeightTier(char: any, r: HeightRuntime): string | null {
@@ -136,11 +136,11 @@ export function getHeightAdult(char: any, r: HeightRuntime): boolean | null {
   return getMetrics(char, r)?.是否成年 ?? null
 }
 
-// 永久写成年基准；当前立刻跟随
+// 永久写定型基准；当前立刻跟随
 export function setBase(char: any, r: HeightRuntime, cm: number): HeightMetrics | null {
   if (!isApplicable(char, r)) return null
   if (typeof cm !== 'number' || !Number.isFinite(cm) || cm <= 0) {
-    warnOnce(char, `成年基准身高=${String(cm)} 非法（需 > 0）`)
+    warnOnce(char, `定型基准身高=${String(cm)} 非法（需 > 0）`)
     return null
   }
   if (!char[PAYLOAD] || typeof char[PAYLOAD] !== 'object') char[PAYLOAD] = {}
@@ -148,7 +148,7 @@ export function setBase(char: any, r: HeightRuntime, cm: number): HeightMetrics 
   return getMetrics(char, r)
 }
 
-// 孩子当前身高 → 反算成年基准
+// 孩子当前身高 → 反算定型基准
 export function setCurrent(
   char: any,
   r: HeightRuntime,
@@ -172,7 +172,7 @@ export interface HeightAdjustResult {
   tier: string | null
 }
 
-// 增量改成年基准；当前身高/档位跟随
+// 增量改定型基准；当前身高/档位跟随
 export function adjustBase(char: any, r: HeightRuntime, delta: number): HeightAdjustResult | null {
   if (!isApplicable(char, r)) return null
   if (typeof delta !== 'number' || !Number.isFinite(delta)) return null
@@ -184,7 +184,7 @@ export function adjustBase(char: any, r: HeightRuntime, delta: number): HeightAd
   return { old: base, value, tier: getHeightTier(char, r) }
 }
 
-// 随机生成成年基准 + 当前（按 age）；不写 payload（由 index 的 apply 写）
+// 随机生成定型基准 + 当前（按 age）；不写 payload（由 index 的 apply 写）
 export function generate(r: HeightRuntime, options: { age?: number | null } = {}): GeneratedHeight | null {
   if (!r.generation) return null
   const base = sampleHeight(r.generation)
@@ -193,7 +193,7 @@ export function generate(r: HeightRuntime, options: { age?: number | null } = {}
   const current = base * factor
   const stage = growthStage(age, r.growth)
   return {
-    成年基准身高: base,
+    定型基准身高: base,
     年龄: age,
     阶段: stage,
     是否成年: stage === '成人',

@@ -1,5 +1,5 @@
 // 注释：女性围度算法库测试——成人（D 因子/低 FM/ACG 尾部/联合约束/BMI 标记）、
-// 儿童（成年基准×因子：下胸/罩杯分开、0/1–6 用 7 岁、腰/臀/胸 16、大腿 18、臀凸比无成长）、
+// 儿童（定型基准×因子：下胸/罩杯分开、0/1–6 用 7 岁、腰/臀/胸 16、大腿 18、臀凸比无成长）、
 // 设置/反算/调整、条件路径；旧胸/臀静态链路不受影响（body_shape.围度 独立）。
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest'
 import { entitySystem } from '../../core/entity-system'
@@ -54,7 +54,7 @@ const ADULT_INPUTS = { height: 158.5, weight: 51, bfpPercent: 26.5, shoulder: 35
 function withBase(id: string, age?: number): void {
   makeChar(id, {
     base: { 性别: 2, ...(age !== undefined ? { 年龄: age } : {}) },
-    body_shape: { 围度: { 成年基准: { ...BASE } } },
+    body_shape: { 围度: { 定型基准: { ...BASE } } },
   })
 }
 
@@ -257,7 +257,7 @@ describe('body-shape-system 女性围度算法库', () => {
     expect(m7.大腿围.基准).toBeCloseTo(51.5, 1)
   })
 
-  it('adjust：改成年基准；发 body-shape:adjusted（value=基准）', async () => {
+  it('adjust：改定型基准；发 body-shape:adjusted（value=基准）', async () => {
     withBase('ca')
     let evt: any = null
     const h = (p: any) => { evt = p }
@@ -274,7 +274,7 @@ describe('body-shape-system 女性围度算法库', () => {
     expect(evt.delta).toBe(5)
   })
 
-  it('applyGeneratedCircumference：写入成年基准；成人当前=基准；不碰旧 body_shape.胸围/臀围', async () => {
+  it('applyGeneratedCircumference：写入定型基准；成人当前=基准；不碰旧 body_shape.胸围/臀围', async () => {
     makeChar('cg')
     const rng = lcg(7)
     // 直接读 mod 配置生成一次，验证 apply 写的是独立围度段
@@ -284,7 +284,7 @@ describe('body-shape-system 女性围度算法库', () => {
     expect(m.胸围.当前).toBeCloseTo(m.胸围.基准, 6)
     expect(m.腰围.当前).toBeCloseTo(m.腰围.基准, 6)
     const ch = entitySystem.get('character', 'cg') as any
-    expect(ch.body_shape['围度']['成年基准']['腰围']).toBeCloseTo(m.腰围.基准, 6)
+    expect(ch.body_shape['围度']['定型基准']['腰围']).toBeCloseTo(m.腰围.基准, 6)
     expect(ch.body_shape['胸围']).toBeUndefined()
     expect(ch.body_shape['臀围']).toBeUndefined()
   })
@@ -294,7 +294,7 @@ describe('body-shape-system 女性围度算法库', () => {
       base: { 性别: 2, 年龄: 14 },
       body_shape: {
         定型年龄: 14,
-        围度: { 成年基准: { 下胸围: 65, 罩杯差: 15, 腰围: 55, 臀围: 80, 大腿围: 44, 臀凸比: 2 } },
+        围度: { 定型基准: { 下胸围: 65, 罩杯差: 15, 腰围: 55, 臀围: 80, 大腿围: 44, 臀凸比: 2 } },
       },
     })
     const m = await bodyShapeQuery.getCircumferenceMetrics('c_anchor')
@@ -309,7 +309,7 @@ describe('body-shape-system 女性围度算法库', () => {
       base: { 性别: 2, 年龄: 12 },
       body_shape: {
         定型年龄: 12,
-        围度: { 成年基准: { 下胸围: 60, 罩杯差: 8, 腰围: 52, 臀围: 70, 大腿围: 38, 臀凸比: 2 } },
+        围度: { 定型基准: { 下胸围: 60, 罩杯差: 8, 腰围: 52, 臀围: 70, 大腿围: 38, 臀凸比: 2 } },
       },
     })
     expect(await bodyShapeQuery.setBust('c_bust', 75)).toBeCloseTo(75, 6)

@@ -82,14 +82,14 @@ describe('body-shape-system ACG 幻想女角色', () => {
     expect(fired).toBe(1)
     const ch = entitySystem.get('character', 'acg1') as any
     expect(ch.body_shape.模式).toBe('ACG')
-    expect(ch.body_shape.成年基准身高).toBeGreaterThan(0)
-    expect(ch.body_shape['围度']['成年基准']['下胸围']).toBeGreaterThan(0)
-    expect(ch.body_shape.成年基准腿长).toBeGreaterThan(0)
-    expect(ch.body_shape.阴道.成年基准静息深度).toBeGreaterThan(0)
+    expect(ch.body_shape.定型基准身高).toBeGreaterThan(0)
+    expect(ch.body_shape['围度']['定型基准']['下胸围']).toBeGreaterThan(0)
+    expect(ch.body_shape.定型基准腿长).toBeGreaterThan(0)
+    expect(ch.body_shape.阴道.定型基准静息深度).toBeGreaterThan(0)
     expect(ch.body_shape['胸围']).toBeUndefined()
     expect(ch.body_shape['臀围']).toBeUndefined()
     await bodyShapeQuery.setGrowthTiming('acg1', { 发育偏移: 0, 胸臀偏移: 0 })
-    expect(await bodyShapeQuery.getHeight('acg1')).toBeCloseTo(g.成年基准身高 * 0.978, 4)
+    expect(await bodyShapeQuery.getHeight('acg1')).toBeCloseTo(g.定型基准身高 * 0.978, 4)
   })
 
   it('人设：默认关闭无偏置；显式 9 类可用（含固有随机）', async () => {
@@ -112,9 +112,9 @@ describe('body-shape-system ACG 幻想女角色', () => {
     makeChar('acg3', { base: { 性别: 2, 年龄: 12 } })
     const g = await bodyShapeQuery.generateAcgInitials('acg3', { 人设: '固有随机' })
     await bodyShapeQuery.setGrowthTiming('acg3', { 发育偏移: 0, 胸臀偏移: 0 })
-    expect(await bodyShapeQuery.getHeight('acg3')).toBeCloseTo(g.成年基准身高 * 0.92, 3)
+    expect(await bodyShapeQuery.getHeight('acg3')).toBeCloseTo(g.定型基准身高 * 0.92, 3)
     await bodyShapeQuery.setGrowthTiming('acg3', { 发育偏移: 1.5 })
-    expect(await bodyShapeQuery.getHeight('acg3')).toBeCloseTo(g.成年基准身高 * (0.955 + 0.023 * 0.5), 3)
+    expect(await bodyShapeQuery.getHeight('acg3')).toBeCloseTo(g.定型基准身高 * (0.955 + 0.023 * 0.5), 3)
     const before = await bodyShapeQuery.getCircumference('acg3', '胸围')
     await bodyShapeQuery.setGrowthTiming('acg3', { 胸臀偏移: 3 })
     const after = await bodyShapeQuery.getCircumference('acg3', '胸围')
@@ -151,8 +151,8 @@ describe('body-shape-system ACG 幻想女角色', () => {
     })
     expect(r).not.toBeNull()
     expect(r.定型年龄).toBe(14)
-    expect(r.成年基准身高).toBeCloseTo(161, 6)
-    expect(r.成年基准体重).toBeCloseTo(45, 6)
+    expect(r.定型基准身高).toBeCloseTo(161, 6)
+    expect(r.定型基准体重).toBeCloseTo(45, 6)
     expect(await bodyShapeQuery.getHeight('mikoto')).toBeCloseTo(161, 3)
     expect(await bodyShapeQuery.getCircumference('mikoto', '胸围')).toBeCloseTo(78, 3)
     expect(await bodyShapeQuery.getCircumference('mikoto', '腰围')).toBeCloseTo(56, 3)
@@ -183,7 +183,7 @@ describe('body-shape-system ACG 幻想女角色', () => {
     expect(r.定型年龄).toBe(10)
     const proj = bodyShapeQuery.getAdultProjection('illya')
     // 注：10 岁下胸围期望被 under_main_bounds 下限 60 夹住 → 快照罩杯差≈1；
-    // 快照语义下投影 = 快照 × f(16)/f(10) ≈ 6.67（不可能 > 36，36 是旧「成年基准」语义下的数）。
+    // 快照语义下投影 = 快照 × f(16)/f(10) ≈ 6.67（不可能 > 36，36 是旧「定型基准」语义下的数）。
     // 这里断言投影确实按成长因子放大、未被夹回快照值。
     expect(proj.cup.value).toBeGreaterThan(r.围度.罩杯差)
     expect(await bodyShapeQuery.getHeight('illya')).toBeCloseTo(133, 3)
@@ -192,13 +192,13 @@ describe('body-shape-system ACG 幻想女角色', () => {
     expect(await bodyShapeQuery.getCircumference('illya', '臀围')).toBeCloseTo(62, 3)
   })
 
-  it('反推 current=false：16 岁英梨梨 158/45/79.9-56-86 即成年基准', async () => {
+  it('反推 current=false：16 岁英梨梨 158/45/79.9-56-86 即定型基准', async () => {
     makeChar('eriri', { base: { 性别: 2, 年龄: 16 } })
     const r = await bodyShapeQuery.applyAcgDesign('eriri', {
       身高: 158, 体重: 45, 胸围: 79.9, 腰围: 56, 臀围: 86, current: false,
     })
-    expect(r.成年基准身高).toBe(158)
-    expect(r.成年基准体重).toBe(45)
+    expect(r.定型基准身高).toBe(158)
+    expect(r.定型基准体重).toBe(45)
     expect(r.围度.下胸围 + r.围度.罩杯差).toBeCloseTo(79.9, 6)
     expect(r.围度.腰围).toBe(56)
     expect(r.围度.臀围).toBe(86)
@@ -253,7 +253,7 @@ describe('body-shape-system ACG 幻想女角色', () => {
     for (let i = 0; i < n; i++) {
       const g = acgModel.generateAcgInitials(def(), { rng })!
       const bust = g.围度.下胸围 + g.围度.罩杯差
-      acc.h += g.成年基准身高; acc.w += g.成年基准体重; acc.b += g.成年基准体脂率
+      acc.h += g.定型基准身高; acc.w += g.定型基准体重; acc.b += g.定型基准体脂率
       acc.under += g.围度.下胸围; acc.cup += g.围度.罩杯差; acc.bust += bust
       acc.waist += g.围度.腰围; acc.hip += g.围度.臀围; acc.thigh += g.围度.大腿围; acc.proj += g.围度.臀凸比
       if (g.围度.罩杯差 <= 0.001) zero++
@@ -316,11 +316,11 @@ describe('body-shape-system ACG 幻想女角色', () => {
     const forced = (name: string, n = 2000) => Array.from({ length: n }, () => acgModel.generateAcgInitials(d, { 人设: name, rng })!)
     const pc = (arr: any[], fn: (g: any) => boolean) => arr.filter(fn).length / arr.length
     const base = forced('固有随机')
-    const baseBfpSlender = pc(base, g => g.成年基准体脂率 < 18.5)
+    const baseBfpSlender = pc(base, g => g.定型基准体脂率 < 18.5)
     const baseProjHigh = pc(base, g => g.围度.臀凸比 >= 2.3)
-    const baseThighFlesh = pc(base, g => g.围度.大腿围 / g.成年基准身高 > 0.315)
+    const baseThighFlesh = pc(base, g => g.围度.大腿围 / g.定型基准身高 > 0.315)
     const baseBustBig = pc(base, g => g.围度.下胸围 + g.围度.罩杯差 >= 87)
-    const basePetite = pc(base, g => g.成年基准身高 < 155)
+    const basePetite = pc(base, g => g.定型基准身高 < 155)
 
     const standard = forced('标准均衡')
     // 标准均衡先验把视觉胸围压在“标准”细类（82–87）附近。
@@ -333,32 +333,32 @@ describe('body-shape-system ACG 幻想女角色', () => {
 
     const flat = forced('纤细贫乳')
     // 纤细贫乳抬升低体脂、小胸围与大臀凸（臀凸是独立轴，不被压平）。
-    expect(pc(flat, g => g.成年基准体脂率 < 18.5)).toBeGreaterThan(baseBfpSlender + 0.1)
+    expect(pc(flat, g => g.定型基准体脂率 < 18.5)).toBeGreaterThan(baseBfpSlender + 0.1)
     expect(pc(flat, g => g.围度.下胸围 + g.围度.罩杯差 <= 82)).toBeGreaterThan(0.5)
     expect(pc(flat, g => g.围度.臀凸比 >= 2.3)).toBeGreaterThan(baseProjHigh + 0.1)
 
     const fleshy = forced('肉感巨乳')
     // 肉感巨乳抬升体脂与大胸围两个维度。
-    expect(pc(fleshy, g => g.成年基准体脂率 >= 25.5)).toBeGreaterThan(0.2)
+    expect(pc(fleshy, g => g.定型基准体脂率 >= 25.5)).toBeGreaterThan(0.2)
     expect(pc(fleshy, g => g.围度.下胸围 + g.围度.罩杯差 >= 87)).toBeGreaterThan(baseBustBig + 0.1)
 
     const petiteFlesh = forced('娇小肉感')
     // 娇小肉感显著提高矮身高比例。
-    expect(pc(petiteFlesh, g => g.成年基准身高 < 155)).toBeGreaterThan(basePetite + 0.2)
+    expect(pc(petiteFlesh, g => g.定型基准身高 < 155)).toBeGreaterThan(basePetite + 0.2)
 
     const loli = forced('贫乳萝莉')
     // 贫乳萝莉：矮身高、翘臀、细腿三项同时高于基线。
-    expect(pc(loli, g => g.成年基准身高 < 155)).toBeGreaterThan(basePetite + 0.1)
+    expect(pc(loli, g => g.定型基准身高 < 155)).toBeGreaterThan(basePetite + 0.1)
     expect(pc(loli, g => g.围度.臀凸比 >= 2.3)).toBeGreaterThan(baseProjHigh + 0.1)
-    expect(pc(loli, g => g.围度.大腿围 / g.成年基准身高 < 0.285)).toBeGreaterThan(0.4)
+    expect(pc(loli, g => g.围度.大腿围 / g.定型基准身高 < 0.285)).toBeGreaterThan(0.4)
 
     const healthy = forced('健康少女')
     // 健康少女提高“肉腿”比例。
-    expect(pc(healthy, g => g.围度.大腿围 / g.成年基准身高 > 0.315)).toBeGreaterThan(baseThighFlesh + 0.08)
+    expect(pc(healthy, g => g.围度.大腿围 / g.定型基准身高 > 0.315)).toBeGreaterThan(baseThighFlesh + 0.08)
 
     const sporty = forced('运动健康')
     // 运动健康同时提高肉腿与大胸围比例。
-    expect(pc(sporty, g => g.围度.大腿围 / g.成年基准身高 > 0.315)).toBeGreaterThan(baseThighFlesh + 0.08)
+    expect(pc(sporty, g => g.围度.大腿围 / g.定型基准身高 > 0.315)).toBeGreaterThan(baseThighFlesh + 0.08)
     expect(pc(sporty, g => g.围度.下胸围 + g.围度.罩杯差 >= 87)).toBeGreaterThan(baseBustBig + 0.1)
   })
 
@@ -395,7 +395,7 @@ describe('body-shape-system ACG 幻想女角色', () => {
       const g = acgModel.generateAcgInitials(d, { extraBias: { thigh: { 肉腿: 4 }, bust: { 偏大: 3 } }, rng })!
       expect(g.人设).toBeNull()
       expect(g.修饰).toEqual([])
-      if (g.围度.大腿围 / g.成年基准身高 > 0.315) flesh++
+      if (g.围度.大腿围 / g.定型基准身高 > 0.315) flesh++
     }
     expect(flesh / n).toBeGreaterThan(0.4) // 肉腿权重 4 → 肉腿比例显著超过基线
     const d2 = { ...d, archetypes_enabled: true }
@@ -443,8 +443,8 @@ describe('body-shape-system ACG 幻想女角色', () => {
         base: { 性别: 2, 年龄: age },
         body_shape: {
           模式: 'ACG',
-          成年基准身高: 156.5, 成年基准体重: 43, 成年基准体脂率: 20, 成年基准肩宽: 34.2, 成年基准腿长: 74.3,
-          围度: { 成年基准: { 下胸围: 71, 罩杯差: 10, 腰围: 56.5, 臀围: 82, 大腿围: 46, 臀凸比: 2 } },
+          定型基准身高: 156.5, 定型基准体重: 43, 定型基准体脂率: 20, 定型基准肩宽: 34.2, 定型基准腿长: 74.3,
+          围度: { 定型基准: { 下胸围: 71, 罩杯差: 10, 腰围: 56.5, 臀围: 82, 大腿围: 46, 臀凸比: 2 } },
         },
       })
       expect(await bodyShapeQuery.getHeight(`g${age}`)).toBeCloseTo(156.5 * fh, 4)

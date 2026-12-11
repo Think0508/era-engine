@@ -61,11 +61,11 @@ export function resolvePath(segments: string[], ctx: any): any {
     if (!rh || !char) return undefined
     return height.getMetrics(char, rh)?.当前身高
   }
-  if (field === '成年基准身高') {
+  if (field === '定型基准身高') {
     const char = entitySystem.get('character', charId) as any
     const rh = heightFor(char)
     if (!rh || !char) return undefined
-    return height.getMetrics(char, rh)?.成年基准身高
+    return height.getMetrics(char, rh)?.定型基准身高
   }
   if (field === '基准身高档') {
     const char = entitySystem.get('character', charId) as any
@@ -91,11 +91,11 @@ export function resolvePath(segments: string[], ctx: any): any {
     if (!rw || !char) return undefined
     return weight.getMetrics(char, rw)?.当前体重
   }
-  if (field === '成年基准体重') {
+  if (field === '定型基准体重') {
     const char = entitySystem.get('character', charId) as any
     const rw = weightFor(char)
     if (!rw || !char) return undefined
-    return weight.getMetrics(char, rw)?.成年基准体重
+    return weight.getMetrics(char, rw)?.定型基准体重
   }
   if (field === '体重阶段') {
     const char = entitySystem.get('character', charId) as any
@@ -115,11 +115,11 @@ export function resolvePath(segments: string[], ctx: any): any {
     if (!rb || !char) return undefined
     return bodyFat.getMetrics(char, rb)?.当前体脂率
   }
-  if (field === '成年基准体脂率') {
+  if (field === '定型基准体脂率') {
     const char = entitySystem.get('character', charId) as any
     const rb = bodyFatFor(char)
     if (!rb || !char) return undefined
-    return bodyFat.getMetrics(char, rb)?.成年基准体脂率
+    return bodyFat.getMetrics(char, rb)?.定型基准体脂率
   }
   if (field === '体脂率阶段') {
     const char = entitySystem.get('character', charId) as any
@@ -139,11 +139,11 @@ export function resolvePath(segments: string[], ctx: any): any {
     if (!rs || !char) return undefined
     return shoulder.getMetrics(char, rs, heightFor(char))?.当前肩宽
   }
-  if (field === '成年基准肩宽') {
+  if (field === '定型基准肩宽') {
     const char = entitySystem.get('character', charId) as any
     const rs = shoulderFor(char)
     if (!rs || !char) return undefined
-    return shoulder.getMetrics(char, rs, heightFor(char))?.成年基准肩宽
+    return shoulder.getMetrics(char, rs, heightFor(char))?.定型基准肩宽
   }
   if (field === '肩宽阶段') {
     const char = entitySystem.get('character', charId) as any
@@ -206,7 +206,7 @@ export function resolvePath(segments: string[], ctx: any): any {
     if (!rl || !char) return undefined
     return leg.getLegLength(char, rl, getHeight())
   }
-  if (field === '成年基准腿长') {
+  if (field === '定型基准腿长') {
     const rl = getLeg()
     const char = entitySystem.get('character', charId) as any
     if (!rl || !char) return undefined

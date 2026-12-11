@@ -48,8 +48,8 @@ export function effectiveAgeFor(char: any, mode?: '写实' | 'ACG', channel?: Ag
 }
 
 export interface GeneratedPenis {
-  成年基准长度: number
-  成年基准围度: number
+  定型基准长度: number
+  定型基准围度: number
   年龄: number | null
   阶段: '成人' | '儿童'
   是否成年: boolean
@@ -73,10 +73,10 @@ export interface GeneratePenisOptions {
   tail_prob?: number
 }
 
-// 注释：女性阴道生成结果（成年基准 + 当前静息/兴奋；状态由调用方按 静息/兴奋 取当前）。
+// 注释：女性阴道生成结果（定型基准 + 当前静息/兴奋；状态由调用方按 静息/兴奋 取当前）。
 export interface GeneratedVagina {
-  成年基准静息深度: number
-  成年基准静息腔径: number
+  定型基准静息深度: number
+  定型基准静息腔径: number
   年龄: number | null
   阶段: '成人' | '儿童'
   是否成年: boolean
@@ -157,7 +157,7 @@ export function growthFactor(
   return factorAt(a, growth.age_start, growth.age_mature, table)
 }
 
-// 显式阶段：成人=基准值（因子 1）；儿童=成年基准 × 因子。每 feature 自己判定。
+// 显式阶段：成人=基准值（因子 1）；儿童=定型基准 × 因子。每 feature 自己判定。
 export function growthStage(
   age: number | null | undefined,
   growth: FeatureGrowthDef | undefined,
@@ -259,8 +259,8 @@ export function samplePenis(
   const scaledL = L83 * f.length
   const scaledC = C83 * f.girth
   return {
-    成年基准长度: L83,
-    成年基准围度: C83,
+    定型基准长度: L83,
+    定型基准围度: C83,
     年龄: age,
     阶段: stage,
     是否成年: stage === '成人',
@@ -308,8 +308,8 @@ export function sampleVagina(
   const currentD = D0 * f.depth
   const currentW = W0 * f.width
   return {
-    成年基准静息深度: D0,
-    成年基准静息腔径: W0,
+    定型基准静息深度: D0,
+    定型基准静息腔径: W0,
     年龄: age,
     阶段: stage,
     是否成年: stage === '成人',

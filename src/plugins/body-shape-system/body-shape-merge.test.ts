@@ -31,7 +31,7 @@ reference_state = 84
 [body_shape.penis.model.length]
 k = 40
 [body_shape.penis.fallback]
-"成年基准长度" = 12
+"定型基准长度" = 12
 [body_shape.penis.generation]
 tail_prob = 0.1
 [body_shape.penis.generation.populations.CN]
@@ -42,7 +42,7 @@ length_mean = 13.0
 [body_shape.vagina]
 inner_ratio = 1.10
 [body_shape.vagina.fallback]
-"成年基准静息深度" = 6.5
+"定型基准静息深度" = 6.5
 [body_shape.vagina.generation]
 depth_mean = 6.5
 [body_shape.vagina.growth]
@@ -52,7 +52,7 @@ age_start = 1
 default = "标准"
 [body_shape.height.tiers]
 [body_shape.height.fallback]
-"成年基准身高" = 161.0
+"定型基准身高" = 161.0
 [body_shape.height.generation]
 main_mean = 161.0
 [body_shape.height.growth]
@@ -61,7 +61,7 @@ age_start = 1
 [body_shape.weight]
 sex = "female"
 [body_shape.weight.fallback]
-"成年基准体重" = 54.0
+"定型基准体重" = 54.0
 [body_shape.weight.generation]
 main_mean = 54.0
 [body_shape.weight.growth]
@@ -70,7 +70,7 @@ age_start = 1
 [body_shape.body_fat]
 sex = "female"
 [body_shape.body_fat.fallback]
-"成年基准体脂率" = 27.0
+"定型基准体脂率" = 27.0
 [body_shape.body_fat.generation]
 main_mean = 27.0
 [body_shape.body_fat.growth]
@@ -79,7 +79,7 @@ age_start = 1
 [body_shape.shoulder]
 sex = "female"
 [body_shape.shoulder.fallback]
-"成年基准肩宽" = 36.0
+"定型基准肩宽" = 36.0
 [body_shape.shoulder.generation]
 main_mean = 36.0
 [body_shape.shoulder.growth]
@@ -122,8 +122,8 @@ describe('body-shape.toml 合并契约（mod 覆盖插件默认）', () => {
     expect(mod.bodyShape.penis.model.length.s0).toBe(10)              // 默认保留
     expect(mod.bodyShape.penis.model.length.n).toBe(1.8)              // 默认保留
     expect(mod.bodyShape.penis.model.girth.k).toBe(30)                // 未覆盖通道保留
-    expect(mod.bodyShape.penis.fallback.成年基准长度).toBe(12)
-    expect(mod.bodyShape.penis.fallback.成年基准围度).toBe(11)        // 默认保留
+    expect(mod.bodyShape.penis.fallback.定型基准长度).toBe(12)
+    expect(mod.bodyShape.penis.fallback.定型基准围度).toBe(11)        // 默认保留
     expect(mod.bodyShape.penis.fallback.最大硬度).toBe(795)           // 默认保留
     expect(tier(mod, 'penis', '巨根')).toEqual({ min: 16, max: 999 }) // 默认档保留
   })
@@ -143,8 +143,8 @@ describe('body-shape.toml 合并契约（mod 覆盖插件默认）', () => {
     const mod = buildMod()
     expect(mod.bodyShape.vagina.inner_ratio).toBe(1.10)
     expect(mod.bodyShape.vagina.outer_ratio).toBe(0.87)                  // 默认保留
-    expect(mod.bodyShape.vagina.fallback.成年基准静息深度).toBe(6.5)
-    expect(mod.bodyShape.vagina.fallback.成年基准静息腔径).toBe(3.0)     // 默认保留
+    expect(mod.bodyShape.vagina.fallback.定型基准静息深度).toBe(6.5)
+    expect(mod.bodyShape.vagina.fallback.定型基准静息腔径).toBe(3.0)     // 默认保留
     expect(mod.bodyShape.vagina.generation.depth_mean).toBe(6.5)
     expect(mod.bodyShape.vagina.generation.cavity_mean).toBe(3.0)        // 默认保留
     expect(mod.bodyShape.vagina.generation.outer_k.min).toBe(0.5)        // 默认保留
@@ -155,7 +155,7 @@ describe('body-shape.toml 合并契约（mod 覆盖插件默认）', () => {
 
   it('身高 fallback/generation/growth 字段级合并：基准/generation/age_start 覆盖，其余保默认', () => {
     const mod = buildMod()
-    expect(mod.bodyShape.height.fallback.成年基准身高).toBe(161)
+    expect(mod.bodyShape.height.fallback.定型基准身高).toBe(161)
     expect(mod.bodyShape.height.generation.main_mean).toBe(161)
     expect(mod.bodyShape.height.generation.main_sd).toBe(6.5)            // 默认保留
     expect(mod.bodyShape.height.generation.tail_prob).toBe(0.05)         // 默认保留
@@ -167,7 +167,7 @@ describe('body-shape.toml 合并契约（mod 覆盖插件默认）', () => {
 
   it('体重 fallback/generation/growth 字段级合并：基准/generation/age_start 覆盖，其余保默认', () => {
     const mod = buildMod()
-    expect(mod.bodyShape.weight.fallback.成年基准体重).toBe(54)
+    expect(mod.bodyShape.weight.fallback.定型基准体重).toBe(54)
     expect(mod.bodyShape.weight.generation.main_mean).toBe(54)
     expect(mod.bodyShape.weight.generation.main_sd).toBe(8)              // 默认保留
     expect(mod.bodyShape.weight.generation.tail_prob).toBe(0.05)         // 默认保留
@@ -178,7 +178,7 @@ describe('body-shape.toml 合并契约（mod 覆盖插件默认）', () => {
 
   it('体脂率 fallback/generation/growth 字段级合并：基准/generation/age_start 覆盖，其余保默认', () => {
     const mod = buildMod()
-    expect(mod.bodyShape.body_fat.fallback.成年基准体脂率).toBe(27)
+    expect(mod.bodyShape.body_fat.fallback.定型基准体脂率).toBe(27)
     expect(mod.bodyShape.body_fat.generation.main_mean).toBe(27)
     expect(mod.bodyShape.body_fat.generation.main_sd).toBe(4.5)            // 默认保留
     expect(mod.bodyShape.body_fat.generation.tail_prob).toBe(0.05)         // 默认保留
@@ -189,7 +189,7 @@ describe('body-shape.toml 合并契约（mod 覆盖插件默认）', () => {
 
   it('肩宽 fallback/generation/growth 字段级合并：基准/generation/age_start 覆盖，其余保默认', () => {
     const mod = buildMod()
-    expect(mod.bodyShape.shoulder.fallback.成年基准肩宽).toBe(36)
+    expect(mod.bodyShape.shoulder.fallback.定型基准肩宽).toBe(36)
     expect(mod.bodyShape.shoulder.generation.main_mean).toBe(36)
     expect(mod.bodyShape.shoulder.generation.main_sd).toBe(1.82)               // 默认保留
     expect(mod.bodyShape.shoulder.generation.tail_prob).toBe(0.05)             // 默认保留
@@ -219,8 +219,8 @@ k = 30
 n = 2.2
 super_delta = 0.1
 [body_shape.penis.fallback]
-"成年基准长度" = 11
-"成年基准围度" = 11
+"定型基准长度" = 11
+"定型基准围度" = 11
 "长度膨胀系数" = 1.5
 "围度膨胀系数" = 1.35
 "最大硬度" = 795
@@ -259,13 +259,13 @@ age_mature = 17
 inner_ratio = 1.08
 outer_ratio = 0.87
 [body_shape.vagina.fallback]
-"成年基准静息深度" = 6.27
-"成年基准静息腔径" = 0
+"定型基准静息深度" = 6.27
+"定型基准静息腔径" = 0
 "深度膨胀系数" = 1.16
 "内段膨胀系数" = 1.16
 "外段收缩系数" = 0.6
 `
-    expect(() => buildWith(bad)).toThrow(/成年基准静息腔径/)
+    expect(() => buildWith(bad)).toThrow(/定型基准静息腔径/)
   })
 
   it('非法阴道 generation → 加载期抛错（sd=0）', () => {
@@ -295,9 +295,9 @@ age_mature = 13
 default = "标准"
 [body_shape.height.tiers]
 [body_shape.height.fallback]
-"成年基准身高" = 0
+"定型基准身高" = 0
 `
-    expect(() => buildWith(bad)).toThrow(/成年基准身高/)
+    expect(() => buildWith(bad)).toThrow(/定型基准身高/)
   })
 
   it('非法身高 generation → 加载期抛错（main_sd=0）', () => {
@@ -348,9 +348,9 @@ outer_k_tail = { min = 0.3, max = 0.6 }
 [body_shape]
 [body_shape.weight]
 [body_shape.weight.fallback]
-"成年基准体重" = 0
+"定型基准体重" = 0
 `
-    expect(() => buildWith(bad)).toThrow(/成年基准体重/)
+    expect(() => buildWith(bad)).toThrow(/定型基准体重/)
   })
 
   it('非法体重 generation → 加载期抛错（main_sd=0）', () => {
@@ -378,9 +378,9 @@ age_mature = 19
 [body_shape]
 [body_shape.body_fat]
 [body_shape.body_fat.fallback]
-"成年基准体脂率" = 0
+"定型基准体脂率" = 0
 `
-    expect(() => buildWith(bad)).toThrow(/成年基准体脂率/)
+    expect(() => buildWith(bad)).toThrow(/定型基准体脂率/)
   })
 
   it('非法体脂率 generation → 加载期抛错（main_sd=0）', () => {
@@ -408,9 +408,9 @@ age_mature = 17
 [body_shape]
 [body_shape.shoulder]
 [body_shape.shoulder.fallback]
-"成年基准肩宽" = 0
+"定型基准肩宽" = 0
 `
-    expect(() => buildWith(bad)).toThrow(/成年基准肩宽/)
+    expect(() => buildWith(bad)).toThrow(/定型基准肩宽/)
   })
 
   it('非法肩宽 generation → 加载期抛错（main_sd=0）', () => {
@@ -520,17 +520,17 @@ age_mature = 18
     expect(() => buildWith(bad)).toThrow(/缺少年龄 17/)
   })
 
-  it('腿长配置字段级合并：只改 fallback.成年基准腿长 / beta_h / d_coef，其余保默认', () => {
+  it('腿长配置字段级合并：只改 fallback.定型基准腿长 / beta_h / d_coef，其余保默认', () => {
     const mod = buildWith(`
 [body_shape.leg]
 [body_shape.leg.fallback]
-"成年基准腿长" = 74.0
+"定型基准腿长" = 74.0
 [body_shape.leg.generation]
 beta_h = 0.002
 d_coef = 0.04
 `)
     const lg = mod.bodyShape.leg
-    expect(lg.fallback.成年基准腿长).toBe(74)
+    expect(lg.fallback.定型基准腿长).toBe(74)
     expect(lg.generation.beta_h).toBe(0.002)
     expect(lg.generation.d_coef).toBe(0.04)
     expect(lg.generation.ratio_base).toBe(0.465)
@@ -541,13 +541,13 @@ d_coef = 0.04
     expect(lg.growth.factors.leg['15']).toBe(1.0)
   })
 
-  it('非法腿长 fallback → 加载期抛错（成年基准腿长 ≤ 0）', () => {
+  it('非法腿长 fallback → 加载期抛错（定型基准腿长 ≤ 0）', () => {
     const bad = `
 [body_shape]
 [body_shape.leg.fallback]
-"成年基准腿长" = 0
+"定型基准腿长" = 0
 `
-    expect(() => buildWith(bad)).toThrow(/成年基准腿长 必须 > 0/)
+    expect(() => buildWith(bad)).toThrow(/定型基准腿长 必须 > 0/)
   })
 
   it('非法腿长 high_tail → 加载期抛错（高尾与主体断开）', () => {
@@ -572,33 +572,33 @@ age_mature = 16
     const mod = buildWith(`
 [body_shape.male.height]
 [body_shape.male.height.fallback]
-"成年基准身高" = 170.0
+"定型基准身高" = 170.0
 [body_shape.male.height.generation]
 low_tail_prob = 0.08
 [body_shape.male.weight]
 [body_shape.male.weight.fallback]
-"成年基准体重" = 70.0
+"定型基准体重" = 70.0
 `)
     const m = mod.bodyShape.male
-    expect(m.height.fallback.成年基准身高).toBe(170)
+    expect(m.height.fallback.定型基准身高).toBe(170)
     expect(m.height.generation.low_tail_prob).toBe(0.08)
     expect(m.height.generation.high_tail_prob).toBe(0.04)
     expect(m.height.generation.main_mean).toBe(169.5)
     expect(m.height.growth.age_mature).toBe(18)
     expect(m.height.growth.factors.height['18']).toBe(1.0)
-    expect(m.weight.fallback.成年基准体重).toBe(70)
+    expect(m.weight.fallback.定型基准体重).toBe(70)
     expect(m.weight.generation.low_tail).toEqual([30, 52])
-    expect(m.body_fat.fallback.成年基准体脂率).toBe(24)
-    expect(m.shoulder.fallback.成年基准肩宽).toBe(39.5)
+    expect(m.body_fat.fallback.定型基准体脂率).toBe(24)
+    expect(m.shoulder.fallback.定型基准肩宽).toBe(39.5)
   })
 
-  it('非法男性 fallback → 加载期抛错（成年基准体重 ≤ 0）', () => {
+  it('非法男性 fallback → 加载期抛错（定型基准体重 ≤ 0）', () => {
     const bad = `
 [body_shape]
 [body_shape.male.weight.fallback]
-"成年基准体重" = 0
+"定型基准体重" = 0
 `
-    expect(() => buildWith(bad)).toThrow(/成年基准体重 必须 > 0/)
+    expect(() => buildWith(bad)).toThrow(/定型基准体重 必须 > 0/)
   })
 
   it('非法男性不对称尾部 → 加载期抛错（低+高概率 > 1）', () => {

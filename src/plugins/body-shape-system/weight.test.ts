@@ -66,7 +66,7 @@ describe('body-shape-system 女性体重', () => {
   it('成人：基准=当前=51、阶段成人；无档位', async () => {
     makeChar('wv')
     const m = await bodyShapeQuery.getWeightMetrics('wv')
-    expect(m.成年基准体重).toBe(51)
+    expect(m.定型基准体重).toBe(51)
     expect(m.当前体重).toBe(51)
     expect(m.年龄).toBeNull()
     expect(m.阶段).toBe('成人')
@@ -78,7 +78,7 @@ describe('body-shape-system 女性体重', () => {
     expect(await bodyShapeQuery.getWeightAdult('wv')).toBe(true)
   })
 
-  it('setWeight 写成年基准；当前立即跟随；发 character:changed', async () => {
+  it('setWeight 写定型基准；当前立即跟随；发 character:changed', async () => {
     makeChar('ws')
     let fired = 0
     const h = () => { fired++ }
@@ -113,9 +113,9 @@ describe('body-shape-system 女性体重', () => {
       [0, 11.058], [7, 26.634], [12, 47.964], [15, 58.614], [18, 60],
     ]
     for (const [age, want] of cases) {
-      makeChar(`wb${age}`, { base: { 性别: 2, 年龄: age }, body_shape: { 成年基准体重: 60 } })
+      makeChar(`wb${age}`, { base: { 性别: 2, 年龄: age }, body_shape: { 定型基准体重: 60 } })
       const m = await bodyShapeQuery.getWeightMetrics(`wb${age}`)
-      expect(m.成年基准体重).toBe(60)
+      expect(m.定型基准体重).toBe(60)
       expect(m.当前体重).toBeCloseTo(want, 2)
     }
   })
@@ -124,19 +124,19 @@ describe('body-shape-system 女性体重', () => {
     makeChar('wc', { base: { 性别: 2, 年龄: 7 } })
     const m = await bodyShapeQuery.setWeightCurrent('wc', { 当前体重: 22.64 })
     expect(m.当前体重).toBeCloseTo(22.64, 6)
-    expect(m.成年基准体重).toBeCloseTo(22.64 / 0.4439, 2)
+    expect(m.定型基准体重).toBeCloseTo(22.64 / 0.4439, 2)
     expect(await bodyShapeQuery.getWeight('wc')).toBeCloseTo(22.64, 6)
     makeChar('wc18', { base: { 性别: 2, 年龄: 18 } })
     const m18 = await bodyShapeQuery.setWeightCurrent('wc18', { 当前体重: 51 })
-    expect(m18.成年基准体重).toBe(51)
+    expect(m18.定型基准体重).toBe(51)
     expect(m18.当前体重).toBe(51)
     makeChar('wc0', { base: { 性别: 2, 年龄: 0 } })
     const m0 = await bodyShapeQuery.setWeightCurrent('wc0', { 当前体重: 9.4 })
-    expect(m0.成年基准体重).toBeCloseTo(51, 1)
+    expect(m0.定型基准体重).toBeCloseTo(51, 1)
     expect(m0.当前体重).toBeCloseTo(9.4, 2)
   })
 
-  it('adjust weight 改成年基准；当前跟随；事件 value=基准', async () => {
+  it('adjust weight 改定型基准；当前跟随；事件 value=基准', async () => {
     makeChar('wj', { base: { 性别: 2, 年龄: 7 } })
     await bodyShapeQuery.setWeight('wj', 51)
     let evt: any = null
@@ -158,18 +158,18 @@ describe('body-shape-system 女性体重', () => {
   it('generateWeight / applyGeneratedWeight（age 7 当前按因子）', async () => {
     makeChar('wg', { base: { 性别: 2, 年龄: 7 } })
     const g = await bodyShapeQuery.generateWeight({ age: 7 })
-    expect(g.成年基准体重).toBeGreaterThanOrEqual(30)
-    expect(g.成年基准体重).toBeLessThanOrEqual(92)
+    expect(g.定型基准体重).toBeGreaterThanOrEqual(30)
+    expect(g.定型基准体重).toBeLessThanOrEqual(92)
     expect(g.阶段).toBe('儿童')
-    expect(g.当前体重).toBeCloseTo(g.成年基准体重 * 0.4439, 6)
+    expect(g.当前体重).toBeCloseTo(g.定型基准体重 * 0.4439, 6)
     const m = await bodyShapeQuery.applyGeneratedWeight('wg', { age: 7 })
-    expect(m.当前体重).toBeCloseTo(m.成年基准体重 * 0.4439, 6)
+    expect(m.当前体重).toBeCloseTo(m.定型基准体重 * 0.4439, 6)
     expect(m.阶段).toBe('儿童')
     // 成人（无年龄）：当前=基准
     makeChar('wga')
     const ga = await bodyShapeQuery.generateWeight()
     expect(ga.阶段).toBe('成人')
-    expect(ga.当前体重).toBe(ga.成年基准体重)
+    expect(ga.当前体重).toBe(ga.定型基准体重)
   })
 
   it('sampleWeight：90/5/5 主体/低尾/高尾；范围/均值/主体 SD', () => {
@@ -203,7 +203,7 @@ describe('body-shape-system 女性体重', () => {
     expect(sumAll / n).toBeCloseTo(53.1, 0)
   })
 
-  it('条件：体重/成年基准/阶段/是否成年；女真男假', async () => {
+  it('条件：体重/定型基准/阶段/是否成年；女真男假', async () => {
     makeChar('cv')
     const ctx = {
       player: null, location: null,
@@ -211,7 +211,7 @@ describe('body-shape-system 女性体重', () => {
       selectedCharacterId: 'cv', getEntity: () => null,
     } as any
     expect(conditionEngine.evaluate('body_shape.selected.体重 >= 50', ctx)).toBe(true)
-    expect(conditionEngine.evaluate('body_shape.selected.成年基准体重 >= 50', ctx)).toBe(true)
+    expect(conditionEngine.evaluate('body_shape.selected.定型基准体重 >= 50', ctx)).toBe(true)
     expect(conditionEngine.evaluate("body_shape.selected.体重阶段 == '成人'", ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.体重是否成年 == true', ctx)).toBe(true)
     // 儿童
@@ -234,8 +234,8 @@ describe('body-shape-system 女性体重', () => {
     makeChar('wx')
     expect(await bodyShapeQuery.getWeight('wx')).toBe(51)          // 空 payload → fallback
     const ch = entitySystem.get('character', 'wx') as any
-    expect(ch.body_shape['成年基准体重']).toBe(51)
-    ch.body_shape['成年基准体重'] = -1
+    expect(ch.body_shape['定型基准体重']).toBe(51)
+    ch.body_shape['定型基准体重'] = -1
     expect(await bodyShapeQuery.getWeight('wx')).toBe(51)          // 非法 → fallback
     makeChar('w01', { base: { 性别: 2, 年龄: 0 } })
     makeChar('w11', { base: { 性别: 2, 年龄: 1 } })

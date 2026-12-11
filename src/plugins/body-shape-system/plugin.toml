@@ -2,14 +2,14 @@
 id = "body-shape-system"
 name = "身材系统"
 version = "2.13.0"
-description = "身体特征数值库（2026-11 ACG 双模式 + 数值区间判定）：统一 canonical 通用身材字段（成年基准身高/体重/体脂率/肩宽/腿长 + 围度.成年基准），写实/ACG 共用；旧 body_shape.胸围/臀围 静态数值链与旧胸/臀档位/天赋已删除，“大/小”由内容直接对 canonical 数值做区间比较。男性阴茎状态模型；男性四量；女性阴道；女性四量；女性围度算法库；女性腿长；**ACG 幻想女角色**（16 岁标准、1→16 年龄成长、发育偏移/胸臀偏移早熟、9 类人设含固有随机 30%、生成偏置区间、30% 可叠加修饰、applyAcgDesign 反推）。懒物化、条件代理域"
+description = "身体特征数值库（2026-11 ACG 双模式 + 数值区间判定）：统一 canonical 通用身材字段（定型基准身高/体重/体脂率/肩宽/腿长 + 围度.定型基准），写实/ACG 共用；旧 body_shape.胸围/臀围 静态数值链与旧胸/臀档位/天赋已删除，“大/小”由内容直接对 canonical 数值做区间比较。男性阴茎状态模型；男性四量；女性阴道；女性四量；女性围度算法库；女性腿长；**ACG 幻想女角色**（16 岁标准、1→16 年龄成长、发育偏移/胸臀偏移早熟、9 类人设含固有随机 30%、生成偏置区间、30% 可叠加修饰、applyAcgDesign 反推）。懒物化、条件代理域"
 
 # 注释：条件字典（手工册/加载期校验）——代理域 body_shape.* 路径，读时先 reconcile。
-# 写法：body_shape.selected.胸围 / body_shape.{charId}.阴茎.成年基准长度 / .当前长度 / .当前直径 / .当前硬度
+# 写法：body_shape.selected.胸围 / body_shape.{charId}.阴茎.定型基准长度 / .当前长度 / .当前直径 / .当前硬度
 # ⚠️ 不要写 selected.body_shape.胸围：那走实体直读、不触发 reconcile。
 # ⚠️ 条件面只暴露「直径」（内容作者按「粗细 = 直径」写）；围度（周长）是内部存储与 API 字段。
-# ⚠️ 「常态勃起/疲软/正常最大/当前」都是**当前值**（成年基准 × 年龄因子）；「成年基准」不随年龄变。
-# ⚠️ 阴道：单位 cm；腔径=直径（不乘 π）；「当前静息/兴奋/当前」= 成年基准 × 女性年龄因子 × 状态系数；
+# ⚠️ 「常态勃起/疲软/正常最大/当前」都是**当前值**（定型基准 × 年龄因子）；「定型基准」不随年龄变。
+# ⚠️ 阴道：单位 cm；腔径=直径（不乘 π）；「当前静息/兴奋/当前」= 定型基准 × 女性年龄因子 × 状态系数；
 #      阴道沿用 12 岁成熟，不参与 ACG 早熟偏移。
 # ⚠️ ACG 只暴露体态模式/发育偏移/胸臀偏移；胸/臀/身高“大不大/高不高”用围度.胸围/罩杯差/臀围/身高数值区间判断。
 [condition_fields]
@@ -20,39 +20,39 @@ description = "身体特征数值库（2026-11 ACG 双模式 + 数值区间判�
 "body_shape.{id}.胸臀偏移" = { type = "number", description = "胸/臀额外早熟偏移（年，≥0；默认 0）" }
 "body_shape.{id}.定型年龄" = { type = "number", description = "定型快照对应的年龄（缺省 18）" }
 "body_shape.{id}.成长模式" = { type = "string", description = "跟随 | 封顶 | 定格（缺省 跟随）" }
-"body_shape.{id}.身高" = { type = "number", description = "角色当前身高(cm)；成人=成年基准，孩子=基准×年龄因子" }
-"body_shape.{id}.成年基准身高" = { type = "number", description = "角色成年基准身高(cm, 出生时定下；成人当前=基准)" }
-"body_shape.{id}.基准身高档" = { type = "string", description = "成年基准身高档：小车/标准/大车" }
+"body_shape.{id}.身高" = { type = "number", description = "角色当前身高(cm)；成人=定型基准，孩子=基准×年龄因子" }
+"body_shape.{id}.定型基准身高" = { type = "number", description = "角色定型基准身高(cm, 出生时定下；成人当前=基准)" }
+"body_shape.{id}.基准身高档" = { type = "string", description = "定型基准身高档：小车/标准/大车" }
 "body_shape.{id}.身高阶段" = { type = "string", description = "身高成长阶段：成人/儿童（15 岁成熟）" }
 "body_shape.{id}.身高是否成年" = { type = "boolean", description = "身高是否已到成年（age >= 15 或缺失年龄）" }
-"body_shape.{id}.体重" = { type = "number", description = "角色当前体重(kg)；成人=成年基准，孩子=基准×年龄因子" }
-"body_shape.{id}.成年基准体重" = { type = "number", description = "角色成年基准体重(kg, 出生时定下；成人当前=基准)" }
+"body_shape.{id}.体重" = { type = "number", description = "角色当前体重(kg)；成人=定型基准，孩子=基准×年龄因子" }
+"body_shape.{id}.定型基准体重" = { type = "number", description = "角色定型基准体重(kg, 出生时定下；成人当前=基准)" }
 "body_shape.{id}.体重阶段" = { type = "string", description = "体重成长阶段：成人/儿童（18 岁成熟）" }
 "body_shape.{id}.体重是否成年" = { type = "boolean", description = "体重是否已到成年（age >= 18 或缺失年龄）" }
-"body_shape.{id}.体脂率" = { type = "number", description = "角色当前体脂率(%)；成人=成年基准，孩子=基准×年龄因子" }
-"body_shape.{id}.成年基准体脂率" = { type = "number", description = "角色成年基准体脂率(%, 出生时定下；成人当前=基准)" }
+"body_shape.{id}.体脂率" = { type = "number", description = "角色当前体脂率(%)；成人=定型基准，孩子=基准×年龄因子" }
+"body_shape.{id}.定型基准体脂率" = { type = "number", description = "角色定型基准体脂率(%, 出生时定下；成人当前=基准)" }
 "body_shape.{id}.体脂率阶段" = { type = "string", description = "体脂率成长阶段：成人/儿童（16 岁成熟）" }
 "body_shape.{id}.体脂率是否成年" = { type = "boolean", description = "体脂率是否已到成年（age >= 16 或缺失年龄）" }
-"body_shape.{id}.肩宽" = { type = "number", description = "角色当前肩宽(cm)；成人=成年基准，孩子=基准×年龄因子" }
-"body_shape.{id}.成年基准肩宽" = { type = "number", description = "角色成年基准肩宽(cm, 出生时定下；成人当前=基准)" }
+"body_shape.{id}.肩宽" = { type = "number", description = "角色当前肩宽(cm)；成人=定型基准，孩子=基准×年龄因子" }
+"body_shape.{id}.定型基准肩宽" = { type = "number", description = "角色定型基准肩宽(cm, 出生时定下；成人当前=基准)" }
 "body_shape.{id}.肩宽阶段" = { type = "string", description = "肩宽成长阶段：成人/儿童（18 岁成熟）" }
 "body_shape.{id}.肩宽是否成年" = { type = "boolean", description = "肩宽是否已到成年（age >= 18 或缺失年龄）" }
 "body_shape.{id}.肩宽比" = { type = "number", description = "当前肩宽 / 当前身高（cm/cm，派生；不拒绝）" }
-"body_shape.{id}.基准肩宽比" = { type = "number", description = "成年基准肩宽 / 成年基准身高（cm/cm，派生）" }
+"body_shape.{id}.基准肩宽比" = { type = "number", description = "定型基准肩宽 / 定型基准身高（cm/cm，派生）" }
 # 独立围度算法库（body_shape.围度.*）——胸/臀数值唯一 canonical 来源；旧静态数值字段已删除
-"body_shape.{id}.围度.下胸围" = { type = "number", description = "当前下胸围(cm)；成人=成年基准，孩子=基准×下胸围因子" }
-"body_shape.{id}.围度.罩杯差" = { type = "number", description = "当前罩杯差(cm)；成人=成年基准(含 0 点质量)，孩子=基准×罩杯因子" }
+"body_shape.{id}.围度.下胸围" = { type = "number", description = "当前下胸围(cm)；成人=定型基准，孩子=基准×下胸围因子" }
+"body_shape.{id}.围度.罩杯差" = { type = "number", description = "当前罩杯差(cm)；成人=定型基准(含 0 点质量)，孩子=基准×罩杯因子" }
 "body_shape.{id}.围度.胸围" = { type = "number", description = "当前胸围(cm)= 下胸围当前 + 罩杯差当前" }
-"body_shape.{id}.围度.腰围" = { type = "number", description = "当前腰围(cm)；成人=成年基准，孩子=基准×腰围因子（16 岁成熟）" }
-"body_shape.{id}.围度.臀围" = { type = "number", description = "当前臀围(cm)；成人=成年基准，孩子=基准×臀围因子（16 岁成熟）" }
-"body_shape.{id}.围度.大腿围" = { type = "number", description = "当前大腿围(cm)；成人=成年基准，孩子=基准×大腿因子（写实 18 / ACG 16 岁成熟）" }
-"body_shape.{id}.围度.臀凸比" = { type = "number", description = "臀凸比（无量纲；无成长，全年龄=成年基准）" }
-"body_shape.{id}.围度.下胸围.基准" = { type = "number", description = "成年基准下胸围(cm)" }
-"body_shape.{id}.围度.罩杯差.基准" = { type = "number", description = "成年基准罩杯差(cm，可为 0)" }
-"body_shape.{id}.围度.胸围.基准" = { type = "number", description = "成年基准胸围(cm)= 基准下胸围 + 基准罩杯差" }
-"body_shape.{id}.围度.腰围.基准" = { type = "number", description = "成年基准腰围(cm)" }
-"body_shape.{id}.围度.臀围.基准" = { type = "number", description = "成年基准臀围(cm)" }
-"body_shape.{id}.围度.大腿围.基准" = { type = "number", description = "成年基准大腿围(cm)" }
+"body_shape.{id}.围度.腰围" = { type = "number", description = "当前腰围(cm)；成人=定型基准，孩子=基准×腰围因子（16 岁成熟）" }
+"body_shape.{id}.围度.臀围" = { type = "number", description = "当前臀围(cm)；成人=定型基准，孩子=基准×臀围因子（16 岁成熟）" }
+"body_shape.{id}.围度.大腿围" = { type = "number", description = "当前大腿围(cm)；成人=定型基准，孩子=基准×大腿因子（写实 18 / ACG 16 岁成熟）" }
+"body_shape.{id}.围度.臀凸比" = { type = "number", description = "臀凸比（无量纲；无成长，全年龄=定型基准）" }
+"body_shape.{id}.围度.下胸围.基准" = { type = "number", description = "定型基准下胸围(cm)" }
+"body_shape.{id}.围度.罩杯差.基准" = { type = "number", description = "定型基准罩杯差(cm，可为 0)" }
+"body_shape.{id}.围度.胸围.基准" = { type = "number", description = "定型基准胸围(cm)= 基准下胸围 + 基准罩杯差" }
+"body_shape.{id}.围度.腰围.基准" = { type = "number", description = "定型基准腰围(cm)" }
+"body_shape.{id}.围度.臀围.基准" = { type = "number", description = "定型基准臀围(cm)" }
+"body_shape.{id}.围度.大腿围.基准" = { type = "number", description = "定型基准大腿围(cm)" }
 "body_shape.{id}.围度.下胸围.阶段" = { type = "string", description = "下胸围成长阶段：成人/儿童（16 岁成熟）" }
 "body_shape.{id}.围度.罩杯差.阶段" = { type = "string", description = "罩杯差成长阶段：成人/儿童（16 岁成熟）" }
 "body_shape.{id}.围度.胸围.阶段" = { type = "string", description = "胸围成长阶段：成人/儿童（16 岁成熟）" }
@@ -66,18 +66,18 @@ description = "身体特征数值库（2026-11 ACG 双模式 + 数值区间判�
 "body_shape.{id}.围度.臀围.是否成年" = { type = "boolean", description = "臀围是否已到成年（age >= 16 或缺失年龄）" }
 "body_shape.{id}.围度.大腿围.是否成年" = { type = "boolean", description = "大腿围是否已到成年（age >= 18 或缺失年龄）" }
 # 女性腿长（身高锚点 × 腿身比；15 岁成熟）
-"body_shape.{id}.腿长" = { type = "number", description = "当前全腿长(cm)；成人=成年基准，孩子=基准×年龄因子（15 岁成熟）" }
-"body_shape.{id}.成年基准腿长" = { type = "number", description = "成年基准全腿长(cm，出生时定下；成人当前=基准)" }
+"body_shape.{id}.腿长" = { type = "number", description = "当前全腿长(cm)；成人=定型基准，孩子=基准×年龄因子（15 岁成熟）" }
+"body_shape.{id}.定型基准腿长" = { type = "number", description = "定型基准全腿长(cm，出生时定下；成人当前=基准)" }
 "body_shape.{id}.腿长阶段" = { type = "string", description = "腿长成长阶段：成人/儿童（15 岁成熟，13–15 岁仅小幅增长）" }
 "body_shape.{id}.腿长是否成年" = { type = "boolean", description = "腿长是否已到成年（age >= 15 或缺失年龄）" }
 "body_shape.{id}.腿长比" = { type = "number", description = "当前腿长 / 当前身高（cm/cm，派生；正常≈0.465，高尾到 0.70）" }
-"body_shape.{id}.基准腿长比" = { type = "number", description = "成年基准腿长 / 成年基准身高（cm/cm，派生）" }
+"body_shape.{id}.基准腿长比" = { type = "number", description = "定型基准腿长 / 定型基准身高（cm/cm，派生）" }
 "body_shape.{id}.性兴奋度" = { type = "number", description = "角色性兴奋度 S(0-100)=相对硬度百分比" }
-"body_shape.{id}.阴茎.成年基准长度" = { type = "number", description = "阴茎成年基准长度(cm, S=83, 出生时定下；成人当前=基准)" }
-"body_shape.{id}.阴茎.成年基准直径" = { type = "number", description = "阴茎成年基准直径(cm, 出生时定下；成人当前=基准)" }
+"body_shape.{id}.阴茎.定型基准长度" = { type = "number", description = "阴茎定型基准长度(cm, S=83, 出生时定下；成人当前=基准)" }
+"body_shape.{id}.阴茎.定型基准直径" = { type = "number", description = "阴茎定型基准直径(cm, 出生时定下；成人当前=基准)" }
 "body_shape.{id}.阴茎.阶段" = { type = "string", description = "阴茎成长阶段：成人 / 儿童" }
-"body_shape.{id}.阴茎.是否成年" = { type = "boolean", description = "阴茎是否已到成年基准（age >= age_mature 或缺失年龄）" }
-"body_shape.{id}.阴茎.常态勃起长度" = { type = "number", description = "阴茎当前常态勃起长度(cm, S=83 = 成年基准 × 年龄因子)" }
+"body_shape.{id}.阴茎.是否成年" = { type = "boolean", description = "阴茎是否已到定型基准（age >= age_mature 或缺失年龄）" }
+"body_shape.{id}.阴茎.常态勃起长度" = { type = "number", description = "阴茎当前常态勃起长度(cm, S=83 = 定型基准 × 年龄因子)" }
 "body_shape.{id}.阴茎.疲软长度" = { type = "number", description = "阴茎当前疲软长度(cm, S=0, 派生)" }
 "body_shape.{id}.阴茎.正常最大长度" = { type = "number", description = "阴茎当前正常最大长度(cm, S=91, 派生；档位基座)" }
 "body_shape.{id}.阴茎.当前长度" = { type = "number", description = "阴茎当前长度(cm, 当前 S, 派生)" }
@@ -89,12 +89,12 @@ description = "身体特征数值库（2026-11 ACG 双模式 + 数值区间判�
 "body_shape.{id}.阴茎.围度膨胀系数" = { type = "number", description = "围度膨胀系数(正常最大/疲软, ≥1；出生时定下)" }
 "body_shape.{id}.阴茎.最大硬度" = { type = "number", description = "最大硬度(gf, S=100；出生时定下，不随年龄缩放)" }
 "body_shape.{id}.阴茎.当前硬度" = { type = "number", description = "当前硬度(gf = 最大硬度 × S/100)" }
-"body_shape.{id}.阴道.成年基准静息深度" = { type = "number", description = "阴道成年基准静息深度(cm, 成人当前=基准)" }
-"body_shape.{id}.阴道.成年基准静息腔径" = { type = "number", description = "阴道成年基准静息腔径(cm 直径, 中段基准；成人当前=基准)" }
+"body_shape.{id}.阴道.定型基准静息深度" = { type = "number", description = "阴道定型基准静息深度(cm, 成人当前=基准)" }
+"body_shape.{id}.阴道.定型基准静息腔径" = { type = "number", description = "阴道定型基准静息腔径(cm 直径, 中段基准；成人当前=基准)" }
 "body_shape.{id}.阴道.阶段" = { type = "string", description = "阴道成长阶段：成人 / 儿童（12 岁成年）" }
-"body_shape.{id}.阴道.是否成年" = { type = "boolean", description = "阴道是否已到成年基准（age >= 12 或缺失年龄）" }
-"body_shape.{id}.阴道.当前静息深度" = { type = "number", description = "阴道当前静息深度(cm = 成年基准 × 女性年龄因子)" }
-"body_shape.{id}.阴道.当前静息腔径" = { type = "number", description = "阴道当前静息中段腔径(cm 直径 = 成年基准 × 女性年龄因子)" }
+"body_shape.{id}.阴道.是否成年" = { type = "boolean", description = "阴道是否已到定型基准（age >= 12 或缺失年龄）" }
+"body_shape.{id}.阴道.当前静息深度" = { type = "number", description = "阴道当前静息深度(cm = 定型基准 × 女性年龄因子)" }
+"body_shape.{id}.阴道.当前静息腔径" = { type = "number", description = "阴道当前静息中段腔径(cm 直径 = 定型基准 × 女性年龄因子)" }
 "body_shape.{id}.阴道.兴奋深度" = { type = "number", description = "阴道兴奋深度(cm = 当前静息深度 × 深度膨胀系数)" }
 "body_shape.{id}.阴道.内段静息腔径" = { type = "number", description = "阴道内段静息腔径(cm = 当前中段 × 1.08)" }
 "body_shape.{id}.阴道.内段兴奋腔径" = { type = "number", description = "阴道内段兴奋腔径(cm = 内段静息 × 内段膨胀系数)" }

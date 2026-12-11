@@ -1,8 +1,8 @@
 // 注释：女性腿长 feature 的存储/派生逻辑（body-shape-system 内部模块，与 height/shoulder/circumference 并列）。
 //
-// 存储（char.body_shape.成年基准腿长）：出生时一次抽定的成年全腿长（cm）。
+// 存储（char.body_shape.定型基准腿长）：出生时一次抽定的成年全腿长（cm）。
 // 生成：身高锚点 × 腿身比 R_leg（D_leg 出生定；主体 95% clamp [0.38,0.60] + 5% 高尾 U(0.60,0.70)）。
-// 当前腿长 = 成年基准 × 年龄因子（leg.growth；0–1 跳过=1 岁；15 岁成熟 → 当前=基准）。
+// 当前腿长 = 定型基准 × 年龄因子（leg.growth；0–1 跳过=1 岁；15 岁成熟 → 当前=基准）。
 // 腿长比 = 当前腿长/当前身高；基准腿长比 = 基准/基准身高；只派生、不拒绝。
 // 女性：沿用 root sex_to_apply。
 
@@ -14,7 +14,7 @@ import { effectiveAgeFor, growthFactor, growthStage, sampleLeg, type Rng } from 
 import * as height from './height'
 
 const PAYLOAD = 'body_shape'
-const BASE_KEY = '成年基准腿长'
+const BASE_KEY = '定型基准腿长'
 const MIN_CM = 1
 
 export interface LegRuntime {
@@ -27,7 +27,7 @@ export interface LegRuntime {
 }
 
 export interface LegMetrics {
-  成年基准腿长: number
+  定型基准腿长: number
   当前腿长: number
   年龄: number | null
   阶段: '成人' | '儿童'
@@ -38,7 +38,7 @@ export interface LegMetrics {
 }
 
 export interface GeneratedLeg {
-  成年基准腿长: number
+  定型基准腿长: number
   年龄: number | null
   阶段: '成人' | '儿童'
   是否成年: boolean
@@ -79,17 +79,17 @@ function readAge(char: any, r: any): number | null {
 function readBase(char: any, r: LegRuntime): number {
   const v = char?.[PAYLOAD]?.[BASE_KEY]
   if (typeof v === 'number' && Number.isFinite(v) && v > 0) return v
-  if (v !== undefined) warnOnce(char, `成年基准腿长=${String(v)} 非法（需 > 0），使用 fallback`)
+  if (v !== undefined) warnOnce(char, `定型基准腿长=${String(v)} 非法（需 > 0），使用 fallback`)
   return r.fallback
 }
 
-// 一致化 + 懒物化：缺/非法成年基准 → fallback；不物化 body_shape.腿长
+// 一致化 + 懒物化：缺/非法定型基准 → fallback；不物化 body_shape.腿长
 export function reconcile(char: any, r: LegRuntime): boolean {
   if (!isApplicable(char, r)) return false
   if (!char[PAYLOAD] || typeof char[PAYLOAD] !== 'object') char[PAYLOAD] = {}
   const v = char[PAYLOAD][BASE_KEY]
   if (typeof v === 'number' && Number.isFinite(v) && v > 0) return false
-  if (v !== undefined) warnOnce(char, `成年基准腿长=${String(v)} 非法（需 > 0），使用 fallback`)
+  if (v !== undefined) warnOnce(char, `定型基准腿长=${String(v)} 非法（需 > 0），使用 fallback`)
   char[PAYLOAD][BASE_KEY] = r.fallback
   return true
 }
@@ -99,7 +99,7 @@ function compute(char: any, r: LegRuntime, base: number, ageOverride?: number | 
   const p = projectFeature(char, r.mode, r.growth, 'leg', base, r.growthPolicy, ageOverride)
   const stage = growthStage(age, r.growth)
   return {
-    成年基准腿长: base,
+    定型基准腿长: base,
     当前腿长: p.current,
     年龄: age,
     阶段: stage,
@@ -118,7 +118,7 @@ function withRatios(m: LegMetrics, char: any, rh: height.HeightRuntime | null): 
     return {
       ...m,
       腿长比: hm.当前身高 > 0 ? m.当前腿长 / hm.当前身高 : null,
-      基准腿长比: hm.成年基准身高 > 0 ? m.成年基准腿长 / hm.成年基准身高 : null,
+      基准腿长比: hm.定型基准身高 > 0 ? m.定型基准腿长 / hm.定型基准身高 : null,
     }
   } catch {
     return m
@@ -141,7 +141,7 @@ export function getLegLength(char: any, r: LegRuntime, rh: height.HeightRuntime 
 }
 
 export function getLegLengthBase(char: any, r: LegRuntime, rh: height.HeightRuntime | null): number | null {
-  return getMetrics(char, r, rh)?.成年基准腿长 ?? null
+  return getMetrics(char, r, rh)?.定型基准腿长 ?? null
 }
 
 export function getLegLengthStage(char: any, r: LegRuntime, rh: height.HeightRuntime | null): '成人' | '儿童' | null {
@@ -160,11 +160,11 @@ export function getLegLengthBaseRatio(char: any, r: LegRuntime, rh: height.Heigh
   return getMetrics(char, r, rh)?.基准腿长比 ?? null
 }
 
-// 永久写成年基准；当前立刻跟随
+// 永久写定型基准；当前立刻跟随
 export function setBase(char: any, r: LegRuntime, cm: number, rh: height.HeightRuntime | null): LegMetrics | null {
   if (!isApplicable(char, r)) return null
   if (typeof cm !== 'number' || !Number.isFinite(cm) || cm <= MIN_CM) {
-    warnOnce(char, `成年基准腿长=${String(cm)} 非法（需 > ${MIN_CM}）`)
+    warnOnce(char, `定型基准腿长=${String(cm)} 非法（需 > ${MIN_CM}）`)
     return null
   }
   if (!char[PAYLOAD] || typeof char[PAYLOAD] !== 'object') char[PAYLOAD] = {}
@@ -172,7 +172,7 @@ export function setBase(char: any, r: LegRuntime, cm: number, rh: height.HeightR
   return getMetrics(char, r, rh)
 }
 
-// 孩子当前腿长 → 反算成年基准
+// 孩子当前腿长 → 反算定型基准
 export function setCurrent(
   char: any,
   r: LegRuntime,
@@ -193,7 +193,7 @@ export function setCurrent(
   return getMetrics(char, r, rh)
 }
 
-// 改成年基准；返回 old/value（供 adjusted 事件）
+// 改定型基准；返回 old/value（供 adjusted 事件）
 export function adjustBase(
   char: any,
   r: LegRuntime,
@@ -222,7 +222,7 @@ export function generate(
   const factor = growthFactor(age, r.growth, 'leg')
   const stage = growthStage(age, r.growth)
   return {
-    成年基准腿长: s.leg,
+    定型基准腿长: s.leg,
     年龄: age,
     阶段: stage,
     是否成年: stage === '成人',

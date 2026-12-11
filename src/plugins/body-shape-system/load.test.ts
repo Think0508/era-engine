@@ -22,7 +22,7 @@ describe('loadBodyShape', () => {
         '[body_shape.height.tiers]',
         '"标准" = { min = 150, max = 170 }',
         '[body_shape.height.fallback]',
-        '"成年基准身高" = 160',
+        '"定型基准身高" = 160',
       ].join('\n'),
     }, mod, 'x')
     expect(def.height?.default).toBe('标准')

@@ -1,9 +1,9 @@
 // 注释：阴茎 feature 的存储/派生逻辑（body-shape-system 内部模块）。
 //
-// 存储（char.body_shape.阴茎）：五个初始量——成年基准长度/围度（S=83 成年常态勃起；围度=周长 cm）、
+// 存储（char.body_shape.阴茎）：五个初始量——定型基准长度/围度（S=83 成年常态勃起；围度=周长 cm）、
 //   长度膨胀系数、围度膨胀系数、最大硬度。出生时一次定下，儿童/成人共用；默认不随成长改变，
 //   后续游戏可通过 setBase 修改。
-// 当前值：成年基准值 × 年龄因子（generate.ageFactors；年龄读 base.年龄）；成人因子=1，当前=基准。
+// 当前值：定型基准值 × 年龄因子（generate.ageFactors；年龄读 base.年龄）；成人因子=1，当前=基准。
 //   硬度不随年龄缩放：当前硬度 = 最大硬度 × S/100。
 // 角色级 char.body_shape.性兴奋度 = S（0–100，= 相对硬度百分比）。
 //
@@ -32,7 +32,7 @@ const S_KEY = '性兴奋度'
 const PI = Math.PI
 const MIN_CM = 0.1
 
-const AUTH_KEYS = ['成年基准长度', '成年基准围度', '长度膨胀系数', '围度膨胀系数', '最大硬度'] as const
+const AUTH_KEYS = ['定型基准长度', '定型基准围度', '长度膨胀系数', '围度膨胀系数', '最大硬度'] as const
 export type AuthoredKey = typeof AUTH_KEYS[number]
 
 export interface PenisRuntime {
@@ -46,17 +46,17 @@ export interface PenisRuntime {
 }
 
 export interface PenisAuthored {
-  成年基准长度: number
-  成年基准围度: number
+  定型基准长度: number
+  定型基准围度: number
   长度膨胀系数: number
   围度膨胀系数: number
   最大硬度: number
 }
 
 export interface PenisMetrics {
-  成年基准长度: number
-  成年基准围度: number
-  成年基准直径: number
+  定型基准长度: number
+  定型基准围度: number
+  定型基准直径: number
   年龄: number | null
   阶段: '成人' | '儿童'
   是否成年: boolean
@@ -167,8 +167,8 @@ export function writeExcitement(char: any, r: PenisRuntime, s: number): number |
 function compute(char: any, r: PenisRuntime, a: PenisAuthored, s: number): PenisMetrics {
   const m = r.model
   const age = readAge(char)
-  const pL = projectFeature(char, undefined, r.growth, 'length', a.成年基准长度, r.growthPolicy)
-  const pC = projectFeature(char, undefined, r.growth, 'girth', a.成年基准围度, r.growthPolicy)
+  const pL = projectFeature(char, undefined, r.growth, 'length', a.定型基准长度, r.growthPolicy)
+  const pC = projectFeature(char, undefined, r.growth, 'girth', a.定型基准围度, r.growthPolicy)
   const f = { length: pL.factor, girth: pC.factor }
   const stage = growthStage(age, r.growth)
   // 当前尺寸 = 成年潜在值 × 锚点相对年龄因子；硬度不缩放
@@ -184,9 +184,9 @@ function compute(char: any, r: PenisRuntime, a: PenisAuthored, s: number): Penis
   const cl = resolveFromReference(pl, a.长度膨胀系数, m.length, s, m)
   const cc = resolveFromReference(pc, a.围度膨胀系数, m.girth, s, m)
   return {
-    成年基准长度: a.成年基准长度,
-    成年基准围度: a.成年基准围度,
-    成年基准直径: a.成年基准围度 / PI,
+    定型基准长度: a.定型基准长度,
+    定型基准围度: a.定型基准围度,
+    定型基准直径: a.定型基准围度 / PI,
     年龄: age,
     阶段: stage,
     是否成年: stage === '成人',
@@ -214,7 +214,7 @@ function compute(char: any, r: PenisRuntime, a: PenisAuthored, s: number): Penis
     相对硬度: s,
     当前硬度: a.最大硬度 * s / 100,
     档名: tierOf(r.tier, nl),
-    基准档名: tierOf(r.tier, normalMaxFromReference(a.成年基准长度, a.长度膨胀系数, m.length, m)),
+    基准档名: tierOf(r.tier, normalMaxFromReference(a.定型基准长度, a.长度膨胀系数, m.length, m)),
   }
 }
 
@@ -223,7 +223,7 @@ export function getSizeRank(char: any, r: PenisRuntime): number | null {
   if (!isApplicable(char, r)) return null
   const a = readAuthored(char, r)
   const fL = projectFeature(char, undefined, r.growth, 'length', 1, r.growthPolicy).factor
-  const nl = normalMaxFromReference(a.成年基准长度 * fL, a.长度膨胀系数, r.model.length, r.model)
+  const nl = normalMaxFromReference(a.定型基准长度 * fL, a.长度膨胀系数, r.model.length, r.model)
   const rank = r.tier.names.indexOf(tierOf(r.tier, nl) ?? '')
   return rank >= 0 ? rank : null
 }
@@ -285,13 +285,13 @@ export function setBase(char: any, r: PenisRuntime, patch: any): PenisMetrics | 
   for (const key of AUTH_KEYS) {
     if (!write(key)) return null
   }
-  const diameter = patch?.成年基准直径
+  const diameter = patch?.定型基准直径
   if (diameter !== undefined) {
     if (typeof diameter !== 'number' || !Number.isFinite(diameter) || diameter <= 0) {
-      warnOnce(char, `成年基准直径=${String(diameter)} 非法（需 > 0）`)
+      warnOnce(char, `定型基准直径=${String(diameter)} 非法（需 > 0）`)
       return null
     }
-    p.成年基准围度 = diameter * PI
+    p.定型基准围度 = diameter * PI
   }
   return getMetrics(char, r)
 }
@@ -319,7 +319,7 @@ export function setFlaccid(
       warnOnce(char, `疲软长度=${String(v)} 非法（需 > 0）`)
       return null
     }
-    p.成年基准长度 = v * aL / f.length
+    p.定型基准长度 = v * aL / f.length
   }
   const girth = patch?.疲软围度 ?? (typeof patch?.疲软直径 === 'number' ? patch.疲软直径 * PI : undefined)
   if (girth !== undefined) {
@@ -327,7 +327,7 @@ export function setFlaccid(
       warnOnce(char, `疲软围度=${String(girth)} 非法（需 > 0）`)
       return null
     }
-    p.成年基准围度 = girth * aC / f.girth
+    p.定型基准围度 = girth * aC / f.girth
   }
   return getMetrics(char, r)
 }
@@ -350,15 +350,15 @@ export function adjustBase(
   reconcile(char, r)
   const p = penisBlock(char)
   if (dim === 'penis_length') {
-    const old = p.成年基准长度
+    const old = p.定型基准长度
     const value = Math.max(MIN_CM, old + delta)
-    p.成年基准长度 = value
+    p.定型基准长度 = value
     return { old, value, tier: getTier(char, r) }
   }
   if (dim === 'penis_diameter') {
-    const old = p.成年基准围度 / PI
+    const old = p.定型基准围度 / PI
     const value = Math.max(MIN_CM, old + delta)
-    p.成年基准围度 = value * PI
+    p.定型基准围度 = value * PI
     return { old, value, tier: getTier(char, r) }
   }
   return null

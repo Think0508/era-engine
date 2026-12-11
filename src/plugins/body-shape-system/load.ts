@@ -305,15 +305,15 @@ export function loadBodyShape(rawTomlMap: RawTomlMap, _mod: LoadedMod, modName: 
       }
       const fb: any = penis.fallback
       if (!fb) {
-        throw new Error(`${penisPath}: [body_shape.penis] 缺少 fallback 段（成年基准长度/围度、两系数、最大硬度）`)
+        throw new Error(`${penisPath}: [body_shape.penis] 缺少 fallback 段（定型基准长度/围度、两系数、最大硬度）`)
       }
       for (const key of PENIS_FALLBACK_NUM_KEYS) {
         if (typeof fb[key] !== 'number' || !Number.isFinite(fb[key])) {
           throw new Error(`${penisPath}: [body_shape.penis.fallback] ${key} 必须是有限数字`)
         }
       }
-      if (!(fb.成年基准长度 > 0)) throw new Error(`${penisPath}: [body_shape.penis.fallback] 成年基准长度 必须 > 0`)
-      if (!(fb.成年基准围度 > 0)) throw new Error(`${penisPath}: [body_shape.penis.fallback] 成年基准围度 必须 > 0`)
+      if (!(fb.定型基准长度 > 0)) throw new Error(`${penisPath}: [body_shape.penis.fallback] 定型基准长度 必须 > 0`)
+      if (!(fb.定型基准围度 > 0)) throw new Error(`${penisPath}: [body_shape.penis.fallback] 定型基准围度 必须 > 0`)
       if (!(fb.长度膨胀系数 >= 1)) throw new Error(`${penisPath}: [body_shape.penis.fallback] 长度膨胀系数 必须 ≥ 1`)
       if (!(fb.围度膨胀系数 >= 1)) throw new Error(`${penisPath}: [body_shape.penis.fallback] 围度膨胀系数 必须 ≥ 1`)
       if (!(fb.最大硬度 > 0)) throw new Error(`${penisPath}: [body_shape.penis.fallback] 最大硬度 必须 > 0`)

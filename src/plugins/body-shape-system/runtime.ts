@@ -72,7 +72,7 @@ export function buildDims(): void {
     correlationBmi: def?.projection?.correlation_bmi,
   }
 
-  // 注释：女性身高——成年基准 + 随机/成长；与阴茎/阴道独立 runtime。
+  // 注释：女性身高——定型基准 + 随机/成长；与阴茎/阴道独立 runtime。
   const h: BodyShapeHeightDef | undefined = def?.height
   if (!h?.tiers || !h.fallback) {
     heightRuntime = null
@@ -85,7 +85,7 @@ export function buildDims(): void {
     const names = entries.map(([name]) => name)
     heightRuntime = {
       sexValue: h.sex === 'male' ? MALE : h.sex === 'female' ? FEMALE : rootSexValue,
-      fallback: h.fallback.成年基准身高,
+      fallback: h.fallback.定型基准身高,
       generation: h.generation,
       growth: h.growth,
       growthPolicy: growthPolicyConfig,
@@ -95,42 +95,42 @@ export function buildDims(): void {
     }
   }
 
-  // 注释：女性体重——成年基准 + 随机/成长；不耦合身高/BMI/体脂率。
+  // 注释：女性体重——定型基准 + 随机/成长；不耦合身高/BMI/体脂率。
   const wt: BodyShapeWeightDef | undefined = def?.weight
   if (!wt?.fallback) {
     weightRuntime = null
   } else {
     weightRuntime = {
       sexValue: wt.sex === 'male' ? MALE : FEMALE,
-      fallback: wt.fallback.成年基准体重,
+      fallback: wt.fallback.定型基准体重,
       generation: wt.generation,
       growth: wt.growth,
       growthPolicy: growthPolicyConfig,
     }
   }
 
-  // 注释：女性体脂率——成年基准 + 随机/成长；独立于身高/体重。
+  // 注释：女性体脂率——定型基准 + 随机/成长；独立于身高/体重。
   const bf: BodyShapeBodyFatDef | undefined = def?.body_fat
   if (!bf?.fallback) {
     bodyFatRuntime = null
   } else {
     bodyFatRuntime = {
       sexValue: bf.sex === 'male' ? MALE : FEMALE,
-      fallback: bf.fallback.成年基准体脂率,
+      fallback: bf.fallback.定型基准体脂率,
       generation: bf.generation,
       growth: bf.growth,
       growthPolicy: growthPolicyConfig,
     }
   }
 
-  // 注释：女性肩宽——成年基准 + 随机/成长；独立生成，肩宽比派生。
+  // 注释：女性肩宽——定型基准 + 随机/成长；独立生成，肩宽比派生。
   const sh: BodyShapeShoulderDef | undefined = def?.shoulder
   if (!sh?.fallback) {
     shoulderRuntime = null
   } else {
     shoulderRuntime = {
       sexValue: sh.sex === 'male' ? MALE : FEMALE,
-      fallback: sh.fallback.成年基准肩宽,
+      fallback: sh.fallback.定型基准肩宽,
       generation: sh.generation,
       growth: sh.growth,
       growthPolicy: growthPolicyConfig,
@@ -159,7 +159,7 @@ export function buildDims(): void {
   } else {
     legRuntime = {
       sexValue: lg.sex === 'male' ? MALE : lg.sex === 'female' ? FEMALE : rootSexValue,
-      fallback: lg.fallback.成年基准腿长,
+      fallback: lg.fallback.定型基准腿长,
       generation: lg.generation,
       growth: lg.growth,
       growthPolicy: growthPolicyConfig,
@@ -181,7 +181,7 @@ export function buildDims(): void {
       }
       maleHeightRuntime = {
         sexValue: MALE,
-        fallback: mh.fallback.成年基准身高,
+        fallback: mh.fallback.定型基准身高,
         generation: mh.generation,
         growth: mh.growth,
         growthPolicy: growthPolicyConfig,
@@ -194,7 +194,7 @@ export function buildDims(): void {
     if (mw?.fallback) {
       maleWeightRuntime = {
         sexValue: MALE,
-        fallback: mw.fallback.成年基准体重,
+        fallback: mw.fallback.定型基准体重,
         generation: mw.generation,
         growth: mw.growth,
         growthPolicy: growthPolicyConfig,
@@ -204,7 +204,7 @@ export function buildDims(): void {
     if (mb?.fallback) {
       maleBodyFatRuntime = {
         sexValue: MALE,
-        fallback: mb.fallback.成年基准体脂率,
+        fallback: mb.fallback.定型基准体脂率,
         generation: mb.generation,
         growth: mb.growth,
         growthPolicy: growthPolicyConfig,
@@ -214,7 +214,7 @@ export function buildDims(): void {
     if (ms?.fallback) {
       maleShoulderRuntime = {
         sexValue: MALE,
-        fallback: ms.fallback.成年基准肩宽,
+        fallback: ms.fallback.定型基准肩宽,
         generation: ms.generation,
         growth: ms.growth,
         growthPolicy: growthPolicyConfig,
@@ -242,7 +242,7 @@ export function buildDims(): void {
       acgHeightRuntime = {
         sexValue: FEMALE,
         mode: 'ACG',
-        fallback: ah.fallback.成年基准身高,
+        fallback: ah.fallback.定型基准身高,
         generation: ah.generation,
         growth: ah.growth,
         growthPolicy: growthPolicyConfig,
@@ -256,7 +256,7 @@ export function buildDims(): void {
       acgWeightRuntime = {
         sexValue: FEMALE,
         mode: 'ACG',
-        fallback: aw.fallback.成年基准体重,
+        fallback: aw.fallback.定型基准体重,
         growth: aw.growth,
         growthPolicy: growthPolicyConfig,
       }
@@ -266,7 +266,7 @@ export function buildDims(): void {
       acgBodyFatRuntime = {
         sexValue: FEMALE,
         mode: 'ACG',
-        fallback: af.fallback.成年基准体脂率,
+        fallback: af.fallback.定型基准体脂率,
         growth: af.growth,
         growthPolicy: growthPolicyConfig,
       }
@@ -276,7 +276,7 @@ export function buildDims(): void {
       acgShoulderRuntime = {
         sexValue: FEMALE,
         mode: 'ACG',
-        fallback: as.fallback.成年基准肩宽,
+        fallback: as.fallback.定型基准肩宽,
         generation: as.generation,
         growth: as.growth,
         growthPolicy: growthPolicyConfig,
@@ -297,7 +297,7 @@ export function buildDims(): void {
       acgLegRuntime = {
         sexValue: FEMALE,
         mode: 'ACG',
-        fallback: al.fallback.成年基准腿长,
+        fallback: al.fallback.定型基准腿长,
         generation: al.generation,
         growth: al.growth,
         growthPolicy: growthPolicyConfig,
@@ -619,7 +619,7 @@ export function sampleGeneratedVagina(
   }
 }
 
-// 注释：围度生成——读该角色的四量成年基准（身高/体重/体脂率%/肩宽 cm）→ 独立围度算法库。
+// 注释：围度生成——读该角色的四量定型基准（身高/体重/体脂率%/肩宽 cm）→ 独立围度算法库。
 export function sampleGeneratedCircumference(
   char: any,
   r: circumference.CircumferenceRuntime,
@@ -697,7 +697,7 @@ export const CIRC_ADJUST: Record<string, circumference.CircumferenceField> = {
   circumference_proj: '臀凸比',
 }
 
-// 注释：腿长生成——读该角色的身高成年基准；D_leg/腿身比在 leg.generate 内。
+// 注释：腿长生成——读该角色的身高定型基准；D_leg/腿身比在 leg.generate 内。
 export function sampleGeneratedLeg(
   char: any,
   r: leg.LegRuntime,
@@ -724,15 +724,15 @@ export function checkMaleComposition(height: number, weight: number, bfpPercent:
 }
 
 export interface GeneratedMaleInitials {
-  成年基准身高: number
-  成年基准体重: number
-  成年基准体脂率: number
-  成年基准肩宽: number
+  定型基准身高: number
+  定型基准体重: number
+  定型基准体脂率: number
+  定型基准肩宽: number
   rejected?: MaleCompositionVerdict
 }
 
 // 注释：男性四量组合生成——身高/体重/体脂率联合抽，肩宽独立抽一次；
-// BMI/BFP 违规时重抽身高/体重/体脂率（最多 20 次），最终写四个成年基准。
+// BMI/BFP 违规时重抽身高/体重/体脂率（最多 20 次），最终写四个定型基准。
 export function generateMaleInitialsImpl(
   charId: string,
   options?: { age?: number | null },
@@ -755,23 +755,23 @@ export function generateMaleInitialsImpl(
     const gw = weight.generate(rw, { age })
     const gb = bodyFat.generate(rb, { age })
     if (!gh || !gw || !gb) return null
-    h = gh.成年基准身高
-    w = gw.成年基准体重
-    b = gb.成年基准体脂率
+    h = gh.定型基准身高
+    w = gw.定型基准体重
+    b = gb.定型基准体脂率
     rejected = checkMaleComposition(h, w, b)
     if (rejected === 'ok') break
   }
   const mh = height.setBase(char, rh, h)
   const mw = weight.setBase(char, rw, w)
   const mb = bodyFat.setBase(char, rb, b)
-  const ms = shoulder.setBase(char, rs, gs.成年基准肩宽, heightFor(char))
+  const ms = shoulder.setBase(char, rs, gs.定型基准肩宽, heightFor(char))
   if (!mh || !mw || !mb || !ms) return null
   eventBus.emit('character:changed', { id: charId })
   return {
-    成年基准身高: h,
-    成年基准体重: w,
-    成年基准体脂率: b,
-    成年基准肩宽: gs.成年基准肩宽,
+    定型基准身高: h,
+    定型基准体重: w,
+    定型基准体脂率: b,
+    定型基准肩宽: gs.定型基准肩宽,
     rejected: rejected === 'ok' ? undefined : rejected,
   }
 }
@@ -944,7 +944,7 @@ export function setGrowthTimingValue(
   return readAcgTiming(char)
 }
 
-// 注释：ACG 联合生成——抽成年基准 + 两偏移，写 canonical 字段，发一次 character:changed。
+// 注释：ACG 联合生成——抽定型基准 + 两偏移，写 canonical 字段，发一次 character:changed。
 export function generateAcgInitialsImpl(
   charId: string,
   options?: { 人设?: string; extraBias?: acg.AcgBiasDef; archetypeWeights?: Record<string, number> },
@@ -966,18 +966,18 @@ export function generateAcgInitialsImpl(
   char.body_shape.模式 = 'ACG'
   char.body_shape.发育偏移 = g.发育偏移
   char.body_shape.胸臀偏移 = g.胸臀偏移
-  height.setBase(char, acgHeightRuntime, g.成年基准身高)
-  weight.setBase(char, acgWeightRuntime, g.成年基准体重)
-  bodyFat.setBase(char, acgBodyFatRuntime, g.成年基准体脂率)
-  shoulder.setBase(char, acgShoulderRuntime, g.成年基准肩宽, acgHeightRuntime)
+  height.setBase(char, acgHeightRuntime, g.定型基准身高)
+  weight.setBase(char, acgWeightRuntime, g.定型基准体重)
+  bodyFat.setBase(char, acgBodyFatRuntime, g.定型基准体脂率)
+  shoulder.setBase(char, acgShoulderRuntime, g.定型基准肩宽, acgHeightRuntime)
   circumference.writeBase(char, g.围度)
-  leg.setBase(char, acgLegRuntime, g.成年基准腿长, acgHeightRuntime)
+  leg.setBase(char, acgLegRuntime, g.定型基准腿长, acgHeightRuntime)
   const vr = getVagina()
   if (vr?.generation) {
     const vg = generate.sampleVagina(vr.generation, vr.growth, { inner: vr.innerRatio, outer: vr.outerRatio })
     vagina.setBase(char, vr, {
-      成年基准静息深度: vg.成年基准静息深度,
-      成年基准静息腔径: vg.成年基准静息腔径,
+      定型基准静息深度: vg.定型基准静息深度,
+      定型基准静息腔径: vg.定型基准静息腔径,
       深度膨胀系数: vg.深度膨胀系数,
       内段膨胀系数: vg.内段膨胀系数,
       外段收缩系数: vg.外段收缩系数,
@@ -1000,7 +1000,7 @@ export function acgGeneratedWeightResult(options?: {
   const age = options?.age ?? null
   const factor = generate.growthFactor(age, acgWeightRuntime.growth, 'weight')
   const stage = generate.growthStage(age, acgWeightRuntime.growth)
-  return { 成年基准体重: base, 年龄: age, 阶段: stage, 是否成年: stage === '成人', 当前体重: base * factor, 成长因子: factor }
+  return { 定型基准体重: base, 年龄: age, 阶段: stage, 是否成年: stage === '成人', 当前体重: base * factor, 成长因子: factor }
 }
 
 export function acgGeneratedBodyFatResult(options?: { age?: number | null }): bodyFat.GeneratedBodyFat | null {
@@ -1009,7 +1009,7 @@ export function acgGeneratedBodyFatResult(options?: { age?: number | null }): bo
   const age = options?.age ?? null
   const factor = generate.growthFactor(age, acgBodyFatRuntime.growth, 'body_fat')
   const stage = generate.growthStage(age, acgBodyFatRuntime.growth)
-  return { 成年基准体脂率: base, 年龄: age, 阶段: stage, 是否成年: stage === '成人', 当前体脂率: base * factor, 成长因子: factor }
+  return { 定型基准体脂率: base, 年龄: age, 阶段: stage, 是否成年: stage === '成人', 当前体脂率: base * factor, 成长因子: factor }
 }
 
 export function acgGeneratedShoulderResult(options?: {
@@ -1022,10 +1022,10 @@ export function acgGeneratedShoulderResult(options?: {
   const age = options?.age ?? null
   const factor = generate.growthFactor(age, acgShoulderRuntime.growth, 'shoulder')
   const stage = generate.growthStage(age, acgShoulderRuntime.growth)
-  return { 成年基准肩宽: base, 年龄: age, 阶段: stage, 是否成年: stage === '成人', 当前肩宽: base * factor, 成长因子: factor }
+  return { 定型基准肩宽: base, 年龄: age, 阶段: stage, 是否成年: stage === '成人', 当前肩宽: base * factor, 成长因子: factor }
 }
 
-// 注释：已知角色反推——写 canonical 成年基准；current=true 时输入是当前年龄的身材。
+// 注释：已知角色反推——写 canonical 定型基准；current=true 时输入是当前年龄的身材。
 export function applyAcgDesignImpl(charId: string, input: acg.AcgDesignInput): acg.AcgDesignResult | null {
   const char = entitySystem.get('character', charId) as any
   if (!char || sexOf(char) !== FEMALE || !acgDef) return null
@@ -1038,12 +1038,12 @@ export function applyAcgDesignImpl(charId: string, input: acg.AcgDesignInput): a
   char.body_shape.发育偏移 = res.发育偏移
   char.body_shape.胸臀偏移 = res.胸臀偏移
   char.body_shape.定型年龄 = res.定型年龄 ?? growthPolicyConfig.defaultAnchorAge
-  height.setBase(char, acgHeightRuntime, res.成年基准身高)
-  weight.setBase(char, acgWeightRuntime, res.成年基准体重)
-  bodyFat.setBase(char, acgBodyFatRuntime, res.成年基准体脂率)
-  shoulder.setBase(char, acgShoulderRuntime, res.成年基准肩宽, acgHeightRuntime)
+  height.setBase(char, acgHeightRuntime, res.定型基准身高)
+  weight.setBase(char, acgWeightRuntime, res.定型基准体重)
+  bodyFat.setBase(char, acgBodyFatRuntime, res.定型基准体脂率)
+  shoulder.setBase(char, acgShoulderRuntime, res.定型基准肩宽, acgHeightRuntime)
   circumference.writeBase(char, res.围度)
-  leg.setBase(char, acgLegRuntime, res.成年基准腿长, acgHeightRuntime)
+  leg.setBase(char, acgLegRuntime, res.定型基准腿长, acgHeightRuntime)
   diagnoseImpl(charId)
   eventBus.emit('character:changed', { id: charId })
   return res

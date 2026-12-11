@@ -16,25 +16,25 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
 
 export function snapshotValues(char: any): Record<string, number | null> {
   const bs = char?.body_shape ?? {}
-  const cir = bs.围度?.成年基准 ?? {}
+  const cir = bs.围度?.定型基准 ?? {}
   const penis = bs.阴茎 ?? {}
   const vagina = bs.阴道 ?? {}
   return {
-    height: num(bs.成年基准身高),
-    weight: num(bs.成年基准体重),
-    body_fat: num(bs.成年基准体脂率),
-    shoulder: num(bs.成年基准肩宽),
-    leg: num(bs.成年基准腿长),
+    height: num(bs.定型基准身高),
+    weight: num(bs.定型基准体重),
+    body_fat: num(bs.定型基准体脂率),
+    shoulder: num(bs.定型基准肩宽),
+    leg: num(bs.定型基准腿长),
     under: num(cir.下胸围),
     cup: num(cir.罩杯差),
     waist: num(cir.腰围),
     hip: num(cir.臀围),
     thigh: num(cir.大腿围),
     proj: num(cir.臀凸比),
-    length: num(penis.成年基准长度),
-    girth: num(penis.成年基准围度),
-    depth: num(vagina.成年基准静息深度),
-    width: num(vagina.成年基准静息腔径),
+    length: num(penis.定型基准长度),
+    girth: num(penis.定型基准围度),
+    depth: num(vagina.定型基准静息深度),
+    width: num(vagina.定型基准静息腔径),
   }
 }
 

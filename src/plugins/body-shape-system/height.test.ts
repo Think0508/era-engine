@@ -1,4 +1,4 @@
-// 注释：女性身高 feature 测试——成年基准随机、0–15 儿童成长（出生=1 岁、15 岁成熟）、
+// 注释：女性身高 feature 测试——定型基准随机、0–15 儿童成长（出生=1 岁、15 岁成熟）、
 // 当前/基准档、阶段、设置/反算/生成、条件路径；与阴茎 16/阴道 12 的 per-feature 独立。
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest'
 import { entitySystem } from '../../core/entity-system'
@@ -66,7 +66,7 @@ describe('body-shape-system 女性身高', () => {
   it('成人：基准=当前=158.5、阶段成人、当前档/基准档小车', async () => {
     makeChar('hv')
     const m = await bodyShapeQuery.getHeightMetrics('hv')
-    expect(m.成年基准身高).toBe(158.5)
+    expect(m.定型基准身高).toBe(158.5)
     expect(m.当前身高).toBe(158.5)
     expect(m.年龄).toBeNull()
     expect(m.阶段).toBe('成人')
@@ -82,7 +82,7 @@ describe('body-shape-system 女性身高', () => {
     expect(await bodyShapeQuery.getHeightAdult('hv')).toBe(true)
   })
 
-  it('setHeight 写成年基准；当前立即跟随；发 character:changed', async () => {
+  it('setHeight 写定型基准；当前立即跟随；发 character:changed', async () => {
     makeChar('hs')
     let fired = 0
     const h = () => { fired++ }
@@ -125,9 +125,9 @@ describe('body-shape-system 女性身高', () => {
       [145, 0, 45.472], [145, 12, 139.4175], [145, 14, 145.087], [145, 15, 145],
     ]
     for (const [base, age, want] of cases) {
-      makeChar(`hb${base}_${age}`, { base: { 性别: 2, 年龄: age }, body_shape: { 成年基准身高: base } })
+      makeChar(`hb${base}_${age}`, { base: { 性别: 2, 年龄: age }, body_shape: { 定型基准身高: base } })
       const m = await bodyShapeQuery.getHeightMetrics(`hb${base}_${age}`)
-      expect(m.成年基准身高).toBe(base)
+      expect(m.定型基准身高).toBe(base)
       expect(m.当前身高).toBeCloseTo(want, 2)
     }
   })
@@ -136,21 +136,21 @@ describe('body-shape-system 女性身高', () => {
     makeChar('hc', { base: { 性别: 2, 年龄: 7 } })
     const m = await bodyShapeQuery.setHeightCurrent('hc', { 当前身高: 120 })
     expect(m.当前身高).toBeCloseTo(120, 6)
-    expect(m.成年基准身高).toBeCloseTo(120 / 0.7697, 2)
+    expect(m.定型基准身高).toBeCloseTo(120 / 0.7697, 2)
     expect(await bodyShapeQuery.getHeight('hc')).toBeCloseTo(120, 6)
     // age 15：因子 1
     makeChar('hc15', { base: { 性别: 2, 年龄: 15 } })
     const m15 = await bodyShapeQuery.setHeightCurrent('hc15', { 当前身高: 160 })
-    expect(m15.成年基准身高).toBe(160)
+    expect(m15.定型基准身高).toBe(160)
     expect(m15.当前身高).toBe(160)
     // age 0/1：1 岁因子
     makeChar('hc0', { base: { 性别: 2, 年龄: 0 } })
     const m0 = await bodyShapeQuery.setHeightCurrent('hc0', { 当前身高: 49.7 })
-    expect(m0.成年基准身高).toBeCloseTo(158.5, 0)
+    expect(m0.定型基准身高).toBeCloseTo(158.5, 0)
     expect(m0.当前身高).toBeCloseTo(49.7, 2)
   })
 
-  it('adjust height 改成年基准；当前/当前档跟随；事件 value=基准', async () => {
+  it('adjust height 改定型基准；当前/当前档跟随；事件 value=基准', async () => {
     makeChar('hj', { base: { 性别: 2, 年龄: 7 } })
     await bodyShapeQuery.setHeight('hj', 158.5)
     let evt: any = null
@@ -171,19 +171,19 @@ describe('body-shape-system 女性身高', () => {
   it('generateHeight / applyGeneratedHeight（age 7 当前按因子）', async () => {
     makeChar('hg', { base: { 性别: 2, 年龄: 7 } })
     const g = await bodyShapeQuery.generateHeight({ age: 7 })
-    expect(g.成年基准身高).toBeGreaterThanOrEqual(135)
-    expect(g.成年基准身高).toBeLessThanOrEqual(192)
+    expect(g.定型基准身高).toBeGreaterThanOrEqual(135)
+    expect(g.定型基准身高).toBeLessThanOrEqual(192)
     expect(g.阶段).toBe('儿童')
-    expect(g.当前身高).toBeCloseTo(g.成年基准身高 * 0.7697, 6)
+    expect(g.当前身高).toBeCloseTo(g.定型基准身高 * 0.7697, 6)
     const m = await bodyShapeQuery.applyGeneratedHeight('hg', { age: 7 })
     expect(m.成长因子).toBeCloseTo(0.7697, 4)
-    expect(m.当前身高).toBeCloseTo(m.成年基准身高 * 0.7697, 6)
+    expect(m.当前身高).toBeCloseTo(m.定型基准身高 * 0.7697, 6)
     expect(m.阶段).toBe('儿童')
     // 成人（无年龄）：当前=基准
     makeChar('hga')
     const ga = await bodyShapeQuery.generateHeight()
     expect(ga.阶段).toBe('成人')
-    expect(ga.当前身高).toBe(ga.成年基准身高)
+    expect(ga.当前身高).toBe(ga.定型基准身高)
   })
 
   it('sampleHeight：90/5/5 主体/低尾/高尾；范围/均值/主体 SD', () => {
@@ -216,7 +216,7 @@ describe('body-shape-system 女性身高', () => {
     expect(sumAll / n).toBeCloseTo(159.15, 0)
   })
 
-  it('条件：身高/成年基准/基准身高档/阶段/是否成年；女真男假', async () => {
+  it('条件：身高/定型基准/基准身高档/阶段/是否成年；女真男假', async () => {
     makeChar('cv')
     const ctx = {
       player: null, location: null,
@@ -224,7 +224,7 @@ describe('body-shape-system 女性身高', () => {
       selectedCharacterId: 'cv', getEntity: () => null,
     } as any
     expect(conditionEngine.evaluate('body_shape.selected.身高 >= 150', ctx)).toBe(true)
-    expect(conditionEngine.evaluate('body_shape.selected.成年基准身高 >= 150', ctx)).toBe(true)
+    expect(conditionEngine.evaluate('body_shape.selected.定型基准身高 >= 150', ctx)).toBe(true)
     expect(conditionEngine.evaluate("body_shape.selected.基准身高档 == '小车'", ctx)).toBe(true)
     expect(conditionEngine.evaluate("body_shape.selected.身高阶段 == '成人'", ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.身高是否成年 == true', ctx)).toBe(true)
@@ -249,8 +249,8 @@ describe('body-shape-system 女性身高', () => {
     makeChar('hx')
     expect(await bodyShapeQuery.getHeight('hx')).toBe(158.5)          // 空 payload → fallback
     const ch = entitySystem.get('character', 'hx') as any
-    expect(ch.body_shape['成年基准身高']).toBe(158.5)
-    ch.body_shape['成年基准身高'] = -1
+    expect(ch.body_shape['定型基准身高']).toBe(158.5)
+    ch.body_shape['定型基准身高'] = -1
     expect(await bodyShapeQuery.getHeight('hx')).toBe(158.5)          // 非法 → fallback
     // 0/1 岁同一因子
     makeChar('h01', { base: { 性别: 2, 年龄: 0 } })

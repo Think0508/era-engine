@@ -1,7 +1,7 @@
 // 注释：女性体重 feature 的存储/派生逻辑（body-shape-system 内部模块，与 height/penis/vagina 并列）。
 //
-// 存储（char.body_shape.成年基准体重）：出生时一次抽定的成年体重（kg）。
-// 当前体重 = 成年基准 × 年龄因子（weight.growth；0–1 跳过=1 岁；18 岁成熟 → 当前=基准）。
+// 存储（char.body_shape.定型基准体重）：出生时一次抽定的成年体重（kg）。
+// 当前体重 = 定型基准 × 年龄因子（weight.growth；0–1 跳过=1 岁；18 岁成熟 → 当前=基准）。
 // 阶段 = age 缺失/>=18 ? 成人 : 儿童；无档位/镜像；不耦合身高/BMI/体脂率。
 // 女性：沿用 root sex_to_apply。
 
@@ -12,7 +12,7 @@ import { errorReporter } from '../../core/error-reporter'
 import { effectiveAgeFor, growthFactor, growthStage, sampleWeight } from './generate'
 
 const PAYLOAD = 'body_shape'
-const BASE_KEY = '成年基准体重'
+const BASE_KEY = '定型基准体重'
 const MIN_KG = 1
 
 export interface WeightRuntime {
@@ -25,7 +25,7 @@ export interface WeightRuntime {
 }
 
 export interface WeightMetrics {
-  成年基准体重: number
+  定型基准体重: number
   当前体重: number
   年龄: number | null
   阶段: '成人' | '儿童'
@@ -34,7 +34,7 @@ export interface WeightMetrics {
 }
 
 export interface GeneratedWeight {
-  成年基准体重: number
+  定型基准体重: number
   年龄: number | null
   阶段: '成人' | '儿童'
   是否成年: boolean
@@ -70,17 +70,17 @@ function readAge(char: any, r: any): number | null {
 function readBase(char: any, r: WeightRuntime): number {
   const v = char?.[PAYLOAD]?.[BASE_KEY]
   if (typeof v === 'number' && Number.isFinite(v) && v > 0) return v
-  if (v !== undefined) warnOnce(char, `成年基准体重=${String(v)} 非法（需 > 0），使用 fallback`)
+  if (v !== undefined) warnOnce(char, `定型基准体重=${String(v)} 非法（需 > 0），使用 fallback`)
   return r.fallback
 }
 
-// 一致化 + 懒物化：缺/非法成年基准 → fallback；不再物化 body_shape.体重
+// 一致化 + 懒物化：缺/非法定型基准 → fallback；不再物化 body_shape.体重
 export function reconcile(char: any, r: WeightRuntime): boolean {
   if (!isApplicable(char, r)) return false
   if (!char[PAYLOAD] || typeof char[PAYLOAD] !== 'object') char[PAYLOAD] = {}
   const v = char[PAYLOAD][BASE_KEY]
   if (typeof v === 'number' && Number.isFinite(v) && v > 0) return false
-  if (v !== undefined) warnOnce(char, `成年基准体重=${String(v)} 非法（需 > 0），使用 fallback`)
+  if (v !== undefined) warnOnce(char, `定型基准体重=${String(v)} 非法（需 > 0），使用 fallback`)
   char[PAYLOAD][BASE_KEY] = r.fallback
   return true
 }
@@ -90,7 +90,7 @@ function compute(char: any, r: WeightRuntime, base: number, ageOverride?: number
   const p = projectFeature(char, r.mode, r.growth, 'weight', base, r.growthPolicy, ageOverride)
   const stage = growthStage(age, r.growth)
   return {
-    成年基准体重: base,
+    定型基准体重: base,
     当前体重: p.current,
     年龄: age,
     阶段: stage,
@@ -110,7 +110,7 @@ export function getWeight(char: any, r: WeightRuntime): number | null {
 }
 
 export function getWeightBase(char: any, r: WeightRuntime): number | null {
-  return getMetrics(char, r)?.成年基准体重 ?? null
+  return getMetrics(char, r)?.定型基准体重 ?? null
 }
 
 export function getWeightStage(char: any, r: WeightRuntime): '成人' | '儿童' | null {
@@ -121,11 +121,11 @@ export function getWeightAdult(char: any, r: WeightRuntime): boolean | null {
   return getMetrics(char, r)?.是否成年 ?? null
 }
 
-// 永久写成年基准；当前立刻跟随
+// 永久写定型基准；当前立刻跟随
 export function setBase(char: any, r: WeightRuntime, kg: number): WeightMetrics | null {
   if (!isApplicable(char, r)) return null
   if (typeof kg !== 'number' || !Number.isFinite(kg) || kg <= 0) {
-    warnOnce(char, `成年基准体重=${String(kg)} 非法（需 > 0）`)
+    warnOnce(char, `定型基准体重=${String(kg)} 非法（需 > 0）`)
     return null
   }
   if (!char[PAYLOAD] || typeof char[PAYLOAD] !== 'object') char[PAYLOAD] = {}
@@ -133,7 +133,7 @@ export function setBase(char: any, r: WeightRuntime, kg: number): WeightMetrics 
   return getMetrics(char, r)
 }
 
-// 孩子当前体重 → 反算成年基准
+// 孩子当前体重 → 反算定型基准
 export function setCurrent(
   char: any,
   r: WeightRuntime,
@@ -156,7 +156,7 @@ export interface WeightAdjustResult {
   value: number
 }
 
-// 增量改成年基准；当前体重跟随
+// 增量改定型基准；当前体重跟随
 export function adjustBase(char: any, r: WeightRuntime, delta: number): WeightAdjustResult | null {
   if (!isApplicable(char, r)) return null
   if (typeof delta !== 'number' || !Number.isFinite(delta)) return null
@@ -168,7 +168,7 @@ export function adjustBase(char: any, r: WeightRuntime, delta: number): WeightAd
   return { old: base, value }
 }
 
-// 随机生成成年基准 + 当前（按 age）；不写 payload（由 index 的 apply 写）
+// 随机生成定型基准 + 当前（按 age）；不写 payload（由 index 的 apply 写）
 export function generate(r: WeightRuntime, options: { age?: number | null } = {}): GeneratedWeight | null {
   if (!r.generation) return null
   const base = sampleWeight(r.generation)
@@ -177,7 +177,7 @@ export function generate(r: WeightRuntime, options: { age?: number | null } = {}
   const current = base * factor
   const stage = growthStage(age, r.growth)
   return {
-    成年基准体重: base,
+    定型基准体重: base,
     年龄: age,
     阶段: stage,
     是否成年: stage === '成人',

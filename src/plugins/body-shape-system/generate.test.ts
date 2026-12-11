@@ -86,10 +86,10 @@ describe('阴茎随机生成 generate', () => {
     let sumA = 0
     for (let i = 0; i < n; i++) {
       const g = samplePenis(GEN, MODEL, GROWTH, { age: 16 }, rng)
-      expect(g.成年基准长度).toBeGreaterThanOrEqual(1)
-      expect(g.成年基准长度).toBeLessThanOrEqual(22)
-      expect(g.成年基准围度).toBeGreaterThanOrEqual(3)
-      expect(g.成年基准围度).toBeLessThanOrEqual(17)
+      expect(g.定型基准长度).toBeGreaterThanOrEqual(1)
+      expect(g.定型基准长度).toBeLessThanOrEqual(22)
+      expect(g.定型基准围度).toBeGreaterThanOrEqual(3)
+      expect(g.定型基准围度).toBeLessThanOrEqual(17)
       expect(g.长度膨胀系数).toBeGreaterThanOrEqual(1.02)
       expect(g.长度膨胀系数).toBeLessThanOrEqual(2.8)
       expect(g.围度膨胀系数).toBeGreaterThanOrEqual(1.02)
@@ -100,10 +100,10 @@ describe('阴茎随机生成 generate', () => {
       expect(g.成长因子围度).toBe(1)
       expect(g.阶段).toBe('成人')
       expect(g.是否成年).toBe(true)
-      expect(g.常态勃起长度).toBeCloseTo(g.成年基准长度, 9)
-      expect(g.常态勃起围度).toBeCloseTo(g.成年基准围度, 9)
-      sumL += g.成年基准长度
-      sumC += g.成年基准围度
+      expect(g.常态勃起长度).toBeCloseTo(g.定型基准长度, 9)
+      expect(g.常态勃起围度).toBeCloseTo(g.定型基准围度, 9)
+      sumL += g.定型基准长度
+      sumC += g.定型基准围度
       sumKL += g.长度膨胀系数
       sumKC += g.围度膨胀系数
       sumA += g.最大硬度
@@ -124,10 +124,10 @@ describe('阴茎随机生成 generate', () => {
     let girHigh = 0
     for (let i = 0; i < n; i++) {
       const g = samplePenis(GEN, MODEL, GROWTH, { age: 16 }, rng)
-      if (g.成年基准长度 < 7) lenLow++
-      if (g.成年基准长度 > 20) lenHigh++
-      if (g.成年基准围度 < 6) girLow++
-      if (g.成年基准围度 > 16) girHigh++
+      if (g.定型基准长度 < 7) lenLow++
+      if (g.定型基准长度 > 20) lenHigh++
+      if (g.定型基准围度 < 6) girLow++
+      if (g.定型基准围度 > 16) girHigh++
     }
     expect(lenLow / n).toBeGreaterThan(0.015)
     expect(lenLow / n).toBeLessThan(0.06)
@@ -171,13 +171,13 @@ describe('阴茎随机生成 generate', () => {
       expect(g.成长因子围度).toBeCloseTo(f.girth, 9)
       expect(g.阶段).toBe(age >= 16 ? '成人' : '儿童')
       expect(g.是否成年).toBe(age >= 16)
-      expect(g.常态勃起长度).toBeCloseTo(g.成年基准长度 * f.length, 9)
-      expect(g.常态勃起围度).toBeCloseTo(g.成年基准围度 * f.girth, 9)
+      expect(g.常态勃起长度).toBeCloseTo(g.定型基准长度 * f.length, 9)
+      expect(g.常态勃起围度).toBeCloseTo(g.定型基准围度 * f.girth, 9)
       expect(g.疲软长度).toBeCloseTo(flaccidFromReference(g.常态勃起长度, g.长度膨胀系数, MODEL.length, MODEL), 9)
     }
     const g16 = samplePenis(GEN, MODEL, GROWTH, { age: 16 }, rng)
     expect(g16.成长因子长度).toBe(1)
-    expect(g16.常态勃起长度).toBeCloseTo(g16.成年基准长度, 9)
+    expect(g16.常态勃起长度).toBeCloseTo(g16.定型基准长度, 9)
   })
 
   it('ageFactors：缺失/≥16 → 1；<=0 → start 因子；小数插值；无 growth → 1', () => {

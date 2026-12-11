@@ -16,8 +16,8 @@ export interface BodyShapeDimDef {
 }
 
 // 注释：阴茎状态模型（S=性兴奋度 0–100；S 数值上即相对硬度百分比）
-// authored 存「成年基准值」（S=reference_state 的成年常态勃起）+ 两系数 + 最大硬度；
-// 当前值 = 成年基准值 × 年龄因子（growth）；硬度 = 最大硬度 × S/100（无曲线、不随年龄缩放）。
+// authored 存「定型基准值」（S=reference_state 的成年常态勃起）+ 两系数 + 最大硬度；
+// 当前值 = 定型基准值 × 年龄因子（growth）；硬度 = 最大硬度 × S/100（无曲线、不随年龄缩放）。
 export interface BodyShapePenisChannelDef {
   s0: number          // 通道开始响应的 S
   k: number           // Hill 半饱和参数
@@ -32,8 +32,8 @@ export interface BodyShapePenisModelDef {
   girth: BodyShapePenisChannelDef
 }
 export interface BodyShapePenisFallbackDef {
-  成年基准长度: number  // cm，S=83 成年常态勃起
-  成年基准围度: number  // cm 周长
+  定型基准长度: number  // cm，S=83 成年常态勃起
+  定型基准围度: number  // cm 周长
   长度膨胀系数: number  // ≥ 1（正常最大 / 疲软）
   围度膨胀系数: number  // ≥ 1（正常最大 / 疲软）
   最大硬度: number      // gf，S=100 的绝对硬度
@@ -77,7 +77,7 @@ export interface PenisGenerationDef {
 }
 
 // 注释：通用成长契约（每 feature 独立）——
-// 存「成年基准值」，孩子当前 = 成年基准 × growthFactor(age, channel)；年龄 >= age_mature 因子=1。
+// 存「定型基准值」，孩子当前 = 定型基准 × growthFactor(age, channel)；年龄 >= age_mature 因子=1。
 // 没有全局成人年龄；阴茎 16 / 阴道 12 / 未来胸部等各自定义 age_mature 与 factors。
 export interface GrowthPhaseDef {
   id: string
@@ -98,11 +98,11 @@ export interface BodyShapePenisDimDef extends BodyShapeDimDef {
 }
 
 // 注释：女性阴道模型（静息/兴奋双状态；无 S/Hill）。
-// 存成年基准静息深度/腔径 + 三系数 + 状态；当前 = 成年基准 × 女性年龄因子 × 状态系数。
+// 存定型基准静息深度/腔径 + 三系数 + 状态；当前 = 定型基准 × 女性年龄因子 × 状态系数。
 // 中段=基准；内/外段由固定比例得出；外段兴奋收缩。
 export interface BodyShapeVaginaFallbackDef {
-  成年基准静息深度: number  // cm
-  成年基准静息腔径: number  // cm 直径（中段）
+  定型基准静息深度: number  // cm
+  定型基准静息腔径: number  // cm 直径（中段）
   深度膨胀系数: number      // ≥ 1
   内段膨胀系数: number      // ≥ 1
   外段收缩系数: number      // 0 < k ≤ 1
@@ -143,9 +143,9 @@ export interface BodyShapeVaginaDef {
   growth?: FeatureGrowthDef
 }
 
-// 注释：女性身高——成年基准 + 随机分布 + 0–15 儿童因子（出生=1 岁，15 岁成人）。
+// 注释：女性身高——定型基准 + 随机分布 + 0–15 儿童因子（出生=1 岁，15 岁成人）。
 export interface BodyShapeHeightFallbackDef {
-  成年基准身高: number
+  定型基准身高: number
 }
 export interface HeightGenerationDef {
   main_mean: number
@@ -163,10 +163,10 @@ export interface BodyShapeHeightDef extends BodyShapeDimDef {
   growth?: FeatureGrowthDef
 }
 
-// 注释：女性体重——成年基准 + 随机分布 + 0–18 儿童因子（出生=1 岁，18 岁成人）。
+// 注释：女性体重——定型基准 + 随机分布 + 0–18 儿童因子（出生=1 岁，18 岁成人）。
 // 体重不耦合身高/BMI/体脂率：独立 feature；体脂率后续 feature 再读身高+体重。
 export interface BodyShapeWeightFallbackDef {
-  成年基准体重: number
+  定型基准体重: number
 }
 export interface WeightGenerationDef {
   main_mean: number
@@ -185,10 +185,10 @@ export interface BodyShapeWeightDef {
   growth?: FeatureGrowthDef
 }
 
-// 注释：女性体脂率——成年基准 + 随机分布 + 0–16 儿童因子（出生=1 岁，16 岁成人）。
+// 注释：女性体脂率——定型基准 + 随机分布 + 0–16 儿童因子（出生=1 岁，16 岁成人）。
 // 体脂率独立生成：不读身高/体重、不算 BMI；体成分/BMI 一致性留给后续 feature。
 export interface BodyShapeBodyFatFallbackDef {
-  成年基准体脂率: number
+  定型基准体脂率: number
 }
 export interface BodyFatGenerationDef {
   main_mean: number
@@ -207,11 +207,11 @@ export interface BodyShapeBodyFatDef {
   growth?: FeatureGrowthDef
 }
 
-// 注释：女性肩宽——成年基准 + 随机分布 + 0–18 儿童因子（出生=1 岁，18 岁成人）。
+// 注释：女性肩宽——定型基准 + 随机分布 + 0–18 儿童因子（出生=1 岁，18 岁成人）。
 // 单位 cm（源数据 mm ÷10）；1–5 岁为 6 岁锚点上的合理推论；肩宽独立，不读身高；
 // 肩宽比（肩宽/身高）仅派生指标，联合可行性留给后续围度/体成分 feature。
 export interface BodyShapeShoulderFallbackDef {
-  成年基准肩宽: number
+  定型基准肩宽: number
 }
 export interface ShoulderGenerationDef {
   main_mean: number
@@ -231,7 +231,7 @@ export interface BodyShapeShoulderDef {
 }
 
 // 注释：女性围度生成模块（独立算法库）——胸/下胸/罩杯差/腰/臀/大腿/臀凸比。
-// 输入四量成年基准；D 因子出生时抽定；儿童当前=成年基准×年龄因子；旧胸/臀静态档位映射后续 TODO。
+// 输入四量定型基准；D 因子出生时抽定；儿童当前=定型基准×年龄因子；旧胸/臀静态档位映射后续 TODO。
 export interface BodyShapeCircumferenceFallbackDef {
   下胸围: number
   罩杯差: number
@@ -348,10 +348,10 @@ export interface BodyShapeCircumferenceDef {
   child?: CircumferenceChildDef
 }
 
-// 注释：女性腿长——成年基准 + 身高锚点×腿身比 D 因子 + 0–15 儿童因子（出生=1 岁，15 岁成人）。
-// 只读成年基准身高；不读体重/体脂率/肩宽；高尾覆盖 ACG 大长腿。
+// 注释：女性腿长——定型基准 + 身高锚点×腿身比 D 因子 + 0–15 儿童因子（出生=1 岁，15 岁成人）。
+// 只读定型基准身高；不读体重/体脂率/肩宽；高尾覆盖 ACG 大长腿。
 export interface BodyShapeLegFallbackDef {
-  成年基准腿长: number
+  定型基准腿长: number
 }
 export interface LegGenerationDef {
   height_bar: number
@@ -372,7 +372,7 @@ export interface BodyShapeLegDef {
   growth?: FeatureGrowthDef
 }
 
-// 注释：男性四量——与女性同构（成年基准 + 主体/尾部 + 儿童因子），单独段并存；按角色性别分派。
+// 注释：男性四量——与女性同构（定型基准 + 主体/尾部 + 儿童因子），单独段并存；按角色性别分派。
 // 成人 18 岁成熟；尾部概率不对称（身高 6/4、体重 5/7、肩宽 6/7、体脂 9/9）。
 export interface BodyShapeMaleDef {
   height?: BodyShapeHeightDef
@@ -383,7 +383,7 @@ export interface BodyShapeMaleDef {
 
 // ===== ACG 幻想女角色模型（body-shape-system 消费）=====
 // 注释：双模式：默认「写实」；mod 可设 default_mode="ACG"，角色可写 body_shape.模式 覆盖。
-// ACG 与写实共用同一套 canonical 字段（成年基准身高/体重/体脂率/肩宽/腿长 + 围度.成年基准.*）；
+// ACG 与写实共用同一套 canonical 字段（定型基准身高/体重/体脂率/肩宽/腿长 + 围度.定型基准.*）；
 // 只多出模式/发育偏移/胸臀偏移三个算法特征量（生成器自动写；mod 作者可忽略）。
 export type BodyShapeMode = '写实' | 'ACG'
 
@@ -515,15 +515,15 @@ export interface BodyShapeDef {
   default_mode?: BodyShapeMode       // 写实/ACG 默认模式（缺省 写实）；角色 body_shape.模式 覆盖
   default_anchor_age?: number       // 定型快照缺省年龄（缺省 18）
   projection?: BodyShapeProjectionDef // 投影配置：可信上限/相关性/每通道上限
-  height?: BodyShapeHeightDef   // 身高：成年基准 + 随机分布 + 0–15 成长；当前档派生标签
-  weight?: BodyShapeWeightDef   // 体重：成年基准 + 随机分布 + 0–18 成长；无档位/镜像
-  body_fat?: BodyShapeBodyFatDef // 体脂率：成年基准 + 随机分布 + 0–16 成长；无档位/镜像
-  shoulder?: BodyShapeShoulderDef // 肩宽：成年基准 + 随机分布 + 0–18 成长；骨架代理/比值派生
+  height?: BodyShapeHeightDef   // 身高：定型基准 + 随机分布 + 0–15 成长；当前档派生标签
+  weight?: BodyShapeWeightDef   // 体重：定型基准 + 随机分布 + 0–18 成长；无档位/镜像
+  body_fat?: BodyShapeBodyFatDef // 体脂率：定型基准 + 随机分布 + 0–16 成长；无档位/镜像
+  shoulder?: BodyShapeShoulderDef // 肩宽：定型基准 + 随机分布 + 0–18 成长；骨架代理/比值派生
   circumference?: BodyShapeCircumferenceDef // 围度：独立算法库；胸/臀唯一 canonical 数值源
   leg?: BodyShapeLegDef         // 腿长：身高锚点 × 腿身比 D 因子 + 0–15 成长；15 岁成熟
   male?: BodyShapeMaleDef       // 男性四量：独立段，按角色性别分派；女性段零改动
   acg?: BodyShapeAcgDef         // ACG 女角色：独立段，按模式分派；写实段零改动
-  penis?: BodyShapePenisDimDef  // 阴茎：成年基准 + 膨胀系数 + 最大硬度；normal max 档派生镜像
-  vagina?: BodyShapeVaginaDef   // 阴道：成年基准静息值 + 三系数 + 状态；成年/儿童按各自成长数据
+  penis?: BodyShapePenisDimDef  // 阴茎：定型基准 + 膨胀系数 + 最大硬度；normal max 档派生镜像
+  vagina?: BodyShapeVaginaDef   // 阴道：定型基准静息值 + 三系数 + 状态；成年/儿童按各自成长数据
 }
 

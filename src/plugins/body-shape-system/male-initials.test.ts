@@ -140,7 +140,7 @@ describe('body-shape-system 男性四量', () => {
   })
 
   it('男性儿童 0/1–18：18 岁成熟、因子表、体脂先升后降', async () => {
-    const base = { 成年基准身高: 169.5, 成年基准体重: 68, 成年基准体脂率: 24, 成年基准肩宽: 39.5 }
+    const base = { 定型基准身高: 169.5, 定型基准体重: 68, 定型基准体脂率: 24, 定型基准肩宽: 39.5 }
     const cases: [number, number, number, number, number, boolean][] = [
       // age, height, weight, bfp, shoulder, adult
       [0, 75.17, 10.59, 18.3, 26.1, false],
@@ -173,16 +173,16 @@ describe('body-shape-system 男性四量', () => {
   it('generate*({sex:"male"}) / applyGenerated* / set* / adjust 在男性 char 上生效', async () => {
     makeChar('mg')
     const gh = await bodyShapeQuery.generateHeight({ sex: 'male' })
-    expect(gh.成年基准身高).toBeGreaterThanOrEqual(110)
-    expect(gh.成年基准身高).toBeLessThanOrEqual(275)
+    expect(gh.定型基准身高).toBeGreaterThanOrEqual(110)
+    expect(gh.定型基准身高).toBeLessThanOrEqual(275)
     const mh = await bodyShapeQuery.applyGeneratedHeight('mg')
-    expect(mh.成年基准身高).toBeGreaterThanOrEqual(110)
-    expect(mh.成年基准身高).toBeLessThanOrEqual(275)
+    expect(mh.定型基准身高).toBeGreaterThanOrEqual(110)
+    expect(mh.定型基准身高).toBeLessThanOrEqual(275)
     expect(await bodyShapeQuery.setWeight('mg', 70)).toBe(70)
     expect(await bodyShapeQuery.adjust('mg', 'body_fat', 2)).toBeCloseTo(26, 6)
     const gw = await bodyShapeQuery.generateWeight({ sex: 'male' })
-    expect(gw.成年基准体重).toBeGreaterThanOrEqual(30)
-    expect(gw.成年基准体重).toBeLessThanOrEqual(300)
+    expect(gw.定型基准体重).toBeGreaterThanOrEqual(30)
+    expect(gw.定型基准体重).toBeLessThanOrEqual(300)
   })
 
   it('条件与 hgt_N：男性 char 的身高条件/档位前提按男性 runtime', async () => {
@@ -222,14 +222,14 @@ describe('body-shape-system 男性四量', () => {
     }
     expect(fired).toBe(1)
     expect(res).not.toBeNull()
-    expect(res.成年基准身高).toBeGreaterThanOrEqual(110)
-    expect(res.成年基准身高).toBeLessThanOrEqual(275)
-    expect(res.成年基准体重).toBeGreaterThanOrEqual(30)
-    expect(res.成年基准体重).toBeLessThanOrEqual(300)
+    expect(res.定型基准身高).toBeGreaterThanOrEqual(110)
+    expect(res.定型基准身高).toBeLessThanOrEqual(275)
+    expect(res.定型基准体重).toBeGreaterThanOrEqual(30)
+    expect(res.定型基准体重).toBeLessThanOrEqual(300)
     expect(res.rejected).toBeUndefined()
-    expect(await bodyShapeQuery.getHeightBase('mm2')).toBeCloseTo(res.成年基准身高, 6)
-    expect(await bodyShapeQuery.getWeightBase('mm2')).toBeCloseTo(res.成年基准体重, 6)
-    expect(await bodyShapeQuery.getBodyFatBase('mm2')).toBeCloseTo(res.成年基准体脂率, 6)
-    expect(await bodyShapeQuery.getShoulderBase('mm2')).toBeCloseTo(res.成年基准肩宽, 6)
+    expect(await bodyShapeQuery.getHeightBase('mm2')).toBeCloseTo(res.定型基准身高, 6)
+    expect(await bodyShapeQuery.getWeightBase('mm2')).toBeCloseTo(res.定型基准体重, 6)
+    expect(await bodyShapeQuery.getBodyFatBase('mm2')).toBeCloseTo(res.定型基准体脂率, 6)
+    expect(await bodyShapeQuery.getShoulderBase('mm2')).toBeCloseTo(res.定型基准肩宽, 6)
   })
 })

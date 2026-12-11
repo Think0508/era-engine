@@ -3,9 +3,9 @@
 import { isNum, isPair } from './primitives'
 
 // 注释：结构键清单（中文键名集中声明，避免内联数组字面量被属性扫描器误判为索引访问）。
-const VAGINA_FALLBACK_NUM_KEYS = ['成年基准静息深度', '成年基准静息腔径', '深度膨胀系数', '内段膨胀系数', '外段收缩系数'] as const
+const VAGINA_FALLBACK_NUM_KEYS = ['定型基准静息深度', '定型基准静息腔径', '深度膨胀系数', '内段膨胀系数', '外段收缩系数'] as const
 const CIRCUMFERENCE_POSITIVE_KEYS = ['下胸围', '腰围', '臀围', '大腿围', '臀凸比'] as const
-export const PENIS_FALLBACK_NUM_KEYS = ['成年基准长度', '成年基准围度', '长度膨胀系数', '围度膨胀系数', '最大硬度'] as const
+export const PENIS_FALLBACK_NUM_KEYS = ['定型基准长度', '定型基准围度', '长度膨胀系数', '围度膨胀系数', '最大硬度'] as const
 
 export const weightsSumTo1 = (w: Record<string, any>): boolean => {
   let sum = 0
@@ -155,13 +155,13 @@ export const validateVagina = (v: any, path: string): void => {
   }
   const fb: any = v.fallback
   if (!fb) {
-    throw new Error(`${path}: [body_shape.vagina] 缺少 fallback 段（成年基准静息深度/腔径、三系数）`)
+    throw new Error(`${path}: [body_shape.vagina] 缺少 fallback 段（定型基准静息深度/腔径、三系数）`)
   }
   for (const key of VAGINA_FALLBACK_NUM_KEYS) {
     if (!isNum(fb[key])) throw new Error(`${path}: [body_shape.vagina.fallback] ${key} 必须是有限数字`)
   }
-  if (!(fb.成年基准静息深度 > 0)) throw new Error(`${path}: [body_shape.vagina.fallback] 成年基准静息深度 必须 > 0`)
-  if (!(fb.成年基准静息腔径 > 0)) throw new Error(`${path}: [body_shape.vagina.fallback] 成年基准静息腔径 必须 > 0`)
+  if (!(fb.定型基准静息深度 > 0)) throw new Error(`${path}: [body_shape.vagina.fallback] 定型基准静息深度 必须 > 0`)
+  if (!(fb.定型基准静息腔径 > 0)) throw new Error(`${path}: [body_shape.vagina.fallback] 定型基准静息腔径 必须 > 0`)
   if (!(fb.深度膨胀系数 >= 1)) throw new Error(`${path}: [body_shape.vagina.fallback] 深度膨胀系数 必须 ≥ 1`)
   if (!(fb.内段膨胀系数 >= 1)) throw new Error(`${path}: [body_shape.vagina.fallback] 内段膨胀系数 必须 ≥ 1`)
   if (!(fb.外段收缩系数 > 0 && fb.外段收缩系数 <= 1)) {
@@ -271,9 +271,9 @@ export const validateHeightGeneration = (g: any, path: string): void => {
 }
 export const validateHeight = (h: any, path: string): void => {
   const fb: any = h.fallback
-  if (!fb) throw new Error(`${path}: [body_shape.height] 缺少 fallback 段（成年基准身高）`)
-  if (!isNum(fb.成年基准身高) || !(fb.成年基准身高 > 0)) {
-    throw new Error(`${path}: [body_shape.height.fallback] 成年基准身高 必须 > 0`)
+  if (!fb) throw new Error(`${path}: [body_shape.height] 缺少 fallback 段（定型基准身高）`)
+  if (!isNum(fb.定型基准身高) || !(fb.定型基准身高 > 0)) {
+    throw new Error(`${path}: [body_shape.height.fallback] 定型基准身高 必须 > 0`)
   }
   if (h.generation) validateHeightGeneration(h.generation, path)
   if (h.growth) validateFeatureGrowth(h.growth, path, 'height', ['height'])
@@ -281,9 +281,9 @@ export const validateHeight = (h: any, path: string): void => {
 // 注释：女性体重——fallback/generation/growth；不耦合身高/BMI/体脂率。
 export const validateWeight = (w: any, path: string): void => {
   const fb: any = w.fallback
-  if (!fb) throw new Error(`${path}: [body_shape.weight] 缺少 fallback 段（成年基准体重）`)
-  if (!isNum(fb.成年基准体重) || !(fb.成年基准体重 > 0)) {
-    throw new Error(`${path}: [body_shape.weight.fallback] 成年基准体重 必须 > 0`)
+  if (!fb) throw new Error(`${path}: [body_shape.weight] 缺少 fallback 段（定型基准体重）`)
+  if (!isNum(fb.定型基准体重) || !(fb.定型基准体重 > 0)) {
+    throw new Error(`${path}: [body_shape.weight.fallback] 定型基准体重 必须 > 0`)
   }
   if (w.generation) {
     const g: any = w.generation
@@ -301,9 +301,9 @@ export const validateWeight = (w: any, path: string): void => {
 // 注释：女性体脂率——fallback/generation/growth；独立生成，不耦合身高/体重。
 export const validateBodyFat = (b: any, path: string): void => {
   const fb: any = b.fallback
-  if (!fb) throw new Error(`${path}: [body_shape.body_fat] 缺少 fallback 段（成年基准体脂率）`)
-  if (!isNum(fb.成年基准体脂率) || !(fb.成年基准体脂率 > 0)) {
-    throw new Error(`${path}: [body_shape.body_fat.fallback] 成年基准体脂率 必须 > 0`)
+  if (!fb) throw new Error(`${path}: [body_shape.body_fat] 缺少 fallback 段（定型基准体脂率）`)
+  if (!isNum(fb.定型基准体脂率) || !(fb.定型基准体脂率 > 0)) {
+    throw new Error(`${path}: [body_shape.body_fat.fallback] 定型基准体脂率 必须 > 0`)
   }
   if (b.generation) {
     const g: any = b.generation
@@ -321,9 +321,9 @@ export const validateBodyFat = (b: any, path: string): void => {
 // 注释：女性肩宽——fallback/generation/growth；独立生成，不耦合身高。
 export const validateShoulder = (s: any, path: string): void => {
   const fb: any = s.fallback
-  if (!fb) throw new Error(`${path}: [body_shape.shoulder] 缺少 fallback 段（成年基准肩宽）`)
-  if (!isNum(fb.成年基准肩宽) || !(fb.成年基准肩宽 > 0)) {
-    throw new Error(`${path}: [body_shape.shoulder.fallback] 成年基准肩宽 必须 > 0`)
+  if (!fb) throw new Error(`${path}: [body_shape.shoulder] 缺少 fallback 段（定型基准肩宽）`)
+  if (!isNum(fb.定型基准肩宽) || !(fb.定型基准肩宽 > 0)) {
+    throw new Error(`${path}: [body_shape.shoulder.fallback] 定型基准肩宽 必须 > 0`)
   }
   if (s.generation) {
     const g: any = s.generation
@@ -483,10 +483,10 @@ export const validateCircumference = (c: any, path: string): void => {
 export const validateLeg = (l: any, path: string): void => {
   const fb: any = l?.fallback
   if (!fb || typeof fb !== 'object' || Array.isArray(fb)) {
-    throw new Error(`${path}: [body_shape.leg] 缺少 fallback 段（成年基准腿长）`)
+    throw new Error(`${path}: [body_shape.leg] 缺少 fallback 段（定型基准腿长）`)
   }
-  if (!isNum(fb.成年基准腿长) || !(fb.成年基准腿长 > 0)) {
-    throw new Error(`${path}: [body_shape.leg.fallback] 成年基准腿长 必须 > 0`)
+  if (!isNum(fb.定型基准腿长) || !(fb.定型基准腿长 > 0)) {
+    throw new Error(`${path}: [body_shape.leg.fallback] 定型基准腿长 必须 > 0`)
   }
   const g: any = l.generation
   if (!g || typeof g !== 'object' || Array.isArray(g)) {
@@ -545,9 +545,9 @@ export const validateAcg = (a: any, path: string): void => {
   }
   if (a.weight) {
     const fb = a.weight.fallback
-    if (!fb) throw new Error(`${ap}: [body_shape.acg.weight] 缺少 fallback 段（成年基准体重）`)
-    if (!isNum(fb.成年基准体重) || !(fb.成年基准体重 > 0)) {
-      throw new Error(`${ap}: [body_shape.acg.weight.fallback] 成年基准体重 必须 > 0`)
+    if (!fb) throw new Error(`${ap}: [body_shape.acg.weight] 缺少 fallback 段（定型基准体重）`)
+    if (!isNum(fb.定型基准体重) || !(fb.定型基准体重 > 0)) {
+      throw new Error(`${ap}: [body_shape.acg.weight.fallback] 定型基准体重 必须 > 0`)
     }
     const g = a.weight.generation
     if (g) {
@@ -579,9 +579,9 @@ export const validateAcg = (a: any, path: string): void => {
   }
   if (a.body_fat) {
     const fb = a.body_fat.fallback
-    if (!fb) throw new Error(`${ap}: [body_shape.acg.body_fat] 缺少 fallback 段（成年基准体脂率）`)
-    if (!isNum(fb.成年基准体脂率) || !(fb.成年基准体脂率 > 0)) {
-      throw new Error(`${ap}: [body_shape.acg.body_fat.fallback] 成年基准体脂率 必须 > 0`)
+    if (!fb) throw new Error(`${ap}: [body_shape.acg.body_fat] 缺少 fallback 段（定型基准体脂率）`)
+    if (!isNum(fb.定型基准体脂率) || !(fb.定型基准体脂率 > 0)) {
+      throw new Error(`${ap}: [body_shape.acg.body_fat.fallback] 定型基准体脂率 必须 > 0`)
     }
     const g = a.body_fat.generation
     if (g) {

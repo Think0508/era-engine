@@ -94,8 +94,8 @@ describe('body-shape-system 女性阴道', () => {
   it('成人 fallback：静息/兴奋/三段腔径 + 中段不变', async () => {
     makeChar('jv')
     const m = await bodyShapeQuery.getVaginaMetrics('jv')
-    expect(m.成年基准静息深度).toBe(6.27)
-    expect(m.成年基准静息腔径).toBe(3.0)
+    expect(m.定型基准静息深度).toBe(6.27)
+    expect(m.定型基准静息腔径).toBe(3.0)
     expect(m.年龄).toBeNull()
     expect(m.阶段).toBe('成人')
     expect(m.是否成年).toBe(true)
@@ -147,16 +147,16 @@ describe('body-shape-system 女性阴道', () => {
     expect(await bodyShapeQuery.setVaginaState('js', 'bad')).toBeNull()
   })
 
-  it('setVaginaBase 成年基准五数；当前按年龄/状态派生', async () => {
+  it('setVaginaBase 定型基准五数；当前按年龄/状态派生', async () => {
     makeChar('jb', { base: { 性别: 2, 年龄: 18 } })
     const m = await bodyShapeQuery.setVaginaBase('jb', {
-      成年基准静息深度: 7,
-      成年基准静息腔径: 3.5,
+      定型基准静息深度: 7,
+      定型基准静息腔径: 3.5,
       深度膨胀系数: 1.2,
       内段膨胀系数: 1.1,
       外段收缩系数: 0.6,
     })
-    expect(m.成年基准静息深度).toBe(7)
+    expect(m.定型基准静息深度).toBe(7)
     expect(m.当前静息深度).toBe(7)
     expect(m.兴奋深度).toBeCloseTo(8.4, 6)
     expect(m.内段静息腔径).toBeCloseTo(3.78, 6)
@@ -165,7 +165,7 @@ describe('body-shape-system 女性阴道', () => {
     expect(m.外段兴奋腔径).toBeCloseTo(1.827, 6)
   })
 
-  it('儿童：age 0/1/7/10/11/12/18 → 当前 = 成年基准 × 因子；12=成年', async () => {
+  it('儿童：age 0/1/7/10/11/12/18 → 当前 = 定型基准 × 因子；12=成年', async () => {
     const cases: [number, number][] = [[0, 0.56], [1, 0.56], [7, 0.77], [10, 0.88], [11, 0.94], [12, 1.0], [18, 1.0]]
     for (const [age, f] of cases) {
       makeChar(`ja${age}`, { base: { 性别: 2, 年龄: age } })
@@ -182,13 +182,13 @@ describe('body-shape-system 女性阴道', () => {
     }
   })
 
-  it('setVaginaResting：孩子当前静息 → 反算成年基准；当前=输入', async () => {
+  it('setVaginaResting：孩子当前静息 → 反算定型基准；当前=输入', async () => {
     makeChar('jr', { base: { 性别: 2, 年龄: 7 } })
     const m = await bodyShapeQuery.setVaginaResting('jr', { 当前静息深度: 4.0, 当前静息腔径: 2.0 })
     expect(m.当前静息深度).toBeCloseTo(4.0, 6)
     expect(m.当前静息腔径).toBeCloseTo(2.0, 6)
-    expect(m.成年基准静息深度).toBeCloseTo(4.0 / 0.77, 4)
-    expect(m.成年基准静息腔径).toBeCloseTo(2.0 / 0.77, 4)
+    expect(m.定型基准静息深度).toBeCloseTo(4.0 / 0.77, 4)
+    expect(m.定型基准静息腔径).toBeCloseTo(2.0 / 0.77, 4)
   })
 
   it('性别闸：男性 → null 且零写入', async () => {
@@ -201,24 +201,24 @@ describe('body-shape-system 女性阴道', () => {
   it('generateVagina / applyGeneratedVagina（age=7 当前按因子缩放）', async () => {
     makeChar('jg', { base: { 性别: 2, 年龄: 7 } })
     const g = await bodyShapeQuery.generateVagina({ age: 7 })
-    expect(g.成年基准静息深度).toBeGreaterThanOrEqual(4)
-    expect(g.成年基准静息深度).toBeLessThanOrEqual(20)
-    expect(g.成年基准静息腔径).toBeGreaterThanOrEqual(1.5)
-    expect(g.成年基准静息腔径).toBeLessThanOrEqual(6)
+    expect(g.定型基准静息深度).toBeGreaterThanOrEqual(4)
+    expect(g.定型基准静息深度).toBeLessThanOrEqual(20)
+    expect(g.定型基准静息腔径).toBeGreaterThanOrEqual(1.5)
+    expect(g.定型基准静息腔径).toBeLessThanOrEqual(6)
     expect(g.成长因子深度).toBeCloseTo(0.77, 6)
     expect(g.阶段).toBe('儿童')
     expect(g.是否成年).toBe(false)
-    expect(g.当前静息深度).toBeCloseTo(g.成年基准静息深度 * 0.77, 6)
+    expect(g.当前静息深度).toBeCloseTo(g.定型基准静息深度 * 0.77, 6)
     expect(g.兴奋深度).toBeCloseTo(g.当前静息深度 * g.深度膨胀系数, 6)
     expect(g.内段静息腔径).toBeCloseTo(g.当前静息腔径 * 1.08, 6)
     expect(g.外段静息腔径).toBeCloseTo(g.当前静息腔径 * 0.87, 6)
     const m = await bodyShapeQuery.applyGeneratedVagina('jg', { age: 7 })
     expect(m.成长因子深度).toBeCloseTo(0.77, 6)
-    expect(m.当前静息深度).toBeCloseTo(m.成年基准静息深度 * 0.77, 6)
-    expect(m.当前静息腔径).toBeCloseTo(m.成年基准静息腔径 * 0.77, 6)
+    expect(m.当前静息深度).toBeCloseTo(m.定型基准静息深度 * 0.77, 6)
+    expect(m.当前静息腔径).toBeCloseTo(m.定型基准静息腔径 * 0.77, 6)
   })
 
-  it('代理域条件：成年基准/当前/状态/兴奋/内段/外段；女真男假', async () => {
+  it('代理域条件：定型基准/当前/状态/兴奋/内段/外段；女真男假', async () => {
     makeChar('jc')
     const ctx = {
       player: null,
@@ -227,7 +227,7 @@ describe('body-shape-system 女性阴道', () => {
       selectedCharacterId: 'jc',
       getEntity: () => null,
     } as any
-    expect(conditionEngine.evaluate('body_shape.selected.阴道.成年基准静息深度 >= 6', ctx)).toBe(true)
+    expect(conditionEngine.evaluate('body_shape.selected.阴道.定型基准静息深度 >= 6', ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.阴道.当前深度 >= 6', ctx)).toBe(true)
     expect(conditionEngine.evaluate("body_shape.selected.阴道.状态 == '静息'", ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.阴道.兴奋 == false', ctx)).toBe(true)
@@ -279,10 +279,10 @@ describe('body-shape-system 女性阴道', () => {
     let tailO = 0
     for (let i = 0; i < n; i++) {
       const g = sampleVagina(GEN, GROWTH, RATIOS, { age: 7 }, rng)
-      expect(g.成年基准静息深度).toBeGreaterThanOrEqual(4)
-      expect(g.成年基准静息深度).toBeLessThanOrEqual(20)
-      expect(g.成年基准静息腔径).toBeGreaterThanOrEqual(1.5)
-      expect(g.成年基准静息腔径).toBeLessThanOrEqual(6)
+      expect(g.定型基准静息深度).toBeGreaterThanOrEqual(4)
+      expect(g.定型基准静息深度).toBeLessThanOrEqual(20)
+      expect(g.定型基准静息腔径).toBeGreaterThanOrEqual(1.5)
+      expect(g.定型基准静息腔径).toBeLessThanOrEqual(6)
       expect(g.深度膨胀系数).toBeGreaterThanOrEqual(1.05)
       expect(g.深度膨胀系数).toBeLessThanOrEqual(2.5)
       expect(g.内段膨胀系数).toBeGreaterThanOrEqual(1.05)
@@ -290,20 +290,20 @@ describe('body-shape-system 女性阴道', () => {
       expect(g.外段收缩系数).toBeGreaterThanOrEqual(0.3)
       expect(g.外段收缩系数).toBeLessThanOrEqual(0.7)
       expect(g.成长因子深度).toBeCloseTo(0.77, 6)
-      expect(g.当前静息深度).toBeCloseTo(g.成年基准静息深度 * 0.77, 9)
-      expect(g.当前静息腔径).toBeCloseTo(g.成年基准静息腔径 * 0.77, 9)
+      expect(g.当前静息深度).toBeCloseTo(g.定型基准静息深度 * 0.77, 9)
+      expect(g.当前静息腔径).toBeCloseTo(g.定型基准静息腔径 * 0.77, 9)
       expect(g.内段静息腔径).toBeCloseTo(g.当前静息腔径 * 1.08, 9)
       expect(g.外段静息腔径).toBeCloseTo(g.当前静息腔径 * 0.87, 9)
       expect(g.兴奋深度).toBeCloseTo(g.当前静息深度 * g.深度膨胀系数, 9)
       expect(g.内段兴奋腔径).toBeCloseTo(g.内段静息腔径 * g.内段膨胀系数, 9)
       expect(g.外段兴奋腔径).toBeCloseTo(g.外段静息腔径 * g.外段收缩系数, 9)
       if (g.深度膨胀系数 >= 1.35) tail++
-      if (g.成年基准静息深度 > 9) tailD++
-      if (g.成年基准静息腔径 > 5) tailW++
+      if (g.定型基准静息深度 > 9) tailD++
+      if (g.定型基准静息腔径 > 5) tailW++
       if (g.内段膨胀系数 > 1.35) tailI++
       if (g.外段收缩系数 < 0.5) tailO++
-      sumD += g.成年基准静息深度
-      sumW += g.成年基准静息腔径
+      sumD += g.定型基准静息深度
+      sumW += g.定型基准静息腔径
       sumKD += g.深度膨胀系数
       sumKI += g.内段膨胀系数
       sumKO += g.外段收缩系数

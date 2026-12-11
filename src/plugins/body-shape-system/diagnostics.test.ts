@@ -26,7 +26,7 @@ const growthOf = () => GROWTH
 const mk = (over: any = {}) => ({
   id: 'd1',
   base: { 性别: 2, 年龄: 16 },
-  body_shape: { 定型年龄: 16, 成年基准身高: 156, 成年基准体重: 43, 围度: { 成年基准: { 下胸围: 70, 罩杯差: 11, 腰围: 57, 臀围: 82, 大腿围: 46 } } },
+  body_shape: { 定型年龄: 16, 定型基准身高: 156, 定型基准体重: 43, 围度: { 定型基准: { 下胸围: 70, 罩杯差: 11, 腰围: 57, 臀围: 82, 大腿围: 46 } } },
   ...over,
 })
 
@@ -36,21 +36,21 @@ describe('diagnostics', () => {
   })
 
   it('投影超过支持上界：ceiling', () => {
-    const char = mk({ body_shape: { 定型年龄: 10, 成年基准身高: 156, 围度: { 成年基准: { 下胸围: 70, 罩杯差: 10 } } } })
+    const char = mk({ body_shape: { 定型年龄: 10, 定型基准身高: 156, 围度: { 定型基准: { 下胸围: 70, 罩杯差: 10 } } } })
     char.base.年龄 = 14
     const ds = diagnoseBodyShape(char, CFG, growthOf, '写实')
     expect(ds.some(d => d.channel === 'cup' && d.reason === 'ceiling')).toBe(true)
   })
 
   it('135cm + 36 罩杯：相关性只告警、不改值', () => {
-    const char = mk({ body_shape: { 定型年龄: 16, 成年基准身高: 135, 围度: { 成年基准: { 下胸围: 66, 罩杯差: 36 } } } })
+    const char = mk({ body_shape: { 定型年龄: 16, 定型基准身高: 135, 围度: { 定型基准: { 下胸围: 66, 罩杯差: 36 } } } })
     const ds = diagnoseBodyShape(char, CFG, growthOf, '写实')
     expect(ds.some(d => d.reason === 'correlation')).toBe(true)
-    expect(char.body_shape.围度.成年基准.罩杯差).toBe(36)
+    expect(char.body_shape.围度.定型基准.罩杯差).toBe(36)
   })
 
   it('BMI 越界', () => {
-    const char = mk({ body_shape: { 定型年龄: 16, 成年基准身高: 135, 成年基准体重: 60, 围度: { 成年基准: { 下胸围: 60, 罩杯差: 5 } } } })
+    const char = mk({ body_shape: { 定型年龄: 16, 定型基准身高: 135, 定型基准体重: 60, 围度: { 定型基准: { 下胸围: 60, 罩杯差: 5 } } } })
     expect(diagnoseBodyShape(char, CFG, growthOf, '写实').some(d => d.reason === 'bmi')).toBe(true)
   })
 })

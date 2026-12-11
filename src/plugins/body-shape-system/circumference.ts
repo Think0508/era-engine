@@ -1,8 +1,8 @@
 // 注释：女性围度生成模块（独立算法库）——成人生成 + 儿童因子派生 + 存储/指标。
 //
-// 成人：输入四量成年基准（身高/体重/体脂率/肩宽）→ D 因子 → 下胸围/罩杯差/胸围/腰围/臀围/大腿围/臀凸比
+// 成人：输入四量定型基准（身高/体重/体脂率/肩宽）→ D 因子 → 下胸围/罩杯差/胸围/腰围/臀围/大腿围/臀凸比
 //   （含低 FM 补偿、ACG 极值尾部、胸>下胸 / 腰<臀 / 大腿<臀 联合约束、BMI 拒绝标记）。
-// 儿童：当前 = 成年基准 × 年龄因子（下胸围/罩杯差分别有因子；胸围=下胸当前+罩杯当前；臀凸比无成长）。
+// 儿童：当前 = 定型基准 × 年龄因子（下胸围/罩杯差分别有因子；胸围=下胸当前+罩杯当前；臀凸比无成长）。
 // 本模块是胸/臀数值的唯一 canonical 来源；旧 body_shape.胸围/臀围 静态字段已删除。
 // ACG 模式：cup/hip 可用有效年龄（胸臀偏移）；其余通道用全身有效年龄。
 
@@ -19,7 +19,7 @@ import { effectiveAgeFor, growthStage, truncatedNormal, uniform, type Rng } from
 
 const PAYLOAD = 'body_shape'
 const SECTION = '围度'
-const ADULT_KEY = '成年基准'
+const ADULT_KEY = '定型基准'
 
 export const CIR_FIELDS = ['下胸围', '罩杯差', '腰围', '臀围', '大腿围', '臀凸比'] as const
 export type CircumferenceField = typeof CIR_FIELDS[number]
@@ -40,10 +40,10 @@ export interface CircumferenceRuntime {
 }
 
 export interface CircumferenceInputs {
-  height: number                // 成年基准身高 cm
-  weight: number                // 成年基准体重 kg
-  bfpPercent: number            // 成年基准体脂率（%）
-  shoulder: number              // 成年基准肩宽 cm
+  height: number                // 定型基准身高 cm
+  weight: number                // 定型基准体重 kg
+  bfpPercent: number            // 定型基准体脂率（%）
+  shoulder: number              // 定型基准肩宽 cm
 }
 
 export interface CircumferenceBase {
@@ -169,7 +169,7 @@ export function writeBase(char: any, base: CircumferenceBase): void {
   }
 }
 
-// 懒物化：缺/非法字段 → fallback（写回完整成年基准）。
+// 懒物化：缺/非法字段 → fallback（写回完整定型基准）。
 export function reconcile(char: any, r: CircumferenceRuntime): boolean {
   if (!isApplicable(char, r)) return false
   const raw = readAuthored(char)

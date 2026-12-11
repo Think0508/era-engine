@@ -24,17 +24,27 @@ export type HardnessGroup = 'main_body' | 'main_tail_low' | 'main_tail_high' | '
 // 注释：ACG 有效年龄 = base.年龄 + 发育偏移（全身）+ 胸臀偏移（仅 cup/hip）；clamp 1–16。
 // 写实/男性不读偏移，直接用 base.年龄。阴道不调用本函数（沿用既定 12 岁模型）。
 export type AgeChannel = 'height' | 'weight' | 'body_fat' | 'shoulder' | 'under' | 'cup' | 'waist' | 'hip' | 'thigh' | 'leg'
-export function effectiveAgeFor(char: any, mode?: '写实' | 'ACG', channel?: AgeChannel): number | null {
-  const raw = char?.base?.[ATTR.AGE] ?? char?.base?.age
-  const age = typeof raw === 'number' && Number.isFinite(raw) ? raw : null
-  if (mode !== 'ACG') return age
-  if (age === null) return null
+
+// 注释：纯年龄→有效年龄变换；effectiveAgeFor 负责从 char 读原始年龄，本函数不读实体。
+export function effectiveAgeOf(
+  age: number | null,
+  char: any,
+  mode?: '写实' | 'ACG',
+  channel?: AgeChannel,
+): number | null {
+  if (mode !== 'ACG' || age === null) return age
   const g = char?.body_shape?.发育偏移
   const b = char?.body_shape?.胸臀偏移
   const global = typeof g === 'number' && Number.isFinite(g) ? Math.max(0, g) : 0
   const bustHip = typeof b === 'number' && Number.isFinite(b) ? Math.max(0, b) : 0
   const extra = channel === 'cup' || channel === 'hip' ? bustHip : 0
   return Math.min(16, Math.max(1, age + global + extra))
+}
+
+export function effectiveAgeFor(char: any, mode?: '写实' | 'ACG', channel?: AgeChannel): number | null {
+  const raw = char?.base?.[ATTR.AGE] ?? char?.base?.age
+  const age = typeof raw === 'number' && Number.isFinite(raw) ? raw : null
+  return effectiveAgeOf(age, char, mode, channel)
 }
 
 export interface GeneratedPenis {

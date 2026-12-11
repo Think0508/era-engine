@@ -93,12 +93,12 @@ describe('body-shape-system 女性体脂率', () => {
     expect(await bodyShapeQuery.getBodyFat('bs')).toBe(30)
   })
 
-  it('儿童：0–3=1 岁=19；4=18；5/6=17.5；7=18；8=19；9=20.5；10=22；11=23.5；12=25；13=26.5；14=28；15=29；16=26.5（成人）', async () => {
+  it('儿童：0–3=1 岁=17.07；4=16.17；5/6=15.71；7=16.17；8=17.07；9=18.43；10=19.76；11=21.12；12=22.45；13=23.80；14=25.16；15=26.04；16=26.5（成人）', async () => {
     const cases: [number, number, boolean][] = [
-      [0, 19.0005, false], [1, 19.0005, false], [2, 19.0005, false], [3, 19.0005, false],
-      [4, 17.9935, false], [5, 17.49, false], [6, 17.49, false], [7, 17.9935, false],
-      [8, 19.0005, false], [9, 20.511, false], [10, 21.995, false], [11, 23.5055, false],
-      [12, 24.9895, false], [13, 26.5, false], [14, 28.0105, false], [15, 28.991, false],
+      [0, 17.06865, false], [1, 17.06865, false], [2, 17.06865, false], [3, 17.06865, false],
+      [4, 16.165, false], [5, 15.71185, false], [6, 15.71185, false], [7, 16.165, false],
+      [8, 17.06865, false], [9, 18.42545, false], [10, 19.7584, false], [11, 21.1152, false],
+      [12, 22.44815, false], [13, 23.80495, false], [14, 25.16175, false], [15, 26.0442, false],
       [16, 26.5, true], [18, 26.5, true],
     ]
     for (const [age, want, adult] of cases) {
@@ -113,7 +113,7 @@ describe('body-shape-system 女性体脂率', () => {
 
   it('非均值基准：30 的儿童当前 = 30 × 因子', async () => {
     const cases: [number, number][] = [
-      [0, 21.51], [4, 20.37], [5, 19.8], [10, 24.9], [14, 31.71], [15, 32.82], [16, 30],
+      [0, 19.323], [4, 18.3], [5, 17.787], [10, 22.368], [14, 28.485], [15, 29.484], [16, 30],
     ]
     for (const [age, want] of cases) {
       makeChar(`bb${age}`, { base: { 性别: 2, 年龄: age }, body_shape: { 定型基准体脂率: 30 } })
@@ -123,20 +123,20 @@ describe('body-shape-system 女性体脂率', () => {
     }
   })
 
-  it('setBodyFatCurrent：age 10 当前 22 → 基准≈26.5；16 当前 26.5 → 基准 26.5；3 当前 19 → 基准≈26.5', async () => {
+  it('setBodyFatCurrent：age 10 当前 22 → 基准≈29.51；16 当前 26.5 → 基准 26.5；3 当前 17.07 → 基准≈26.5', async () => {
     makeChar('bc', { base: { 性别: 2, 年龄: 10 } })
     const m = await bodyShapeQuery.setBodyFatCurrent('bc', { 当前体脂率: 22 })
     expect(m.当前体脂率).toBeCloseTo(22, 6)
-    expect(m.定型基准体脂率).toBeCloseTo(22 / 0.83, 2)
+    expect(m.定型基准体脂率).toBeCloseTo(22 / 0.7456, 2)
     expect(await bodyShapeQuery.getBodyFat('bc')).toBeCloseTo(22, 6)
     makeChar('bc16', { base: { 性别: 2, 年龄: 16 } })
     const m16 = await bodyShapeQuery.setBodyFatCurrent('bc16', { 当前体脂率: 26.5 })
     expect(m16.定型基准体脂率).toBe(26.5)
     expect(m16.当前体脂率).toBe(26.5)
     makeChar('bc3', { base: { 性别: 2, 年龄: 3 } })
-    const m3 = await bodyShapeQuery.setBodyFatCurrent('bc3', { 当前体脂率: 19 })
+    const m3 = await bodyShapeQuery.setBodyFatCurrent('bc3', { 当前体脂率: 17.07 })
     expect(m3.定型基准体脂率).toBeCloseTo(26.5, 1)
-    expect(m3.当前体脂率).toBeCloseTo(19, 2)
+    expect(m3.当前体脂率).toBeCloseTo(17.07, 2)
   })
 
   it('adjust body_fat 改定型基准；当前跟随；事件 value=基准', async () => {
@@ -151,7 +151,7 @@ describe('body-shape-system 女性体脂率', () => {
       eventBus.off('body-shape:adjusted', h)
     }
     expect(await bodyShapeQuery.getBodyFatBase('bj')).toBe(31.5)
-    expect(await bodyShapeQuery.getBodyFat('bj')).toBeCloseTo(31.5 * 0.83, 3)
+    expect(await bodyShapeQuery.getBodyFat('bj')).toBeCloseTo(31.5 * 0.7456, 3)
     expect(evt.dim).toBe('body_fat')
     expect(evt.value).toBe(31.5)
     expect(evt.old).toBe(26.5)
@@ -165,9 +165,9 @@ describe('body-shape-system 女性体脂率', () => {
     expect(g.定型基准体脂率).toBeGreaterThanOrEqual(10)
     expect(g.定型基准体脂率).toBeLessThanOrEqual(45)
     expect(g.阶段).toBe('儿童')
-    expect(g.当前体脂率).toBeCloseTo(g.定型基准体脂率 * 0.83, 6)
+    expect(g.当前体脂率).toBeCloseTo(g.定型基准体脂率 * 0.7456, 6)
     const m = await bodyShapeQuery.applyGeneratedBodyFat('bg', { age: 10 })
-    expect(m.当前体脂率).toBeCloseTo(m.定型基准体脂率 * 0.83, 6)
+    expect(m.当前体脂率).toBeCloseTo(m.定型基准体脂率 * 0.7456, 6)
     expect(m.阶段).toBe('儿童')
     // 成人（无年龄）：当前=基准
     makeChar('bga')
@@ -245,7 +245,7 @@ describe('body-shape-system 女性体脂率', () => {
     makeChar('b11', { base: { 性别: 2, 年龄: 1 } })
     makeChar('b21', { base: { 性别: 2, 年龄: 2 } })
     for (const id of ['b01', 'b11', 'b21']) {
-      expect(await bodyShapeQuery.getBodyFat(id)).toBeCloseTo(19, 1)
+      expect(await bodyShapeQuery.getBodyFat(id)).toBeCloseTo(17.07, 1)
     }
   })
 

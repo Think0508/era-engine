@@ -368,7 +368,7 @@ The female character's adult weight (kg), sampled once at birth from the 90% mai
 _Avoid_: Storing the current weight as the canonical value, re-rolling the adult weight at maturity, using the child's current weight as the base, constraining weight by BMI/body fat, a height-coupled weight
 
 **Weight growth factor**:
-The 0–18 weight multiplier from `[body_shape.weight.growth.factors.weight]`: 0/1 = 0.1843 (birth counts as age 1), 2 = 0.2337, 7 = 0.4439, 12 = 0.7994, 15 = 0.9769, 16 = 0.9963, 17 = 1.0039, 18 = 1.0. Child SD = adult SD (8) × factor; the age-specific SD table is a reference (approximate). Missing age → adult; `age<=0` uses the 0/1 factor. The weight growth uses the same `FeatureGrowthDef`/`growthFactor`/`growthStage` contract as the penis/vagina/height.
+The 0–18 weight multiplier from `[body_shape.weight.growth.factors.weight]`: 0/1 = 0.1828 (birth counts as age 1), 2 = 0.2318, 7 = 0.4404, 12 = 0.7930, 15 = 0.9691, 16 = 0.9883, 17 = 0.9959, 18 = 1.0. The multipliers are each age's mean divided by the 18-year terminal value 51.41. Child SD = adult SD (8) × factor; the age-specific SD table is a reference (approximate). Missing age → adult; `age<=0` uses the 0/1 factor. The weight growth uses the same `FeatureGrowthDef`/`growthFactor`/`growthStage` contract as the penis/vagina/height.
 _Avoid_: A child-specific SD table as the canonical dispersion, treating age 0 as a separate 9.4 birth weight, growth after 18, a height-coupled weight
 
 **Adult body-fat base**:
@@ -376,7 +376,7 @@ The female character's adult body-fat rate (%), sampled once at birth from the 9
 _Avoid_: Storing the current body-fat rate as the canonical value, re-rolling the adult body-fat rate at maturity, using the child's current body-fat rate as the base, coupling body-fat generation to height/weight/BMI, treating the 43% tail as normal
 
 **Body-fat growth factor**:
-The 0–16 body-fat multiplier from `[body_shape.body_fat.growth.factors.body_fat]`: 0–3 = 0.717 (3 years and below share the 3-year 19.0% anchor; birth counts as age 1), 4 = 0.679, 5/6 = 0.660, 7 = 0.679, 8 = 0.717, 9 = 0.774, 10 = 0.830, 11 = 0.887, 12 = 0.943, 13 = 1.0, 14 = 1.057, 15 = 1.094, 16 = 1.0. Child SD = adult SD (4.5) × factor; the 5.0% table SD is a reference. Missing age → adult; `age<=0` uses the 0–3 anchor. There is a deliberate "fall" at 16 (29% → 26.5%) because the adult distribution center is below the child trajectory's endpoint; the 16–18 table value 29.5% is a plateau reference.
+The 0–16 body-fat multiplier from `[body_shape.body_fat.growth.factors.body_fat]`: 0–3 = 0.6441 (3 years and below share the 3-year anchor; birth counts as age 1), 4 = 0.6100, 5/6 = 0.5929, 7 = 0.6100, 8 = 0.6441, 9 = 0.6953, 10 = 0.7456, 11 = 0.7968, 12 = 0.8471, 13 = 0.8983, 14 = 0.9495, 15 = 0.9828, 16 = 1.0. The multipliers are each age's mean divided by the reference terminal 29.5%. Child SD = adult SD (4.5) × factor; the 5.0% table SD is a reference. Missing age → adult; `age<=0` uses the 0–3 anchor. The adult distribution center 26.5% is a separate calibration from the reference terminal, so the curve has no fall at 16.
 _Avoid_: A child-specific SD table as the canonical dispersion, treating age 0 as a separate 19.0 birth value, growth after 16, an 18-year body-fat maturity, a height-coupled body-fat rate
 
 **Adult shoulder base**:

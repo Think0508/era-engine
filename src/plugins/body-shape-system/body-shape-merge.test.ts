@@ -173,7 +173,7 @@ describe('body-shape.toml 合并契约（mod 覆盖插件默认）', () => {
     expect(mod.bodyShape.weight.generation.tail_prob).toBe(0.05)         // 默认保留
     expect(mod.bodyShape.weight.growth.age_start).toBe(1)
     expect(mod.bodyShape.weight.growth.age_mature).toBe(18)              // 默认保留
-    expect(mod.bodyShape.weight.growth.factors.weight['7']).toBe(0.4439) // 默认保留
+    expect(mod.bodyShape.weight.growth.factors.weight['7']).toBe(0.4404) // 默认保留
   })
 
   it('体脂率 fallback/generation/growth 字段级合并：基准/generation/age_start 覆盖，其余保默认', () => {
@@ -184,7 +184,7 @@ describe('body-shape.toml 合并契约（mod 覆盖插件默认）', () => {
     expect(mod.bodyShape.body_fat.generation.tail_prob).toBe(0.05)         // 默认保留
     expect(mod.bodyShape.body_fat.growth.age_start).toBe(1)
     expect(mod.bodyShape.body_fat.growth.age_mature).toBe(16)              // 默认保留
-    expect(mod.bodyShape.body_fat.growth.factors.body_fat['10']).toBe(0.83) // 默认保留
+    expect(mod.bodyShape.body_fat.growth.factors.body_fat['10']).toBe(0.7456) // 默认保留
   })
 
   it('肩宽 fallback/generation/growth 字段级合并：基准/generation/age_start 覆盖，其余保默认', () => {

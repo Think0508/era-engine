@@ -93,10 +93,10 @@ describe('body-shape-system 女性体重', () => {
     expect(await bodyShapeQuery.getWeight('ws')).toBe(60)
   })
 
-  it('儿童：0/1=1 岁=9.4；2=11.92；7=22.64；12=40.77；15=49.82；18=51（成人）', async () => {
+  it('儿童：0/1=1 岁=9.32；2=11.82；7=22.46；12=40.44；15=49.42；18=51（成人）', async () => {
     const cases: [number, number, boolean][] = [
-      [0, 9.4, false], [1, 9.4, false], [2, 11.92, false], [7, 22.64, false],
-      [12, 40.77, false], [15, 49.82, false], [18, 51, true],
+      [0, 9.3228, false], [1, 9.3228, false], [2, 11.8218, false], [7, 22.4604, false],
+      [12, 40.443, false], [15, 49.4241, false], [18, 51, true],
     ]
     for (const [age, want, adult] of cases) {
       makeChar(`wa${age}`, { base: { 性别: 2, 年龄: age } })
@@ -110,7 +110,7 @@ describe('body-shape-system 女性体重', () => {
 
   it('非均值基准：60 的儿童当前 = 60 × 因子', async () => {
     const cases: [number, number][] = [
-      [0, 11.058], [7, 26.634], [12, 47.964], [15, 58.614], [18, 60],
+      [0, 10.968], [7, 26.424], [12, 47.58], [15, 58.146], [18, 60],
     ]
     for (const [age, want] of cases) {
       makeChar(`wb${age}`, { base: { 性别: 2, 年龄: age }, body_shape: { 定型基准体重: 60 } })
@@ -120,20 +120,20 @@ describe('body-shape-system 女性体重', () => {
     }
   })
 
-  it('setWeightCurrent：age 7 当前 22.64 → 基准≈51；18 当前 51 → 基准 51；0 当前 9.4 → 基准≈51', async () => {
+  it('setWeightCurrent：age 7 当前 22.46 → 基准≈51；18 当前 51 → 基准 51；0 当前 9.32 → 基准≈51', async () => {
     makeChar('wc', { base: { 性别: 2, 年龄: 7 } })
-    const m = await bodyShapeQuery.setWeightCurrent('wc', { 当前体重: 22.64 })
-    expect(m.当前体重).toBeCloseTo(22.64, 6)
-    expect(m.定型基准体重).toBeCloseTo(22.64 / 0.4439, 2)
-    expect(await bodyShapeQuery.getWeight('wc')).toBeCloseTo(22.64, 6)
+    const m = await bodyShapeQuery.setWeightCurrent('wc', { 当前体重: 22.4604 })
+    expect(m.当前体重).toBeCloseTo(22.4604, 6)
+    expect(m.定型基准体重).toBeCloseTo(22.4604 / 0.4404, 2)
+    expect(await bodyShapeQuery.getWeight('wc')).toBeCloseTo(22.4604, 6)
     makeChar('wc18', { base: { 性别: 2, 年龄: 18 } })
     const m18 = await bodyShapeQuery.setWeightCurrent('wc18', { 当前体重: 51 })
     expect(m18.定型基准体重).toBe(51)
     expect(m18.当前体重).toBe(51)
     makeChar('wc0', { base: { 性别: 2, 年龄: 0 } })
-    const m0 = await bodyShapeQuery.setWeightCurrent('wc0', { 当前体重: 9.4 })
+    const m0 = await bodyShapeQuery.setWeightCurrent('wc0', { 当前体重: 9.3228 })
     expect(m0.定型基准体重).toBeCloseTo(51, 1)
-    expect(m0.当前体重).toBeCloseTo(9.4, 2)
+    expect(m0.当前体重).toBeCloseTo(9.3228, 2)
   })
 
   it('adjust weight 改定型基准；当前跟随；事件 value=基准', async () => {
@@ -148,7 +148,7 @@ describe('body-shape-system 女性体重', () => {
       eventBus.off('body-shape:adjusted', h)
     }
     expect(await bodyShapeQuery.getWeightBase('wj')).toBe(56)
-    expect(await bodyShapeQuery.getWeight('wj')).toBeCloseTo(56 * 0.4439, 3)
+    expect(await bodyShapeQuery.getWeight('wj')).toBeCloseTo(56 * 0.4404, 3)
     expect(evt.dim).toBe('weight')
     expect(evt.value).toBe(56)
     expect(evt.old).toBe(51)
@@ -161,9 +161,9 @@ describe('body-shape-system 女性体重', () => {
     expect(g.定型基准体重).toBeGreaterThanOrEqual(30)
     expect(g.定型基准体重).toBeLessThanOrEqual(92)
     expect(g.阶段).toBe('儿童')
-    expect(g.当前体重).toBeCloseTo(g.定型基准体重 * 0.4439, 6)
+    expect(g.当前体重).toBeCloseTo(g.定型基准体重 * 0.4404, 6)
     const m = await bodyShapeQuery.applyGeneratedWeight('wg', { age: 7 })
-    expect(m.当前体重).toBeCloseTo(m.定型基准体重 * 0.4439, 6)
+    expect(m.当前体重).toBeCloseTo(m.定型基准体重 * 0.4404, 6)
     expect(m.阶段).toBe('儿童')
     // 成人（无年龄）：当前=基准
     makeChar('wga')
@@ -239,8 +239,8 @@ describe('body-shape-system 女性体重', () => {
     expect(await bodyShapeQuery.getWeight('wx')).toBe(51)          // 非法 → fallback
     makeChar('w01', { base: { 性别: 2, 年龄: 0 } })
     makeChar('w11', { base: { 性别: 2, 年龄: 1 } })
-    expect(await bodyShapeQuery.getWeight('w01')).toBeCloseTo(9.4, 2)
-    expect(await bodyShapeQuery.getWeight('w11')).toBeCloseTo(9.4, 2)
+    expect(await bodyShapeQuery.getWeight('w01')).toBeCloseTo(9.3228, 2)
+    expect(await bodyShapeQuery.getWeight('w11')).toBeCloseTo(9.3228, 2)
   })
 
   it('per-feature 独立：身高 15 / 体重 18 / 阴道 12；身高-体重互不影响', async () => {

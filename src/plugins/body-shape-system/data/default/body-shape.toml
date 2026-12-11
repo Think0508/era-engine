@@ -26,6 +26,12 @@ correlation = "warn"
 correlation_bust_height_max = 0.68
 correlation_bmi = [14.0, 32.0]
 
+# 罩杯可信上限：36 来自 ACG generation 支持上界（cup_bounds 上界），28 来自写实主体上界（cup_classes 上界）。
+# 其他通道未显式配置时无上限（Infinity）。
+[body_shape.projection.limits.cup]
+plausible_max = 36.0
+warn_at = 28.0
+
 [body_shape.height]
 default = "标准"
 

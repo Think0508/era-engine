@@ -29,7 +29,7 @@
 
 | 概念 | 含义 | 存储 |
 |---|---|---|
-| **定型基准值** | 角色成年后的固有尺寸（S=83 成年常态勃起）+ 两系数 + 最大硬度；**出生时一次定下** | ✅ `body_shape.阴茎` 五字段 |
+| **定型基准值** | 定型年龄上的快照（S=83 常态勃起固有尺寸 + 两系数 + 最大硬度）；在定型年龄 ≥ 该 feature 成熟年龄时，成人当前值 = 定型快照，锚点更低时按 f(a)/f(A) 比值理解；**出生时一次定下** | ✅ `body_shape.阴茎` 五字段 |
 | **年龄因子** | 当前年龄相对成年的比例；1–11 慢、11–16 快、16+=1 | ❌ 读数据表 + `base.年龄` |
 | **当前值** | 任意 S 下的当前尺寸/硬度 | ❌ `当前 = 定型基准 × 因子` 派生 |
 
@@ -96,7 +96,7 @@ P_C = 定型基准围度 × factorC
 
 - `定型基准` 指标 = 未缩放的 `L83/C83/直径`；`当前` 指标 = 缩放后的值。
 - `阶段` = 该 feature 自己的 growth 判定；`是否成年` = `阶段 === '成人'`。
-- **成人**：因子 1，当前 = 基准值本身；**儿童**：当前 = 基准 × 因子。
+- **成人**：在定型年龄 ≥ 该 feature 成熟年龄时，成人当前值 = 定型快照；锚点更低时按 f(a)/f(A) 比值理解。**儿童**：当前 = 基准 × 因子。
 - `档名` = 当前正常最大落档；`基准档名` = 定型基准正常最大落档。
 - `jj_0~3` / pain-adjust 读本系统 `getPenisSizeRank`（**当前**正常最大档，0–3）；无 `base` 镜像，对成人不变（因子=1）。
 
@@ -127,7 +127,7 @@ P_C = 定型基准围度 × factorC
   - `定格`：`[快照, 快照]`
 - `定型年龄` 缺省 18；`定型 ≠ 成年`：`是否成年` 仍按各 feature 的成熟年龄判定，内容年龄准入仍用 `base.年龄`。
 - 成年投影 = `快照 / f(定型年龄)`，只读：条件 `body_shape.{id}.成年投影.{channel}[.上限|.受限]`。
-- 可信上限来自 `[body_shape.projection.limits.<channel>]`（缺省用 generation 支持上界）或角色 `body_shape.成年上限`；相关性/BMI/联合约束只告警。
+- 可信上限来自 `[body_shape.projection.limits.<channel>]` 或角色 `body_shape.成年上限`：罩杯缺省配置 36/28（来自 ACG 支持上界与主体上界）；其他通道未显式配置时无上限（Infinity）。相关性/BMI/联合约束只告警。
 - 下图各 feature 的年龄因子表仍是「相对成熟态的比例」，锚点不是成熟年龄时按比值理解。
 
 ### 1. 年龄来源
@@ -138,7 +138,7 @@ P_C = 定型基准围度 × factorC
 - 年龄由角色属性/成长模块维护；当前值/档位在读取时按 `base.年龄` 实时派生，无需同步镜像。
 
 > **成长模式 per feature**：本节的 16 岁曲线是**男性阴茎**的；女性阴道有独立的 `[body_shape.vagina.growth]`（12 岁切成人，见「女性阴道模型」）；女性身高有独立的 `[body_shape.height.growth]`（0–1 跳过、15 岁成人，见「女性身高模型」）；女性体重有独立的 `[body_shape.weight.growth]`（0–1 跳过、18 岁成人，见「女性体重模型」）；女性体脂率有独立的 `[body_shape.body_fat.growth]`（0–1 跳过、16 岁成人，见「女性体脂率模型」）；女性肩宽有独立的 `[body_shape.shoulder.growth]`（0–1 跳过、18 岁成人，见「女性肩宽模型」）；未来女性胸部等各自定义。没有全局成人年龄；`base.年龄` 是共享输入，`age_start/age_mature/factors` 属于各 feature 的 growth 数据。
-> 每个 feature 的 `阶段`/`是否成年` 由自己的 growth 判定：成人=基准值（因子 1），儿童=基准×因子；同一角色在不同 feature 上可以同时是不同阶段（如 12 岁阴道成人、胸部/阴茎儿童）。
+> 每个 feature 的 `阶段`/`是否成年` 由自己的 growth 判定：在定型年龄 ≥ 该 feature 成熟年龄时，成人当前值 = 定型快照；锚点更低时按 f(a)/f(A) 比值理解；儿童=基准×因子；同一角色在不同 feature 上可以同时是不同阶段（如 12 岁阴道成人、胸部/阴茎儿童）。
 
 ### 2. 男性阴茎儿童相对因子（由儿童数据按 15–16 归一，单调累计最大）
 
@@ -170,12 +170,12 @@ P_C = 定型基准围度 × factorC
 - 儿童表只提供**相对形状**（15–16 归一为 1.0）；绝对水平用角色自己的定型基准值。
 - 8.68 是儿童单中心研究的绝对值，7.42 是成人 23 项荟萃；不同口径，**不把 8.68 当成年水平**。
 - 模型推算成人疲软 CN 均值约 **7.68**（12.42/A_L(83)），比 7.42 高 3.5%；研究间异质性，可接受。
-- 采用「相对形状 + 定型基准」后，16 岁当前=基准=成人分布，不缩水、不重掷；儿童绝对值会比儿童研究低约 12%。
+- 采用「相对形状 + 定型基准」后，在定型年龄 ≥ 该 feature 成熟年龄时，16 岁成人当前值 = 定型快照（成人分布），不缩水、不重掷；锚点更低时按 f(a)/f(A) 比值理解；儿童绝对值会比儿童研究低约 12%。
 
 ### 4. 成长模块接口
 
 - 读 `疲软长度/围度` 或 `当前长度/直径`；按年龄曲线推进 **`base.年龄`**；
-- 当前尺寸/当前档/阶段自动跟随（定型基准值不变）；成人=基准，儿童=基准×因子；
+- 当前尺寸/当前档/阶段自动跟随（定型基准值不变）；在定型年龄 ≥ 该 feature 成熟年龄时，成人当前值 = 定型快照，锚点更低时按 f(a)/f(A) 比值理解；儿童=基准×因子；
 - 如游戏修改定型基准值/系数/最大硬度（`setPenisBase`），当前值立刻按新值 × 当前因子变化；
 - 成年后可继续用年龄因子（16+=1），或保留/切换任何 authored 值；无需重写当前尺寸。
 - **锚点约定（所有 feature 相同）**：`setCurrent`/`setFlaccid`/`setResting`（以及 `set*Current`）仍是**反算基准的作者工具**，不改锚点；导入已知年龄的真实身材用 `applyAcgDesign`（它把输入原样落为快照并设 `定型年龄`）。
@@ -254,7 +254,7 @@ exception = { min = 100, max = 300 }
 - **中段=基准**；内/外段 = 当前中段 × 固定比例（1.08 / 0.87）；中段本身不随状态变。
 - **单位 cm；腔径=直径**（不乘 π）；深度 cm；AI 原始 mm 全部 ÷10。
 - 当前值不存：`当前静息 = 定型基准 × 女性年龄因子`；`当前兴奋 = 当前静息 × 系数`；`当前` 按状态取。
-- **阶段**：`阶段: 成人|儿童`、`是否成年`；成人当前=基准（因子 1），儿童当前=基准×因子；12 岁起成人。
+- **阶段**：`阶段: 成人|儿童`、`是否成年`；在定型年龄 ≥ 该 feature 成熟年龄时，成人当前值 = 定型快照，锚点更低时按 f(a)/f(A) 比值理解；儿童当前=基准×因子；12 岁起成人。
 - **女性成长只属于阴道**：`[body_shape.vagina.growth]`，`age_start=0`、`age_mature=12`；不影响阴茎（16）与未来胸部等。
 
 ### 2. 公式
@@ -292,7 +292,7 @@ W_out  = (W0 × 0.87) × (1 - (1 - kOut) × f)
 
 - 逐年因子：`0=0.56,1=0.56,2=0.585,3=0.61,4=0.635,5=0.66,6=0.715,7=0.77,8=0.825,9=0.88,10=0.88,11=0.94,12=1.0`。
 - 宽度数据稀缺：`width_factors` 缺省=深度因子（成年 W0/D0≈0.478 ≈ 深度一半）。
-- 儿童当前静息 = 定型基准 × 因子；内/外段 = 当前中段 × 比例；兴奋 = 当前静息 × 系数；12 岁当前=定型基准=成人分布。
+- 儿童当前静息 = 定型基准 × 因子；内/外段 = 当前中段 × 比例；兴奋 = 当前静息 × 系数；在定型年龄 ≥ 该 feature 成熟年龄时，12 岁成人当前值 = 定型快照（成人分布），锚点更低时按 f(a)/f(A) 比值理解。
 - **每 feature 独立**：本曲线只影响阴道；男性 16、未来胸部等各自定义。
 - 12 岁起 `阶段=成人`、`是否成年=true`；0–11 岁 `阶段=儿童`、`是否成年=false`。
 - 孩子初始静息输入：`setVaginaResting({当前静息深度, 当前静息腔径, age})` 反算定型基准。
@@ -993,16 +993,16 @@ default_mode = "写实"      # 可改 "ACG"；角色 body_shape.模式 可覆盖
 default_anchor_age = 18    # 定型年龄缺省；必须 ≥ 所有 feature 的 age_mature（否则加载期告警）
 
 [body_shape.projection]    # 投影上限 / 诊断
-support_ceiling = "clamp"   # clamp | warn | off
-correlation = "warn"       # warn | clamp | off
+support_ceiling = "clamp"   # 预留：当前运行时恒为 clamp 行为
+correlation = "warn"        # 预留：当前运行时恒为 warn 行为
 correlation_bust_height_max = 0.68
 correlation_bmi = [14.0, 32.0]
 
-# 可选：按通道覆盖可信上限（缺省用 generation 支持上界）
-# [body_shape.projection.limits.cup]
-# plausible_max = 36.0
-# warn_at = 28.0
-# …身高/体重/体脂率/肩宽/围度/腿长见各节；胸/臀无档位/天赋（数值判定）；
+# 按通道覆盖可信上限：罩杯缺省配置 36/28（来自 ACG 支持上界与主体上界）；其他通道未显式配置时无上限（Infinity）。
+[body_shape.projection.limits.cup]
+plausible_max = 36.0
+warn_at = 28.0
+# 其他通道见各节；胸/臀无档位/天赋（数值判定）；
 #   ACG 数据见 [body_shape.acg.*]（timing/archetypes/height/weight/body_fat/shoulder/circumference/leg）；
 #   男性四量见 [body_shape.male.*]
 
@@ -1196,7 +1196,7 @@ char.body_shape = {
 ### 1. 双模式与年龄
 
 - 默认 `default_mode="写实"`；mod 可设 `"ACG"`；角色 `body_shape.模式` 覆盖。
-- 成长读 `base.年龄`；ACG 的 16 岁标准 = 定型基准（100%）；14 岁=97.8% 身高/85% 罩杯/91% 体重。
+- 成长读 `base.年龄`；ACG 的 16 岁标准 = 成熟态（100%）；在定型年龄 ≥ 该 feature 成熟年龄时，成人当前值 = 定型快照，锚点更低时按 f(a)/f(A) 比值理解；14 岁=97.8% 身高/85% 罩杯/91% 体重。
 - 1 岁≈3 岁视觉（身高 0.58×）；6–7 岁≈典型低龄（.745/.765×）；10 岁 .855×；12 岁 .92×；14 岁 .978×；16 岁 1.0×。
 - **早熟**：`发育偏移`（全身）+`胸臀偏移`（仅 cup/hip）；有效年龄提前、clamp 16、不延长增长期。生成分布：全身 85% 0/12% +1.5/3% +2.5；胸臀 55% 0/25% +1.5/12% +3/5% +5/3% +7.5（上限 9）。
 - `是否成年`/阶段用有效年龄；内容年龄准入用 `base.年龄`。
@@ -1393,7 +1393,7 @@ ACG：`体态模式`(string)、`发育偏移`(number)、`胸臀偏移`(number)�
 |---|---|
 | `getSnapshot(charId, { only? })` | 一次取全身体快照：`{ id, mode, sex, age, height, weight, bodyFat, shoulder, circumference, leg, penis, penisSizeRank, vagina, excitement, bust, hip, growthTiming }`（各维度为对应 metrics 或 null）。`only` = 只计算列出的字段（其余 null），热路径单项读取用 |
 | `resolvePath(segments, ctx)` | 条件代理 `body_shape.*` 的转发目标（一般不用手调） |
-| `diagnose(charId)` | 只读投影/相关性诊断：返回 `ProjectionDiagnostic[]`（channel/projected/ceiling/warnAt/clamped/reason），并逐条报告 warning；绝不写实体或改数值 |
+| `diagnose(charId)` | 只读投影/相关性诊断：返回 `ProjectionDiagnostic[]`（channel/projected/ceiling/warnAt/clamped/reason），按**当前年龄**的投影做上限/相关性检查（`getAdultProjection` 才是按成熟年龄的成年投影），并逐条报告 warning；绝不写实体或改数值 |
 
 ### 读取方式怎么选（2026-12-10）
 
@@ -1444,7 +1444,7 @@ const rank = apiSystem.callSync(
 | `setVaginaState(charId, state)` | 写 `静息/兴奋`；发 `body-shape:vagina_state_changed`；非法 → null |
 | `getVaginaState(charId)` | 当前状态 |
 | `generateVagina({ age? })` / `applyGeneratedVagina(charId, { age? })` | 抽定型基准五数 + 当前；apply 写定型基准；无 generation → null + warning |
-| `getHeight(charId)` | 当前身高（=基准×因子；成人=基准；0/1=1 岁） |
+| `getHeight(charId)` | 当前身高（=基准×因子；在定型年龄 ≥ 该 feature 成熟年龄时，成人当前值 = 定型快照；0/1=1 岁） |
 | `getHeightBase(charId)` | 定型基准身高 |
 | `getHeightTier(charId)` / `getHeightBaseTier(charId)` | 当前档 / 基准档 |
 | `getHeightStage(charId)` / `getHeightAdult(charId)` | 阶段 / 是否成年 |
@@ -1495,9 +1495,9 @@ const rank = apiSystem.callSync(
 | 四量 `generate*({ sex })` | `generateHeight/Weight/BodyFat/Shoulder({ age?, sex? })`；默认 female；`applyGenerated*` 读角色性别 |
 | `getBust/getHip`；`setBust/setHip` | canonical 数值入口：底层读写 `围度.胸围/臀围` 当前值；`setBust` 反算 `罩杯差`，`setHip` 反算 `臀围`；无天赋/档位 |
 | `getAnchorAge(charId)` / `setAnchorAge(charId, age)` | 读/写 `定型年龄`（缺省 18；非法值 → null；写发 `character:changed`） |
-| `getGrowthMode(charId)` / `setGrowthMode(charId, mode)` | 读/写 `成长模式`（`跟随`/`封顶`/`定格`；非法值 → null；写发 `character:changed`） |
+| `getGrowthMode(charId)` / `setGrowthMode(charId, mode)` | 读/写 `成长模式`（`跟随`/`封顶`/`定格`；getter 对非法存储值回退 `跟随`；setter 对非法输入返回 null；写发 `character:changed`） |
 | `getAdultProjection(charId)` | 只读成年投影 `{ [channel]: { value, clamped, ceiling } }` = `快照 / f(定型年龄)`；不 clamp 值、不写实体 |
-| `diagnose(charId)` | 只读投影/相关性诊断 `ProjectionDiagnostic[]`（reason：ceiling/warn/correlation/bmi/constraint）；逐条报告 warning；公共 API 同名可用 |
+| `diagnose(charId)` | 只读投影/相关性诊断 `ProjectionDiagnostic[]`（reason：ceiling/warn/correlation/bmi/constraint）；按**当前年龄**的投影做上限/相关性检查（`getAdultProjection` 才是按成熟年龄的成年投影）；逐条报告 warning；公共 API 同名可用 |
 | `getShapeMode` / `setShapeMode` | 读/写 `body_shape.模式`（写实/ACG） |
 | `getGrowthTiming` / `setGrowthTiming` | 读/写 ACG `发育偏移`/`胸臀偏移`（clamp 0–3 / 0–9）；发 `character:changed` |
 | `generateAcgInitials(charId, { 人设?, extraBias?, archetypeWeights? })` | ACG 联合生成：抽 16 岁定型基准 + 两偏移 + 可选人设/偏置；返回 `人设/修饰` + canonical 数值；写 canonical；恰一次事件；男性/缺配置 → null |

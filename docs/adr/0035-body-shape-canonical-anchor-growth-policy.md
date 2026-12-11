@@ -28,13 +28,13 @@
 | `封顶` | 0 | `S` | 到定型年龄为止，不再长；`A` 以下仍变小 |
 | `定格` | `S` | `S` | 与年龄解耦，完全不变 |
 
-- `C` = 可信成年上限：角色 `body_shape.成年上限[channel]` ?? `[body_shape.projection.limits.<channel>].plausible_max` ?? generation 支持上界；都没有时为 `+∞`。
+- `C` = 可信成年上限：角色 `body_shape.成年上限[channel]` ?? `[body_shape.projection.limits.<channel>].plausible_max`；都没有时为 `+∞`。罩杯缺省配置 36/28（来自 ACG 支持上界与主体上界）；其他通道未显式配置时无上限（Infinity）。
 - `max(S, C)` 保证作者数据永不被压低；`S > C` 只告警。
 
 ### 3. 上限 clamp 与相关性 warn-only
 
-- `support_ceiling = "clamp"` 为默认（可 `warn` / `off`）；只作用于锚点以上的投影。
-- 跨通道相关性（胸围/身高、BMI、腰/臀、大腿/臀）默认 `correlation = "warn"`：只报告，绝不改数值。ACG 极端组合是合法人设，收紧必须由作者显式配置。
+- `support_ceiling = "clamp"` 为默认（预留：当前运行时恒为 clamp 行为）；只作用于锚点以上的投影。
+- 跨通道相关性（胸围/身高、BMI、腰/臀、大腿/臀）默认 `correlation = "warn"`（预留：当前运行时恒为 warn 行为）：只报告，绝不改数值。ACG 极端组合是合法人设，收紧必须由作者显式配置。
 - 诊断统一走 `diagnose(charId)`：返回 `ProjectionDiagnostic[]` 并逐条 `errorReporter` 告警；绝不写实体。
 
 ### 4. 成年投影只读

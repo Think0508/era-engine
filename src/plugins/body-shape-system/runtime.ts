@@ -340,6 +340,7 @@ export function buildDims(): void {
       fallback: { ...p.fallback },
       growth: p.growth,
       generation: p.generation,
+      growthPolicy: growthPolicyConfig,
     }
   }
 
@@ -355,6 +356,7 @@ export function buildDims(): void {
       growth: v.growth,
       innerRatio: v.inner_ratio ?? 1.08,
       outerRatio: v.outer_ratio ?? 0.87,
+      growthPolicy: growthPolicyConfig,
     }
   }
   built = true

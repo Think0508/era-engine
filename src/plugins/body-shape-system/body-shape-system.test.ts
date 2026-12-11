@@ -185,6 +185,27 @@ describe('body-shape-system 身材系统', () => {
     expect((await bodyShapeQuery.getLegLengthMetrics('l_a')).当前腿长).toBeCloseTo(70, 6)
   })
 
+  it('阴茎：锚点 11 时当前 = 快照，jj 档位与成人同源', async () => {
+    const authored = { 成年基准长度: 15, 成年基准围度: 11, 长度膨胀系数: 1.6, 围度膨胀系数: 1.3, 最大硬度: 900 }
+    makeChar('p_a', { base: { 性别: 1, 年龄: 11 }, body_shape: { 定型年龄: 11, 阴茎: authored } })
+    makeChar('p_ref', { base: { 性别: 1, 年龄: 18 }, body_shape: { 阴茎: authored } })
+
+    const m = await bodyShapeQuery.getPenisMetrics('p_a')
+    expect(m.常态勃起长度).toBeCloseTo(15, 6)
+    expect(m.成长因子长度).toBe(1)
+    expect(await bodyShapeQuery.getPenisSizeRank('p_a')).toBe(await bodyShapeQuery.getPenisSizeRank('p_ref'))
+  })
+
+  it('阴道：锚点 10 时静息 = 快照', async () => {
+    makeChar('v_a', {
+      base: { 性别: 2, 年龄: 10 },
+      body_shape: { 定型年龄: 10, 阴道: { 成年基准静息深度: 6, 成年基准静息腔径: 2.5 } },
+    })
+    const m = await bodyShapeQuery.getVaginaMetrics('v_a')
+    expect(m.当前静息深度).toBeCloseTo(6, 6)
+    expect(m.当前静息腔径).toBeCloseTo(2.5, 6)
+  })
+
   // ── hgt_N 前提（复刻 jj_0~3：查 actor=sourceId 的身高档 rank）──
   it('hgt_N 前提：0=小车 / 1=标准 / 2=大车', async () => {
     makeChar('ha', { body_shape: { 成年基准身高: 150 } })   // 小车

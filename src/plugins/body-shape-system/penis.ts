@@ -22,7 +22,9 @@ import {
   resolveFromReference,
   superMaxFromReference,
 } from './formula'
-import { ageFactors, growthStage } from './generate'
+import { growthStage } from './generate'
+import type { GrowthPolicyConfig } from './growth-policy'
+import { projectFeature } from './growth-policy'
 
 const PAYLOAD = 'body_shape'
 const PENIS = '阴茎'
@@ -40,6 +42,7 @@ export interface PenisRuntime {
   fallback: BodyShapePenisFallbackDef
   growth?: FeatureGrowthDef
   generation?: PenisGenerationDef
+  growthPolicy: GrowthPolicyConfig
 }
 
 export interface PenisAuthored {
@@ -164,11 +167,13 @@ export function writeExcitement(char: any, r: PenisRuntime, s: number): number |
 function compute(char: any, r: PenisRuntime, a: PenisAuthored, s: number): PenisMetrics {
   const m = r.model
   const age = readAge(char)
-  const f = ageFactors(age, r.growth)
+  const pL = projectFeature(char, undefined, r.growth, 'length', a.成年基准长度, r.growthPolicy)
+  const pC = projectFeature(char, undefined, r.growth, 'girth', a.成年基准围度, r.growthPolicy)
+  const f = { length: pL.factor, girth: pC.factor }
   const stage = growthStage(age, r.growth)
-  // 当前尺寸 = 成年潜在值 × 年龄因子；硬度不缩放
-  const pl = a.成年基准长度 * f.length
-  const pc = a.成年基准围度 * f.girth
+  // 当前尺寸 = 成年潜在值 × 锚点相对年龄因子；硬度不缩放
+  const pl = pL.current
+  const pc = pC.current
 
   const fl = flaccidFromReference(pl, a.长度膨胀系数, m.length, m)
   const fc = flaccidFromReference(pc, a.围度膨胀系数, m.girth, m)
@@ -217,8 +222,8 @@ function compute(char: any, r: PenisRuntime, a: PenisAuthored, s: number): Penis
 export function getSizeRank(char: any, r: PenisRuntime): number | null {
   if (!isApplicable(char, r)) return null
   const a = readAuthored(char, r)
-  const f = ageFactors(readAge(char), r.growth)
-  const nl = normalMaxFromReference(a.成年基准长度 * f.length, a.长度膨胀系数, r.model.length, r.model)
+  const fL = projectFeature(char, undefined, r.growth, 'length', 1, r.growthPolicy).factor
+  const nl = normalMaxFromReference(a.成年基准长度 * fL, a.长度膨胀系数, r.model.length, r.model)
   const rank = r.tier.names.indexOf(tierOf(r.tier, nl) ?? '')
   return rank >= 0 ? rank : null
 }
@@ -302,7 +307,10 @@ export function setFlaccid(
   const p = penisBlock(char)
   const a = readAuthored(char, r)
   const age = typeof patch?.age === 'number' && Number.isFinite(patch.age) ? patch.age : readAge(char)
-  const f = ageFactors(age, r.growth)
+  const f = {
+    length: projectFeature(char, undefined, r.growth, 'length', 1, r.growthPolicy, age).factor,
+    girth: projectFeature(char, undefined, r.growth, 'girth', 1, r.growthPolicy, age).factor,
+  }
   const aL = advanceFactor(r.model.reference, a.长度膨胀系数, r.model.length, r.model.anchor)
   const aC = advanceFactor(r.model.reference, a.围度膨胀系数, r.model.girth, r.model.anchor)
   if (patch?.疲软长度 !== undefined) {

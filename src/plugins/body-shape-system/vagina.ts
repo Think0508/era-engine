@@ -11,7 +11,9 @@
 import { ATTR } from '../../core/entity-utils'
 import type { BodyShapeVaginaFallbackDef, FeatureGrowthDef, VaginaGenerationDef } from './types'
 import { errorReporter } from '../../core/error-reporter'
-import { vaginaAgeFactors, growthStage } from './generate'
+import { growthStage } from './generate'
+import type { GrowthPolicyConfig } from './growth-policy'
+import { projectFeature } from './growth-policy'
 
 const PAYLOAD = 'body_shape'
 const VAGINA = '阴道'
@@ -28,6 +30,7 @@ export interface VaginaRuntime {
   growth?: FeatureGrowthDef
   innerRatio: number
   outerRatio: number
+  growthPolicy: GrowthPolicyConfig
 }
 
 export interface VaginaAuthored {
@@ -146,10 +149,12 @@ function compute(
   ageOverride?: number | null,
 ): VaginaMetrics {
   const age = ageOverride !== undefined ? ageOverride : readAge(char)
-  const f = vaginaAgeFactors(age, r.growth)
+  const pD = projectFeature(char, undefined, r.growth, 'depth', a.成年基准静息深度, r.growthPolicy, ageOverride)
+  const pW = projectFeature(char, undefined, r.growth, 'width', a.成年基准静息腔径, r.growthPolicy, ageOverride)
+  const f = { depth: pD.factor, width: pW.factor }
   const stage = growthStage(age, r.growth)
-  const currentD = a.成年基准静息深度 * f.depth
-  const currentW = a.成年基准静息腔径 * f.width
+  const currentD = pD.current
+  const currentW = pW.current
   const innerRest = currentW * r.innerRatio
   const outerRest = currentW * r.outerRatio
   const excitedD = currentD * a.深度膨胀系数
@@ -257,7 +262,10 @@ export function setResting(
   reconcile(char, r)
   const p = vaginaBlock(char)
   const age = typeof patch?.age === 'number' && Number.isFinite(patch.age) ? patch.age : readAge(char)
-  const f = vaginaAgeFactors(age, r.growth)
+  const f = {
+    depth: projectFeature(char, undefined, r.growth, 'depth', 1, r.growthPolicy, age).factor,
+    width: projectFeature(char, undefined, r.growth, 'width', 1, r.growthPolicy, age).factor,
+  }
   let wrote = false
   if (patch?.当前静息深度 !== undefined) {
     const v = patch.当前静息深度

@@ -17,7 +17,7 @@ import {
   getPenis, getVagina, getHeight, getCircumference, getLeg,
   heightFor, weightFor, bodyFatFor, shoulderFor,
   modeOf, readAcgTiming, getBustValue, getHipValue,
-  getAnchorAgeValue, getGrowthModeValue,
+  getAnchorAgeValue, getGrowthModeValue, getAdultProjection,
 } from './runtime'
 
 export function resolvePath(segments: string[], ctx: any): any {
@@ -248,6 +248,16 @@ export function resolvePath(segments: string[], ctx: any): any {
     const char = entitySystem.get('character', charId) as any
     if (!char) return undefined
     return field === '定型年龄' ? getAnchorAgeValue(charId) : getGrowthModeValue(charId)
+  }
+  if (field === '成年投影') {
+    const channel = segments?.[2]
+    if (!channel) return undefined
+    const entry = getAdultProjection(charId)?.[channel]
+    if (!entry) return undefined
+    const extra = segments?.[3]
+    if (extra === '上限') return entry.ceiling
+    if (extra === '受限') return entry.clamped
+    return entry.value
   }
   if (field === BUST) return getBustValue(charId) ?? undefined
   if (field === HIP) return getHipValue(charId) ?? undefined

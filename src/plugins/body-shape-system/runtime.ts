@@ -19,8 +19,8 @@ import * as circumference from './circumference'
 import * as leg from './leg'
 import * as generate from './generate'
 import * as acg from './acg'
-import { readAnchorAge, readGrowthMode, type GrowthMode, type GrowthPolicyConfig } from './growth-policy'
-import { diagnoseBodyShape, type ProjectionDiagnostic } from './diagnostics'
+import { projectFeature, readAnchorAge, readCeiling, readGrowthMode, type GrowthMode, type GrowthPolicyConfig } from './growth-policy'
+import { diagnoseBodyShape, snapshotValues, type ProjectionDiagnostic } from './diagnostics'
 
 export const BUST = '胸围'
 export const HIP = '臀围'
@@ -839,6 +839,31 @@ function growthLookup(char: any): (channel: string) => FeatureGrowthDef | undefi
       default: return undefined
     }
   }
+}
+
+// ── 成年投影（只读）──
+// 每个可投影通道：快照 × f(该通道成熟年龄) / f(定型年龄)；无 growth 的通道比值为 1。
+// 不做 clamp：值照实给，clamped 只标记是否超过可信上限。
+export interface AdultProjectionEntry {
+  value: number
+  clamped: boolean
+  ceiling: number
+}
+
+export function getAdultProjection(charId: string): Record<string, AdultProjectionEntry> | null {
+  if (!built) buildDims()
+  const char = entitySystem.get('character', charId) as any
+  if (!char) return null
+  const growthOf = growthLookup(char)
+  const out: Record<string, AdultProjectionEntry> = {}
+  for (const [channel, v] of Object.entries(snapshotValues(char))) {
+    if (v === null) continue
+    const growth = growthOf(channel)
+    const p = projectFeature(char, modeOf(char), growth, channel, v, growthPolicyConfig, growth?.age_mature)
+    const ceiling = readCeiling(char, channel, growthPolicyConfig)
+    out[channel] = { value: p.projected, clamped: p.projected > ceiling, ceiling }
+  }
+  return out
 }
 
 // 只读诊断入口：算投影/相关性并逐条告警；绝不写实体或改身材数值。

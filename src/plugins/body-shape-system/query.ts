@@ -19,7 +19,7 @@ import {
   CIRC_ADJUST, adjustBustHip, acgGeneratedBodyFatResult, acgGeneratedShoulderResult,
   acgGeneratedWeightResult, applyAcgDesignImpl, bodyFatFor, bodyFatRuntimeBySex,
   checkMaleComposition, circumferenceFor, diagnoseImpl, generateAcgInitialsImpl, generateMaleInitialsImpl,
-  getAnchorAgeValue, getBustValue, getBodyAtAgeImpl, getGrowthModeValue, getGrowthTimingValue, getHipValue, getLeg,
+  getAdultProjection, getAnchorAgeValue, getBustValue, getBodyAtAgeImpl, getGrowthModeValue, getGrowthTimingValue, getHipValue, getLeg,
   type GeneratedMaleInitials, type MaleCompositionVerdict,
   getPenis, getShapeModeValue, getVagina, heightFor, heightRuntimeBySex, isAcgFemale,
   modeOf, readBaseAge, sexOf,
@@ -50,6 +50,7 @@ export const bodyShapeQuery: any = {
     setAnchorAge: setAnchorAgeValue,
     getGrowthMode: getGrowthModeValue,
     setGrowthMode: setGrowthModeValue,
+    getAdultProjection,
     diagnose: diagnoseImpl,
 
     // ── 身高（成年基准 + 当前/阶段/档位；男/女分派）──

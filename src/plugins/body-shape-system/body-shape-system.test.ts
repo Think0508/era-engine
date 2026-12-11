@@ -616,6 +616,39 @@ describe('body-shape-system 身材系统', () => {
     expect(bodyShapeQuery.getAnchorAge('missing')).toBeNull()
   })
 
+  it('成年投影：14 岁锚点投影 = 把年龄改成成熟年龄后的当前值', async () => {
+    // 当前年龄 13 < 锚点 14：身高因子表在 14 岁恰好是 1.0006（略大于 1），
+    // 若角色正处锚点年龄，「投影 > 当前」不成立；用未到锚点的 13 岁验证长高方向。
+    makeChar('ap1', {
+      base: { 性别: 2, 年龄: 13 },
+      body_shape: {
+        定型年龄: 14,
+        成年基准身高: 155,
+        围度: { 成年基准: { 下胸围: 65, 罩杯差: 15, 腰围: 55, 臀围: 80, 大腿围: 44, 臀凸比: 2 } },
+      },
+    })
+    const before = await bodyShapeQuery.getHeightMetrics('ap1')
+    const proj = bodyShapeQuery.getAdultProjection('ap1')
+    ;(entitySystem.get('character', 'ap1') as any).base['年龄'] = 18
+    const at18 = await bodyShapeQuery.getHeightMetrics('ap1')
+
+    expect(proj.height.value).toBeCloseTo(at18.当前身高, 6)
+    expect(proj.height.value).toBeGreaterThan(before.当前身高)
+    expect(proj.cup.value).toBeGreaterThan(15)
+  })
+
+  it('成年投影条件：body_shape.{id}.成年投影.height 可读', async () => {
+    makeChar('ap2', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 成年基准身高: 155 } })
+    const ctx = { player: null, location: null, time: { minute: 0, hour: 8, day: 1, month: 1, year: 1 }, getEntity: () => null } as any
+    expect(conditionEngine.evaluate('body_shape.ap2.成年投影.height > 0', ctx)).toBe(true)
+    expect(conditionEngine.evaluate('body_shape.ap2.成年投影.height.受限 == false', ctx)).toBe(true)
+    expect(conditionEngine.evaluate('body_shape.ap2.成年投影.height.上限 > 0', ctx)).toBe(true)
+    // 可信上限覆盖 → 只标记受限，不改投影值。
+    ;(entitySystem.get('character', 'ap2') as any).body_shape['成年上限'] = { height: 1 }
+    expect(conditionEngine.evaluate('body_shape.ap2.成年投影.height.受限 == true', ctx)).toBe(true)
+    expect(conditionEngine.evaluate('body_shape.ap2.成年投影.height > 0', ctx)).toBe(true)
+  })
+
   it('diagnose：返回数组且不改动身材数值', async () => {
     makeChar('dg1', {
       base: { 性别: 2, 年龄: 14 },

@@ -18,7 +18,7 @@ export interface DialogueLintStats {
  */
 export function validateDialogueData(): DialogueLintStats {
   let errors = 0
-  let warnings = 0
+  const warnings = 0
 
   // 对话树：condition / 选项条件
   const conversations = getConversations()

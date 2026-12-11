@@ -755,6 +755,7 @@ Expected: FAIL，模块不存在。
 ```ts
 // 只读诊断：比较投影与可信上限/相关性；绝不改实体。
 import type { GrowthPolicyConfig } from './growth-policy'
+import type { FeatureGrowthDef } from './types'
 import { readCeiling } from './growth-policy'
 
 export interface ProjectionDiagnostic {
@@ -766,43 +767,45 @@ export interface ProjectionDiagnostic {
   reason: 'ceiling' | 'warn' | 'correlation'
 }
 
-export function diagnoseBodyShape(char: any, cfg: GrowthPolicyConfig): ProjectionDiagnostic[] {
+export function diagnoseBodyShape(
+  char: any,
+  cfg: GrowthPolicyConfig,
+  growthOf: (channel: string) => FeatureGrowthDef | undefined,
+): ProjectionDiagnostic[] {
   const out: ProjectionDiagnostic[] = []
   const snap = char?.body_shape ?? {}
-  const anchor = typeof snap.定型年龄 === 'number' ? snap.定型年龄 : cfg.defaultAnchorAge
-  const factorOf = (channel: string, growth: any): number => {
-    // 复用 projectFeature 的锚点归一：以快照为 1 的单位值求 factor
-    const p = projectFeature(char, char?.body_shape?.模式, growth, channel, 1, cfg)
-    return p.factor
+  const projectedOf = (channel: string, snapshot: number | undefined): number | null => {
+    if (typeof snapshot !== 'number') return null
+    return projectFeature(char, char?.body_shape?.模式, growthOf(channel), channel, snapshot, cfg).projected
   }
-  // 通道 → 快照值
-  const channels: Array<[string, number | undefined, any]> = [
-    ['height', snap.成年基准身高, /* height growth */ undefined],
-    ['under', snap.围度?.成年基准?.下胸围, undefined],
-    ['cup', snap.围度?.成年基准?.罩杯差, undefined],
-    ['hip', snap.围度?.成年基准?.臀围, undefined],
-    ['thigh', snap.围度?.成年基准?.大腿围, undefined],
+  const channels: Array<[string, number | undefined]> = [
+    ['height', snap.成年基准身高],
+    ['under', snap.围度?.成年基准?.下胸围],
+    ['cup', snap.围度?.成年基准?.罩杯差],
+    ['hip', snap.围度?.成年基准?.臀围],
+    ['thigh', snap.围度?.成年基准?.大腿围],
   ]
-  for (const [channel, s, growth] of channels) {
-    if (typeof s !== 'number') continue
-    const projected = s * factorOf(channel, growth)
+  for (const [channel, s] of channels) {
+    const projected = projectedOf(channel, s)
+    if (projected === null) continue
     const ceiling = readCeiling(char, channel, cfg)
     const warnAt = cfg.limits[channel]?.warnAt ?? null
     if (projected > ceiling) out.push({ channel, projected, ceiling, warnAt, clamped: true, reason: 'ceiling' })
     else if (warnAt !== null && projected > warnAt) out.push({ channel, projected, ceiling, warnAt, clamped: false, reason: 'warn' })
   }
-  const bust = projectedBust(char, cfg)
-  const height = projectedHeight(char, cfg)
-  if (bust !== null && height !== null && height > 0) {
-    const ratio = bust / height
-    const max = 0.68
+  const under = projectedOf('under', snap.围度?.成年基准?.下胸围)
+  const cup = projectedOf('cup', snap.围度?.成年基准?.罩杯差)
+  const height = projectedOf('height', snap.成年基准身高)
+  if (under !== null && cup !== null && height !== null && height > 0) {
+    const ratio = (under + cup) / height
+    const max = cfg.correlationBustHeightMax ?? 0.68
     if (ratio > max) out.push({ channel: 'bust/height', projected: ratio, ceiling: max, warnAt: max, clamped: false, reason: 'correlation' })
   }
   return out
 }
 ```
 
-> 实现时把 `growth` 从 `buildDims()` 的运行时表传入（`growth-policy` 不持有表）；`projectedBust/projectedHeight` 用与围度相同的公式组合。测试只需断言 `reason === 'correlation'` 与数值不变。
+> `growthOf` 由 `runtime.ts` 从 `buildDims()` 的运行时表提供（`growth-policy` 不持有表）。Task 7 同时给 `GrowthPolicyConfig` 增加可选字段 `correlationBustHeightMax?: number` 与 `correlationBmi?: [number, number]`，并在 `buildDims()` 里从 `def.projection` 读取。测试只需断言 `reason === 'correlation'` 与数值不变。
 
 - [ ] **Step 4: 注册 API 并接诊断报告**
 

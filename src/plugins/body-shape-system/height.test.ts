@@ -102,10 +102,10 @@ describe('body-shape-system 女性身高', () => {
     expect(await bodyShapeQuery.getHeightBaseTier('hs')).toBe('大车')
   })
 
-  it('儿童：0/1=1 岁=49.7；2=87.2；7=122；12=152.4；14=158.6；15=158.5（成人）', async () => {
+  it('儿童：0/1=1 岁=49.1；2=86.1；7=120.4；12=150.4；14=156.5；15=158.5（成人）', async () => {
     const cases: [number, number, boolean][] = [
-      [0, 49.7, false], [1, 49.7, false], [2, 87.2, false], [7, 122, false],
-      [12, 152.4, false], [14, 158.6, false], [15, 158.5, true], [18, 158.5, true],
+      [0, 49.1, false], [1, 49.1, false], [2, 86.1, false], [7, 120.4, false],
+      [12, 150.4, false], [14, 156.5, false], [15, 158.5, true], [18, 158.5, true],
     ]
     for (const [age, want, adult] of cases) {
       makeChar(`ha${age}`, { base: { 性别: 2, 年龄: age } })
@@ -121,8 +121,8 @@ describe('body-shape-system 女性身高', () => {
 
   it('非均值基准：170/145 的儿童当前 = 基准 × 因子', async () => {
     const cases: [number, number, number][] = [
-      [170, 0, 53.312], [170, 12, 163.455], [170, 14, 170.102], [170, 15, 170],
-      [145, 0, 45.472], [145, 12, 139.4175], [145, 14, 145.087], [145, 15, 145],
+      [170, 0, 52.615], [170, 12, 161.313], [170, 14, 167.875], [170, 15, 170],
+      [145, 0, 44.878], [145, 12, 137.591], [145, 14, 143.188], [145, 15, 145],
     ]
     for (const [base, age, want] of cases) {
       makeChar(`hb${base}_${age}`, { base: { 性别: 2, 年龄: age }, body_shape: { 定型基准身高: base } })
@@ -132,11 +132,11 @@ describe('body-shape-system 女性身高', () => {
     }
   })
 
-  it('setHeightCurrent：age 7 当前 120 → 基准≈155.9；15 当前 160 → 基准 160；0 当前 49.7 → 基准≈158.5', async () => {
+  it('setHeightCurrent：age 7 当前 120 → 基准≈158.0；15 当前 160 → 基准 160；0 当前 49.1 → 基准≈158.5', async () => {
     makeChar('hc', { base: { 性别: 2, 年龄: 7 } })
     const m = await bodyShapeQuery.setHeightCurrent('hc', { 当前身高: 120 })
     expect(m.当前身高).toBeCloseTo(120, 6)
-    expect(m.定型基准身高).toBeCloseTo(120 / 0.7697, 2)
+    expect(m.定型基准身高).toBeCloseTo(120 / 0.7596, 2)
     expect(await bodyShapeQuery.getHeight('hc')).toBeCloseTo(120, 6)
     // age 15：因子 1
     makeChar('hc15', { base: { 性别: 2, 年龄: 15 } })
@@ -145,9 +145,9 @@ describe('body-shape-system 女性身高', () => {
     expect(m15.当前身高).toBe(160)
     // age 0/1：1 岁因子
     makeChar('hc0', { base: { 性别: 2, 年龄: 0 } })
-    const m0 = await bodyShapeQuery.setHeightCurrent('hc0', { 当前身高: 49.7 })
+    const m0 = await bodyShapeQuery.setHeightCurrent('hc0', { 当前身高: 49.1 })
     expect(m0.定型基准身高).toBeCloseTo(158.5, 0)
-    expect(m0.当前身高).toBeCloseTo(49.7, 2)
+    expect(m0.当前身高).toBeCloseTo(49.1, 2)
   })
 
   it('adjust height 改定型基准；当前/当前档跟随；事件 value=基准', async () => {
@@ -162,7 +162,7 @@ describe('body-shape-system 女性身高', () => {
       eventBus.off('body-shape:adjusted', h)
     }
     expect(await bodyShapeQuery.getHeightBase('hj')).toBe(168.5)
-    expect(await bodyShapeQuery.getHeight('hj')).toBeCloseTo(168.5 * 0.7697, 3)
+    expect(await bodyShapeQuery.getHeight('hj')).toBeCloseTo(168.5 * 0.7596, 3)
     expect(evt.dim).toBe('height')
     expect(evt.value).toBe(168.5)
     expect(evt.tier).toBe('小车')
@@ -174,10 +174,10 @@ describe('body-shape-system 女性身高', () => {
     expect(g.定型基准身高).toBeGreaterThanOrEqual(135)
     expect(g.定型基准身高).toBeLessThanOrEqual(192)
     expect(g.阶段).toBe('儿童')
-    expect(g.当前身高).toBeCloseTo(g.定型基准身高 * 0.7697, 6)
+    expect(g.当前身高).toBeCloseTo(g.定型基准身高 * 0.7596, 6)
     const m = await bodyShapeQuery.applyGeneratedHeight('hg', { age: 7 })
-    expect(m.成长因子).toBeCloseTo(0.7697, 4)
-    expect(m.当前身高).toBeCloseTo(m.定型基准身高 * 0.7697, 6)
+    expect(m.成长因子).toBeCloseTo(0.7596, 4)
+    expect(m.当前身高).toBeCloseTo(m.定型基准身高 * 0.7596, 6)
     expect(m.阶段).toBe('儿童')
     // 成人（无年龄）：当前=基准
     makeChar('hga')
@@ -255,7 +255,7 @@ describe('body-shape-system 女性身高', () => {
     // 0/1 岁同一因子
     makeChar('h01', { base: { 性别: 2, 年龄: 0 } })
     makeChar('h11', { base: { 性别: 2, 年龄: 1 } })
-    expect(await bodyShapeQuery.getHeight('h01')).toBeCloseTo(49.7, 1)
-    expect(await bodyShapeQuery.getHeight('h11')).toBeCloseTo(49.7, 1)
+    expect(await bodyShapeQuery.getHeight('h01')).toBeCloseTo(49.1, 1)
+    expect(await bodyShapeQuery.getHeight('h11')).toBeCloseTo(49.1, 1)
   })
 })

@@ -360,7 +360,7 @@ The female character's adult height (cm), sampled once at birth from the 90% mai
 _Avoid_: Storing the current height as the canonical value, re-rolling the adult height at maturity, using the child's current height as the base, an 18-year height maturity, independent child sampling
 
 **Height growth factor**:
-The 0–15 height multiplier from `[body_shape.height.growth.factors.height]`: 0/1 = 0.3136 (birth counts as age 1), 2 = 0.5502, 7 = 0.7697, 12 = 0.9615, 14 = 1.0006, 15 = 1.0; 16–18 are not growth data (15+ adult). Child SD = adult SD (6.5) × factor; the age-specific SD table is a reference (approximate). Missing age → adult; `age<=0` uses the 0/1 factor. The height growth uses the same `FeatureGrowthDef`/`growthFactor`/`growthStage` contract as the penis/vagina.
+The 0–15 height multiplier from `[body_shape.height.growth.factors.height]`: 0/1 = 0.3095 (birth counts as age 1), 2 = 0.5430, 7 = 0.7596, 12 = 0.9489, 14 = 0.9875, 15 = 1.0; 16–18 are not growth data (15+ adult). The multipliers are each age's mean divided by the stable 18-year value 160.6. Child SD = adult SD (6.5) × factor; the age-specific SD table is a reference (approximate). Missing age → adult; `age<=0` uses the 0/1 factor. The height growth uses the same `FeatureGrowthDef`/`growthFactor`/`growthStage` contract as the penis/vagina.
 _Avoid_: A child-specific SD table as the canonical dispersion, treating age 0 as a separate 49.7 birth length, growth after 15, a global height age
 
 **Adult weight base**:

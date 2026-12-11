@@ -161,7 +161,7 @@ describe('body-shape.toml 合并契约（mod 覆盖插件默认）', () => {
     expect(mod.bodyShape.height.generation.tail_prob).toBe(0.05)         // 默认保留
     expect(mod.bodyShape.height.growth.age_start).toBe(1)
     expect(mod.bodyShape.height.growth.age_mature).toBe(15)              // 默认保留
-    expect(mod.bodyShape.height.growth.factors.height['7']).toBe(0.7697) // 默认保留
+    expect(mod.bodyShape.height.growth.factors.height['7']).toBe(0.7596) // 默认保留
     expect(tier(mod, 'height', '标准')).toEqual({ min: 160, max: 175 })  // 默认档保留
   })
 

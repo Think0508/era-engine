@@ -17,6 +17,7 @@ import {
   getPenis, getVagina, getHeight, getCircumference, getLeg,
   heightFor, weightFor, bodyFatFor, shoulderFor,
   modeOf, readAcgTiming, getBustValue, getHipValue,
+  getAnchorAgeValue, getGrowthModeValue,
 } from './runtime'
 
 export function resolvePath(segments: string[], ctx: any): any {
@@ -242,6 +243,11 @@ export function resolvePath(segments: string[], ctx: any): any {
     if (field === '体态模式') return modeOf(char)
     const timing = readAcgTiming(char)
     return field === '发育偏移' ? timing.发育偏移 : timing.胸臀偏移
+  }
+  if (field === '定型年龄' || field === '成长模式') {
+    const char = entitySystem.get('character', charId) as any
+    if (!char) return undefined
+    return field === '定型年龄' ? getAnchorAgeValue(charId) : getGrowthModeValue(charId)
   }
   if (field === BUST) return getBustValue(charId) ?? undefined
   if (field === HIP) return getHipValue(charId) ?? undefined

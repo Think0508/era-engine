@@ -497,9 +497,24 @@ export interface BodyShapeAcgDef {
   leg?: BodyShapeLegDef
 }
 
+// 投影配置：可信上限（support_ceiling）/相关性告警（correlation）与每通道上限。
+export interface BodyShapeProjectionLimitDef {
+  plausible_max?: number
+  warn_at?: number
+}
+export interface BodyShapeProjectionDef {
+  support_ceiling?: 'clamp' | 'warn' | 'off'
+  correlation?: 'warn' | 'clamp' | 'off'
+  correlation_bust_height_max?: number
+  correlation_bmi?: [number, number]
+  limits?: Record<string, BodyShapeProjectionLimitDef>
+}
+
 export interface BodyShapeDef {
   sex_to_apply?: 'female' | 'male'   // 性别闸（缺省 female）；本引擎 性别 1=男 2=女
   default_mode?: BodyShapeMode       // 写实/ACG 默认模式（缺省 写实）；角色 body_shape.模式 覆盖
+  default_anchor_age?: number       // 定型快照缺省年龄（缺省 18）
+  projection?: BodyShapeProjectionDef // 投影配置：可信上限/相关性/每通道上限
   height?: BodyShapeHeightDef   // 身高：成年基准 + 随机分布 + 0–15 成长；当前档派生标签
   weight?: BodyShapeWeightDef   // 体重：成年基准 + 随机分布 + 0–18 成长；无档位/镜像
   body_fat?: BodyShapeBodyFatDef // 体脂率：成年基准 + 随机分布 + 0–16 成长；无档位/镜像

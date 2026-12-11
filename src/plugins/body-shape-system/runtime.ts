@@ -19,6 +19,7 @@ import * as circumference from './circumference'
 import * as leg from './leg'
 import * as generate from './generate'
 import * as acg from './acg'
+import { readAnchorAge, readGrowthMode, type GrowthMode, type GrowthPolicyConfig } from './growth-policy'
 
 export const BUST = '胸围'
 export const HIP = '臀围'
@@ -43,6 +44,7 @@ let maleShoulderRuntime: shoulder.ShoulderRuntime | null = null
 // ACG 女角色（独立段；按模式分派；写实段零改动；阴道复用女性 runtime）
 let acgDef: BodyShapeAcgDef | null = null
 let defaultMode: '写实' | 'ACG' = '写实'
+let growthPolicyConfig: GrowthPolicyConfig = { defaultAnchorAge: 18, limits: {} }
 let acgHeightRuntime: height.HeightRuntime | null = null
 let acgWeightRuntime: weight.WeightRuntime | null = null
 let acgBodyFatRuntime: bodyFat.BodyFatRuntime | null = null
@@ -56,6 +58,16 @@ export function buildDims(): void {
   rootSexValue = def?.sex_to_apply === 'male' ? MALE : FEMALE
   acgDef = def?.acg ?? null
   defaultMode = def?.default_mode === 'ACG' ? 'ACG' : '写实'
+  const anchor = def?.default_anchor_age
+  growthPolicyConfig = {
+    defaultAnchorAge: typeof anchor === 'number' && Number.isFinite(anchor) && anchor >= 0 ? anchor : 18,
+    limits: Object.fromEntries(
+      Object.entries(def?.projection?.limits ?? {}).map(([channel, l]) => [
+        channel,
+        { plausibleMax: l?.plausible_max, warnAt: l?.warn_at },
+      ]),
+    ),
+  }
 
   // 注释：女性身高——成年基准 + 随机/成长；与阴茎/阴道独立 runtime。
   const h: BodyShapeHeightDef | undefined = def?.height
@@ -768,6 +780,43 @@ export function setShapeModeValue(charId: string, mode: '写实' | 'ACG'): '写�
   if (!char) return null
   if (!char.body_shape || typeof char.body_shape !== 'object') char.body_shape = {}
   char.body_shape.模式 = mode
+  eventBus.emit('character:changed', { id: charId })
+  return mode
+}
+
+// ── 定型锚点 / 成长模式（配置来自 [body_shape] default_anchor_age + projection）──
+export function getGrowthPolicyConfig(): GrowthPolicyConfig {
+  return growthPolicyConfig
+}
+
+export function getAnchorAgeValue(charId: string): number | null {
+  const char = entitySystem.get('character', charId) as any
+  if (!char) return null
+  return readAnchorAge(char, growthPolicyConfig.defaultAnchorAge)
+}
+
+export function setAnchorAgeValue(charId: string, age: number): number | null {
+  if (typeof age !== 'number' || !Number.isFinite(age) || age < 0) return null
+  const char = entitySystem.get('character', charId) as any
+  if (!char) return null
+  if (!char.body_shape || typeof char.body_shape !== 'object') char.body_shape = {}
+  char.body_shape.定型年龄 = age
+  eventBus.emit('character:changed', { id: charId })
+  return age
+}
+
+export function getGrowthModeValue(charId: string): GrowthMode | null {
+  const char = entitySystem.get('character', charId) as any
+  if (!char) return null
+  return readGrowthMode(char)
+}
+
+export function setGrowthModeValue(charId: string, mode: GrowthMode): GrowthMode | null {
+  if (mode !== '跟随' && mode !== '封顶' && mode !== '定格') return null
+  const char = entitySystem.get('character', charId) as any
+  if (!char) return null
+  if (!char.body_shape || typeof char.body_shape !== 'object') char.body_shape = {}
+  char.body_shape.成长模式 = mode
   eventBus.emit('character:changed', { id: charId })
   return mode
 }

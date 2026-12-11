@@ -552,5 +552,20 @@ describe('body-shape-system 身材系统', () => {
       expect(await bodyShapeQuery.getBodyAtAge('missing', 10)).toBeNull()
     })
   })
+
+  it('定型年龄/成长模式：默认、写入、非法值拒绝', () => {
+    makeChar('anchor1', { base: { 性别: 2, 年龄: 14 } })
+    expect(bodyShapeQuery.getAnchorAge('anchor1')).toBe(18)
+    expect(bodyShapeQuery.getGrowthMode('anchor1')).toBe('跟随')
+
+    expect(bodyShapeQuery.setAnchorAge('anchor1', 14)).toBe(14)
+    expect(bodyShapeQuery.getAnchorAge('anchor1')).toBe(14)
+    expect(bodyShapeQuery.setGrowthMode('anchor1', '封顶')).toBe('封顶')
+    expect(bodyShapeQuery.getGrowthMode('anchor1')).toBe('封顶')
+
+    expect(bodyShapeQuery.setAnchorAge('anchor1', -1)).toBeNull()
+    expect(bodyShapeQuery.setGrowthMode('anchor1', '乱写' as any)).toBeNull()
+    expect(bodyShapeQuery.getAnchorAge('missing')).toBeNull()
+  })
 })
 

@@ -19,12 +19,12 @@ import {
   CIRC_ADJUST, adjustBustHip, acgGeneratedBodyFatResult, acgGeneratedShoulderResult,
   acgGeneratedWeightResult, applyAcgDesignImpl, bodyFatFor, bodyFatRuntimeBySex,
   checkMaleComposition, circumferenceFor, generateAcgInitialsImpl, generateMaleInitialsImpl,
-  getBustValue, getBodyAtAgeImpl, getGrowthTimingValue, getHipValue, getLeg,
+  getAnchorAgeValue, getBustValue, getBodyAtAgeImpl, getGrowthModeValue, getGrowthTimingValue, getHipValue, getLeg,
   type GeneratedMaleInitials, type MaleCompositionVerdict,
   getPenis, getShapeModeValue, getVagina, heightFor, heightRuntimeBySex, isAcgFemale,
   modeOf, readBaseAge, sexOf,
   legFor, sampleGeneratedCircumference, sampleGeneratedLeg, sampleGeneratedPenis,
-  sampleGeneratedVagina, setBustValue, setGrowthTimingValue, setHipValue, setShapeModeValue,
+  sampleGeneratedVagina, setAnchorAgeValue, setBustValue, setGrowthModeValue, setGrowthTimingValue, setHipValue, setShapeModeValue,
   shoulderFor, shoulderRuntimeBySex, weightFor, weightRuntimeBySex,
 } from './runtime'
 import { resolvePath } from './resolve-path'
@@ -41,9 +41,15 @@ export const bodyShapeQuery: any = {
     setShapeMode: setShapeModeValue,
     getGrowthTiming: getGrowthTimingValue,
     setGrowthTiming: setGrowthTimingValue,
-    generateAcgInitials: generateAcgInitialsImpl,
-    applyAcgDesign: applyAcgDesignImpl,
-    getBodyAtAge: getBodyAtAgeImpl,
+    generateAcgInitials: generateAcgInitialsImpl,
+    applyAcgDesign: applyAcgDesignImpl,
+    getBodyAtAge: getBodyAtAgeImpl,
+
+    // ── 定型锚点 / 成长模式 ──
+    getAnchorAge: getAnchorAgeValue,
+    setAnchorAge: setAnchorAgeValue,
+    getGrowthMode: getGrowthModeValue,
+    setGrowthMode: setGrowthModeValue,
 
     // ── 身高（成年基准 + 当前/阶段/档位；男/女分派）──
     getHeight: (charId: string): number | null => {

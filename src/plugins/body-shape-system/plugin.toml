@@ -18,6 +18,8 @@ description = "身体特征数值库（2026-11 ACG 双模式 + 数值区间判�
 "body_shape.{id}.体态模式" = { type = "string", description = "写实/ACG（角色 body_shape.模式 覆盖 mod default_mode）" }
 "body_shape.{id}.发育偏移" = { type = "number", description = "全身早熟偏移（年，≥0；默认 0）" }
 "body_shape.{id}.胸臀偏移" = { type = "number", description = "胸/臀额外早熟偏移（年，≥0；默认 0）" }
+"body_shape.{id}.定型年龄" = { type = "number", description = "定型快照对应的年龄（缺省 18）" }
+"body_shape.{id}.成长模式" = { type = "string", description = "跟随 | 封顶 | 定格（缺省 跟随）" }
 "body_shape.{id}.身高" = { type = "number", description = "角色当前身高(cm)；成人=成年基准，孩子=基准×年龄因子" }
 "body_shape.{id}.成年基准身高" = { type = "number", description = "角色成年基准身高(cm, 出生时定下；成人当前=基准)" }
 "body_shape.{id}.基准身高档" = { type = "string", description = "成年基准身高档：小车/标准/大车" }

@@ -17,6 +17,14 @@
 [body_shape]
 sex_to_apply = "female"
 default_mode = "写实"
+default_anchor_age = 18
+
+# 投影配置：可信上限（clamp/warn/off）、相关性检查与每通道上限。
+[body_shape.projection]
+support_ceiling = "clamp"
+correlation = "warn"
+correlation_bust_height_max = 0.68
+correlation_bmi = [14.0, 32.0]
 
 [body_shape.height]
 default = "标准"

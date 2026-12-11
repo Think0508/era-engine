@@ -9,7 +9,7 @@
 import type { FeatureGrowthDef, LegGenerationDef } from './types'
 import type { GrowthPolicyConfig } from './growth-policy'
 import { invertCurrent, projectFeature } from './growth-policy'
-import { errorReporter } from '../../core/error-reporter'
+import { createWarnOnce } from './warnings'
 import { effectiveAgeFor, growthFactor, growthStage, sampleLeg, type Rng } from './generate'
 import * as height from './height'
 
@@ -51,21 +51,11 @@ export interface GenerateLegOptions {
   rng?: Rng
 }
 
-const warned = new Set<string>()
-
-function warnOnce(char: any, msg: string): void {
-  const key = `${char?.id}:${msg}`
-  if (warned.has(key)) return
-  warned.add(key)
-  errorReporter.report({
-    source: 'body-shape-system',
-    severity: 'warning',
-    message: `角色 '${char?.id}' 腿长数据：${msg}`,
-  })
-}
+const warnings = createWarnOnce('腿长数据')
+const warnOnce = warnings.warnOnce
 
 export function clearLegWarnings(): void {
-  warned.clear()
+  warnings.clear()
 }
 
 export function isApplicable(char: any, r: LegRuntime): boolean {

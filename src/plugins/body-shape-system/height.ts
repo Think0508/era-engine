@@ -8,7 +8,7 @@
 import type { FeatureGrowthDef, HeightGenerationDef } from './types'
 import type { GrowthPolicyConfig } from './growth-policy'
 import { invertCurrent, projectFeature } from './growth-policy'
-import { errorReporter } from '../../core/error-reporter'
+import { createWarnOnce } from './warnings'
 import { tierOf, type TierTable } from './tiers'
 import { effectiveAgeFor, growthFactor, growthStage, sampleHeight } from './generate'
 
@@ -47,21 +47,11 @@ export interface GeneratedHeight {
   基准身高档: string | null
 }
 
-const warned = new Set<string>()
-
-function warnOnce(char: any, msg: string): void {
-  const key = `${char?.id}:${msg}`
-  if (warned.has(key)) return
-  warned.add(key)
-  errorReporter.report({
-    source: 'body-shape-system',
-    severity: 'warning',
-    message: `角色 '${char?.id}' 身高数据：${msg}`,
-  })
-}
+const warnings = createWarnOnce('身高数据')
+const warnOnce = warnings.warnOnce
 
 export function clearHeightWarnings(): void {
-  warned.clear()
+  warnings.clear()
 }
 
 export function isApplicable(char: any, r: HeightRuntime): boolean {

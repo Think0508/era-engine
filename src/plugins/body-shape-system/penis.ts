@@ -11,7 +11,7 @@
 
 import { ATTR } from '../../core/entity-utils'
 import type { BodyShapePenisFallbackDef, FeatureGrowthDef, PenisGenerationDef } from './types'
-import { errorReporter } from '../../core/error-reporter'
+import { createWarnOnce } from './warnings'
 import { tierOf, type TierTable } from './tiers'
 import {
   type FeatureStateModel,
@@ -87,21 +87,11 @@ export interface PenisMetrics {
   基准档名: string | null
 }
 
-const warned = new Set<string>()
-
-function warnOnce(char: any, msg: string): void {
-  const key = `${char?.id}:${msg}`
-  if (warned.has(key)) return
-  warned.add(key)
-  errorReporter.report({
-    source: 'body-shape-system',
-    severity: 'warning',
-    message: `角色 '${char?.id}' 阴茎数据：${msg}`,
-  })
-}
+const warnings = createWarnOnce('阴茎数据')
+const warnOnce = warnings.warnOnce
 
 export function clearPenisWarnings(): void {
-  warned.clear()
+  warnings.clear()
 }
 
 export function isApplicable(char: any, r: PenisRuntime): boolean {

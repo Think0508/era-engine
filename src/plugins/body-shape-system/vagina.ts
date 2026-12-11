@@ -10,7 +10,7 @@
 
 import { ATTR } from '../../core/entity-utils'
 import type { BodyShapeVaginaFallbackDef, FeatureGrowthDef, VaginaGenerationDef } from './types'
-import { errorReporter } from '../../core/error-reporter'
+import { createWarnOnce } from './warnings'
 import { growthStage } from './generate'
 import type { GrowthPolicyConfig } from './growth-policy'
 import { projectFeature } from './growth-policy'
@@ -63,21 +63,11 @@ export interface VaginaMetrics extends VaginaAuthored {
   当前外段腔径: number
 }
 
-const warned = new Set<string>()
-
-function warnOnce(char: any, msg: string): void {
-  const key = `${char?.id}:${msg}`
-  if (warned.has(key)) return
-  warned.add(key)
-  errorReporter.report({
-    source: 'body-shape-system',
-    severity: 'warning',
-    message: `角色 '${char?.id}' 阴道数据：${msg}`,
-  })
-}
+const warnings = createWarnOnce('阴道数据')
+const warnOnce = warnings.warnOnce
 
 export function clearVaginaWarnings(): void {
-  warned.clear()
+  warnings.clear()
 }
 
 export function isApplicable(char: any, r: VaginaRuntime): boolean {

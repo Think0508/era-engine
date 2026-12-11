@@ -13,6 +13,7 @@ import type {
   CircumferenceGenerationDef,
 } from './types'
 import { errorReporter } from '../../core/error-reporter'
+import { createWarnOnce } from './warnings'
 import type { GrowthPolicyConfig } from './growth-policy'
 import { invertCurrent, projectFeature } from './growth-policy'
 import { effectiveAgeFor, growthStage, truncatedNormal, uniform, type Rng } from './generate'
@@ -92,21 +93,11 @@ export interface GenerateCircumferenceOptions {
   rng?: Rng
 }
 
-const warned = new Set<string>()
-
-function warnOnce(char: any, msg: string): void {
-  const key = `${char?.id}:${msg}`
-  if (warned.has(key)) return
-  warned.add(key)
-  errorReporter.report({
-    source: 'body-shape-system',
-    severity: 'warning',
-    message: `角色 '${char?.id}' 围度数据：${msg}`,
-  })
-}
+const warnings = createWarnOnce('围度数据')
+const warnOnce = warnings.warnOnce
 
 export function clearCircumferenceWarnings(): void {
-  warned.clear()
+  warnings.clear()
 }
 
 const isNum = (v: any): boolean => typeof v === 'number' && Number.isFinite(v)

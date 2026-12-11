@@ -9,7 +9,7 @@
 import type { FeatureGrowthDef, ShoulderGenerationDef } from './types'
 import type { GrowthPolicyConfig } from './growth-policy'
 import { invertCurrent, projectFeature } from './growth-policy'
-import { errorReporter } from '../../core/error-reporter'
+import { createWarnOnce } from './warnings'
 import { effectiveAgeFor, growthFactor, growthStage, sampleShoulder } from './generate'
 import * as height from './height'
 
@@ -46,21 +46,11 @@ export interface GeneratedShoulder {
   成长因子: number
 }
 
-const warned = new Set<string>()
-
-function warnOnce(char: any, msg: string): void {
-  const key = `${char?.id}:${msg}`
-  if (warned.has(key)) return
-  warned.add(key)
-  errorReporter.report({
-    source: 'body-shape-system',
-    severity: 'warning',
-    message: `角色 '${char?.id}' 肩宽数据：${msg}`,
-  })
-}
+const warnings = createWarnOnce('肩宽数据')
+const warnOnce = warnings.warnOnce
 
 export function clearShoulderWarnings(): void {
-  warned.clear()
+  warnings.clear()
 }
 
 export function isApplicable(char: any, r: ShoulderRuntime): boolean {

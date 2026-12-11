@@ -13,7 +13,9 @@ import type {
   CircumferenceGenerationDef,
 } from './types'
 import { errorReporter } from '../../core/error-reporter'
-import { effectiveAgeFor, growthFactor, growthStage, truncatedNormal, uniform, type Rng } from './generate'
+import type { GrowthPolicyConfig } from './growth-policy'
+import { projectFeature } from './growth-policy'
+import { effectiveAgeFor, growthStage, truncatedNormal, uniform, type Rng } from './generate'
 
 const PAYLOAD = 'body_shape'
 const SECTION = '围度'
@@ -34,6 +36,7 @@ export interface CircumferenceRuntime {
   generation?: CircumferenceGenerationDef
   d?: CircumferenceDFactorDef
   child?: CircumferenceChildDef
+  growthPolicy: GrowthPolicyConfig
 }
 
 export interface CircumferenceInputs {
@@ -199,17 +202,24 @@ function childGrowth(r: CircumferenceRuntime, field: ChildField) {
   return r.child?.[field]
 }
 
-function partOf(field: ChildField, age: number | null, base: number, r: CircumferenceRuntime): CircumferencePart {
+function partOf(
+  char: any,
+  field: ChildField,
+  age: number | null,
+  base: number,
+  r: CircumferenceRuntime,
+  ageOverride?: number | null,
+): CircumferencePart {
   const growth = childGrowth(r, field)
-  const factor = growthFactor(age, growth, field)
+  const p = projectFeature(char, r.mode, growth, field, base, r.growthPolicy, ageOverride)
   const stage = growthStage(age, growth)
   return {
     基准: base,
-    当前: base * factor,
+    当前: p.current,
     年龄: age,
     阶段: stage,
     是否成年: stage === '成人',
-    成长因子: factor,
+    成长因子: p.factor,
   }
 }
 
@@ -221,11 +231,11 @@ export function getMetrics(char: any, r: CircumferenceRuntime, ageOverride?: num
   // ACG：胸/臀可吃额外早熟偏移；其余通道用全身有效年龄。
   const ageCup = ageOverride !== undefined ? ageOverride : effectiveAgeFor(char, r.mode, 'cup')
   const ageHip = ageOverride !== undefined ? ageOverride : effectiveAgeFor(char, r.mode, 'hip')
-  const under = partOf('under', age, base.下胸围, r)
-  const cup = partOf('cup', ageCup, base.罩杯差, r)
-  const waist = partOf('waist', age, base.腰围, r)
-  const hip = partOf('hip', ageHip, base.臀围, r)
-  const thigh = partOf('thigh', age, base.大腿围, r)
+  const under = partOf(char, 'under', age, base.下胸围, r, ageOverride)
+  const cup = partOf(char, 'cup', ageCup, base.罩杯差, r, ageOverride)
+  const waist = partOf(char, 'waist', age, base.腰围, r, ageOverride)
+  const hip = partOf(char, 'hip', ageHip, base.臀围, r, ageOverride)
+  const thigh = partOf(char, 'thigh', age, base.大腿围, r, ageOverride)
   const bustBase = base.下胸围 + base.罩杯差
   const bustCur = under.当前 + cup.当前
   const bust: CircumferencePart = {
@@ -577,17 +587,14 @@ export function setCurrent(
   const base = getBase(char, r)
   if (!base) return null
   const out = { ...base }
-  const underF = growthFactor(age, childGrowth(r, 'under'), 'under')
-  const cupF = growthFactor(age, childGrowth(r, 'cup'), 'cup')
-  const waistF = growthFactor(age, childGrowth(r, 'waist'), 'waist')
-  const hipF = growthFactor(age, childGrowth(r, 'hip'), 'hip')
-  const thighF = growthFactor(age, childGrowth(r, 'thigh'), 'thigh')
+  const factorOf = (field: ChildField): number =>
+    projectFeature(char, r.mode, childGrowth(r, field), field, 1, r.growthPolicy, age).factor
   const pairs: [CircumferenceField, number][] = [
-    ['下胸围', underF],
-    ['罩杯差', cupF],
-    ['腰围', waistF],
-    ['臀围', hipF],
-    ['大腿围', thighF],
+    ['下胸围', factorOf('under')],
+    ['罩杯差', factorOf('cup')],
+    ['腰围', factorOf('waist')],
+    ['臀围', factorOf('hip')],
+    ['大腿围', factorOf('thigh')],
     ['臀凸比', 1],
   ]
   for (const [field, factor] of pairs) {

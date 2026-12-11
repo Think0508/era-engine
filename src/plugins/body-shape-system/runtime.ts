@@ -145,6 +145,7 @@ export function buildDims(): void {
       generation: ci.generation,
       d: ci.d,
       child: ci.child,
+      growthPolicy: growthPolicyConfig,
     }
   }
 
@@ -285,6 +286,7 @@ export function buildDims(): void {
         mode: 'ACG',
         fallback: { ...ac.fallback },
         child: ac.child,
+        growthPolicy: growthPolicyConfig,
       }
     }
     const al: any = a.leg

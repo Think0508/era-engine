@@ -66,6 +66,7 @@ function getRuntime(): CircumferenceRuntime {
     generation: ci.generation,
     d: ci.d,
     child: ci.child,
+    growthPolicy: { defaultAnchorAge: 18, limits: {} },
   }
 }
 
@@ -286,6 +287,33 @@ describe('body-shape-system 女性围度算法库', () => {
     expect(ch.body_shape['围度']['成年基准']['腰围']).toBeCloseTo(m.腰围.基准, 6)
     expect(ch.body_shape['胸围']).toBeUndefined()
     expect(ch.body_shape['臀围']).toBeUndefined()
+  })
+
+  it('围度：锚点 14 时下胸/罩杯/臀在 14 岁精确，胸围=下胸+罩杯', async () => {
+    makeChar('c_anchor', {
+      base: { 性别: 2, 年龄: 14 },
+      body_shape: {
+        定型年龄: 14,
+        围度: { 成年基准: { 下胸围: 65, 罩杯差: 15, 腰围: 55, 臀围: 80, 大腿围: 44, 臀凸比: 2 } },
+      },
+    })
+    const m = await bodyShapeQuery.getCircumferenceMetrics('c_anchor')
+    expect(m.下胸围.当前).toBeCloseTo(65, 6)
+    expect(m.罩杯差.当前).toBeCloseTo(15, 6)
+    expect(m.臀围.当前).toBeCloseTo(80, 6)
+    expect(m.胸围.当前).toBeCloseTo(80, 6)
+  })
+
+  it('setBust：写当前值后定型锚点不变', async () => {
+    makeChar('c_bust', {
+      base: { 性别: 2, 年龄: 12 },
+      body_shape: {
+        定型年龄: 12,
+        围度: { 成年基准: { 下胸围: 60, 罩杯差: 8, 腰围: 52, 臀围: 70, 大腿围: 38, 臀凸比: 2 } },
+      },
+    })
+    expect(await bodyShapeQuery.setBust('c_bust', 75)).toBeCloseTo(75, 6)
+    expect(await bodyShapeQuery.getAnchorAge('c_bust')).toBe(12)
   })
 
   it('条件路径：围度.{字段} / .基准 / .阶段 / .是否成年 / 臀凸比；男 → undefined', async () => {

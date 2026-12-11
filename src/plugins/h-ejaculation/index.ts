@@ -18,6 +18,7 @@ import { apiSystem } from '../../core/api'
 import { patchHState } from '../h-core/h-state'
 import { narrativeLog } from '../../core/narrative-log'
 import { gameContext, gameTimeToTotalMinutes, isPlayerChar } from '../../core/game-context'
+import { registerEjaDecaySuppressor } from '../../core/realtime-settle'
 import { BODY_PART_CID } from './body-parts'
 import { getHConfig } from '../h-core/load-config'
 
@@ -359,6 +360,15 @@ export function onLoad(_ctx: PluginContext): void {
 }
 
 export function onEnable(ctx: PluginContext): void {
+  // 注释：射精欲消退门控（core realtime-settle 的抑制规则）——30 分钟内的增益不消退，
+  // 无上次记录同样不消退。last_eaj_add_time 是本插件拥有的字段，因此门控由本插件注册，
+  // core 只负责"未被抑制则 -10/分钟"。
+  registerEjaDecaySuppressor('h-ejaculation', (entity: any) => {
+    const last = entity?.action_info?.last_eaj_add_time
+    if (typeof last !== 'number') return true
+    return gameTimeToTotalMinutes(gameContext.getContext().time) - last <= 30
+  })
+
   // 注释：玩家阴茎精液污浊前提（2026-08-08 审查修复：原硬编码角色 '0'——
   // 引擎玩家 id 由 meta.toml player_character 决定（如 'player'），查 '0' 恒 undefined → 静默失效）
   // handler 上下文 = 完整 GameContext（ctx.player 即玩家实体）

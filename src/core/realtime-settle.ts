@@ -2,7 +2,7 @@
 // 对齐 erark Script/Settle/realtime_settle.py
 
 import { getEntityAttr, setEntityAttr, readRawAttr, applyAttrDelta, ATTR, ATTR_CAPS, clampAttrValue } from './entity-utils'
-import { gameContext, gameTimeToTotalMinutes } from './game-context'
+import { gameContext } from './game-context'
 import { getCurrentMod } from './mod-state'
 
 export interface SettleOptions {
@@ -70,12 +70,12 @@ function isEjaDecaySuppressed(entity: any): boolean {
 export function settleTired(entity: any, minutes: number, opts: SettleOptions = {}): void {
   // 休息/睡眠时不积累疲劳
   if (opts.isRest || opts.isSleep) return
-  const tired = readRawAttr(entity, '疲劳度')
+  const tired = readRawAttr(entity, ATTR.FATIGUE)
   if (typeof tired !== 'number' || !Number.isFinite(tired)) return
   const tiredCap = ATTR_CAPS[ATTR.FATIGUE]?.cap ?? 160
   if (tired >= tiredCap) return
   const add = Math.max(1, Math.floor(minutes / 6))
-  setEntityAttr(entity, '疲劳度', clampAttrValue(entity, '疲劳度', tired + add))
+  setEntityAttr(entity, ATTR.FATIGUE, clampAttrValue(entity, ATTR.FATIGUE, tired + add))
 }
 // ── 睡眠快感清零（G4 决策 2026-08-09）──
 // erArk sleep_settle.py:124-128：睡眠结算时清零快感（type=0 部位，性别过滤）；
@@ -156,45 +156,45 @@ function settleRestRecovery(entity: any, minutes: number, opts: SettleOptions): 
 // erArk realtime_settle.py:126-135：rand(0.8~1.2×t) × 体力比例系数(2-hp/max) × 气力比例系数(2-mp/max)，
 // 上限 240；体力/气力越低系数越高（无体力时 2 倍，满时 1 倍）
 export function settleHunger(entity: any, minutes: number): void {
-  const hunger = readRawAttr(entity, '饥饿值')
+  const hunger = readRawAttr(entity, ATTR.HUNGER)
   if (typeof hunger !== 'number' || !Number.isFinite(hunger)) return
   const hungerCap = ATTR_CAPS[ATTR.HUNGER]?.cap ?? 240
   if (hunger >= hungerCap) return
   // 系数按**有效值**算（体力/气力越低系数越高——这是"当前状态"的读数，不是被写回的基础值），
   // 但被写回的只有 `hunger + add` 这一项，且 hunger 取自基础值域
-  const hp = getEntityAttr(entity, '体力')
-  const hpMax = getEntityAttr(entity, '体力上限')
-  const mp = getEntityAttr(entity, '气力')
-  const mpMax = getEntityAttr(entity, '气力上限')
+  const hp = getEntityAttr(entity, ATTR.HP)
+  const hpMax = getEntityAttr(entity, ATTR.HP_MAX)
+  const mp = getEntityAttr(entity, ATTR.MP)
+  const mpMax = getEntityAttr(entity, ATTR.MP_MAX)
   const hpCoeff = typeof hp === 'number' && typeof hpMax === 'number' && hpMax > 0 ? 2 - hp / hpMax : 1
   const mpCoeff = typeof mp === 'number' && typeof mpMax === 'number' && mpMax > 0 ? 2 - mp / mpMax : 1
   const variance = 0.8 + Math.random() * 0.4
   const add = Math.floor(minutes * variance * hpCoeff * mpCoeff)
   if (add <= 0) return
-  setEntityAttr(entity, '饥饿值', clampAttrValue(entity, '饥饿值', hunger + add))
+  setEntityAttr(entity, ATTR.HUNGER, clampAttrValue(entity, ATTR.HUNGER, hunger + add))
 }
 
 // ── 尿意 ──
 // G6 决策 2026-08-09：上限对齐 erArk 实际行为 300（realtime_settle.py:122 min(...,300)——
 // game_type.py:1512 注释"4h=240 max"与代码矛盾，以代码为准）
 export function settleUrine(entity: any, minutes: number): void {
-  const urine = readRawAttr(entity, '尿意')
+  const urine = readRawAttr(entity, ATTR.URINE)
   if (typeof urine !== 'number' || !Number.isFinite(urine)) return
   const urineCap = ATTR_CAPS[ATTR.URINE]?.cap ?? 300
   if (urine >= urineCap) return
   const variance = 0.8 + Math.random() * 0.4
   const add = Math.max(1, Math.floor(minutes * variance))
-  setEntityAttr(entity, '尿意', clampAttrValue(entity, '尿意', urine + add))
+  setEntityAttr(entity, ATTR.URINE, clampAttrValue(entity, ATTR.URINE, urine + add))
 }
 
 // ── 精液量恢复 ──
 function settleSemen(entity: any, minutes: number): void {
-  const semen = readRawAttr(entity, '精液量')
-  const max = getEntityAttr(entity, '精液量上限')     // 上限 = 有效值（`上限+N` 抬高上限）
+  const semen = readRawAttr(entity, ATTR.SEMEN)
+  const max = getEntityAttr(entity, ATTR.SEMEN_MAX)     // 上限 = 有效值（`上限+N` 抬高上限）
   if (typeof semen !== 'number' || !Number.isFinite(semen) || typeof max !== 'number') return
   if (semen >= max) return
   const add = Math.max(1, Math.floor(minutes / 20))
-  setEntityAttr(entity, '精液量', clampAttrValue(entity, '精液量', semen + add))
+  setEntityAttr(entity, ATTR.SEMEN, clampAttrValue(entity, ATTR.SEMEN, semen + add))
 }
 
 // ── 体力/气力钳位 ──
@@ -204,32 +204,28 @@ function settleSemen(entity: any, minutes: number): void {
 // 副作用（已知、有意）：临时性的上限减益不再截断基础体力——修正期间有效体力可高于有效上限
 // （与 hp/mp 回写、applyAttrDelta 的"修正只在判据里出现"同一姿态）。
 export function clampHpMp(entity: any): void {
-  const hp = readRawAttr(entity, '体力')
-  const hpMax = readRawAttr(entity, '体力上限')
+  const hp = readRawAttr(entity, ATTR.HP)
+  const hpMax = readRawAttr(entity, ATTR.HP_MAX)
   if (typeof hp === 'number' && Number.isFinite(hp) && typeof hpMax === 'number' && hp > hpMax) {
-    setEntityAttr(entity, '体力', Math.max(0, hpMax))
+    setEntityAttr(entity, ATTR.HP, Math.max(0, hpMax))
   }
-  const mp = readRawAttr(entity, '气力')
-  const mpMax = readRawAttr(entity, '气力上限')
+  const mp = readRawAttr(entity, ATTR.MP)
+  const mpMax = readRawAttr(entity, ATTR.MP_MAX)
   if (typeof mp === 'number' && Number.isFinite(mp) && typeof mpMax === 'number' && mp > mpMax) {
-    setEntityAttr(entity, '气力', Math.max(0, mpMax))
+    setEntityAttr(entity, ATTR.MP, Math.max(0, mpMax))
   }
 }
 
-// ── 射精欲自然消退（G3 决策 2026-08-09，erArk realtime_settle.py:144-149）──
-// 仅玩家、非 H、距上次射精 >30 分钟 → 射精欲 -10/分钟（下限 0）。
-// 30 分钟门控依赖 action_info.last_eaj_add_time（h-ejaculation 射精时写入）
+// ── 射精欲自然消退（G3 决策 2026-08-09）──
+// 仅玩家、未被抑制 → 射精欲 -10/分钟（下限 0）。
+// 何时抑制（H 中、距上次射精 30 分钟内…）由拥有该规则的插件注册（见上方抑制规则）：
+// core 不认知 h_state，也不读取 action_info 里的任何玩法字段。
 function settleEjaDecay(entity: any, minutes: number): void {
-  // 注释：仅玩家（2026-08-13 审计——原硬编码 'player'/'0'，meta.toml player_character
-  // 自定义 id 时射精欲永不衰减；改用 gameContext 玩家 id 判定）
+  // 注释：仅玩家——玩家 id 唯一来源是 gameContext（meta.toml player_character）
   const playerId = gameContext.getContext().player?.id
   if (!playerId || entity.id !== playerId) return
   if (isEjaDecaySuppressed(entity)) return
-  const last = entity.action_info?.last_eaj_add_time
-  if (typeof last !== 'number') return
-  const now = gameTimeToTotalMinutes(gameContext.getContext().time)
-  if (now - last <= 30) return
-  const eja = readRawAttr(entity, '射精欲')
+  const eja = readRawAttr(entity, ATTR.EJA_GAUGE)
   if (typeof eja !== 'number' || !Number.isFinite(eja) || eja <= 0) return
   // 2026-09-23 末轮清扫：**去掉写入端的上限钳制**（原 `clampAttrValue(entity, '射精欲', …)`）。
   // 它是本文件最后一个没加上限判据的写回点：`clampAttrValue` 按**有效**「射精欲上限」解析，
@@ -237,7 +233,7 @@ function settleEjaDecay(entity: any, minutes: number): void {
   // 撤修正仍 100 = 永久 −400）——与 R1 同一个通道。消退是**减量**路径，故不需要
   // `applyAttrDelta` 的「非负增量不反噬」守卫，只需下限 0：上限的约束由**读时封顶投影**
   // （attribute-eval.applyCapProjection）负责——裸值留在基础值域，读出来的有效值不超有效上限。
-  setEntityAttr(entity, '射精欲', Math.max(0, eja - minutes * 10))
+  setEntityAttr(entity, ATTR.EJA_GAUGE, Math.max(0, eja - minutes * 10))
 }
 
 // ── 入口 ──

@@ -612,6 +612,33 @@ high_tail_prob = 0.6
   })
 })
 
+describe('投影配置（default_anchor_age / projection）', () => {
+  it('default_anchor_age / projection 解析并可被 mod 覆盖', () => {
+    const mod = buildWith(`
+[body_shape]
+default_anchor_age = 14
+
+[body_shape.projection]
+correlation_bust_height_max = 0.70
+
+[body_shape.projection.limits.cup]
+plausible_max = 30
+warn_at = 25
+`)
+    const m = mod.bodyShape
+    expect(m.default_anchor_age).toBe(14)
+    expect(m.projection?.correlation_bust_height_max).toBe(0.70)
+    expect(m.projection?.limits?.cup).toEqual({ plausible_max: 30, warn_at: 25 })
+  })
+
+  it('非法 projection → 加载期抛错', () => {
+    expect(() => buildWith(`
+[body_shape.projection.limits.cup]
+plausible_max = -1
+`)).toThrow(/plausible_max/)
+  })
+})
+
 describe('ACG 段合并/校验', () => {
   it('mod 覆盖 default_mode + ACG height 标量；默认层其余保留', () => {
     const mod = buildWith(`

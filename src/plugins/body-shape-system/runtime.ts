@@ -843,14 +843,17 @@ function growthLookup(char: any): (channel: string) => FeatureGrowthDef | undefi
 
 // 只读诊断入口：算投影/相关性并逐条告警；绝不写实体或改身材数值。
 export function diagnoseImpl(charId: string): ProjectionDiagnostic[] {
+  if (!built) buildDims()
   const char = entitySystem.get('character', charId) as any
   if (!char) return []
   const ds = diagnoseBodyShape(char, growthPolicyConfig, growthLookup(char), modeOf(char))
   for (const d of ds) {
+    const bound = d.reason === 'warn' ? (d.warnAt ?? d.ceiling) : d.ceiling
+    const label = d.reason === 'correlation' ? '相关性' : d.reason === 'bmi' ? 'BMI 区间' : d.reason === 'constraint' ? '联合约束' : d.reason === 'warn' ? '告警线' : '可信'
     errorReporter.report({
       source: 'body-shape-system',
       severity: 'warning',
-      message: `角色 '${charId}' 通道 '${d.channel}' 投影 ${d.projected.toFixed(2)} 超过${d.reason === 'correlation' ? '相关性' : d.reason === 'bmi' ? 'BMI' : d.reason === 'constraint' ? '联合约束' : '可信'}上限 ${d.ceiling.toFixed(2)}`,
+      message: `角色 '${charId}' 通道 '${d.channel}' 投影 ${d.projected.toFixed(2)} 超过${label} ${bound.toFixed(2)}`,
       suggestion: d.reason === 'ceiling'
         ? '可覆盖 body_shape.成年上限，或调整定型数据'
         : '这是联合分布极尾；确认人设后可忽略，或在 [body_shape.projection] 调整阈值',

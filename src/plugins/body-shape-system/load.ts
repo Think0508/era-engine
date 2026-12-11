@@ -49,6 +49,74 @@ export function loadBodyShape(rawTomlMap: RawTomlMap, _mod: LoadedMod, modName: 
         }
         result.sex_to_apply = raw.sex_to_apply
       }
+      if (raw.default_anchor_age !== undefined) {
+        if (typeof raw.default_anchor_age !== 'number' || !Number.isFinite(raw.default_anchor_age) || raw.default_anchor_age < 0) {
+          throw new Error(`${path}: [body_shape] default_anchor_age 必须是 ≥ 0 的有限数字`)
+        }
+        result.default_anchor_age = raw.default_anchor_age
+      }
+      const projRaw = raw.projection
+      if (projRaw !== undefined) {
+        if (!projRaw || typeof projRaw !== 'object' || Array.isArray(projRaw)) {
+          throw new Error(`${path}: [body_shape.projection] 必须是表`)
+        }
+        const prev: any = result.projection ?? {}
+        const next: any = { ...prev }
+        if (projRaw.support_ceiling !== undefined) {
+          if (!['clamp', 'warn', 'off'].includes(projRaw.support_ceiling)) {
+            throw new Error(`${path}: [body_shape.projection] support_ceiling 仅支持 clamp/warn/off`)
+          }
+          next.support_ceiling = projRaw.support_ceiling
+        }
+        if (projRaw.correlation !== undefined) {
+          if (!['warn', 'clamp', 'off'].includes(projRaw.correlation)) {
+            throw new Error(`${path}: [body_shape.projection] correlation 仅支持 warn/clamp/off`)
+          }
+          next.correlation = projRaw.correlation
+        }
+        if (projRaw.correlation_bust_height_max !== undefined) {
+          if (typeof projRaw.correlation_bust_height_max !== 'number' || !Number.isFinite(projRaw.correlation_bust_height_max) || !(projRaw.correlation_bust_height_max > 0)) {
+            throw new Error(`${path}: [body_shape.projection] correlation_bust_height_max 必须 > 0`)
+          }
+          next.correlation_bust_height_max = projRaw.correlation_bust_height_max
+        }
+        if (projRaw.correlation_bmi !== undefined) {
+          const b = projRaw.correlation_bmi
+          if (!Array.isArray(b) || b.length !== 2 || typeof b[0] !== 'number' || typeof b[1] !== 'number' || !(b[0] > 0 && b[0] < b[1])) {
+            throw new Error(`${path}: [body_shape.projection] correlation_bmi 必须是 [lo, hi] 且 0 < lo < hi`)
+          }
+          next.correlation_bmi = [b[0], b[1]]
+        }
+        if (projRaw.limits !== undefined) {
+          if (!projRaw.limits || typeof projRaw.limits !== 'object' || Array.isArray(projRaw.limits)) {
+            throw new Error(`${path}: [body_shape.projection.limits] 必须是表`)
+          }
+          next.limits = { ...(prev.limits ?? {}) }
+          for (const [channel, l] of Object.entries(projRaw.limits as Record<string, any>)) {
+            if (!l || typeof l !== 'object' || Array.isArray(l)) {
+              throw new Error(`${path}: [body_shape.projection.limits.${channel}] 必须是表`)
+            }
+            const merged = { ...(next.limits[channel] ?? {}) }
+            if (l.plausible_max !== undefined) {
+              if (typeof l.plausible_max !== 'number' || !Number.isFinite(l.plausible_max) || !(l.plausible_max > 0)) {
+                throw new Error(`${path}: [body_shape.projection.limits.${channel}] plausible_max 必须 > 0`)
+              }
+              merged.plausible_max = l.plausible_max
+            }
+            if (l.warn_at !== undefined) {
+              if (typeof l.warn_at !== 'number' || !Number.isFinite(l.warn_at) || l.warn_at < 0) {
+                throw new Error(`${path}: [body_shape.projection.limits.${channel}] warn_at 必须 ≥ 0`)
+              }
+              merged.warn_at = l.warn_at
+            }
+            if (merged.plausible_max !== undefined && merged.warn_at !== undefined && !(merged.warn_at <= merged.plausible_max)) {
+              throw new Error(`${path}: [body_shape.projection.limits.${channel}] 需满足 warn_at ≤ plausible_max`)
+            }
+            next.limits[channel] = merged
+          }
+        }
+        result.projection = next
+      }
       for (const dim of ['height', 'penis'] as const) {
         const dimRaw = raw[dim]
         if (dimRaw === undefined) continue
@@ -281,6 +349,34 @@ export function loadBodyShape(rawTomlMap: RawTomlMap, _mod: LoadedMod, modName: 
     if (acg) validateAcg(acg, acgPath)
     if (result.default_mode === 'ACG' && !acg) {
       throw new Error(`${acgPath}: [body_shape] default_mode="ACG" 但缺少 [body_shape.acg] 段`)
+    }
+
+    // 注释：默认锚点年龄应 ≥ 所有 feature 的成熟年龄；否则缺省定型行为会与旧公式不同。
+    if (result.default_anchor_age !== undefined) {
+      const maturities: number[] = []
+      const push = (g: any) => { if (g && typeof g.age_mature === 'number') maturities.push(g.age_mature) }
+      push(result.height?.growth)
+      push(result.weight?.growth)
+      push(result.body_fat?.growth)
+      push(result.shoulder?.growth)
+      push(result.leg?.growth)
+      push(result.penis?.growth)
+      push(result.vagina?.growth)
+      const acg: any = result.acg ?? {}
+      push(acg.height?.growth)
+      push(acg.weight?.growth)
+      push(acg.body_fat?.growth)
+      push(acg.shoulder?.growth)
+      push(acg.leg?.growth)
+      const maxMature = maturities.length ? Math.max(...maturities) : 0
+      if (result.default_anchor_age < maxMature) {
+        errorReporter.report({
+          source: 'body-shape-system',
+          severity: 'warning',
+          message: `body-shape.toml default_anchor_age=${result.default_anchor_age} 小于最大 age_mature=${maxMature}；缺省行为将与旧公式不同`,
+          suggestion: '把 default_anchor_age 设为 ≥ 最大成熟年龄，或显式给角色写定型年龄',
+        })
+      }
     }
 
     for (const dim of ['height', 'penis'] as const) {

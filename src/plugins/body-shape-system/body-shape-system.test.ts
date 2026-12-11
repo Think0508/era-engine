@@ -196,6 +196,13 @@ describe('body-shape-system 身材系统', () => {
     expect(await bodyShapeQuery.getPenisSizeRank('p_a')).toBe(await bodyShapeQuery.getPenisSizeRank('p_ref'))
   })
 
+  it('jj 档位与 metrics 一致：定格角色等于成人参考', async () => {
+    const authored = { 定型基准长度: 15, 定型基准围度: 11, 长度膨胀系数: 1.6, 围度膨胀系数: 1.3, 最大硬度: 900 }
+    makeChar('p_frozen', { base: { 性别: 1, 年龄: 16 }, body_shape: { 定型年龄: 14, 成长模式: '定格', 阴茎: authored } })
+    makeChar('p_adult', { base: { 性别: 1, 年龄: 18 }, body_shape: { 阴茎: authored } })
+    expect(await bodyShapeQuery.getPenisSizeRank('p_frozen')).toBe(await bodyShapeQuery.getPenisSizeRank('p_adult'))
+  })
+
   it('阴道：锚点 10 时静息 = 快照', async () => {
     makeChar('v_a', {
       base: { 性别: 2, 年龄: 10 },
@@ -614,6 +621,17 @@ describe('body-shape-system 身材系统', () => {
     expect(bodyShapeQuery.setAnchorAge('anchor1', -1)).toBeNull()
     expect(bodyShapeQuery.setGrowthMode('anchor1', '乱写' as any)).toBeNull()
     expect(bodyShapeQuery.getAnchorAge('missing')).toBeNull()
+  })
+
+  it('定格模式下 setCurrent 拒绝并保持原值', async () => {
+    makeChar('frz', { base: { 性别: 2, 年龄: 16 }, body_shape: { 定型年龄: 14, 成长模式: '定格', 定型基准身高: 150 } })
+    expect(await bodyShapeQuery.setHeightCurrent('frz', { 当前身高: 160 })).toBeNull()
+    expect((entitySystem.get('character', 'frz') as any).body_shape.定型基准身高).toBe(150)
+  })
+
+  it('跟随模式下 setCurrent 仍精确', async () => {
+    makeChar('fll', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 定型基准身高: 150 } })
+    expect(await bodyShapeQuery.setHeightCurrent('fll', { 当前身高: 150 })).toBeTruthy()
   })
 
   it('成年投影：14 岁锚点投影 = 把年龄改成成熟年龄后的当前值', async () => {

@@ -8,7 +8,7 @@
 
 import type { FeatureGrowthDef, ShoulderGenerationDef } from './types'
 import type { GrowthPolicyConfig } from './growth-policy'
-import { projectFeature } from './growth-policy'
+import { invertCurrent, projectFeature } from './growth-policy'
 import { errorReporter } from '../../core/error-reporter'
 import { effectiveAgeFor, growthFactor, growthStage, sampleShoulder } from './generate'
 import * as height from './height'
@@ -176,9 +176,12 @@ export function setCurrent(
     return null
   }
   const age = typeof patch?.age === 'number' && Number.isFinite(patch.age) ? patch.age : readAge(char, r)
-  const factor = projectFeature(char, r.mode, r.growth, 'shoulder', v, r.growthPolicy, age).factor
-  if (!(factor > 0)) return null
-  return setBase(char, r, v / factor, heightRuntime)
+  const base = invertCurrent(char, r.mode, r.growth, 'shoulder', v, r.growthPolicy, age)
+  if (base === null) {
+    warnOnce(char, `当前成长模式/上限下无法把当前值设为 ${String(v)}`)
+    return null
+  }
+  return setBase(char, r, base, heightRuntime)
 }
 
 export interface ShoulderAdjustResult {

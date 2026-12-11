@@ -14,7 +14,7 @@ import type {
 } from './types'
 import { errorReporter } from '../../core/error-reporter'
 import type { GrowthPolicyConfig } from './growth-policy'
-import { projectFeature } from './growth-policy'
+import { invertCurrent, projectFeature } from './growth-policy'
 import { effectiveAgeFor, growthStage, truncatedNormal, uniform, type Rng } from './generate'
 
 const PAYLOAD = 'body_shape'
@@ -587,24 +587,31 @@ export function setCurrent(
   const base = getBase(char, r)
   if (!base) return null
   const out = { ...base }
-  const factorOf = (field: ChildField): number =>
-    projectFeature(char, r.mode, childGrowth(r, field), field, 1, r.growthPolicy, age).factor
-  const pairs: [CircumferenceField, number][] = [
-    ['下胸围', factorOf('under')],
-    ['罩杯差', factorOf('cup')],
-    ['腰围', factorOf('waist')],
-    ['臀围', factorOf('hip')],
-    ['大腿围', factorOf('thigh')],
-    ['臀凸比', 1],
+  const pairs: [CircumferenceField, ChildField | null][] = [
+    ['下胸围', 'under'],
+    ['罩杯差', 'cup'],
+    ['腰围', 'waist'],
+    ['臀围', 'hip'],
+    ['大腿围', 'thigh'],
+    ['臀凸比', null],
   ]
-  for (const [field, factor] of pairs) {
+  for (const [field, channel] of pairs) {
     const v = patch[field]
     if (v === undefined) continue
     if (!legalValue(field, v)) {
       warnOnce(char, `设置当前 ${field}=${String(v)} 非法，忽略`)
       return null
     }
-    out[field] = v / (factor > 0 ? factor : 1)
+    if (channel === null) {
+      out[field] = v
+      continue
+    }
+    const next = invertCurrent(char, r.mode, childGrowth(r, channel), channel, v, r.growthPolicy, age)
+    if (next === null) {
+      warnOnce(char, `当前成长模式/上限下无法把当前 ${field} 设为 ${String(v)}`)
+      return null
+    }
+    out[field] = next
   }
   writeBase(char, out)
   return out

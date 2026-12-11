@@ -222,8 +222,8 @@ function compute(char: any, r: PenisRuntime, a: PenisAuthored, s: number): Penis
 export function getSizeRank(char: any, r: PenisRuntime): number | null {
   if (!isApplicable(char, r)) return null
   const a = readAuthored(char, r)
-  const fL = projectFeature(char, undefined, r.growth, 'length', 1, r.growthPolicy).factor
-  const nl = normalMaxFromReference(a.定型基准长度 * fL, a.长度膨胀系数, r.model.length, r.model)
+  const curL = projectFeature(char, undefined, r.growth, 'length', a.定型基准长度, r.growthPolicy).current
+  const nl = normalMaxFromReference(curL, a.长度膨胀系数, r.model.length, r.model)
   const rank = r.tier.names.indexOf(tierOf(r.tier, nl) ?? '')
   return rank >= 0 ? rank : null
 }
@@ -315,19 +315,41 @@ export function setFlaccid(
   const aC = advanceFactor(r.model.reference, a.围度膨胀系数, r.model.girth, r.model.anchor)
   if (patch?.疲软长度 !== undefined) {
     const v = patch.疲软长度
-    if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0 || !(f.length > 0)) {
+    if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) {
       warnOnce(char, `疲软长度=${String(v)} 非法（需 > 0）`)
       return null
     }
-    p.定型基准长度 = v * aL / f.length
+    const target = v * aL
+    if (!(f.length > 0)) {
+      warnOnce(char, `当前成长模式/上限下无法把疲软长度设为 ${String(v)}`)
+      return null
+    }
+    const base = target / f.length
+    const achieved = projectFeature(char, undefined, r.growth, 'length', base, r.growthPolicy, age).current
+    if (Math.abs(achieved - target) > 1e-6) {
+      warnOnce(char, `当前成长模式/上限下无法把疲软长度设为 ${String(v)}`)
+      return null
+    }
+    p.定型基准长度 = base
   }
   const girth = patch?.疲软围度 ?? (typeof patch?.疲软直径 === 'number' ? patch.疲软直径 * PI : undefined)
   if (girth !== undefined) {
-    if (typeof girth !== 'number' || !Number.isFinite(girth) || girth <= 0 || !(f.girth > 0)) {
+    if (typeof girth !== 'number' || !Number.isFinite(girth) || girth <= 0) {
       warnOnce(char, `疲软围度=${String(girth)} 非法（需 > 0）`)
       return null
     }
-    p.定型基准围度 = girth * aC / f.girth
+    const target = girth * aC
+    if (!(f.girth > 0)) {
+      warnOnce(char, `当前成长模式/上限下无法把疲软围度设为 ${String(girth)}`)
+      return null
+    }
+    const base = target / f.girth
+    const achieved = projectFeature(char, undefined, r.growth, 'girth', base, r.growthPolicy, age).current
+    if (Math.abs(achieved - target) > 1e-6) {
+      warnOnce(char, `当前成长模式/上限下无法把疲软围度设为 ${String(girth)}`)
+      return null
+    }
+    p.定型基准围度 = base
   }
   return getMetrics(char, r)
 }

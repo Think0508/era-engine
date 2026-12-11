@@ -8,7 +8,7 @@
 
 import type { FeatureGrowthDef, LegGenerationDef } from './types'
 import type { GrowthPolicyConfig } from './growth-policy'
-import { projectFeature } from './growth-policy'
+import { invertCurrent, projectFeature } from './growth-policy'
 import { errorReporter } from '../../core/error-reporter'
 import { effectiveAgeFor, growthFactor, growthStage, sampleLeg, type Rng } from './generate'
 import * as height from './height'
@@ -186,10 +186,13 @@ export function setCurrent(
     return null
   }
   const age = patch?.age !== undefined ? patch.age : readAge(char, r)
-  const factor = projectFeature(char, r.mode, r.growth, 'leg', v, r.growthPolicy, age).factor
-  if (!(factor > 0)) return null
+  const base = invertCurrent(char, r.mode, r.growth, 'leg', v, r.growthPolicy, age)
+  if (base === null) {
+    warnOnce(char, `当前成长模式/上限下无法把当前值设为 ${String(v)}`)
+    return null
+  }
   if (!char[PAYLOAD] || typeof char[PAYLOAD] !== 'object') char[PAYLOAD] = {}
-  char[PAYLOAD][BASE_KEY] = v / factor
+  char[PAYLOAD][BASE_KEY] = base
   return getMetrics(char, r, rh)
 }
 

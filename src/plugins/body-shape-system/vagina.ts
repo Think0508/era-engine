@@ -269,20 +269,40 @@ export function setResting(
   let wrote = false
   if (patch?.当前静息深度 !== undefined) {
     const v = patch.当前静息深度
-    if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0 || !(f.depth > 0)) {
+    if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) {
       warnOnce(char, `当前静息深度=${String(v)} 非法（需 > 0）`)
       return null
     }
-    p.定型基准静息深度 = v / f.depth
+    if (!(f.depth > 0)) {
+      warnOnce(char, `当前成长模式/上限下无法把当前静息深度设为 ${String(v)}`)
+      return null
+    }
+    const base = v / f.depth
+    const achieved = projectFeature(char, undefined, r.growth, 'depth', base, r.growthPolicy, age).current
+    if (Math.abs(achieved - v) > 1e-6) {
+      warnOnce(char, `当前成长模式/上限下无法把当前静息深度设为 ${String(v)}`)
+      return null
+    }
+    p.定型基准静息深度 = base
     wrote = true
   }
   if (patch?.当前静息腔径 !== undefined) {
     const v = patch.当前静息腔径
-    if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0 || !(f.width > 0)) {
+    if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) {
       warnOnce(char, `当前静息腔径=${String(v)} 非法（需 > 0）`)
       return null
     }
-    p.定型基准静息腔径 = v / f.width
+    if (!(f.width > 0)) {
+      warnOnce(char, `当前成长模式/上限下无法把当前静息腔径设为 ${String(v)}`)
+      return null
+    }
+    const base = v / f.width
+    const achieved = projectFeature(char, undefined, r.growth, 'width', base, r.growthPolicy, age).current
+    if (Math.abs(achieved - v) > 1e-6) {
+      warnOnce(char, `当前成长模式/上限下无法把当前静息腔径设为 ${String(v)}`)
+      return null
+    }
+    p.定型基准静息腔径 = base
     wrote = true
   }
   if (!wrote) return getMetrics(char, r)

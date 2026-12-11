@@ -74,3 +74,20 @@ export function projectFeature(
   const current = Math.min(ceiling, Math.max(floor, projected))
   return { factor, current, projected, ceiling, clamped: projected > ceiling }
 }
+
+// 反算通道基准值：写入后当前值必须精确达到 desired；否则返回 null。
+export function invertCurrent(
+  char: any,
+  mode: '写实' | 'ACG' | undefined,
+  growth: FeatureGrowthDef | undefined,
+  channel: string,
+  desired: number,
+  cfg: GrowthPolicyConfig,
+  ageOverride?: number | null,
+): number | null {
+  const p = projectFeature(char, mode, growth, channel, 1, cfg, ageOverride)
+  if (!(p.factor > 0)) return null
+  const base = desired / p.factor
+  const achieved = projectFeature(char, mode, growth, channel, base, cfg, ageOverride).current
+  return Math.abs(achieved - desired) <= 1e-6 ? base : null
+}

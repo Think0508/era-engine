@@ -6,6 +6,8 @@
 // 女性：沿用 root sex_to_apply。
 
 import type { BodyFatGenerationDef, FeatureGrowthDef } from './types'
+import type { GrowthPolicyConfig } from './growth-policy'
+import { projectFeature } from './growth-policy'
 import { errorReporter } from '../../core/error-reporter'
 import { effectiveAgeFor, growthFactor, growthStage, sampleBodyFat } from './generate'
 
@@ -19,6 +21,7 @@ export interface BodyFatRuntime {
   fallback: number
   generation?: BodyFatGenerationDef
   growth?: FeatureGrowthDef
+  growthPolicy: GrowthPolicyConfig
 }
 
 export interface BodyFatMetrics {
@@ -84,16 +87,15 @@ export function reconcile(char: any, r: BodyFatRuntime): boolean {
 
 function compute(char: any, r: BodyFatRuntime, base: number, ageOverride?: number | null): BodyFatMetrics {
   const age = ageOverride !== undefined ? ageOverride : readAge(char, r)
-  const factor = growthFactor(age, r.growth, 'body_fat')
-  const current = base * factor
+  const p = projectFeature(char, r.mode, r.growth, 'body_fat', base, r.growthPolicy, ageOverride)
   const stage = growthStage(age, r.growth)
   return {
     成年基准体脂率: base,
-    当前体脂率: current,
+    当前体脂率: p.current,
     年龄: age,
     阶段: stage,
     是否成年: stage === '成人',
-    成长因子: factor,
+    成长因子: p.factor,
   }
 }
 
@@ -144,7 +146,7 @@ export function setCurrent(
     return null
   }
   const age = typeof patch?.age === 'number' && Number.isFinite(patch.age) ? patch.age : readAge(char, r)
-  const factor = growthFactor(age, r.growth, 'body_fat')
+  const factor = projectFeature(char, r.mode, r.growth, 'body_fat', v, r.growthPolicy, age).factor
   if (!(factor > 0)) return null
   return setBase(char, r, v / factor)
 }

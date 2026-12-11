@@ -7,6 +7,8 @@
 // 女性：沿用 root sex_to_apply。
 
 import type { FeatureGrowthDef, LegGenerationDef } from './types'
+import type { GrowthPolicyConfig } from './growth-policy'
+import { projectFeature } from './growth-policy'
 import { errorReporter } from '../../core/error-reporter'
 import { effectiveAgeFor, growthFactor, growthStage, sampleLeg, type Rng } from './generate'
 import * as height from './height'
@@ -21,6 +23,7 @@ export interface LegRuntime {
   fallback: number
   generation?: LegGenerationDef
   growth?: FeatureGrowthDef
+  growthPolicy: GrowthPolicyConfig
 }
 
 export interface LegMetrics {
@@ -93,16 +96,15 @@ export function reconcile(char: any, r: LegRuntime): boolean {
 
 function compute(char: any, r: LegRuntime, base: number, ageOverride?: number | null): LegMetrics {
   const age = ageOverride !== undefined ? ageOverride : readAge(char, r)
-  const factor = growthFactor(age, r.growth, 'leg')
-  const current = base * factor
+  const p = projectFeature(char, r.mode, r.growth, 'leg', base, r.growthPolicy, ageOverride)
   const stage = growthStage(age, r.growth)
   return {
     成年基准腿长: base,
-    当前腿长: current,
+    当前腿长: p.current,
     年龄: age,
     阶段: stage,
     是否成年: stage === '成人',
-    成长因子: factor,
+    成长因子: p.factor,
     腿长比: null,
     基准腿长比: null,
   }
@@ -184,7 +186,7 @@ export function setCurrent(
     return null
   }
   const age = patch?.age !== undefined ? patch.age : readAge(char, r)
-  const factor = growthFactor(age, r.growth, 'leg')
+  const factor = projectFeature(char, r.mode, r.growth, 'leg', v, r.growthPolicy, age).factor
   if (!(factor > 0)) return null
   if (!char[PAYLOAD] || typeof char[PAYLOAD] !== 'object') char[PAYLOAD] = {}
   char[PAYLOAD][BASE_KEY] = v / factor

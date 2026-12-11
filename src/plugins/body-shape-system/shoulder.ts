@@ -7,6 +7,8 @@
 // 女性：沿用 root sex_to_apply。
 
 import type { FeatureGrowthDef, ShoulderGenerationDef } from './types'
+import type { GrowthPolicyConfig } from './growth-policy'
+import { projectFeature } from './growth-policy'
 import { errorReporter } from '../../core/error-reporter'
 import { effectiveAgeFor, growthFactor, growthStage, sampleShoulder } from './generate'
 import * as height from './height'
@@ -21,6 +23,7 @@ export interface ShoulderRuntime {
   fallback: number
   generation?: ShoulderGenerationDef
   growth?: FeatureGrowthDef
+  growthPolicy: GrowthPolicyConfig
 }
 
 export interface ShoulderMetrics {
@@ -94,24 +97,23 @@ function compute(
   heightRuntime?: height.HeightRuntime | null,
 ): ShoulderMetrics {
   const age = ageOverride !== undefined ? ageOverride : readAge(char, r)
-  const factor = growthFactor(age, r.growth, 'shoulder')
-  const current = base * factor
+  const p = projectFeature(char, r.mode, r.growth, 'shoulder', base, r.growthPolicy, ageOverride)
   const stage = growthStage(age, r.growth)
   let ratio: number | null = null
   let baseRatio: number | null = null
   if (heightRuntime) {
     const curH = height.getHeight(char, heightRuntime)
     const baseH = height.getHeightBase(char, heightRuntime)
-    if (typeof curH === 'number' && curH > 0) ratio = current / curH
+    if (typeof curH === 'number' && curH > 0) ratio = p.current / curH
     if (typeof baseH === 'number' && baseH > 0) baseRatio = base / baseH
   }
   return {
     成年基准肩宽: base,
-    当前肩宽: current,
+    当前肩宽: p.current,
     年龄: age,
     阶段: stage,
     是否成年: stage === '成人',
-    成长因子: factor,
+    成长因子: p.factor,
     肩宽比: ratio,
     基准肩宽比: baseRatio,
   }
@@ -174,7 +176,7 @@ export function setCurrent(
     return null
   }
   const age = typeof patch?.age === 'number' && Number.isFinite(patch.age) ? patch.age : readAge(char, r)
-  const factor = growthFactor(age, r.growth, 'shoulder')
+  const factor = projectFeature(char, r.mode, r.growth, 'shoulder', v, r.growthPolicy, age).factor
   if (!(factor > 0)) return null
   return setBase(char, r, v / factor, heightRuntime)
 }

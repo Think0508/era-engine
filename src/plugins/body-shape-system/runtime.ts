@@ -102,6 +102,7 @@ export function buildDims(): void {
       fallback: wt.fallback.成年基准体重,
       generation: wt.generation,
       growth: wt.growth,
+      growthPolicy: growthPolicyConfig,
     }
   }
 
@@ -115,6 +116,7 @@ export function buildDims(): void {
       fallback: bf.fallback.成年基准体脂率,
       generation: bf.generation,
       growth: bf.growth,
+      growthPolicy: growthPolicyConfig,
     }
   }
 
@@ -128,6 +130,7 @@ export function buildDims(): void {
       fallback: sh.fallback.成年基准肩宽,
       generation: sh.generation,
       growth: sh.growth,
+      growthPolicy: growthPolicyConfig,
     }
   }
 
@@ -155,6 +158,7 @@ export function buildDims(): void {
       fallback: lg.fallback.成年基准腿长,
       generation: lg.generation,
       growth: lg.growth,
+      growthPolicy: growthPolicyConfig,
     }
   }
 
@@ -189,6 +193,7 @@ export function buildDims(): void {
         fallback: mw.fallback.成年基准体重,
         generation: mw.generation,
         growth: mw.growth,
+        growthPolicy: growthPolicyConfig,
       }
     }
     const mb: any = male.body_fat
@@ -198,6 +203,7 @@ export function buildDims(): void {
         fallback: mb.fallback.成年基准体脂率,
         generation: mb.generation,
         growth: mb.growth,
+        growthPolicy: growthPolicyConfig,
       }
     }
     const ms: any = male.shoulder
@@ -207,6 +213,7 @@ export function buildDims(): void {
         fallback: ms.fallback.成年基准肩宽,
         generation: ms.generation,
         growth: ms.growth,
+        growthPolicy: growthPolicyConfig,
       }
     }
   }
@@ -247,6 +254,7 @@ export function buildDims(): void {
         mode: 'ACG',
         fallback: aw.fallback.成年基准体重,
         growth: aw.growth,
+        growthPolicy: growthPolicyConfig,
       }
     }
     const af: any = a.body_fat
@@ -256,6 +264,7 @@ export function buildDims(): void {
         mode: 'ACG',
         fallback: af.fallback.成年基准体脂率,
         growth: af.growth,
+        growthPolicy: growthPolicyConfig,
       }
     }
     const as: any = a.shoulder
@@ -266,6 +275,7 @@ export function buildDims(): void {
         fallback: as.fallback.成年基准肩宽,
         generation: as.generation,
         growth: as.growth,
+        growthPolicy: growthPolicyConfig,
       }
     }
     const ac: any = a.circumference
@@ -285,6 +295,7 @@ export function buildDims(): void {
         fallback: al.fallback.成年基准腿长,
         generation: al.generation,
         growth: al.growth,
+        growthPolicy: growthPolicyConfig,
       }
     }
   }

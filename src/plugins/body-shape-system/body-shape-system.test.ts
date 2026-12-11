@@ -173,6 +173,18 @@ describe('body-shape-system 身材系统', () => {
     expect(anchored.当前身高).toBeCloseTo(155 * ref16.当前身高 / ref14.当前身高, 6)
   })
 
+  it('定型锚点：体重/体脂/肩宽/腿长在锚点年龄精确', async () => {
+    makeChar('w_a', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 成年基准体重: 45 } })
+    makeChar('bf_a', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 成年基准体脂率: 22 } })
+    makeChar('s_a', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 成年基准肩宽: 35 } })
+    makeChar('l_a', { base: { 性别: 2, 年龄: 14 }, body_shape: { 定型年龄: 14, 成年基准腿长: 70 } })
+
+    expect((await bodyShapeQuery.getWeightMetrics('w_a')).当前体重).toBeCloseTo(45, 6)
+    expect((await bodyShapeQuery.getBodyFatMetrics('bf_a')).当前体脂率).toBeCloseTo(22, 6)
+    expect((await bodyShapeQuery.getShoulderMetrics('s_a')).当前肩宽).toBeCloseTo(35, 6)
+    expect((await bodyShapeQuery.getLegLengthMetrics('l_a')).当前腿长).toBeCloseTo(70, 6)
+  })
+
   // ── hgt_N 前提（复刻 jj_0~3：查 actor=sourceId 的身高档 rank）──
   it('hgt_N 前提：0=小车 / 1=标准 / 2=大车', async () => {
     makeChar('ha', { body_shape: { 成年基准身高: 150 } })   // 小车

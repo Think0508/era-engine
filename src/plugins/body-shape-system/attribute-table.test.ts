@@ -1,6 +1,6 @@
 // 注释：角色属性字段表完整性验收——写实/ACG × 女/男 生成后可填满需求字段表。
-// 女：身高/体重/体脂率/肩宽/下胸围/罩杯差/腰围/臀围/臀凸比/大腿围/腿长/阴道静息深度/中段腔径/kD/kOuter/kInner。
-// 男：身高/体重/肩宽/常态勃起长度/常态勃起直径/最大硬度/kL/kC。
+// 女：身高/体重/体脂率/肩宽/下胸围/罩杯差/腰围/臀围/臀凸比/大腿围/腿长/阴道静息深度/中段腔径/kD/kOuter/kInner/胸型/八字奶/阴唇形状。
+// 男：身高/体重/肩宽/常态勃起长度/常态勃起直径/最大硬度/kL/kC/持久度/恢复力。
 // 说明：男性在 ACG 模式下没有独立 ACG 男性分布；男性字段仍由写实男性 runtime 生成/读取（见测试末尾）。
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest'
 import { entitySystem } from '../../core/entity-system'
@@ -70,6 +70,10 @@ describe('角色属性字段表：生成/派生完整性', () => {
     expect(isNum(V.深度膨胀系数) && V.深度膨胀系数 >= 1).toBe(true)
     expect(isNum(V.内段膨胀系数) && V.内段膨胀系数 >= 1).toBe(true)
     expect(isNum(V.外段收缩系数) && V.外段收缩系数 > 0 && V.外段收缩系数 <= 1).toBe(true)
+    const SH = await call('getShapeMetrics', 'f-real')
+    expect(typeof SH.胸型).toBe('string')
+    expect(typeof SH.八字奶).toBe('boolean')
+    expect(typeof SH.阴唇形状).toBe('string')
   })
 
   it('女 · ACG：generateAcgInitials（含阴道）后可填满全部需求字段', async () => {
@@ -96,6 +100,10 @@ describe('角色属性字段表：生成/派生完整性', () => {
     expect(isNum(V.深度膨胀系数) && V.深度膨胀系数 >= 1).toBe(true)
     expect(isNum(V.内段膨胀系数) && V.内段膨胀系数 >= 1).toBe(true)
     expect(isNum(V.外段收缩系数) && V.外段收缩系数 > 0 && V.外段收缩系数 <= 1).toBe(true)
+    const SH = await call('getShapeMetrics', 'f-acg')
+    expect(typeof SH.胸型).toBe('string')
+    expect(typeof SH.八字奶).toBe('boolean')
+    expect(typeof SH.阴唇形状).toBe('string')
   })
 
   it('男 · 写实：generateMaleInitials + applyGeneratedPenis 后可填满全部需求字段', async () => {
@@ -114,6 +122,8 @@ describe('角色属性字段表：生成/派生完整性', () => {
     expect(isNum(P.最大硬度) && P.最大硬度 > 0).toBe(true)
     expect(isNum(P.长度膨胀系数) && P.长度膨胀系数 >= 1).toBe(true)
     expect(isNum(P.围度膨胀系数) && P.围度膨胀系数 >= 1).toBe(true)
+    expect(isNum(P.持久度) && P.持久度 >= 0 && P.持久度 <= 100).toBe(true)
+    expect(isNum(P.恢复力) && P.恢复力 >= 0 && P.恢复力 <= 100).toBe(true)
   })
 
   it('男 · ACG 模式：没有独立 ACG 男性分布；男性字段仍由写实男 runtime 填满', async () => {
@@ -132,6 +142,8 @@ describe('角色属性字段表：生成/派生完整性', () => {
     expect(isNum(P.最大硬度) && P.最大硬度 > 0).toBe(true)
     expect(isNum(P.长度膨胀系数) && P.长度膨胀系数 >= 1).toBe(true)
     expect(isNum(P.围度膨胀系数) && P.围度膨胀系数 >= 1).toBe(true)
+    expect(isNum(P.持久度) && P.持久度 >= 0 && P.持久度 <= 100).toBe(true)
+    expect(isNum(P.恢复力) && P.恢复力 >= 0 && P.恢复力 <= 100).toBe(true)
   })
 })
 

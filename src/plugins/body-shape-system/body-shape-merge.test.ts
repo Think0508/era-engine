@@ -610,6 +610,65 @@ high_tail_prob = 0.6
 `
     expect(() => buildWith(bad)).toThrow(/低尾\+高尾概率需 <= 1/)
   })
+
+  it('形状分类配置字段级合并：只改 outer_prob / 一个胸型权重，其余保默认', () => {
+    const mod = buildWith(`
+[body_shape.shape.generation.breast]
+outer_prob = 0.35
+[body_shape.shape.generation.breast.type_weights]
+"水滴型" = 0.45
+"圆润型" = 0.30
+`)
+    const sh = mod.bodyShape.shape
+    expect(sh.generation.breast.outer_prob).toBe(0.35)
+    // 用对象断言避免字符串索引：中文键写成标识符字面量（扫描器不视为属性引用）
+    expect(sh.generation.breast.type_weights).toEqual({ 水滴型: 0.45, 圆润型: 0.30, 竹笋型: 0.25 })
+    expect(sh.fallback.胸型).toBe('圆润型')
+    expect(sh.generation.labia.weights).toMatchObject({ 船型: 0.10 })  // 未覆盖段保留
+  })
+
+  it('非法形状权重和 → 加载期抛错', () => {
+    const bad = `
+[body_shape]
+[body_shape.shape.generation.labia.weights]
+"蝴蝶型" = 0.9
+`
+    expect(() => buildWith(bad)).toThrow(/权重之和必须 ≈ 1/)
+  })
+
+  it('形状 fallback 不在生成权重表 → 加载期抛错', () => {
+    const bad = `
+[body_shape]
+[body_shape.shape.fallback]
+"胸型" = "不存在型"
+`
+    expect(() => buildWith(bad)).toThrow(/不在 generation.breast.type_weights/)
+  })
+
+  it('阴茎持久度/恢复力字段级合并与越界校验', () => {
+    const mod = buildWith(`
+[body_shape.penis]
+sex = "male"
+[body_shape.penis.tiers]
+[body_shape.penis.fallback]
+"持久度" = 60
+[body_shape.penis.generation.traits]
+"恢复力" = { mean = 40, sd = 10, min = 0, max = 100 }
+`)
+    expect(mod.bodyShape.penis.fallback.持久度).toBe(60)
+    expect(mod.bodyShape.penis.fallback.恢复力).toBe(50)             // 默认保留
+    expect(mod.bodyShape.penis.generation.traits.恢复力.mean).toBe(40)
+    expect(mod.bodyShape.penis.generation.traits.持久度.sd).toBe(15)  // 默认保留
+    const bad = `
+[body_shape]
+[body_shape.penis]
+sex = "male"
+[body_shape.penis.tiers]
+[body_shape.penis.generation.traits]
+"持久度" = { mean = 50, sd = 15, min = 0, max = 120 }
+`
+    expect(() => buildWith(bad)).toThrow(/0 ≤ min < max ≤ 100/)
+  })
 })
 
 describe('投影配置（default_anchor_age / projection）', () => {

@@ -22,6 +22,7 @@ import * as bodyFat from './body-fat'
 import * as shoulder from './shoulder'
 import * as circumference from './circumference'
 import * as leg from './leg'
+import * as shape from './shape'
 import { buildDims, diagnoseImpl, getHeight, getPenis, heightFor, resetDims } from './runtime'
 import { resolvePath } from './resolve-path'
 import { getSnapshot } from './query'
@@ -55,6 +56,7 @@ export function onEnable(ctx: PluginContext): void {
     shoulder.clearShoulderWarnings()
     circumference.clearCircumferenceWarnings()
     leg.clearLegWarnings()
+    shape.clearShapeWarnings()
   })
 
   // 注释：条件代理域 body_shape.* —— 与 counter-system 同型（root 段转发）

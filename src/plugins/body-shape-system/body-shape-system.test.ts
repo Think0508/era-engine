@@ -424,6 +424,35 @@ describe('body-shape-system 身材系统', () => {
     expect(await bodyShapeQuery.setExcitement('jx', -5)).toBe(0)
   })
 
+  it('阴茎：持久度/恢复力 authored 生效、缺省 50、越界回退、任意年龄不变', async () => {
+    makeChar('pt1', { base: { 性别: 1 }, body_shape: { 阴茎: { 持久度: 70, 恢复力: 30 } } })
+    let m = await bodyShapeQuery.getPenisMetrics('pt1')
+    expect(m.持久度).toBe(70)
+    expect(m.恢复力).toBe(30)
+    // 无 growth 通道：改年龄不改变这两个量
+    ;(entitySystem.get('character', 'pt1') as any).base['年龄'] = 3
+    m = await bodyShapeQuery.getPenisMetrics('pt1')
+    expect(m.持久度).toBe(70)
+    expect(m.恢复力).toBe(30)
+    const ctx = { player: null, location: null, time: { minute: 0, hour: 8, day: 1, month: 1, year: 1 }, getEntity: () => null } as any
+    expect(conditionEngine.evaluate('body_shape.pt1.阴茎.持久度 == 70', ctx)).toBe(true)
+    expect(conditionEngine.evaluate('body_shape.pt1.阴茎.恢复力 == 30', ctx)).toBe(true)
+
+    makeChar('pt2', { base: { 性别: 1 }, body_shape: { 阴茎: {} } })
+    const f = await bodyShapeQuery.getPenisMetrics('pt2')
+    expect(f.持久度).toBe(50)
+    expect(f.恢复力).toBe(50)
+
+    makeChar('pt3', { base: { 性别: 1 }, body_shape: { 阴茎: { 持久度: 150, 恢复力: -1 } } })
+    const bad = await bodyShapeQuery.getPenisMetrics('pt3')
+    expect(bad.持久度).toBe(50)
+    expect(bad.恢复力).toBe(50)
+
+    const set = await bodyShapeQuery.setPenisBase('pt2', { 持久度: 88, 恢复力: 12 })
+    expect(set.持久度).toBe(88)
+    expect(set.恢复力).toBe(12)
+  })
+
   it('阴茎：儿童 age=11 → 当前 = 定型基准 × 因子；当前档/潜在档分离；改年龄/改潜在跟随', async () => {
     makeChar('jc', { base: { 性别: 1, 年龄: 11 } })
     await bodyShapeQuery.setPenisBase('jc', {
@@ -483,6 +512,10 @@ describe('body-shape-system 身材系统', () => {
     expect(g.成长因子长度).toBeCloseTo(0.585, 3)
     expect(g.阶段).toBe('儿童')
     expect(g.是否成年).toBe(false)
+    expect(g.持久度).toBeGreaterThanOrEqual(0)
+    expect(g.持久度).toBeLessThanOrEqual(100)
+    expect(g.恢复力).toBeGreaterThanOrEqual(0)
+    expect(g.恢复力).toBeLessThanOrEqual(100)
     expect(g.常态勃起长度).toBeCloseTo(g.定型基准长度 * 0.585, 3)
     const m = await bodyShapeQuery.applyGeneratedPenis('jg', { age: 11 })
     expect(m.定型基准长度).toBeGreaterThanOrEqual(1)
@@ -492,6 +525,10 @@ describe('body-shape-system 身材系统', () => {
     expect(m.长度膨胀系数).toBeLessThanOrEqual(2.8)
     expect(m.最大硬度).toBeGreaterThanOrEqual(100)
     expect(m.最大硬度).toBeLessThanOrEqual(2000)
+    expect(m.持久度).toBeGreaterThanOrEqual(0)
+    expect(m.持久度).toBeLessThanOrEqual(100)
+    expect(m.恢复力).toBeGreaterThanOrEqual(0)
+    expect(m.恢复力).toBeLessThanOrEqual(100)
   })
 
   // ── 长大/缩小原语 adjust（canonical 胸/臀）──

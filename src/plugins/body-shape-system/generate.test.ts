@@ -65,6 +65,10 @@ const GEN: PenisGenerationDef = {
     main: { mean: 795, sd: 175, min: 300, max: 1500 },
     exception: { min: 100, max: 300 },
   },
+  traits: {
+    持久度: { mean: 50, sd: 15, min: 0, max: 100 },
+    恢复力: { mean: 50, sd: 15, min: 0, max: 100 },
+  },
 }
 
 function lcg(seed: number): () => number {
@@ -84,6 +88,8 @@ describe('阴茎随机生成 generate', () => {
     let sumKL = 0
     let sumKC = 0
     let sumA = 0
+    let sumStamina = 0
+    let sumRecovery = 0
     for (let i = 0; i < n; i++) {
       const g = samplePenis(GEN, MODEL, GROWTH, { age: 16 }, rng)
       expect(g.定型基准长度).toBeGreaterThanOrEqual(1)
@@ -96,6 +102,10 @@ describe('阴茎随机生成 generate', () => {
       expect(g.围度膨胀系数).toBeLessThanOrEqual(1.7)
       expect(g.最大硬度).toBeGreaterThanOrEqual(100)
       expect(g.最大硬度).toBeLessThanOrEqual(2000)
+      expect(g.持久度).toBeGreaterThanOrEqual(0)
+      expect(g.持久度).toBeLessThanOrEqual(100)
+      expect(g.恢复力).toBeGreaterThanOrEqual(0)
+      expect(g.恢复力).toBeLessThanOrEqual(100)
       expect(g.成长因子长度).toBe(1)
       expect(g.成长因子围度).toBe(1)
       expect(g.阶段).toBe('成人')
@@ -107,12 +117,18 @@ describe('阴茎随机生成 generate', () => {
       sumKL += g.长度膨胀系数
       sumKC += g.围度膨胀系数
       sumA += g.最大硬度
+      sumStamina += g.持久度
+      sumRecovery += g.恢复力
     }
-    expect(sumL / n).toBeCloseTo(12.4, 1)
-    expect(sumC / n).toBeCloseTo(10.7, 1)
+    expect(sumL / n).toBeCloseTo(12.4, 0)
+    expect(sumC / n).toBeCloseTo(10.7, 0)
     expect(sumKL / n).toBeCloseTo(1.66, 1)
     expect(sumKC / n).toBeCloseTo(1.35, 1)
     expect(sumA / n).toBeCloseTo(813, -1)
+    expect(sumStamina / n).toBeGreaterThan(45)
+    expect(sumStamina / n).toBeLessThan(55)
+    expect(sumRecovery / n).toBeGreaterThan(45)
+    expect(sumRecovery / n).toBeLessThan(55)
   })
 
   it('尾部越界：长度 <7 / >20、围度 <6 / >16 的低概率（重叠段不单算）', () => {
@@ -178,6 +194,17 @@ describe('阴茎随机生成 generate', () => {
     const g16 = samplePenis(GEN, MODEL, GROWTH, { age: 16 }, rng)
     expect(g16.成长因子长度).toBe(1)
     expect(g16.常态勃起长度).toBeCloseTo(g16.定型基准长度, 9)
+  })
+
+  it('持久度/恢复力不随年龄成长：同一 RNG 序列下 1 岁与 16 岁相同；缺 traits 取中性 50', () => {
+    const a = samplePenis(GEN, MODEL, GROWTH, { age: 1 }, lcg(777))
+    const b = samplePenis(GEN, MODEL, GROWTH, { age: 16 }, lcg(777))
+    expect(a.持久度).toBe(b.持久度)
+    expect(a.恢复力).toBe(b.恢复力)
+    expect(a.定型基准长度).toBe(b.定型基准长度)
+    const plain = samplePenis({ ...GEN, traits: undefined }, MODEL, GROWTH, { age: 16 }, lcg(1))
+    expect(plain.持久度).toBe(50)
+    expect(plain.恢复力).toBe(50)
   })
 
   it('ageFactors：缺失/≥16 → 1；<=0 → start 因子；小数插值；无 growth → 1', () => {

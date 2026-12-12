@@ -7,10 +7,11 @@ import { ATTR } from '../../core/entity-utils'
 import { eventBus } from '../../core/event-bus'
 import { errorReporter } from '../../core/error-reporter'
 import { getDefinition } from '../../core/definition-registry'
-import type { BodyShapeAcgDef, BodyShapeBodyFatDef, BodyShapeCircumferenceDef, BodyShapeDef, BodyShapeHeightDef, BodyShapeLegDef, BodyShapeMaleDef, BodyShapePenisDimDef, BodyShapeShoulderDef, BodyShapeVaginaDef, BodyShapeWeightDef, FeatureGrowthDef } from './types'
+import type { BodyShapeAcgDef, BodyShapeBodyFatDef, BodyShapeCircumferenceDef, BodyShapeDef, BodyShapeHeightDef, BodyShapeLegDef, BodyShapeMaleDef, BodyShapePenisDimDef, BodyShapeShapeDef, BodyShapeShoulderDef, BodyShapeVaginaDef, BodyShapeWeightDef, FeatureGrowthDef } from './types'
 import type { FeatureStateModel } from './formula'
 import * as penis from './penis'
 import * as vagina from './vagina'
+import * as shape from './shape'
 import * as height from './height'
 import * as weight from './weight'
 import * as bodyFat from './body-fat'
@@ -37,6 +38,8 @@ let bodyFatRuntime: bodyFat.BodyFatRuntime | null = null
 let shoulderRuntime: shoulder.ShoulderRuntime | null = null
 let circumferenceRuntime: circumference.CircumferenceRuntime | null = null
 let legRuntime: leg.LegRuntime | null = null
+// 女性形状分类（胸型/八字奶/阴唇形状）——写实/ACG 共用；无成长
+let shapeRuntime: shape.ShapeRuntime | null = null
 // 男性四量（独立段；按角色性别分派；女性段零改动）
 let maleHeightRuntime: height.HeightRuntime | null = null
 let maleWeightRuntime: weight.WeightRuntime | null = null
@@ -305,6 +308,19 @@ export function buildDims(): void {
     }
   }
 
+  // 注释：女性形状分类（胸型/八字奶/阴唇形状）——写实/ACG 共用同一 runtime，不复制到 ACG 段。
+  // 出生或生成即定，无 growth 段：任意年龄都等于 authored 值。
+  const shp: BodyShapeShapeDef | undefined = def?.shape
+  if (!shp?.fallback) {
+    shapeRuntime = null
+  } else {
+    shapeRuntime = {
+      sexValue: shp.sex === 'male' ? MALE : FEMALE,
+      fallback: { ...shp.fallback },
+      generation: shp.generation,
+    }
+  }
+
   const p: BodyShapePenisDimDef | undefined = def?.penis
   if (!p?.tiers || !p.model || !p.fallback) {
     penisRuntime = null
@@ -497,6 +513,18 @@ export function getVagina(): vagina.VaginaRuntime | null {
   return vaginaRuntime
 }
 
+export function getShape(): shape.ShapeRuntime | null {
+  if (!built) buildDims()
+  return shapeRuntime
+}
+
+// 形状分类按角色性别分派（默认女）；写实/ACG 同一 runtime。
+export function shapeFor(char: any): shape.ShapeRuntime | null {
+  if (!built) buildDims()
+  if (!shapeRuntime || !shape.isApplicable(char, shapeRuntime)) return null
+  return shapeRuntime
+}
+
 export function canonicalMetrics(char: any): circumference.CircumferenceMetrics | null {
   const r = circumferenceFor(char)
   if (!r || !circumference.isApplicable(char, r)) return null
@@ -619,6 +647,36 @@ export function sampleGeneratedVagina(
   }
 }
 
+// 注释：形状分类生成（胸型/八字奶/阴唇形状）——无年龄输入：不参与成长。
+export function sampleShapeFor(
+  options?: { only?: readonly shape.ShapeKey[]; rng?: () => number },
+): Partial<shape.ShapeAuthored> | null {
+  const r = getShape()
+  if (!r) {
+    errorReporter.report({
+      source: 'body-shape-system',
+      severity: 'warning',
+      message: 'generateShape: 未配置 [body_shape.shape]',
+    })
+    return null
+  }
+  return shape.sampleShapeKeys(r.generation, r.fallback, options?.only, options?.rng)
+}
+
+// 注释：把随机形状写入角色；only 只写指定键（避免局部生成覆盖其他已定值）。
+export function applyGeneratedShapeImpl(
+  charId: string,
+  options?: { only?: readonly shape.ShapeKey[]; emit?: boolean },
+): shape.ShapeMetrics | null {
+  const char = entitySystem.get('character', charId) as any
+  const r = shapeFor(char)
+  if (!char || !r) return null
+  const generated = shape.sampleShapeKeys(r.generation, r.fallback, options?.only)
+  const m = shape.setBase(char, r, generated)
+  if (m && options?.emit !== false) eventBus.emit('character:changed', { id: charId })
+  return m
+}
+
 // 注释：围度生成——读该角色的四量定型基准（身高/体重/体脂率%/肩宽 cm）→ 独立围度算法库。
 export function sampleGeneratedCircumference(
   char: any,
@@ -675,6 +733,7 @@ export function resetDims(): void {
   shoulderRuntime = null
   circumferenceRuntime = null
   legRuntime = null
+  shapeRuntime = null
   maleHeightRuntime = null
   maleWeightRuntime = null
   maleBodyFatRuntime = null
@@ -983,6 +1042,8 @@ export function generateAcgInitialsImpl(
       外段收缩系数: vg.外段收缩系数,
     })
   }
+  // 形状分类与数值算法无关：胸型/八字奶/阴唇形状一次生成（无成长），随后只发一次 changed。
+  applyGeneratedShapeImpl(charId, { emit: false })
   eventBus.emit('character:changed', { id: charId })
   return { ...g, 模式: 'ACG' }
 }
@@ -1062,6 +1123,7 @@ export interface BodySnapshotAtAge {
   围度: circumference.CircumferenceMetrics | null
   阴茎: penis.PenisMetrics | null
   阴道: vagina.VaginaMetrics | null
+  形状: shape.ShapeMetrics | null
 }
 
 export function getBodyAtAgeImpl(charId: string, age: number): BodySnapshotAtAge | null {
@@ -1081,6 +1143,7 @@ export function getBodyAtAgeImpl(charId: string, age: number): BodySnapshotAtAge
   const rl = getLeg()
   const rp = getPenis()
   const rv = getVagina()
+  const rshape = shapeFor(probe)
   return {
     年龄: age,
     模式: modeOf(probe),
@@ -1092,6 +1155,7 @@ export function getBodyAtAgeImpl(charId: string, age: number): BodySnapshotAtAge
     围度: rc ? circumference.getMetrics(probe, rc) : null,
     阴茎: rp ? penis.getMetrics(probe, rp) : null,
     阴道: rv ? vagina.getMetrics(probe, rv) : null,
+    形状: rshape ? shape.getMetrics(probe, rshape) : null,
   }
 }
 

@@ -32,7 +32,7 @@ const S_KEY = '性兴奋度'
 const PI = Math.PI
 const MIN_CM = 0.1
 
-const AUTH_KEYS = ['定型基准长度', '定型基准围度', '长度膨胀系数', '围度膨胀系数', '最大硬度'] as const
+const AUTH_KEYS = ['定型基准长度', '定型基准围度', '长度膨胀系数', '围度膨胀系数', '最大硬度', '持久度', '恢复力'] as const
 export type AuthoredKey = typeof AUTH_KEYS[number]
 
 export interface PenisRuntime {
@@ -51,6 +51,8 @@ export interface PenisAuthored {
   长度膨胀系数: number
   围度膨胀系数: number
   最大硬度: number
+  持久度: number
+  恢复力: number
 }
 
 export interface PenisMetrics {
@@ -83,6 +85,8 @@ export interface PenisMetrics {
   性兴奋度: number
   相对硬度: number
   当前硬度: number
+  持久度: number
+  恢复力: number
   档名: string | null
   基准档名: string | null
 }
@@ -117,11 +121,14 @@ function readAge(char: any): number | null {
 function isValid(key: AuthoredKey, v: any): v is number {
   if (typeof v !== 'number' || !Number.isFinite(v)) return false
   if (key === '长度膨胀系数' || key === '围度膨胀系数') return v >= 1
+  if (key === '持久度' || key === '恢复力') return v >= 0 && v <= 100
   return v > 0
 }
 
 function reportInvalid(char: any, key: AuthoredKey, v: any): void {
-  const rule = key === '长度膨胀系数' || key === '围度膨胀系数' ? '需 ≥ 1' : '需 > 0'
+  const rule = key === '长度膨胀系数' || key === '围度膨胀系数'
+    ? '需 ≥ 1'
+    : key === '持久度' || key === '恢复力' ? '需在 [0, 100]' : '需 > 0'
   warnOnce(char, `${key}=${String(v)} 非法（${rule}），使用 fallback`)
 }
 
@@ -203,6 +210,8 @@ function compute(char: any, r: PenisRuntime, a: PenisAuthored, s: number): Penis
     性兴奋度: s,
     相对硬度: s,
     当前硬度: a.最大硬度 * s / 100,
+    持久度: a.持久度,
+    恢复力: a.恢复力,
     档名: tierOf(r.tier, nl),
     基准档名: tierOf(r.tier, normalMaxFromReference(a.定型基准长度, a.长度膨胀系数, m.length, m)),
   }

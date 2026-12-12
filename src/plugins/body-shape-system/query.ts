@@ -17,16 +17,17 @@ import * as generate from './generate'
 import * as acg from './acg'
 import {
   CIRC_ADJUST, adjustBustHip, acgGeneratedBodyFatResult, acgGeneratedShoulderResult,
-  acgGeneratedWeightResult, applyAcgDesignImpl, bodyFatFor, bodyFatRuntimeBySex,
+  acgGeneratedWeightResult, applyAcgDesignImpl, applyGeneratedShapeImpl, bodyFatFor, bodyFatRuntimeBySex,
   checkMaleComposition, circumferenceFor, diagnoseImpl, generateAcgInitialsImpl, generateMaleInitialsImpl,
   getAdultProjection, getAnchorAgeValue, getBustValue, getBodyAtAgeImpl, getGrowthModeValue, getGrowthTimingValue, getHipValue, getLeg,
   type GeneratedMaleInitials, type MaleCompositionVerdict,
   getPenis, getShapeModeValue, getVagina, heightFor, heightRuntimeBySex, isAcgFemale,
-  modeOf, readBaseAge, sexOf,
+  modeOf, readBaseAge, sampleShapeFor, sexOf,
   legFor, sampleGeneratedCircumference, sampleGeneratedLeg, sampleGeneratedPenis,
   sampleGeneratedVagina, setAnchorAgeValue, setBustValue, setGrowthModeValue, setGrowthTimingValue, setHipValue, setShapeModeValue,
-  shoulderFor, shoulderRuntimeBySex, weightFor, weightRuntimeBySex,
+  shoulderFor, shoulderRuntimeBySex, weightFor, weightRuntimeBySex, shapeFor,
 } from './runtime'
+import * as shape from './shape'
 import { resolvePath } from './resolve-path'
 
 export const bodyShapeQuery: any = {
@@ -444,11 +445,13 @@ export const bodyShapeQuery: any = {
       const char = entitySystem.get('character', charId) as any
       const r = circumferenceFor(char)
       if (!r || !char) return null
-      const g = sampleGeneratedCircumference(char, r, options)
-      if (!g) return null
-      circumference.applyGenerated(char, g)
-      eventBus.emit('character:changed', { id: charId })
-      return circumference.getMetrics(char, r)
+      const g = sampleGeneratedCircumference(char, r, options)
+      if (!g) return null
+      circumference.applyGenerated(char, g)
+      // 胸型/八字奶属于形状分类（无成长）；与胸围数值一起随机生成。
+      applyGeneratedShapeImpl(charId, { only: ['胸型', '八字奶'], emit: false })
+      eventBus.emit('character:changed', { id: charId })
+      return circumference.getMetrics(char, r)
     },
     setCircumferenceBase: (
       charId: string,
@@ -586,13 +589,15 @@ export const bodyShapeQuery: any = {
       if (!r || !char) return null
       const g = sampleGeneratedPenis(r, options)
       if (!g) return null
-      const m = penis.setBase(char, r, {
-        定型基准长度: g.定型基准长度,
-        定型基准围度: g.定型基准围度,
-        长度膨胀系数: g.长度膨胀系数,
-        围度膨胀系数: g.围度膨胀系数,
-        最大硬度: g.最大硬度,
-      })
+      const m = penis.setBase(char, r, {
+        定型基准长度: g.定型基准长度,
+        定型基准围度: g.定型基准围度,
+        长度膨胀系数: g.长度膨胀系数,
+        围度膨胀系数: g.围度膨胀系数,
+        最大硬度: g.最大硬度,
+        持久度: g.持久度,
+        恢复力: g.恢复力,
+      })
       if (m) eventBus.emit('character:changed', { id: charId })
       return m
     },
@@ -700,22 +705,48 @@ export const bodyShapeQuery: any = {
     },
     generateVagina: (options?: generate.GenerateVaginaOptions): generate.GeneratedVagina | null =>
       sampleGeneratedVagina(getVagina(), options),
-    applyGeneratedVagina: (charId: string, options?: generate.GenerateVaginaOptions): vagina.VaginaMetrics | null => {
-      const r = getVagina()
-      const char = entitySystem.get('character', charId) as any
-      if (!r || !char) return null
-      const g = sampleGeneratedVagina(r, options)
-      if (!g) return null
-      const m = vagina.setBase(char, r, {
-        定型基准静息深度: g.定型基准静息深度,
-        定型基准静息腔径: g.定型基准静息腔径,
-        深度膨胀系数: g.深度膨胀系数,
-        内段膨胀系数: g.内段膨胀系数,
-        外段收缩系数: g.外段收缩系数,
-      })
-      if (m) eventBus.emit('character:changed', { id: charId })
-      return m
-    },
+    applyGeneratedVagina: (charId: string, options?: generate.GenerateVaginaOptions): vagina.VaginaMetrics | null => {
+      const r = getVagina()
+      const char = entitySystem.get('character', charId) as any
+      if (!r || !char) return null
+      const g = sampleGeneratedVagina(r, options)
+      if (!g) return null
+      const m = vagina.setBase(char, r, {
+        定型基准静息深度: g.定型基准静息深度,
+        定型基准静息腔径: g.定型基准静息腔径,
+        深度膨胀系数: g.深度膨胀系数,
+        内段膨胀系数: g.内段膨胀系数,
+        外段收缩系数: g.外段收缩系数,
+      })
+      if (m) {
+        // 阴唇形状属于形状分类（无成长）；与阴道数值一起随机生成。
+        applyGeneratedShapeImpl(charId, { only: ['阴唇形状'], emit: false })
+        eventBus.emit('character:changed', { id: charId })
+      }
+      return m
+    },
+
+    // ── 女性形状分类（胸型/八字奶/阴唇形状；生成即定，不参与成长；写实/ACG 共用）──
+    getShapeMetrics: (charId: string): shape.ShapeMetrics | null => {
+      const char = entitySystem.get('character', charId) as any
+      const r = shapeFor(char)
+      if (!r || !char) return null
+      return shape.getMetrics(char, r)
+    },
+    setShapeBase: (charId: string, patch: Partial<shape.ShapeAuthored>): shape.ShapeMetrics | null => {
+      const char = entitySystem.get('character', charId) as any
+      const r = shapeFor(char)
+      if (!r || !char) return null
+      const m = shape.setBase(char, r, patch)
+      if (m) eventBus.emit('character:changed', { id: charId })
+      return m
+    },
+    generateShape: (options?: { only?: readonly shape.ShapeKey[] }): Partial<shape.ShapeAuthored> | null =>
+      sampleShapeFor(options),
+    applyGeneratedShape: (
+      charId: string,
+      options?: { only?: readonly shape.ShapeKey[] },
+    ): shape.ShapeMetrics | null => applyGeneratedShapeImpl(charId, options),
 
     // ── 增量写 ──
     // dim: bust/hip（胸/臀）| height（身高定型基准）| weight（体重定型基准）| body_fat（体脂率定型基准）| shoulder（肩宽定型基准）| penis_length/penis_diameter（阴茎，内容面单位）
@@ -871,9 +902,10 @@ export interface BodySnapshot {
   shoulder: shoulder.ShoulderMetrics | null
   circumference: circumference.CircumferenceMetrics | null
   leg: leg.LegMetrics | null
-  penis: penis.PenisMetrics | null
-  penisSizeRank: number | null
-  vagina: vagina.VaginaMetrics | null
+  penis: penis.PenisMetrics | null
+  penisSizeRank: number | null
+  vagina: vagina.VaginaMetrics | null
+  shape: shape.ShapeMetrics | null
   excitement: number | null
   bust: number | null
   hip: number | null
@@ -898,6 +930,7 @@ export function getSnapshot(charId: string, options?: SnapshotOptions): BodySnap
   const rl = legFor(char)
   const rp = getPenis()
   const rv = getVagina()
+  const rshape = shapeFor(char)
   const sex = sexOf(char)
   return {
     id: charId,
@@ -913,6 +946,7 @@ export function getSnapshot(charId: string, options?: SnapshotOptions): BodySnap
     penis: want('penis') && rp ? penis.getMetrics(char, rp) : null,
     penisSizeRank: want('penisSizeRank') && rp ? penis.getSizeRank(char, rp) : null,
     vagina: want('vagina') && rv ? vagina.getMetrics(char, rv) : null,
+    shape: want('shape') && rshape ? shape.getMetrics(char, rshape) : null,
     excitement: want('excitement') && rp ? penis.readExcitement(char, rp) : null,
     bust: want('bust') ? getBustValue(charId) : null,
     hip: want('hip') ? getHipValue(charId) : null,

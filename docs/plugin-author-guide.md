@@ -275,11 +275,20 @@ ctx.api.call('character', 'spawnCharacter', templateId, atLocation, overrides?) 
 ```typescript
 ctx.api.call('body-shape', 'getSnapshot', charId, { only? })    // → BodySnapshot | null
 //   一次取全：mode/sex/age/height/weight/bodyFat/shoulder/circumference/leg/
-//   penis/penisSizeRank/vagina/excitement/bust/hip/growthTiming
+//   penis/penisSizeRank/vagina/shape/excitement/bust/hip/growthTiming
 //   only: 只计算指定字段（其余 null）——热路径只读单项时用，避免全维度计算
 ctx.api.call('body-shape', 'resolvePath', segments, ctx)        // 条件代理 body_shape.* 的转发目标（一般不用手调）
 ctx.api.call('body-shape', 'diagnose', charId)                  // → ProjectionDiagnostic[]（只读投影/相关性诊断；同时报告 warning）
 ```
+
+形状分类（无年龄成长；写实/ACG 共用；低层库面 `bodyShapeQuery.*`）：
+
+| 方法 | 返回 | 说明 |
+|---|---|---|
+| `getShapeMetrics(charId)` | ShapeMetrics \| null | 胸型/八字奶/阴唇形状 |
+| `setShapeBase(charId, patch)` | ShapeMetrics \| null | 写形状分类（发 `character:changed`） |
+| `generateShape({ only? })` | Partial<ShapeAuthored> \| null | 纯随机生成（不写实体） |
+| `applyGeneratedShape(charId, { only? })` | ShapeMetrics \| null | 生成并写入（发 `character:changed`） |
 
 定型锚点 / 成长策略（低层库面 `bodyShapeQuery.*`，非跨插件契约；`diagnose` 同时是公共 API）：
 
@@ -291,7 +300,7 @@ ctx.api.call('body-shape', 'diagnose', charId)                  // → Projectio
 | `setGrowthMode(charId, mode)` | mode \| null | 写成长模式（发 `character:changed`） |
 | `getAdultProjection(charId)` | Record<string, { value, clamped, ceiling }> \| null | 只读成年投影 |
 
-- 条件：`body_shape.{id}.定型年龄`、`body_shape.{id}.成长模式`、`body_shape.{id}.成年投影.{channel}`（`.上限` / `.受限`）。
+- 条件：`body_shape.{id}.定型年龄`、`body_shape.{id}.成长模式`、`body_shape.{id}.成年投影.{channel}`（`.上限` / `.受限`）、`body_shape.{id}.形状.{胸型|八字奶|阴唇形状}`、`body_shape.{id}.阴茎.{持久度|恢复力}`。
 
 > 低层逐字段 getter/setter 仍以 `bodyShapeQuery` 从插件模块导出，供算法测试与插件内部使用；
 > 它们不再是跨插件的运行时 API 契约（避免几十个字段变成稳定接口）。

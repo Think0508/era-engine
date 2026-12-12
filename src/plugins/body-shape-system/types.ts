@@ -37,6 +37,8 @@ export interface BodyShapePenisFallbackDef {
   长度膨胀系数: number  // ≥ 1（正常最大 / 疲软）
   围度膨胀系数: number  // ≥ 1（正常最大 / 疲软）
   最大硬度: number      // gf，S=100 的绝对硬度
+  持久度: number        // 0–100 软区间，默认 50；越高越持久（越低越早泄）
+  恢复力: number        // 0–100 软区间，默认 50；越高射精后恢复越快（不应期越短）
 }
 
 // 注释：随机生成（成人通用）——五个初始量在出生时一次抽定，儿童/成人共用。
@@ -60,6 +62,16 @@ export interface PenisHardnessGenDef {
   main: { mean: number; sd: number; min: number; max: number }
   exception: { min: number; max: number }
 }
+export interface TraitGenerationDef {
+  mean: number
+  sd: number
+  min: number
+  max: number
+}
+export interface PenisTraitGenerationDef {
+  持久度: TraitGenerationDef
+  恢复力: TraitGenerationDef
+}
 export interface PenisGenerationDef {
   population_weights: Record<string, number>
   tail_mode: boolean
@@ -74,6 +86,7 @@ export interface PenisGenerationDef {
   kL: PenisCoefficientGenDef
   kC: PenisCoefficientGenDef
   hardness: PenisHardnessGenDef
+  traits?: PenisTraitGenerationDef  // 有界性功能特征（0–100）；不随年龄成长
 }
 
 // 注释：通用成长契约（每 feature 独立）——
@@ -510,6 +523,31 @@ export interface BodyShapeProjectionDef {
   limits?: Record<string, BodyShapeProjectionLimitDef>
 }
 
+// 注释：女性形状分类（胸型/八字奶/阴唇形状）——出生或生成即定，全年龄不变（不参与成长）；
+// 写实/ACG 共用同一套数据与算法。胸型存基础三型（水滴/圆润/竹笋），大小只影响显示名；
+// 八字奶是基础三型之外都可能存在的外扩布尔值。
+export interface ShapeFallbackDef {
+  胸型: string
+  八字奶: boolean
+  阴唇形状: string
+}
+export interface BreastShapeGenerationDef {
+  type_weights: Record<string, number>
+  outer_prob: number
+}
+export interface LabiaShapeGenerationDef {
+  weights: Record<string, number>
+}
+export interface ShapeGenerationDef {
+  breast: BreastShapeGenerationDef
+  labia: LabiaShapeGenerationDef
+}
+export interface BodyShapeShapeDef {
+  sex?: 'female' | 'male'
+  fallback?: ShapeFallbackDef
+  generation?: ShapeGenerationDef
+}
+
 export interface BodyShapeDef {
   sex_to_apply?: 'female' | 'male'   // 性别闸（缺省 female）；本引擎 性别 1=男 2=女
   default_mode?: BodyShapeMode       // 写实/ACG 默认模式（缺省 写实）；角色 body_shape.模式 覆盖
@@ -523,6 +561,7 @@ export interface BodyShapeDef {
   leg?: BodyShapeLegDef         // 腿长：身高锚点 × 腿身比 D 因子 + 0–15 成长；15 岁成熟
   male?: BodyShapeMaleDef       // 男性四量：独立段，按角色性别分派；女性段零改动
   acg?: BodyShapeAcgDef         // ACG 女角色：独立段，按模式分派；写实段零改动
+  shape?: BodyShapeShapeDef     // 女性形状分类（胸型/八字奶/阴唇形状）：生成即定，无成长；写实/ACG 共用
   penis?: BodyShapePenisDimDef  // 阴茎：定型基准 + 膨胀系数 + 最大硬度；normal max 档派生镜像
   vagina?: BodyShapeVaginaDef   // 阴道：定型基准静息值 + 三系数 + 状态；成年/儿童按各自成长数据
 }

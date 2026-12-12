@@ -5,7 +5,9 @@ import { isNum, isPair } from './primitives'
 // 注释：结构键清单（中文键名集中声明，避免内联数组字面量被属性扫描器误判为索引访问）。
 const VAGINA_FALLBACK_NUM_KEYS = ['定型基准静息深度', '定型基准静息腔径', '深度膨胀系数', '内段膨胀系数', '外段收缩系数'] as const
 const CIRCUMFERENCE_POSITIVE_KEYS = ['下胸围', '腰围', '臀围', '大腿围', '臀凸比'] as const
-export const PENIS_FALLBACK_NUM_KEYS = ['定型基准长度', '定型基准围度', '长度膨胀系数', '围度膨胀系数', '最大硬度'] as const
+export const PENIS_FALLBACK_NUM_KEYS = ['定型基准长度', '定型基准围度', '长度膨胀系数', '围度膨胀系数', '最大硬度', '持久度', '恢复力'] as const
+// 持久度/恢复力：0–100 有界性功能特征（无 growth 通道）
+export const PENIS_TRAIT_KEYS = ['持久度', '恢复力'] as const
 
 export const weightsSumTo1 = (w: Record<string, any>): boolean => {
   let sum = 0
@@ -102,6 +104,28 @@ export const validateGeneration = (g: any, path: string): void => {
   if (h.high_tail.min < hMain.min) throw new Error(`${path}: [body_shape.penis.generation.hardness.high_tail] 下限需 >= 主体下限 ${hMain.min}`)
   if (h.high_tail.min > hMain.max) throw new Error(`${path}: [body_shape.penis.generation.hardness.high_tail] 下限需 <= 主体上限 ${hMain.max}（与主体相接/重叠）`)
   if (h.high_tail.max < hMain.max) throw new Error(`${path}: [body_shape.penis.generation.hardness.high_tail] 上限需 >= 主体上限 ${hMain.max}`)
+  // 持久度/恢复力：0–100 有界性功能特征；不进入 growth 通道
+  if (g.traits !== undefined) {
+    if (!g.traits || typeof g.traits !== 'object' || Array.isArray(g.traits)) {
+      throw new Error(`${path}: [body_shape.penis.generation.traits] 必须是表`)
+    }
+    for (const k of PENIS_TRAIT_KEYS) {
+      const t: any = g.traits[k]
+      if (!t || typeof t !== 'object' || Array.isArray(t)) {
+        throw new Error(`${path}: [body_shape.penis.generation.traits.${k}] 必须是表（mean/sd/min/max）`)
+      }
+      for (const key of ['mean', 'sd', 'min', 'max']) {
+        if (!isNum(t[key])) throw new Error(`${path}: [body_shape.penis.generation.traits.${k}] ${key} 必须是有限数字`)
+      }
+      if (!(t.sd > 0)) throw new Error(`${path}: [body_shape.penis.generation.traits.${k}] sd 必须 > 0`)
+      if (!(t.min >= 0 && t.max <= 100 && t.min < t.max)) {
+        throw new Error(`${path}: [body_shape.penis.generation.traits.${k}] 需 0 ≤ min < max ≤ 100`)
+      }
+      if (!(t.mean >= t.min && t.mean <= t.max)) {
+        throw new Error(`${path}: [body_shape.penis.generation.traits.${k}] mean 需在 [min, max] 内`)
+      }
+    }
+  }
 }
 // 注释：通用成长契约校验——每 feature 自己的 age_start/age_mature/factors 通道表；
 // 不读取其他 feature 的阈值。channels 必填，optional 可缺省（如女性 width 缺省=深度）。
@@ -519,6 +543,65 @@ export const validateMale = (m: any, path: string): void => {
   if (m.weight) validateWeight(m.weight, mp)
   if (m.body_fat) validateBodyFat(m.body_fat, mp)
   if (m.shoulder) validateShoulder(m.shoulder, mp)
+}
+
+// 注释：形状分类权重表——非空、每项 ≥0、和 ≈1。
+const validateShapeWeights = (w: any, label: string, path: string): void => {
+  if (!w || typeof w !== 'object' || Array.isArray(w) || Object.keys(w).length === 0) {
+    throw new Error(`${path}: [body_shape.shape.generation.${label}] 必须是非空表（形状名 → 权重）`)
+  }
+  for (const [name, v] of Object.entries(w as Record<string, any>)) {
+    if (typeof name !== 'string' || !name) throw new Error(`${path}: [body_shape.shape.generation.${label}] 形状名不能为空`)
+    if (!isNum(v) || v < 0) throw new Error(`${path}: [body_shape.shape.generation.${label}] '${name}' 权重必须 ≥ 0`)
+  }
+  if (!weightsSumTo1(w as Record<string, any>)) {
+    throw new Error(`${path}: [body_shape.shape.generation.${label}] 权重之和必须 ≈ 1`)
+  }
+}
+
+// 注释：女性形状分类（胸型/八字奶/阴唇形状）——fallback 三键 + 生成权重；无 growth 段。
+export const validateShape = (s: any, path: string): void => {
+  if (s.sex !== undefined && s.sex !== 'female' && s.sex !== 'male') {
+    throw new Error(`${path}: [body_shape.shape] 的 sex 仅支持 female/male`)
+  }
+  const fb: any = s.fallback
+  if (!fb || typeof fb !== 'object' || Array.isArray(fb)) {
+    throw new Error(`${path}: [body_shape.shape] 缺少 fallback 段（胸型/八字奶/阴唇形状）`)
+  }
+  if (typeof fb.胸型 !== 'string' || !fb.胸型) {
+    throw new Error(`${path}: [body_shape.shape.fallback] 胸型 必须是非空字符串`)
+  }
+  if (typeof fb.八字奶 !== 'boolean') {
+    throw new Error(`${path}: [body_shape.shape.fallback] 八字奶 必须是 boolean`)
+  }
+  if (typeof fb.阴唇形状 !== 'string' || !fb.阴唇形状) {
+    throw new Error(`${path}: [body_shape.shape.fallback] 阴唇形状 必须是非空字符串`)
+  }
+  const g: any = s.generation
+  if (g !== undefined) {
+    if (!g || typeof g !== 'object' || Array.isArray(g)) {
+      throw new Error(`${path}: [body_shape.shape.generation] 必须是表`)
+    }
+    const breast: any = g.breast
+    if (!breast || typeof breast !== 'object' || Array.isArray(breast)) {
+      throw new Error(`${path}: [body_shape.shape.generation.breast] 必须是表`)
+    }
+    if (!isNum(breast.outer_prob) || breast.outer_prob < 0 || breast.outer_prob > 1) {
+      throw new Error(`${path}: [body_shape.shape.generation.breast] outer_prob 需在 [0, 1]`)
+    }
+    validateShapeWeights(breast.type_weights, 'breast.type_weights', path)
+    if (!Object.prototype.hasOwnProperty.call(breast.type_weights, fb.胸型)) {
+      throw new Error(`${path}: [body_shape.shape.fallback] 胸型 '${fb.胸型}' 不在 generation.breast.type_weights 中`)
+    }
+    const labia: any = g.labia
+    if (!labia || typeof labia !== 'object' || Array.isArray(labia)) {
+      throw new Error(`${path}: [body_shape.shape.generation.labia] 必须是表`)
+    }
+    validateShapeWeights(labia.weights, 'labia.weights', path)
+    if (!Object.prototype.hasOwnProperty.call(labia.weights, fb.阴唇形状)) {
+      throw new Error(`${path}: [body_shape.shape.fallback] 阴唇形状 '${fb.阴唇形状}' 不在 generation.labia.weights 中`)
+    }
+  }
 }
 
 // 注释：ACG 段——身高 tiers/fallback/generation/growth；体重 BMI 规则；体脂 classes；

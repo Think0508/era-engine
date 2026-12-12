@@ -218,6 +218,28 @@ export const mergeLeg = (prev: any, raw: any, path: string): any => {
   return out
 }
 
+// 注释：女性形状分类（无 tiers）——sex 标量覆盖，fallback 字段级，generation 递归合并。
+export const mergeShape = (prev: any, raw: any, path: string): any => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error(`${path}: [body_shape.shape] 必须是表`)
+  }
+  const out: any = { ...(prev ?? {}) }
+  if (raw.sex !== undefined) out.sex = raw.sex
+  if (raw.fallback !== undefined) {
+    if (!raw.fallback || typeof raw.fallback !== 'object' || Array.isArray(raw.fallback)) {
+      throw new Error(`${path}: [body_shape.shape.fallback] 必须是表`)
+    }
+    out.fallback = { ...(prev?.fallback ?? {}), ...raw.fallback }
+  }
+  if (raw.generation !== undefined) {
+    if (!raw.generation || typeof raw.generation !== 'object' || Array.isArray(raw.generation)) {
+      throw new Error(`${path}: [body_shape.shape.generation] 必须是表`)
+    }
+    out.generation = deepMergePenis(prev?.generation, raw.generation)
+  }
+  return out
+}
+
 // 注释：男性四量——各子段字段级合并（身高档位沿用女性共享 tier 表；子段复用对应 merge）。
 export const mergeMale = (prev: any, raw: any, path: string): any => {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {

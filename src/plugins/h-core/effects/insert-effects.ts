@@ -12,6 +12,7 @@ import { eventBus } from '../../../core/event-bus'
 import { errorReporter } from '../../../core/error-reporter'
 import { insertPositionToBodyCid } from '../settle/orgasm'
 import { addEja, getEja } from '../settle/eja'
+import { getHConfig } from '../load-config'
 
 // 引擎插入码：0=V 1=A 2=U 3=W 4=M（h_state.insert_position）
 const INSERT_POSITION_MAP: Record<string, number> = {
@@ -132,6 +133,24 @@ export function registerInsertEffects(): void {
     const cur = await getEja(id)
     const delta = Math.floor((execCtx._timeCost ?? 10) + 10 + cur * 0.4)
     await addEja(id, delta)
+    return true
+  })
+
+  // 44 ADD_SMALL_P_FEEL_TARGET（目标少量 P 快/射精欲）——erArk default.py:3219：
+  // 目标射精欲 += int((time_cost + baseValue) × ability表[目标.阴茎感度])
+  effectTypeRegistry.register('eja_add_target', async (_p: any, execCtx: any) => {
+    if (!canApply(execCtx)) return true
+    const tc = execCtx._timeCost ?? 10
+    const baseValue = Number(_p.baseValue ?? 0)
+    const tbl = getHConfig().ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
+    for (const id of execCtx._targetIds as string[]) {
+      const ch = entitySystem.get('character', id) as any
+      if (!ch) continue
+      const lv = ch.abilities?.['阴茎感度']?.level ?? 0
+      const adj = tbl[Math.min(Math.max(0, lv), 10)] ?? 4.0
+      const delta = Math.floor((tc + baseValue) * adj)
+      if (delta > 0) await addEja(id, delta)
+    }
     return true
   })
 

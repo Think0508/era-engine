@@ -537,7 +537,7 @@ export function registerInstructPremises(registry: any): void {
   registry.registerPremise('PL_SEMEN_G_2', () => plSemenTotal() > 2)
   registry.registerPremise('PL_SEMEN_L_100', () => plSemenTotal() < 100)
   registry.registerPremise('PL_SEMEN_GE_100', () => plSemenTotal() >= 100)
-  // 注释：PL_PENIS_SEMEN_DIRTY / PL_PENIS_NOT_SEMEN_DIRTY 由 h-ejaculation 注册
+  // 注释：PL_PENIS_SEMEN_DIRTY / PL_PENIS_NOT_SEMEN_DIRTY 由 h-arousal 注册
   // （阴茎精液污浊的所有者）——此处不得重复注册。
 
   // ── 逆推前提（erArk handle_premise_H.py:2031-2044）──

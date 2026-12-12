@@ -5,7 +5,9 @@ import { isNum, isPair } from './primitives'
 // 注释：结构键清单（中文键名集中声明，避免内联数组字面量被属性扫描器误判为索引访问）。
 const VAGINA_FALLBACK_NUM_KEYS = ['定型基准静息深度', '定型基准静息腔径', '深度膨胀系数', '内段膨胀系数', '外段收缩系数'] as const
 const CIRCUMFERENCE_POSITIVE_KEYS = ['下胸围', '腰围', '臀围', '大腿围', '臀凸比'] as const
-export const PENIS_FALLBACK_NUM_KEYS = ['定型基准长度', '定型基准围度', '长度膨胀系数', '围度膨胀系数', '最大硬度'] as const
+// 0–100 有界功能特征（持久度/恢复力）：fallback 与 generation.traits 共用同一键集。
+export const PENIS_BOUNDED_KEYS = ['持久度', '恢复力'] as const
+export const PENIS_FALLBACK_NUM_KEYS = ['定型基准长度', '定型基准围度', '长度膨胀系数', '围度膨胀系数', '最大硬度', '持久度', '恢复力'] as const
 
 export const weightsSumTo1 = (w: Record<string, any>): boolean => {
   let sum = 0
@@ -102,6 +104,27 @@ export const validateGeneration = (g: any, path: string): void => {
   if (h.high_tail.min < hMain.min) throw new Error(`${path}: [body_shape.penis.generation.hardness.high_tail] 下限需 >= 主体下限 ${hMain.min}`)
   if (h.high_tail.min > hMain.max) throw new Error(`${path}: [body_shape.penis.generation.hardness.high_tail] 下限需 <= 主体上限 ${hMain.max}（与主体相接/重叠）`)
   if (h.high_tail.max < hMain.max) throw new Error(`${path}: [body_shape.penis.generation.hardness.high_tail] 上限需 >= 主体上限 ${hMain.max}`)
+  // 持久度/恢复力：0–100 有界功能特征（可缺省 = 生成时确定性 50）。
+  if (g.traits) {
+    for (const k of Object.keys(g.traits)) {
+      if (!(PENIS_BOUNDED_KEYS as readonly string[]).includes(k)) {
+        throw new Error(`${path}: [body_shape.penis.generation.traits.${k}] 未知键（只允许 ${PENIS_BOUNDED_KEYS.join('/')}）`)
+      }
+    }
+    for (const k of PENIS_BOUNDED_KEYS) {
+      const t: any = g.traits[k]
+      if (!t || !isNum(t.mean) || !isNum(t.sd) || !isNum(t.min) || !isNum(t.max)) {
+        throw new Error(`${path}: [body_shape.penis.generation.traits.${k}] 需 mean/sd/min/max`)
+      }
+      if (!(t.sd > 0)) throw new Error(`${path}: [body_shape.penis.generation.traits.${k}] sd 必须 > 0`)
+      if (!(t.min < t.max && t.min >= 0 && t.max <= 100)) {
+        throw new Error(`${path}: [body_shape.penis.generation.traits.${k}] 需 0 ≤ min < max ≤ 100`)
+      }
+      if (!(t.mean >= t.min && t.mean <= t.max)) {
+        throw new Error(`${path}: [body_shape.penis.generation.traits.${k}] mean 需在 [min, max] 内`)
+      }
+    }
+  }
 }
 // 注释：通用成长契约校验——每 feature 自己的 age_start/age_mature/factors 通道表；
 // 不读取其他 feature 的阈值。channels 必填，optional 可缺省（如女性 width 缺省=深度）。

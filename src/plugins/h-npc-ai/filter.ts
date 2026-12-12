@@ -86,7 +86,7 @@ function matchesPart(cmd: CommandDef, partTags: string[]): boolean {
 // 注释：前提评估（非严格——未知 erark 前提跳过，与 UI evaluatePremises 一致）
 function passesPremises(cmd: CommandDef, targetCharId: string): boolean {
   if (!cmd.premises || cmd.premises.length === 0) return true
-  return conditionEngine.evaluatePremises(cmd.premises, { ...gameContext.getContext(), selectedCharacterId: targetCharId })
+  return conditionEngine.evaluatePremises(cmd.premises, { ...gameContext.getContext(), selectedCharacterId: targetCharId, sourceId: targetCharId })
 }
 
 // 注释：条件表达式评估（与 command-executor 运行时同上下文——condition 不满足的指令
@@ -96,7 +96,7 @@ function passesPremises(cmd: CommandDef, targetCharId: string): boolean {
 function passesCondition(cmd: CommandDef, targetCharId: string): boolean {
   if (!cmd.condition) return true
   try {
-    return conditionEngine.evaluate(cmd.condition, { ...gameContext.getContext(), selectedCharacterId: targetCharId })
+    return conditionEngine.evaluate(cmd.condition, { ...gameContext.getContext(), selectedCharacterId: targetCharId, sourceId: targetCharId })
   } catch {
     return false
   }

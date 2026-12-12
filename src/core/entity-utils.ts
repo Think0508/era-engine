@@ -26,6 +26,9 @@ export const ATTR = {
   SKIN: '皮肤', BREAST: '胸部', CLITORIS: '阴蒂', PENIS: '阴茎',
   VAGINA: '阴道', ANUS: '后穴', URETHRA: '尿道', WOMB: '子宫', THROAT: '口喉', MIND: '心理',
   LUBE: '润滑', LEARN: '习得', DEFERENCE: '恭顺', FONDNESS: '好意',
+  // 兴奋度 ≠ 欲情：兴奋度是跨模式持久累积的唤起枢纽（0–100，h-arousal 拥有），
+  // 欲情是 H/日常行动的参数（判定修正源），两者不是同一属性。
+  AROUSAL_STATE: '兴奋度',
   AROUSAL: '欲情', PLEASURE: '快乐', ANTICIPATION: '先导', OBEDIENCE: '屈服',
   SHAME: '羞耻', PAIN: '苦痛', FEAR: '恐怖', DEPRESSION: '抑郁', RESENTMENT: '反感',
   SUPERIORITY: '优越',

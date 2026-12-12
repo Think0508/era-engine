@@ -4,7 +4,7 @@
 //          canonical = 围度.胸围/臀围 当前值；“大/小”由内容直接用数值区间判断。
 //   性别闸：男/未写性别 → 一律跳过（返回 null，零写入）
 //   双向 set：setBust/setHip → 写围度当前值 + 发 character:changed
-//   阴茎：五个初始量（定型基准长度/围度 + 系数 + 最大硬度）；当前 = 潜在 × 年龄因子；S 派生当前长度/直径/硬度；档位=当前正常最大
+//   阴茎：初始量（定型基准长度/围度 + 系数 + 最大硬度 + 持久度/恢复力）；当前 = 潜在 × 年龄因子；S 派生当前长度/直径/硬度；档位=当前正常最大
 
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest'
 import { entitySystem } from '../../core/entity-system'
@@ -250,7 +250,7 @@ describe('body-shape-system 身材系统', () => {
     expect(conditionEngine.evaluate('body_shape.selected.胸围 >= 90', ctx)).toBe(false)
   })
 
-  // ── 阴茎（五个初始量 + 年龄因子；当前 = 潜在 × 因子；S 派生）──
+  // ── 阴茎（初始量 + 年龄因子；当前 = 潜在 × 因子；S 派生）──
   it('阴茎：性别闸（女）→ null 且零写入', async () => {
     makeChar('jf')   // 女
     expect(await bodyShapeQuery.getPenisMetrics('jf')).toBeNull()
@@ -258,7 +258,7 @@ describe('body-shape-system 身材系统', () => {
     expect((entitySystem.get('character', 'jf') as any).body_shape?.['阴茎']).toBeUndefined()
   })
 
-  it('阴茎：男懒物化 → fallback 五数 + 正常最大档 + rank API（无随机、无镜像）', async () => {
+  it('阴茎：男懒物化 → fallback 初始量 + 正常最大档 + rank API（无随机、无镜像）', async () => {
     makeChar('jm', { base: { 性别: 1 } })
     const m = await bodyShapeQuery.getPenisMetrics('jm')
     expect(m.定型基准长度).toBe(11)
@@ -285,7 +285,7 @@ describe('body-shape-system 身材系统', () => {
     expect(m2.正常最大长度).toBe(m.正常最大长度)
   })
 
-  it('阴茎：setPenisBase 作者五数被采用（直径入参 ×π 存围度）+ rank + 事件', async () => {
+  it('阴茎：setPenisBase 作者初始量被采用（直径入参 ×π 存围度）+ rank + 事件', async () => {
     makeChar('jb', { base: { 性别: 1 } })
     let fired = 0
     const handler = () => { fired++ }
@@ -315,7 +315,7 @@ describe('body-shape-system 身材系统', () => {
     expect(Object.prototype.hasOwnProperty.call((entitySystem.get('character', 'jb') as any).base, '阴茎大小')).toBe(false)
   })
 
-  it('阴茎：setExcitement 改当前长度/直径/硬度、档不变、发专用事件（不发 character:changed）', async () => {
+  it('阴茎：setRelativeHardness 改当前长度/直径/硬度、档不变、发专用事件（不发 character:changed）', async () => {
     makeChar('je', { base: { 性别: 1 } })
     await bodyShapeQuery.setPenisBase('je', {
       定型基准长度: 15, 定型基准直径: 3.5,
@@ -325,22 +325,21 @@ describe('body-shape-system 身材系统', () => {
     let cc = 0
     const h1 = (p: any) => { stateEvt = p }
     const h2 = () => { cc++ }
-    eventBus.on('body-shape:excitement_changed', h1)
+    eventBus.on('body-shape:relative_hardness_changed', h1)
     eventBus.on('character:changed', h2)
     let s: any
     try {
-      s = await bodyShapeQuery.setExcitement('je', 83)
+      s = await bodyShapeQuery.setRelativeHardness('je', 83)
     } finally {
-      eventBus.off('body-shape:excitement_changed', h1)
+      eventBus.off('body-shape:relative_hardness_changed', h1)
       eventBus.off('character:changed', h2)
     }
     expect(s).toBe(83)
     expect(cc).toBe(0)                    // S 变化不发 character:changed
     const m = await bodyShapeQuery.getPenisMetrics('je')
-    expect(m.性兴奋度).toBe(83)
+    expect(m.相对硬度).toBe(83)
     expect(m.当前长度).toBeCloseTo(15, 6)
     expect(m.当前直径).toBeCloseTo(3.5, 6)
-    expect(m.相对硬度).toBe(83)
     expect(m.当前硬度).toBeCloseTo(900 * 0.83, 6)
     expect(m.档名).toBe('粗大')           // 档不随 S 变
     expect(stateEvt.id).toBe('je')
@@ -353,15 +352,65 @@ describe('body-shape-system 身材系统', () => {
       定型基准长度: 15, 定型基准直径: 3.5,
       长度膨胀系数: 1.64, 围度膨胀系数: 1.35, 最大硬度: 900,
     })
-    await bodyShapeQuery.setExcitement('js', 91)
+    await bodyShapeQuery.setRelativeHardness('js', 91)
     const m91 = await bodyShapeQuery.getPenisMetrics('js')
     expect(m91.当前长度).toBeCloseTo(15.214, 2)
     expect(m91.当前硬度).toBeCloseTo(900 * 0.91, 6)
-    await bodyShapeQuery.setExcitement('js', 100)
+    await bodyShapeQuery.setRelativeHardness('js', 100)
     const m100 = await bodyShapeQuery.getPenisMetrics('js')
     expect(m100.当前长度).toBeCloseTo(15.214 * 1.2, 2)
     expect(m100.当前直径).toBeCloseTo(3.570 * 1.1, 2)
     expect(m100.当前硬度).toBeCloseTo(900, 6)
+  })
+
+  it('持久度/恢复力：authored 生效、缺省 fallback 50、越界回退', async () => {
+    makeChar('pt1', { base: { 性别: 1 }, body_shape: { 阴茎: { 持久度: 70, 恢复力: 30 } } })
+    const m = await bodyShapeQuery.getPenisMetrics('pt1')
+    expect(m?.持久度).toBe(70)
+    expect(m?.恢复力).toBe(30)
+
+    makeChar('pt2', { base: { 性别: 1 }, body_shape: { 阴茎: {} } })
+    const f = await bodyShapeQuery.getPenisMetrics('pt2')
+    expect(f?.持久度).toBe(50)
+    expect(f?.恢复力).toBe(50)
+
+    makeChar('pt3', { base: { 性别: 1 }, body_shape: { 阴茎: { 持久度: 150, 恢复力: -1 } } })
+    const bad = await bodyShapeQuery.getPenisMetrics('pt3')
+    expect(bad?.持久度).toBe(50)
+    expect(bad?.恢复力).toBe(50)
+  })
+
+  it('持久度/恢复力：不随年龄成长（儿童与成人同值）', async () => {
+    makeChar('pga', { base: { 性别: 1, 年龄: 6 }, body_shape: { 阴茎: { 持久度: 70, 恢复力: 30 } } })
+    makeChar('pgb', { base: { 性别: 1, 年龄: 18 }, body_shape: { 阴茎: { 持久度: 70, 恢复力: 30 } } })
+    const a = await bodyShapeQuery.getPenisMetrics('pga')
+    const b = await bodyShapeQuery.getPenisMetrics('pgb')
+    expect(a?.持久度).toBe(70)
+    expect(a?.持久度).toBe(b?.持久度)
+    expect(a?.恢复力).toBe(b?.恢复力)
+  })
+
+  it('持久度/恢复力：条件路径可读（男真/女假），fallback 50', async () => {
+    makeChar('ptc', { base: { 性别: 1 }, body_shape: { 阴茎: { 持久度: 70, 恢复力: 30 } } })
+    const ctx = { player: null, location: null, time: { minute: 0, hour: 8, day: 1, month: 1, year: 1 }, selectedCharacterId: 'ptc', getEntity: () => null } as any
+    expect(conditionEngine.evaluate('body_shape.selected.阴茎.持久度 == 70', ctx)).toBe(true)
+    expect(conditionEngine.evaluate('body_shape.selected.阴茎.恢复力 == 30', ctx)).toBe(true)
+
+    makeChar('ptd', { base: { 性别: 1 } })
+    const ctx2 = { ...ctx, selectedCharacterId: 'ptd' }
+    expect(conditionEngine.evaluate('body_shape.selected.阴茎.持久度 == 50', ctx2)).toBe(true)
+    expect(conditionEngine.evaluate('body_shape.selected.阴茎.恢复力 == 50', ctx2)).toBe(true)
+
+    makeChar('pte')   // 女
+    const ctx3 = { ...ctx, selectedCharacterId: 'pte' }
+    expect(conditionEngine.evaluate('body_shape.selected.阴茎.持久度 > 0', ctx3)).toBe(false)
+  })
+
+  it('相对硬度是唯一字段：旧 性兴奋度 不再存在于 metrics', async () => {
+    makeChar('jr', { base: { 性别: 1, 年龄: 18 }, body_shape: { 阴茎: { 定型基准长度: 15, 定型基准围度: 11, 长度膨胀系数: 1.6, 围度膨胀系数: 1.3, 最大硬度: 900 } } })
+    const m = await bodyShapeQuery.getPenisMetrics('jr')
+    expect(m?.相对硬度).toBe(0)
+    expect((m as any)?.性兴奋度).toBeUndefined()
   })
 
   it('阴茎：代理域 13 条路径（男真/女假）', async () => {
@@ -370,9 +419,9 @@ describe('body-shape-system 身材系统', () => {
       定型基准长度: 15, 定型基准直径: 3.5,
       长度膨胀系数: 1.64, 围度膨胀系数: 1.35, 最大硬度: 900,
     })
-    await bodyShapeQuery.setExcitement('jp', 83)
+    await bodyShapeQuery.setRelativeHardness('jp', 83)
     const ctx = { player: null, location: null, time: { minute: 0, hour: 8, day: 1, month: 1, year: 1 }, selectedCharacterId: 'jp', getEntity: () => null } as any
-    expect(conditionEngine.evaluate('body_shape.selected.性兴奋度 >= 83', ctx)).toBe(true)
+    expect(conditionEngine.evaluate('body_shape.selected.相对硬度 >= 83', ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.阴茎.常态勃起长度 >= 15', ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.阴茎.常态勃起直径 >= 3.4', ctx)).toBe(true)
     expect(conditionEngine.evaluate('body_shape.selected.阴茎.定型基准长度 >= 15', ctx)).toBe(true)
@@ -419,9 +468,9 @@ describe('body-shape-system 身材系统', () => {
 
   it('阴茎：非法 S 拒绝 / 越界钳制', async () => {
     makeChar('jx', { base: { 性别: 1 } })
-    expect(await bodyShapeQuery.setExcitement('jx', NaN)).toBeNull()
-    expect(await bodyShapeQuery.setExcitement('jx', 150)).toBe(100)
-    expect(await bodyShapeQuery.setExcitement('jx', -5)).toBe(0)
+    expect(await bodyShapeQuery.setRelativeHardness('jx', NaN)).toBeNull()
+    expect(await bodyShapeQuery.setRelativeHardness('jx', 150)).toBe(100)
+    expect(await bodyShapeQuery.setRelativeHardness('jx', -5)).toBe(0)
   })
 
   it('阴茎：儿童 age=11 → 当前 = 定型基准 × 因子；当前档/潜在档分离；改年龄/改潜在跟随', async () => {
@@ -445,7 +494,7 @@ describe('body-shape-system 身材系统', () => {
     const ch = entitySystem.get('character', 'jc') as any
     expect(await bodyShapeQuery.getPenisSizeRank('jc')).toBe(1)
     // 硬度不随年龄缩放
-    await bodyShapeQuery.setExcitement('jc', 83)
+    await bodyShapeQuery.setRelativeHardness('jc', 83)
     m = await bodyShapeQuery.getPenisMetrics('jc')
     expect(m.当前硬度).toBeCloseTo(900 * 0.83, 6)
     // 改年龄 → 当前尺寸/当前档/rank 实时跟随；潜在值不变
@@ -473,13 +522,17 @@ describe('body-shape-system 身材系统', () => {
     expect(m.定型基准围度).toBeCloseTo(4.8 * 1.32359 / 0.553, 2)
   })
 
-  it('阴茎：generatePenis / applyGeneratedPenis 写入五个初始量', async () => {
+  it('阴茎：generatePenis / applyGeneratedPenis 写入初始量', async () => {
     makeChar('jg', { base: { 性别: 1, 年龄: 11 } })
     const g = await bodyShapeQuery.generatePenis({ age: 11 })
     expect(g.定型基准长度).toBeGreaterThanOrEqual(1)
     expect(g.定型基准长度).toBeLessThanOrEqual(22)
     expect(g.定型基准围度).toBeGreaterThanOrEqual(3)
     expect(g.定型基准围度).toBeLessThanOrEqual(17)
+    expect(g.持久度).toBeGreaterThanOrEqual(0)
+    expect(g.持久度).toBeLessThanOrEqual(100)
+    expect(g.恢复力).toBeGreaterThanOrEqual(0)
+    expect(g.恢复力).toBeLessThanOrEqual(100)
     expect(g.成长因子长度).toBeCloseTo(0.585, 3)
     expect(g.阶段).toBe('儿童')
     expect(g.是否成年).toBe(false)
@@ -492,6 +545,10 @@ describe('body-shape-system 身材系统', () => {
     expect(m.长度膨胀系数).toBeLessThanOrEqual(2.8)
     expect(m.最大硬度).toBeGreaterThanOrEqual(100)
     expect(m.最大硬度).toBeLessThanOrEqual(2000)
+    // 生成的两量确实落库（不只是 metrics 默认值）
+    const stored = (entitySystem.get('character', 'jg') as any).body_shape.阴茎
+    expect(stored.持久度).toBe(m.持久度)
+    expect(stored.恢复力).toBe(m.恢复力)
   })
 
   // ── 长大/缩小原语 adjust（canonical 胸/臀）──

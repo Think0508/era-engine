@@ -1,9 +1,9 @@
 // 睡眠结算对全员（erArk sleep_settle.update_sleep()：npc_id_got + {0}——sleep_settle.py:45-100）
 // 玩家睡觉指令执行后调用（sleep-system execution_end 监听，时长为睡眠实际分钟数）：
 //   全员：宝珠转换（settle_character_juel：状态值→宝珠+清零，:52/:103-151——2026-08-11
-//         完整复刻，此前宝珠系统被砍只留 daily_reset 清零）→ 其余 daily_reset 属性清零
-//   玩家：eja_point=0（:56，无条件）/ day_first_shoot_semen=True（:57，无条件）/
-//         醒来时间记录 / 精液转化（refresh_temp_semen_max，≥6h）/ 精力成长（:55 sanity_point_grow，
+//         完整复刻，此前宝珠系统被砍只留 daily_reset 清零）→ 其余 daily_reset 属性清零 →
+//         eja_point=0（:56，无条件）/ day_first_shoot_semen=True（:57，无条件）
+//   玩家：醒来时间记录 / 精液转化（refresh_temp_semen_max，≥6h）/ 精力成长（:55 sanity_point_grow，
 //         2026-08-11 完整复刻：today_cost ≥50 → 精力上限 += round/50，cap 9999）/
 //         能力升级（:75 gain_ability，mod 开关 upgrade_on_player_sleep）
 //   NPC：愤怒 rand(1,35)（:80）/ h_interrupt=0（:82）/ day_first_meet=1（:84）/
@@ -126,27 +126,29 @@ export async function updateSleepAll(minutes: number): Promise<void> {
       narrativeLog.write(`${c.name ?? c.id}：${juelTexts.join('，')}`, 'system', 'sleep-system')
     }
 
+    // 全员：射精欲清零 + 首射标记（erArk :56/:57，无条件）
+    if (!c.action_info) c.action_info = {}
+    // eja_point = 0（erArk sleep_settle.py:56，无条件——射精欲不清则睡醒仍满）
+    // 写路径走 h-arousal setEja API（射精欲唯一写入口，C5 修复——跨插件禁止直接改字段；
+    // 未启用 → 静默降级；真实错误照报——与 h-core settle/eja.ts 同模式，禁止裸 catch 吞错）
+    try {
+      await apiSystem.call('arousal', 'setEja', c.id, 0)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      const apiMissing = msg.includes('arousal') || msg.includes('未注册') || msg.includes('does not exist')
+      if (!apiMissing) {
+        errorReporter.report({
+          source: 'sleep-system',
+          severity: 'error',
+          message: `睡眠结算射精欲清零失败（${c.id}）：${msg}`,
+        })
+      }
+    }
+    // day_first_shoot_semen = True（:57，无条件——睡醒第一发翻倍）
+    c.action_info.day_first_shoot_semen = true
+
     if (isPlayer) {
       // 玩家分支
-      if (!c.action_info) c.action_info = {}
-      // eja_point = 0（erArk sleep_settle.py:56，无条件——射精欲不清则睡醒仍满）
-      // 写路径走 h-ejaculation setEja API（射精欲唯一写入口，C5 修复——跨插件禁止直接改字段；
-      // 未启用 → 静默降级；真实错误照报——与 h-core settle/eja.ts 同模式，禁止裸 catch 吞错）
-      try {
-        await apiSystem.call('h-ejaculation', 'setEja', c.id, 0)
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        const apiMissing = msg.includes('h-ejaculation') || msg.includes('未注册') || msg.includes('does not exist')
-        if (!apiMissing) {
-          errorReporter.report({
-            source: 'sleep-system',
-            severity: 'error',
-            message: `睡眠结算射精欲清零失败（${c.id}）：${msg}`,
-          })
-        }
-      }
-      // day_first_shoot_semen = True（:57，无条件——睡醒第一发翻倍）
-      c.action_info.day_first_shoot_semen = true
       // 醒来时间记录（erArk RECORD_WAKE_TIME 语义 + game_type.py:600 wake_time）
       c.action_info.wake_time = now
       // 精液转化（≥6h）
@@ -163,7 +165,6 @@ export async function updateSleepAll(minutes: number): Promise<void> {
       if (!c.base) c.base = {}
       // 愤怒重置（erArk sleep_settle.py:80 random.randrange(1,35) = 1..34——M1 修复 off-by-one）
       c.base[ATTR.ANGER] = 1 + Math.floor(Math.random() * 34)
-      if (!c.action_info) c.action_info = {}
       // h_interrupt = 0（:82——H 被撞破标记清零）
       c.action_info.h_interrupt = 0
       // day_first_meet = 1（:84——每天第一次见面重置）；first_record 缺失则跳过（字段未实装）

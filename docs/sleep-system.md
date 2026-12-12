@@ -128,9 +128,9 @@ effects = [ ... ]               # 14 效果链（erArk 1014，见 §4）
 玩家睡觉指令收尾（`game:execution_end` commandId==='sleep'）触发，对**全部已生成角色**：
 
 - **全员**：宝珠转换（daily_reset 状态值 → 宝珠 + 清零，2026-08-11 完整复刻 settle_character_juel：
-  衰减/特殊 17-19/反感抵消——此前只留清零）+ 其余 daily_reset 属性归零
-- **玩家**：射精欲=0（无条件）、day_first_shoot_semen=true（无条件，醒来第一发翻倍）、
-  wake_time 记录、精液转化（≥6h：额外精液 += floor(精液/2)，上限 精液上限×4，
+  衰减/特殊 17-19/反感抵消——此前只留清零）+ 其余 daily_reset 属性归零 + 射精欲=0（无条件，
+  经 h-arousal `setEja` API）+ day_first_shoot_semen=true（无条件，醒来第一发翻倍）
+- **玩家**：wake_time 记录、精液转化（≥6h：额外精液 += floor(精液/2)，上限 精液上限×4，
   满则"浓厚精液"天赋）、精力成长（today_sanity_point_cost ≥50 → 精力上限 += round/50，
   cap 9999——erArk sanity_point_grow，2026-08-11）、能力升级检测（checkUpgrade，
   mod 开关 upgrade_on_player_sleep）

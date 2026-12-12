@@ -13,7 +13,7 @@ import type { BodyItemSlot } from './types'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
-import { gameContext, isPlayerChar } from '../../core/game-context'
+import { gameContext } from '../../core/game-context'
 import { narrativeLog } from '../../core/narrative-log'
 import type { CommandDef } from '../../core/command-registry'
 import { errorReporter } from '../../core/error-reporter'
@@ -30,7 +30,7 @@ import { loadInstructionDefinitions } from './instruction-load'
 import { calcFavorability, getFavorabilityLevel, getTrustLevel, clearTalentAdjustIndex } from './settle/favorability'
 import { calcTrust } from './settle/trust'
 import { calcJudge } from './settle/judge'
-import { settleOneState } from './settle/state-settle'
+import { settleOneState, clearStateWriteHooks } from './settle/state-settle'
 import {
   addFavoriteScore, INSERT_POSITION_TO_PART_KEY, getFavoriteConfig,
   recordPartUseAndScore, getPositionDisplayName, getPartDisplayName,
@@ -38,10 +38,9 @@ import {
 } from './settle/favorite'
 import { decayTalkCount } from './settle/talk'
 import { getContinuousAdjust } from '../../core/command-executor'
-import { registerEjaDecaySuppressor } from '../../core/realtime-settle'
 import { registerResettable } from '../../core/runtime-registry'
 import { getLevel, ATTR } from '../../core/entity-utils'
-import { orgasmJudge, insertPositionToBodyCid, releaseOrgasmEdge } from './settle/orgasm'
+import { orgasmJudge, releaseOrgasmEdge } from './settle/orgasm'
 import { settleEndHHpmpGrowth } from './settle/hpmp-growth'
 import { revalidateCharacterContract } from '../../core/mod-validate'
 import { apiSystem } from '../../core/api'
@@ -116,6 +115,9 @@ export function onLoad(_ctx: PluginContext): void {
       hCoreExpiryListener = false
     },
   })
+  // 测试/重启用：状态写入观察者列表是模块级全局状态（ADR-0033）——同进程二次启动必须可清，
+  // 否则上一轮 boot 注册的 hook（如 h-arousal 的欲情→刺激）会残留并重复触发
+  registerResettable({ id: 'h-core:state-write-hooks', scopes: ['test'], reset: clearStateWriteHooks })
   registerDefinitionLoader({
     type: 'h_config',
     owner: 'h-core',
@@ -157,7 +159,7 @@ export function onLoad(_ctx: PluginContext): void {
 }
 
 // 注释：execution_end 二段结算处理（对齐 erArk check_second_effect）
-// 流程：body_item_tick（道具 tick）→ orgasmJudge（高潮判定 + 射精欲积累）→ 玩家射精时调 eja_climax
+// 流程：body_item_tick（道具 tick）→ orgasmJudge（高潮判定 + 射精欲积累）→ 射精欲满时调 ejaculation_check
 // 模块级函数 + 只注册一次守卫（plugin-manager 的 loadPlugins 无幂等守卫，重复 onEnable 会双倍结算）
 async function handleExecutionEnd(): Promise<void> {
   const mode = gameContext.getCurrentMode()
@@ -202,20 +204,22 @@ async function handleExecutionEnd(): Promise<void> {
     if (!ch?.h_state) continue
     const result = await orgasmJudge(id)
     await handleOrgasmResults(id, ch, result)
-    // 注释：3. 玩家射精触发（erArk orgasm_judge 射精分支）
-    // 忍耐判定（概率+手动弹窗延后）和射精量公式都在 eja_climax 内部（h-ejaculation），此处只触发
-    if (result.shouldEjaculate && isPlayerChar(id)) {
-      if (effectTypeRegistry.has('eja_climax')) {
+    // 注释：3. 射精触发（erArk orgasm_judge 射精分支）——H 中任意角色，无玩家门控
+    // 忍耐判定（概率+手动弹窗延后）和射精量公式都在 ejaculation_check 内部（h-arousal），此处只触发
+    if (result.shouldEjaculate) {
+      if (effectTypeRegistry.has('ejaculation_check')) {
         await apiSystem.call('effect-system', 'execute', [
-          { type: 'eja_climax', params: { positionId: insertPositionToBodyCid(ch.h_state?.insert_position ?? -1) }, target: 'self' },
+          // 注释：不传 positionId——射精部位由 h-arousal 的 shoot 统一解析
+          // （优先被射者的 insert_position；射精者自己的通常是 -1）
+          { type: 'ejaculation_check', params: {}, target: 'self' },
         ], { sourceId: id, _targetIds: [id] })
       } else {
-        // 射精系统未启用（h-ejaculation 插件缺失）——登记 warning 而非静默
+        // 射精系统未启用（h-arousal 插件缺失）——登记 warning 而非静默
         errorReporter.report({
           source: 'h-core',
           severity: 'warning',
-          message: `玩家射精欲已满但 eja_climax 未注册（h-ejaculation 插件未启用）`,
-          suggestion: '检查 h-ejaculation 插件是否已加载',
+          message: `射精欲已满但 ejaculation_check 未注册（h-arousal 插件未启用）`,
+          suggestion: '检查 h-arousal 插件是否已加载',
         })
       }
     }
@@ -224,9 +228,6 @@ async function handleExecutionEnd(): Promise<void> {
 
 export function onEnable(ctx: PluginContext): void {
   registerNoSaveMode('h_scene')
-  // 注释：H 中射精欲不自然消退（原 core realtime-settle 直接读 h_state.is_h）。
-  // 按 owner 注册、幂等；core 只认"抑制谓词"这个通用概念，不认 h_state 字段。
-  registerEjaDecaySuppressor('h-core', (entity: any) => entity?.h_state?.is_h === true)
   // 注释：天赋修正索引随插件启用重建（mod 切换/测试环境重载时避免脏缓存）
   clearTalentAdjustIndex()
   registerHPremises(conditionEngine)
@@ -237,7 +238,7 @@ export function onEnable(ctx: PluginContext): void {
   registerInstructPremises(conditionEngine)
 
   // 注释：每次 H 行动后自动二段结算（对齐 erArk check_second_effect）
-  // 流程：body_item_tick（道具 tick）→ orgasmJudge（高潮判定 + 射精欲积累）→ 玩家射精时调 eja_climax
+  // 流程：body_item_tick（道具 tick）→ orgasmJudge（高潮判定 + 射精欲积累）→ 射精欲满时调 ejaculation_check
   // 只注册一次（plugin-manager 的 loadPlugins 无幂等守卫，重复 onEnable 会双倍结算）
   if (!hCoreExecutionEndListener) {
     hCoreExecutionEndListener = true
@@ -510,7 +511,7 @@ export async function endHScene(allyId: string): Promise<void> {
 // 导出供契约一致性测试（必需集 ⊆ attributes.toml 定义，防"校验器引用未定义属性"）
 // ════════════════════════════════════════
 // 异常级（§5.1）：缺失直接破坏核心玩法链路
-export const CONTRACT_REQUIRED_BASE = [ATTR.HP, ATTR.MP, ATTR.HP_MAX, ATTR.MP_MAX, ATTR.FAVORABILITY, ATTR.TRUST, ATTR.DESIRE, ATTR.EJA_GAUGE, ATTR.EJA_GAUGE_MAX, ATTR.SEMEN, ATTR.SEMEN_MAX]
+export const CONTRACT_REQUIRED_BASE = [ATTR.HP, ATTR.MP, ATTR.HP_MAX, ATTR.MP_MAX, ATTR.FAVORABILITY, ATTR.TRUST, ATTR.DESIRE]
 export const CONTRACT_REQUIRED_PARAMS = [ATTR.SKIN, ATTR.BREAST, ATTR.CLITORIS, ATTR.PENIS, ATTR.VAGINA, ATTR.ANUS, ATTR.WOMB, ATTR.THROAT, ATTR.MIND, ATTR.LUBE, ATTR.LEARN, ATTR.DEFERENCE, ATTR.FONDNESS, ATTR.AROUSAL, ATTR.PLEASURE, ATTR.ANTICIPATION, ATTR.OBEDIENCE, ATTR.SHAME, ATTR.PAIN, ATTR.FEAR, ATTR.DEPRESSION, ATTR.RESENTMENT]
 export const CONTRACT_REQUIRED_ABILITIES = [ATTR.TECHNIQUE, ATTR.SUBMISSION, ATTR.INTIMACY, ATTR.LUST, ATTR.EXPOSURE, ATTR.SADISM, ATTR.MASOCHISM]
 

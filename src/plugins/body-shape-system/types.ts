@@ -15,7 +15,7 @@ export interface BodyShapeDimDef {
   sex?: 'female' | 'male'   // 维度级性别闸（缺省 = body_shape.sex_to_apply；身高=女，阴茎=男）
 }
 
-// 注释：阴茎状态模型（S=性兴奋度 0–100；S 数值上即相对硬度百分比）
+// 注释：阴茎状态模型（S=相对硬度 0–100，即硬度百分比）
 // authored 存「定型基准值」（S=reference_state 的成年常态勃起）+ 两系数 + 最大硬度；
 // 当前值 = 定型基准值 × 年龄因子（growth）；硬度 = 最大硬度 × S/100（无曲线、不随年龄缩放）。
 export interface BodyShapePenisChannelDef {
@@ -37,9 +37,11 @@ export interface BodyShapePenisFallbackDef {
   长度膨胀系数: number  // ≥ 1（正常最大 / 疲软）
   围度膨胀系数: number  // ≥ 1（正常最大 / 疲软）
   最大硬度: number      // gf，S=100 的绝对硬度
+  持久度: number        // 0–100，修正有效射精欲上限
+  恢复力: number        // 0–100，决定不应期长短
 }
 
-// 注释：随机生成（成人通用）——五个初始量在出生时一次抽定，儿童/成人共用。
+// 注释：随机生成（成人通用）——初始量在出生时一次抽定，儿童/成人共用。
 export interface PenisPopulationDef {
   length_mean: number
   length_sd: number
@@ -60,6 +62,13 @@ export interface PenisHardnessGenDef {
   main: { mean: number; sd: number; min: number; max: number }
   exception: { min: number; max: number }
 }
+// 0–100 有界功能特征的截断正态参数（持久度/恢复力）。
+export interface TraitGenerationDef {
+  mean: number
+  sd: number
+  min: number
+  max: number
+}
 export interface PenisGenerationDef {
   population_weights: Record<string, number>
   tail_mode: boolean
@@ -74,6 +83,7 @@ export interface PenisGenerationDef {
   kL: PenisCoefficientGenDef
   kC: PenisCoefficientGenDef
   hardness: PenisHardnessGenDef
+  traits?: { 持久度: TraitGenerationDef; 恢复力: TraitGenerationDef }
 }
 
 // 注释：通用成长契约（每 feature 独立）——

@@ -1,13 +1,10 @@
-// G3 决策测试（2026-08-09）：射精欲自然消退（erArk realtime_settle.py:144-149）
-// 仅玩家、非 H、距上次射精 >30 分钟 → -10/分钟（下限 0）
+// 实时结算数值测试（疲劳/饥饿/尿意/精液/睡眠恢复）与基础值域回归
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
   realtimeSettle,
   sleepPassSettle,
   settleHunger,
   settleUrine,
-  registerEjaDecaySuppressor,
-  clearEjaDecaySuppressors,
 } from './realtime-settle'
 import { gameContext } from './game-context'
 import { entitySystem } from './entity-system'
@@ -16,57 +13,8 @@ import { configureAttributeEval, registerRuntimeMod, removeRuntimeMod } from './
 
 function registerChar(id: string, base: Record<string, number>, extra: any = {}): any {
   entitySystem.register('character', id, { id, base, action_info: {}, ...extra })
-  // 注释：玩家上下文（settleEjaDecay 按 gameContext 玩家 id 判定——2026-08-13 审计对齐）
-  if (id === 'player') {
-    gameContext.setPlayer('player')
-  }
   return entitySystem.get('character', id) as any
 }
-
-describe('realtimeSettle（G3：射精欲自然消退）', () => {
-  beforeEach(() => {
-    entitySystem.clear()
-    gameContext.reset()
-    clearEjaDecaySuppressors()
-  })
-
-  it('无抑制规则 → 射精欲 -10/分钟', () => {
-    const char = registerChar('player', { 射精欲: 500 })
-    realtimeSettle(char, 10)
-    expect(char.base['射精欲']).toBe(400) // 500 - 10×10
-  })
-
-  it('注册的消退抑制规则命中 → 不消退（h-core 用它在 H 中抑制）', () => {
-    registerEjaDecaySuppressor('test-owner', (e: any) => e?.h_state?.is_h === true)
-    const char = registerChar('player', { 射精欲: 500 }, {
-      h_state: { is_h: true },
-    })
-    realtimeSettle(char, 10)
-    expect(char.base['射精欲']).toBe(500)
-  })
-
-  it('消退抑制只作用于射精欲，不冻结其他身体结算（区别于整体冻结规则）', () => {
-    registerEjaDecaySuppressor('test-owner', (e: any) => e?.h_state?.is_h === true)
-    const char = registerChar('player', { 射精欲: 500, 疲劳度: 0 }, {
-      h_state: { is_h: true },
-    })
-    realtimeSettle(char, 12)
-    expect(char.base['射精欲']).toBe(500)
-    expect(char.base['疲劳度']).toBe(2) // max(1, floor(12/6))
-  })
-
-  it('NPC（非玩家）→ 不消退', () => {
-    const char = registerChar('npc_a', { 射精欲: 500 })
-    realtimeSettle(char, 10)
-    expect(char.base['射精欲']).toBe(500)
-  })
-
-  it('下限 0（不会减成负数）', () => {
-    const char = registerChar('player', { 射精欲: 50 })
-    realtimeSettle(char, 10)
-    expect(char.base['射精欲']).toBe(0)
-  })
-})
 
 describe('realtimeSettle（G4/G5 迁移注记）', () => {
   beforeEach(() => {
@@ -265,22 +213,6 @@ describe('realtimeSettle 基础值域（临时修正不沉淀）', () => {
     const c = registerChar('npc_hp2', { 体力: 500, 体力上限: 120 })
     realtimeSettle(c, 10)
     expect(readRawAttr(c, '体力')).toBe(120)
-  })
-
-  // 2026-09-23 末轮 Item 1：settleEjaDecay 是本文件最后一个「写回按**有效上限**钳制」的站点。
-  // 消退是减量路径（"非负增量不反噬"守卫盖不到），临时 `射精欲上限 −N` 会把裸值永久截断。
-  it('settleEjaDecay：临时「射精欲上限 −N」不截断裸值（写回不再按有效上限钳制）', () => {
-    const c = registerChar('player', { 射精欲: 500, 射精欲上限: 1000 })
-    registerRuntimeMod(c, { id: 'status:射精欲上限', attr: '射精欲上限', flat: -900 }, -900)
-    try {
-      expect(getEntityAttr(c, '射精欲上限')).toBe(100)   // 有效上限（「上限−900」立即生效）
-      realtimeSettle(c, 10)                              // 消退 10 分钟 = −100
-      // 修复前 `clampAttrValue(entity, '射精欲', 400)` 按有效上限写成 **100**（撤修正仍 100 = 永久 −400）
-      expect(readRawAttr(c, '射精欲')).toBe(400)
-      expect(getEntityAttr(c, '射精欲')).toBe(100)       // 读时封顶：裸值 400 读出来不超有效上限
-    } finally {
-      removeRuntimeMod(c, 'status:射精欲上限')
-    }
   })
 })
 

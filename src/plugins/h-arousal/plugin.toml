@@ -1,0 +1,14 @@
+[meta]
+id = "h-arousal"
+name = "兴奋-勃起-射精管线"
+version = "0.1.0"
+description = "兴奋度/勃起/插入资格/射精欲/射精/不应期（跨模式，适用于每个角色）"
+
+dependencies = [
+  { plugin = "h-core", version = "^1.0.0" },
+  { plugin = "body-shape-system", version = "^2.0.0" },
+]
+
+[data_dependencies]
+provides = ["arousal:ready"]
+depends_on = ["h:ready"]

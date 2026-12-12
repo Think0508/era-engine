@@ -275,9 +275,11 @@ ctx.api.call('character', 'spawnCharacter', templateId, atLocation, overrides?) 
 ```typescript
 ctx.api.call('body-shape', 'getSnapshot', charId, { only? })    // → BodySnapshot | null
 //   一次取全：mode/sex/age/height/weight/bodyFat/shoulder/circumference/leg/
-//   penis/penisSizeRank/vagina/excitement/bust/hip/growthTiming
+//   penis/penisSizeRank/vagina/relativeHardness/bust/hip/growthTiming
 //   only: 只计算指定字段（其余 null）——热路径只读单项时用，避免全维度计算
 ctx.api.call('body-shape', 'resolvePath', segments, ctx)        // 条件代理 body_shape.* 的转发目标（一般不用手调）
+ctx.api.call('body-shape', 'resolvePenis', charId, s?)          // → PenisMetrics | null（纯查询零写入；s = 假想相对硬度，
+//   由内部 S 曲线派生当前尺寸/硬度；h-arousal 传 E 用。女/未配置 → null）
 ctx.api.call('body-shape', 'diagnose', charId)                  // → ProjectionDiagnostic[]（只读投影/相关性诊断；同时报告 warning）
 ```
 
@@ -625,17 +627,39 @@ ctx.api.call('h-core', 'clearHState', charId)                   // → boolean�
 
 前提注册/求值统一走 engine 命名空间（不依赖 h-core，见下文「条件与前提」）。
 
-#### h-ejaculation — 射精
+#### h-arousal — 兴奋-勃起-射精管线（namespace `arousal`）
 
 ```typescript
-ctx.api.call('h-ejaculation', 'getEja', charId)               // → number（当前射精欲）
-ctx.api.call('h-ejaculation', 'setEja', charId, val)          // → void（绝对值写入）
-ctx.api.call('h-ejaculation', 'addEja', charId, delta)        // → void（增量累加——射精欲字段唯一写入口；
-                                                              //   h-core 结算经此写入，禁止其他插件直接改字段）
-ctx.api.call('h-ejaculation', 'getSemenOnBody', charId)       // → object（body_semen 分布：{partId: [ml, level]}）
-ctx.api.call('h-ejaculation', 'absorbSemen', charId)          // → void
-ctx.api.call('h-ejaculation', 'resetPenisDirty', )            // → void（清玩家 dirty.penis_dirty_dict——内射后重置标记）
+// 刺激与兴奋度
+ctx.api.call('arousal', 'addStimulus', charId, { source, intensity, tags? })
+//   → void（唯一刺激入口：按 stimulus.toml 换算兴奋度与射精欲；tags.part = 部位编号）
+ctx.api.call('arousal', 'getArousal', charId)                 // → number（当前兴奋度 0–100）
+ctx.api.call('arousal', 'setArousal', charId, value)          // → void（绝对写入，钳 0..arousal_max）
+
+// 勃起 / 插入资格 / 不应期
+ctx.api.call('arousal', 'getErection', charId)
+//   → { excitement, erectionPercent, hardnessGf, insertionTier }
+ctx.api.call('arousal', 'getInsertionTier', charId)           // → 'normal' | 'assisted' | 'none'
+ctx.api.call('arousal', 'getEjaculationLimit', charId)        // → number（有效射精欲上限 = 基准 × (0.5 + 持久度/100)）
+ctx.api.call('arousal', 'isRefractory', charId)               // → boolean
+ctx.api.call('arousal', 'startRefractory', charId)            // → void（写 action_info.refractory_start/until）
+
+// 射精欲与精液
+ctx.api.call('arousal', 'getEjaculationGauge', charId)       // → number（射精欲基础值，与判定同域；有效上限用 getEjaculationLimit）
+ctx.api.call('arousal', 'getEja', charId)                     // → number（射精欲基础值）
+ctx.api.call('arousal', 'setEja', charId, val)                // → void（绝对值写入；非有限值拒绝）
+ctx.api.call('arousal', 'addEja', charId, delta)              // → void（增量累加——射精欲字段唯一写入口；
+                                                             //   h-core 结算经此写入，禁止其他插件直接改字段）
+ctx.api.call('arousal', 'getSemenOnBody', charId)             // → object（body_semen：{partId: [0, 当前ml, 等级, 总ml]}）
+ctx.api.call('arousal', 'absorbSemen', charId, addTime?)      // → void（肛/胃精液吸收）
+ctx.api.call('arousal', 'resetPenisDirty')                    // → void（只清玩家 dirty.penis_dirty_dict.semen）
 ```
+
+Effect 类型：`ejaculation_check`（上限+忍耐判定→射精）、`ejaculate`（直接射精）、`force_ejaculate`（强制射精）、
+`add_stimulus`（内容层投递刺激：params `source`/`intensity`/`tags?`）、
+`clean_penis_semen`、`clear_body_semen`、`dirty_reset_in_shower`、`record_shower_time`。
+前提：`HUNGRY_FOR_H`、`PENIS_INSERTABLE_NORMAL`、`PENIS_INSERTABLE_ASSISTED`、`PENIS_NOT_INSERTABLE`、
+`pl_penis_semen_dirty`、`pl_penis_not_semen_dirty`。详见 `docs/h-arousal.md`。
 
 #### h-pregnancy — 妊娠
 

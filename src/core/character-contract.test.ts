@@ -26,6 +26,12 @@ import {
 
 const ROOT = process.cwd()
 
+/** 读取单个 attributes.toml 的属性键集合 */
+const readAttrs = (rel: string): Set<string> => {
+  const data = parseTOML(readFileSync(path.resolve(ROOT, rel), 'utf8'))
+  return new Set(Object.keys((data as any).attributes ?? {}))
+}
+
 const rawTestModMap = import.meta.glob('/mods/test-mod/**/*.toml', {
   
   import: 'default',
@@ -286,6 +292,7 @@ describe('character-contract（测试基座一致性）', () => {
     }
     const defined = mergeAttrs([
       'src/plugins/h-core/data/default/attributes.toml',
+      'src/plugins/h-arousal/data/default/attributes.toml',
       'mods/test-mod/definitions/attributes.toml',
     ])
     for (const k of Object.keys(DEFAULT_NPC_BASE)) {
@@ -297,10 +304,6 @@ describe('character-contract（测试基座一致性）', () => {
   })
 
   it('h-core 最小必需集校验器常量 ⊆ attributes.toml 定义（防"校验器引用未定义属性"）', () => {
-    const readAttrs = (rel: string): Set<string> => {
-      const data = parseTOML(readFileSync(path.resolve(ROOT, rel), 'utf8'))
-      return new Set(Object.keys((data as any).attributes ?? {}))
-    }
     // h-core 默认层独立覆盖必需集（不依赖 test-mod 的旧定义）
     const hcore = readAttrs('src/plugins/h-core/data/default/attributes.toml')
     for (const k of CONTRACT_REQUIRED_BASE) {
@@ -312,6 +315,19 @@ describe('character-contract（测试基座一致性）', () => {
     for (const k of CONTRACT_REQUIRED_ABILITIES) {
       expect(hcore.has(k), `必需集 abilities '${k}' 未在 h-core attributes.toml 定义`).toBe(true)
     }
+  })
+
+  it('射精属性由 h-arousal 拥有，h-core 不再定义', () => {
+    const hcore = readAttrs('src/plugins/h-core/data/default/attributes.toml')
+    for (const k of ['射精欲', '射精欲上限', '精液量', '精液量上限', '额外精液量']) expect(hcore.has(k)).toBe(false)
+    const ha = readAttrs('src/plugins/h-arousal/data/default/attributes.toml')
+    for (const k of ['兴奋度', '射精欲', '射精欲上限', '精液量', '精液量上限', '额外精液量']) expect(ha.has(k)).toBe(true)
+  })
+
+  it('h-arousal 必需集 ⊆ 自己的 attributes.toml 定义', async () => {
+    const { CONTRACT_REQUIRED_BASE: AROUSAL_REQUIRED_BASE } = await import('../plugins/h-arousal/index')
+    const ha = readAttrs('src/plugins/h-arousal/data/default/attributes.toml')
+    for (const k of AROUSAL_REQUIRED_BASE) expect(ha.has(k), `必需属性 '${k}' 未定义`).toBe(true)
   })
 
   it('必需集落位链：加载后每个必需键在 getEntityAttr 可读（canonical 命名空间正确）', async () => {

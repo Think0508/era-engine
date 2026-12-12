@@ -1,5 +1,5 @@
 // 注释：阴茎随机生成 + 生长因子的纯函数测试（unit；固定种子 LCG，不做无种子统计断言）。
-// 覆盖：五个初始量范围/均值、尾部模式、A_max 分组、儿童当前=基准×因子、16 岁=基准、阶段/是否成年、因子插值、无 growth 退化。
+// 覆盖：初始量范围/均值、尾部模式、A_max 分组、儿童当前=基准×因子、16 岁=基准、阶段/是否成年、因子插值、无 growth 退化。
 
 import { describe, it, expect } from 'vitest'
 import type { FeatureGrowthDef, PenisGenerationDef } from './types'
@@ -67,6 +67,12 @@ const GEN: PenisGenerationDef = {
   },
 }
 
+// 持久度/恢复力生成参数（单独夹具：不改变既有统计用例的 rng 序列）
+const TRAITS: PenisGenerationDef['traits'] = {
+  持久度: { mean: 50, sd: 15, min: 0, max: 100 },
+  恢复力: { mean: 50, sd: 15, min: 0, max: 100 },
+}
+
 function lcg(seed: number): () => number {
   let s = seed >>> 0
   return () => {
@@ -76,7 +82,7 @@ function lcg(seed: number): () => number {
 }
 
 describe('阴茎随机生成 generate', () => {
-  it('五个初始量在范围内；成人（age 16）当前=基准；均值接近参数', () => {
+  it('初始量在范围内；成人（age 16）当前=基准；均值接近参数', () => {
     const rng = lcg(12345)
     const n = 3000
     let sumL = 0
@@ -195,6 +201,27 @@ describe('阴茎随机生成 generate', () => {
     expect(factorAt(16, 1, 16, GROWTH.factors.length)).toBe(1)
     expect(factorAt(0, 1, 16, GROWTH.factors.length)).toBeCloseTo(0.463, 9)
     expect(factorAt(11, 1, 16, GROWTH.factors.length)).toBe(0.585)
+  })
+
+  it('持久度/恢复力生成：落在 [0,100]，均值约 50；缺省 traits → 50', () => {
+    const rng = lcg(2026)
+    const xs: number[] = []
+    const ys: number[] = []
+    for (let i = 0; i < 2000; i++) {
+      const g = samplePenis({ ...GEN, traits: TRAITS }, MODEL, undefined, {}, rng)
+      xs.push(g.持久度)
+      ys.push(g.恢复力)
+    }
+    for (const v of [...xs, ...ys]) expect(v >= 0 && v <= 100).toBe(true)
+    const avg = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length
+    expect(avg(xs)).toBeGreaterThan(45)
+    expect(avg(xs)).toBeLessThan(55)
+    expect(avg(ys)).toBeGreaterThan(45)
+    expect(avg(ys)).toBeLessThan(55)
+    // 未配置 traits 的旧数据 → 确定性 50（不吞 rng）
+    const noTraits = samplePenis(GEN, MODEL, undefined, {}, lcg(1))
+    expect(noTraits.持久度).toBe(50)
+    expect(noTraits.恢复力).toBe(50)
   })
 
   it('population 覆盖：global 人群；未知人群抛错', () => {

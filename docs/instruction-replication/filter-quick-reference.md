@@ -257,21 +257,21 @@
 | B4-B7 | sm | h-bondage / h-core | 6511 | clyster_end | 拔出肛塞 | 延后 | 灌肠结束/肛塞效果未注册 |
 | B4-B7 | sm | h-bondage / h-core | 6512 | safe_candles | 滴蜡 | 延后 | 效果 handler 未注册（safe_candles） |
 | B4-B7 | sm | h-bondage / h-core | 6513 | whip | 鞭子 | 延后 | 效果 handler 未注册（whip） |
-| B4-B7 | wait_upon | h-core / h-ejaculation | 6601 | handjob | 手交 | 已完成 | 通用（无 judge，SOP §6 已注明） |
-| B4-B7 | wait_upon | h-core / h-ejaculation | 6602 | blowjob | 口交 | 已完成 | 通用 |
-| B4-B7 | wait_upon | h-core / h-ejaculation | 6603 | paizuri | 乳交 | 已完成 | 通用 |
-| B4-B7 | wait_upon | h-core / h-ejaculation | 6604 | footjob | 足交 | 已完成 | 通用 |
-| B4-B7 | wait_upon | h-core / h-ejaculation | 6605 | hairjob | 发交 | 剔除（用户） | 2026-12-08 定案删除（无消费方） |
-| B4-B7 | wait_upon | h-core / h-ejaculation | 6606 | axillajob | 腋交 | 剔除（用户） | 2026-12-08 定案删除（无消费方） |
-| B4-B7 | wait_upon | h-core / h-ejaculation | 6607 | rub_buttock | 素股 | 已完成 | 通用 |
-| B4-B7 | wait_upon | h-core / h-ejaculation | 6608 | hand_blowjob | 手交口交 | 已完成 | 通用 |
-| B4-B7 | wait_upon | h-core / h-ejaculation | 6609 | tits_blowjob | 乳交口交 | 已完成 | 通用 |
-| B4-B7 | wait_upon | h-core / h-ejaculation | 6610 | focus_blowjob | 真空口交 | 已完成 | 通用 |
-| B4-B7 | wait_upon | h-core / h-ejaculation | 6611 | deep_throat | 深喉插入 | 已完成 | 通用 |
-| B4-B7 | wait_upon | h-core / h-ejaculation | 6612 | clean_blowjob | 清洁口交 | 已完成 | 通用（精液系统已实现） |
-| B4-B7 | wait_upon | h-core / h-ejaculation | 6613 | sixty_nine | 六九式 | 已完成 | 通用 |
-| B4-B7 | wait_upon | h-core / h-ejaculation | 6614 | legjob | 腿交 | 已完成 | 通用 |
-| B4-B7 | wait_upon | h-core / h-ejaculation | 6616 | face_rub | 阴茎蹭脸 | 已完成 | 通用 |
+| B4-B7 | wait_upon | h-core / h-arousal | 6601 | handjob | 手交 | 已完成 | 通用（无 judge，SOP §6 已注明） |
+| B4-B7 | wait_upon | h-core / h-arousal | 6602 | blowjob | 口交 | 已完成 | 通用 |
+| B4-B7 | wait_upon | h-core / h-arousal | 6603 | paizuri | 乳交 | 已完成 | 通用 |
+| B4-B7 | wait_upon | h-core / h-arousal | 6604 | footjob | 足交 | 已完成 | 通用 |
+| B4-B7 | wait_upon | h-core / h-arousal | 6605 | hairjob | 发交 | 剔除（用户） | 2026-12-08 定案删除（无消费方） |
+| B4-B7 | wait_upon | h-core / h-arousal | 6606 | axillajob | 腋交 | 剔除（用户） | 2026-12-08 定案删除（无消费方） |
+| B4-B7 | wait_upon | h-core / h-arousal | 6607 | rub_buttock | 素股 | 已完成 | 通用 |
+| B4-B7 | wait_upon | h-core / h-arousal | 6608 | hand_blowjob | 手交口交 | 已完成 | 通用 |
+| B4-B7 | wait_upon | h-core / h-arousal | 6609 | tits_blowjob | 乳交口交 | 已完成 | 通用 |
+| B4-B7 | wait_upon | h-core / h-arousal | 6610 | focus_blowjob | 真空口交 | 已完成 | 通用 |
+| B4-B7 | wait_upon | h-core / h-arousal | 6611 | deep_throat | 深喉插入 | 已完成 | 通用 |
+| B4-B7 | wait_upon | h-core / h-arousal | 6612 | clean_blowjob | 清洁口交 | 已完成 | 通用（精液系统已实现） |
+| B4-B7 | wait_upon | h-core / h-arousal | 6613 | sixty_nine | 六九式 | 已完成 | 通用 |
+| B4-B7 | wait_upon | h-core / h-arousal | 6614 | legjob | 腿交 | 已完成 | 通用 |
+| B4-B7 | wait_upon | h-core / h-arousal | 6616 | face_rub | 阴茎蹭脸 | 已完成 | 通用 |
 
 ## 后续批次（占位，筛选后填充）
 

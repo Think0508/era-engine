@@ -253,6 +253,19 @@ describe('sleep-system 集成', () => {
       expect(player.sp_flag?.sleeping).toBeFalsy()
     })
 
+    it('NPC 睡醒同样清零射精欲并置首射标记（erArk :56/:57 全员；精液转化仍只对玩家）', async () => {
+      const girl = getChar(GIRL)
+      girl.base['射精欲'] = 300
+      girl.base['精液量'] = 80
+      girl.base['精液量上限'] = 100
+      girl.base['额外精液量'] = 0
+      await updateSleepAll(480)
+      expect(girl.base['射精欲']).toBe(0)
+      expect(girl.action_info.day_first_shoot_semen).toBe(true)
+      // 精液转化（≥6h）仍只对玩家（erArk 语义，后续再全员化）——NPC 不转化
+      expect(girl.base['额外精液量']).toBe(0)
+    })
+
     it('睡眠 <6h：不转化精液但射精欲/首射标记仍重置（erArk 无条件）', async () => {
       const player = getChar(PLAYER)
       player.base['射精欲'] = 300

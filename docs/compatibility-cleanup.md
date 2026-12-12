@@ -21,9 +21,9 @@
 | h-first-time 旧 abilities 同名键清理 | `h-first-time/index.ts` | 无（一次性数据修复） | ✅ 已删（2026-12-08） |
 | h-hypnosis 玩家 id 兜底 | `h-hypnosis/index.ts` | `isPlayerChar` | ✅ 已删（2026-12-08） |
 | 契约前存档跨命名空间查重 | `core/mod-parse.ts` `fillMissingAttributes` | canonical 命名空间补齐 | ✅ 已简化（2026-12-08） |
-| `h_state.thick_semen` 旧标记 | h-core types / h-ejaculation / h-pregnancy | `talents['浓厚精液']` | ✅ 已删（2026-12-08） |
+| `h_state.thick_semen` 旧标记 | h-core types / h-arousal / h-pregnancy | `talents['浓厚精液']` | ✅ 已删（2026-12-08） |
 | `erark_id` / `erark_behavior` | 指令数据 + loader | 无（复刻追溯用） | 🟡 保留：指令复刻收尾时删 |
-| `body_semen` 中文别名 | `h-ejaculation/index.ts` | 数字部位键 | 🟡 保留：条件路径仍支持中文部位名（`selected.body_semen.阴道…`）。旧口上数据已删；是否定为长期特性待定 |
+| `body_semen` 中文别名 | `h-arousal/ejaculation.ts` | 数字部位键 | 🟡 保留：条件路径仍支持中文部位名（`selected.body_semen.阴道…`）。旧口上数据已删；是否定为长期特性待定 |
 | erArk 原名前提别名（`DR_*` 等） | `h-core/premise/*` | 可读前提名 | 🟡 保留：前提别名仍被条件/测试引用。旧口上数据已删，逐批核对后删 |
 
 > 不是兼容层：

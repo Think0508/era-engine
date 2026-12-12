@@ -55,7 +55,7 @@
 | 服装系统手册 | [clothing-system.md](clothing-system.md) |
 | **H 系统** | |
 | H 核心系统（h-core） | [h-core.md](h-core.md) |
-| H 射精系统（h-ejaculation） | [h-ejaculation.md](h-ejaculation.md) |
+| H 兴奋-勃起-射精管线（h-arousal） | [h-arousal.md](h-arousal.md) |
 | H 妊娠系统（h-pregnancy） | [h-pregnancy.md](h-pregnancy.md) |
 | H 初次系统（h-first-time） | [h-first-time.md](h-first-time.md) |
 | H 刻印系统（h-mark） | [h-mark.md](h-mark.md) |

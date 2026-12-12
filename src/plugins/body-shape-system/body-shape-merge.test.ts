@@ -102,6 +102,16 @@ function buildMod(): any {
   return buildWith(modOverride)
 }
 
+// 把默认 body-shape.toml 的阴茎 fallback 字段覆盖后交给加载器（校验测试专用）
+function loadWithFallbackOverride(over: Record<string, number>): any {
+  const lines = Object.entries(over).map(([k, v]) => `"${k}" = ${v}`).join('\n')
+  return buildWith(`
+[body_shape.penis.tiers]
+[body_shape.penis.fallback]
+${lines}
+`)
+}
+
 function tier(mod: any, dim: string, name: string): any {
   return mod.bodyShape?.[dim]?.tiers?.[name]
 }
@@ -250,6 +260,40 @@ sex = "male"
 age_mature = 17
 `
     expect(() => buildWith(bad)).toThrow(/缺少年龄 17/)
+  })
+
+  it('fallback 持久度越界（150）→ 加载抛错', () => {
+    expect(() => loadWithFallbackOverride({ 持久度: 150 })).toThrow(/持久度.*0.*100/)
+  })
+
+  it('fallback 恢复力越界（-1）→ 加载抛错', () => {
+    expect(() => loadWithFallbackOverride({ 恢复力: -1 })).toThrow(/恢复力.*0.*100/)
+  })
+
+  it('非法阴茎 traits → 加载期抛错（sd=0 / max 越界）', () => {
+    const persistKey = '持久度'
+    const recoverKey = '恢复力'
+    const badSd = `
+[body_shape]
+[body_shape.penis.tiers]
+[body_shape.penis.generation.traits."${persistKey}"]
+sd = 0
+`
+    expect(() => buildWith(badSd)).toThrow(/traits\.持久度.*sd 必须 > 0/)
+    const badMax = `
+[body_shape]
+[body_shape.penis.tiers]
+[body_shape.penis.generation.traits."${recoverKey}"]
+max = 101
+`
+    expect(() => buildWith(badMax)).toThrow(/traits\.恢复力.*0 ≤ min < max ≤ 100/)
+    const badMean = `
+[body_shape]
+[body_shape.penis.tiers]
+[body_shape.penis.generation.traits."${persistKey}"]
+mean = 150
+`
+    expect(() => buildWith(badMean)).toThrow(/traits\.持久度.*mean 需在/)
   })
 
   it('非法阴道 fallback → 加载期抛错（静息腔径 ≤ 0）', () => {

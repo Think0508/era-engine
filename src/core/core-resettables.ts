@@ -17,7 +17,7 @@ import { gameContext } from './game-context'
 import { setCurrentMod } from './mod-state'
 import { narrativeLog } from './narrative-log'
 import { randomEventEngine } from './random-event'
-import { clearBodySettleFreezeRules, clearEjaDecaySuppressors } from './realtime-settle'
+import { clearBodySettleFreezeRules } from './realtime-settle'
 import { clearGameStateProviders } from './save-system'
 import { clearSkipRules } from './skip-registry'
 import { resetPendingSpawns } from './spawn-system'
@@ -47,11 +47,7 @@ export function registerCoreResettables(): void {
   registerResettable({ id: 'character-validators', scopes: ['test'], reset: () => clearCharacterValidators() })
   registerResettable({ id: 'command-hooks', scopes: ['test'], reset: () => clearAllCommandHooks() })
   registerResettable({ id: 'behavior-history', scopes: ['test'], reset: () => clearBehaviorHistory() })
-  registerResettable({
-    id: 'body-settle-rules',
-    scopes: ['test', 'mod-switch'],
-    reset: () => { clearBodySettleFreezeRules(); clearEjaDecaySuppressors() },
-  })
+  registerResettable({ id: 'body-settle-rules', scopes: ['test', 'mod-switch'], reset: () => clearBodySettleFreezeRules() })
   registerResettable({ id: 'save-providers', scopes: ['test', 'mod-switch'], reset: () => clearGameStateProviders() })
   registerResettable({ id: 'spawn-pending', scopes: ['test', 'mod-switch'], reset: () => resetPendingSpawns() })
   registerResettable({ id: 'random-event', scopes: ['test', 'mod-switch'], reset: () => randomEventEngine.clear() })

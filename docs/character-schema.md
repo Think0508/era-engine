@@ -69,14 +69,15 @@ entity
 | 精力 | 100 | sleep-system sanity 绑定（15%/h 恢复 + consume_sanity 消耗）、h-hypnosis 系指令成本 | 精力系统失效（绑定未配对 warning） | 可删（关精力） |
 | 精力上限 | 100 | sleep-system 恢复上限 + 睡眠精力成长（erArk sanity_point_max，成长 cap 9999，2026-08-11） | 恢复按缺省 100 钳制；成长失效 | 可删 |
 | 疲劳度 | 0 | 前提 TIRED_LE_74/84、群交 SCENE_ALL_NOT_TIRED | 前提恒满足（不疲劳） | 可删（前提降级） |
-| 饥饿值 | 0 | hunger-system、h-ejaculation 精液吸收 | 饥饿不增长；吸收系数按 0 | 可删（关饥饿） |
+| 饥饿值 | 0 | hunger-system、h-arousal 精液吸收 | 饥饿不增长；吸收系数按 0 | 可删（关饥饿） |
 | 消化剩余 | 0 | hunger-system 消化 CD | 消化即时完成 | 可删 |
 | 熟睡值 | 0 | 睡眠结算积累（上限 100，I6 修正 2026-08-11：erArk 源码无 tired_adjust——浅睡 +1.5/分、深睡 rand(-0.3~0.6)/分） | 睡眠逻辑失效 | 可删 |
 | 尿意 | 0 | 实时结算增长（上限 **300**，G6：erArk 代码为准）+ 解手指令 | 解手前提失效 | 可删 |
 | 体力上限 | 2500 | H 结束奖励/战斗 HP 计算 | 上限恒 2500 | 不可删（战斗/H） |
 | 气力上限 | 2000 | 同上 | 上限恒 2000 | 不可删（战斗/H） |
 | 欲望值 | 0 | H 模式判定/群交结束扣减/新增天 | 欲望不涨（判定部分失效） | 不可删（H 核心） |
-| 射精欲 | 0 | h-ejaculation（orgasmJudge/eja_add） | 永不射精 | 不可删（射精链） |
+| 兴奋度 | 0 | h-arousal（刺激/衰减/勃起换算） | 永不兴奋、不勃起 | 不可删（兴奋管线核心） |
+| 射精欲 | 0 | h-arousal（orgasmJudge/addEja） | 永不射精 | 不可删（射精链） |
 | 射精欲上限 | 1000 | 射精判定 | 上限恒 1000 | 不可删 |
 | 精液量 | 100 | 射精量计算 | 射精量恒 0 | 不可删 |
 | 精液量上限 | 100 | 射精量计算/群交奖励 | 上限恒 100 | 不可删 |
@@ -245,17 +246,20 @@ body_items: { 槽位string: { itemId: string, active: boolean, expiry?: number }
 
 | 命名空间 | 字段（与 erArk 同名） | 维护方 |
 |----------|----------------------|--------|
-| dirty.body_semen | `{部位id: [名, 当前ml, 等级, 总ml]}` | h-ejaculation |
-| dirty.cloth_semen | 同上（服装槽） | h-ejaculation |
-| dirty.penis_dirty_dict | `{semen, blood}` | h-ejaculation |
-| dirty.absorbed_total_semen | number | h-ejaculation（精液吸收） |
+| body_semen（顶层） | `{部位id: [0, 当前ml, 等级, 总ml]}`（权威容器；中文部位名为共享别名） | h-arousal |
+| dirty.body_semen | 同上（兼容清理；权威容器是顶层 `body_semen`） | h-arousal（淋浴清理） |
+| dirty.cloth_semen | 同上（服装槽） | h-arousal（淋浴清理） |
+| dirty.penis_dirty_dict | `{semen, blood}` | h-arousal |
+| dirty.absorbed_total_semen | number（保留字段，当前无写入方） | — |
 | dirty.a_clean / enema_capacity / semen_flow | 灌肠相关 | h-core（B3 灌肠指令） |
 | pregnancy.fertilization_rate / reproduction_period / milk / milk_max / lactation_flag / … | 妊娠/涨奶 | h-pregnancy |
 | favorite | `{ positions: {体位ID: 分数}, parts: {部位键: 分数} }`；分数 ≥ 阈值即喜欢（体位阈值 100、部位阈值 1000，h-config 可改）。显示名：体位见 `hConfig.sex_positions[name]`；部位口语名（小穴/胸部/后穴/心理…）见 `favorite.ts PART_DISPLAY_NAMES` | h-core |
 | hypnosis.hypnosis_degree / increase_body_sensitivity / force_ovulation / blockhead / active_h / pain_as_pleasure / roleplay | 催眠 | h-hypnosis |
 | action_info.talk_count / talk_time | 聊天计数/时间 | h-core（decayTalkCount） |
 | action_info.today_sanity_point_cost | 今日精力消耗（consume_sanity 累计，睡眠精力成长依据，erArk pl_ability.today_sanity_point_cost） | sleep-system |
-| action_info.day_first_shoot_semen | 每日首射标记（睡眠结算无条件重置 true，醒来第一发翻倍） | h-ejaculation / sleep-system |
+| action_info.day_first_shoot_semen | 每日首射标记（睡眠结算无条件重置 true，醒来第一发翻倍） | h-arousal / sleep-system |
+| action_info.refractory_start / refractory_until | 不应期起止（绝对游戏分钟；疲软因子与不应期时长） | h-arousal |
+| action_info.last_eaj_add_time | 上次射精欲增加时间（erArk 元数据；原 30 分钟消退门控已删，当前无运行时读取方） | h-arousal |
 | action_info.wake_time | 醒来时间（睡眠结算记录，erArk RECORD_WAKE_TIME） | sleep-system |
 | action_info.h_interrupt | H 被撞破标记（睡眠结算清零，erArk sleep_settle.py:82） | h-core / sleep-system |
 | h_state.pretend_sleep | 装睡（睡奸中醒来但继续无意识H，2026-08-11） | h-npc-ai |
@@ -369,7 +373,7 @@ h_state: 全部（H 会话内由引擎创建）
 > - 尿意增长 上限 **300**（G6：erArk 代码 min(...,300)，注释 240 以代码为准）
 > - 熟睡积累（I6 修正 2026-08-11）：浅睡 +1.5/分、深睡 rand(-0.3~0.6)/分（下界钳 0）——
 >   erArk realtime_settle.py:362-367 源码无 tired_adjust 系数（G6 旧决策引用的行号对应不存在的系数，已修正）
-> - 精液恢复 +1/20分；射精欲自然消退（G3）：仅玩家、非 H、距上次射精 >30 分 → -10/分
+> - 精液恢复 +1/20分；射精欲/兴奋度的自然衰减由 h-arousal 负责（`game:time_advanced`，全员、H 内外一致，时停冻结跳过）
 > - 睡眠结算：快感清零（G4：daily_reset 标记属性归零——该标记首次有消费方）+ 愤怒重置
 >   （G5：rand(1,35)，erArk sleep_settle.py:80）+ 熟睡/减疲劳/精液逻辑（sleep 指令 L1.7 时自动生效）
 > - 新角色愤怒初始化（G5：finalizeCharacterData rand(1,35)，erArk character.py:99）
@@ -443,7 +447,7 @@ h_state: 全部（H 会话内由引擎创建）
 | `status_effects`（初始）/ `relations` / `inventory` / `equipment` / `assets` | 初始状态/关系/背包/装备/立绘 |
 | `behavior` / `current_location`（初始，运行时权威）/ `dead` | 行为/初始位置/死亡 |
 | `pregnancy.*`（初始） | 孕妇设定有意义（审计确认：h-pregnancy 不重置初始值，只累加） |
-| `body_shape` | 身体特征初值（**统一 canonical 通用身材字段**：定型基准身高/体重/体脂率/肩宽/**定型基准腿长**/性兴奋度/阴茎五个初始量：定型基准长度/围度、两系数、最大硬度；女性阴道五个初始量：定型基准静息深度/腔径、三系数、状态；**围度**：`围度.定型基准` 的下胸围/罩杯差/腰围/臀围/大腿围/臀凸比；**ACG 额外算法特征量**：`模式`（写实/ACG）、`发育偏移`、`胸臀偏移`；**锚点/成长策略**：`定型年龄`（缺省 18）、`成长模式`（跟随/封顶/定格）、`成年上限`（按通道覆盖可信上限））。`定型基准*` 是 `定型年龄` 上的快照：当前值 = 快照 × f(生长年龄)/f(定型年龄)（派生）；成年投影只读（`body_shape.{id}.成年投影.*`），永不写回。旧 `胸围/臀围` 静态数值字段、旧胸/臀档位/天赋已于 2026-11 全部删除；胸/臀唯一来源 = `围度.胸围/罩杯差/臀围` 当前值，“大/小/高/矮”由内容直接对 canonical 数值做区间比较。**2026-10 起从 L3 降为 L1**：数值是 authored 数据（角色设计/导入），作者可写；运行时系统仍独占派生字段（缺失 fallback 补齐、当前值重算；档名不写回 `base` 或天赋）。孩子当前疲软用 `setPenisFlaccid` 反算成定型基准值存储；女性孩子当前静息用 `setVaginaResting` 反算；孩子当前身高用 `setHeightCurrent` 反算定型基准身高；孩子当前体重用 `setWeightCurrent` 反算定型基准体重；孩子当前体脂率用 `setBodyFatCurrent` 反算定型基准体脂率；孩子当前肩宽用 `setShoulderCurrent` 反算定型基准肩宽；孩子当前围度用 `setCircumferenceCurrent` 反算 `围度.定型基准`；孩子当前腿长用 `setLegLengthCurrent` 反算定型基准腿长；**男性四量**（身高/体重/体脂率/肩宽）与女性共用 `定型基准身高/体重/体脂率/肩宽` 字段，数据在 `[body_shape.male.*]`，按角色 `性别` 分派；`generateMaleInitials` 组合生成四量并做 BMI/BFP 软校验；**ACG 女角色**与写实共用同一套 canonical 字段，数据在 `[body_shape.acg.*]`，按 `模式` 分派；成长读 `base.年龄`（16 岁成年），早熟用 `发育偏移`/`胸臀偏移`（只提前、不延长）；9 类人设（固有随机 30% + 8 类各 8.75%）用生成偏置区间，默认关闭；`generateAcgInitials` 联合生成，`applyAcgDesign` 导入（原样落库 + 设锚点）；体重/体脂率不耦合身高/BMI（体成分/BMI 后续 feature）；肩宽不耦合身高（肩宽比派生）；腿长以身高为锚点、腿长比派生；年龄读 `base.年龄`（成长模块维护）。参考角色见 `docs/reference/acg-female-body-reference.md`；详见 `docs/body-shape-system.md` 与 ADR-0029/0030/0035 |
+| `body_shape` | 身体特征初值（**统一 canonical 通用身材字段**：定型基准身高/体重/体脂率/肩宽/**定型基准腿长**/相对硬度/阴茎初始量：定型基准长度/围度、两系数、最大硬度、持久度、恢复力；女性阴道五个初始量：定型基准静息深度/腔径、三系数、状态；**围度**：`围度.定型基准` 的下胸围/罩杯差/腰围/臀围/大腿围/臀凸比；**ACG 额外算法特征量**：`模式`（写实/ACG）、`发育偏移`、`胸臀偏移`；**锚点/成长策略**：`定型年龄`（缺省 18）、`成长模式`（跟随/封顶/定格）、`成年上限`（按通道覆盖可信上限））。`定型基准*` 是 `定型年龄` 上的快照：当前值 = 快照 × f(生长年龄)/f(定型年龄)（派生）；成年投影只读（`body_shape.{id}.成年投影.*`），永不写回。旧 `胸围/臀围` 静态数值字段、旧胸/臀档位/天赋已于 2026-11 全部删除；胸/臀唯一来源 = `围度.胸围/罩杯差/臀围` 当前值，“大/小/高/矮”由内容直接对 canonical 数值做区间比较。**2026-10 起从 L3 降为 L1**：数值是 authored 数据（角色设计/导入），作者可写；运行时系统仍独占派生字段（缺失 fallback 补齐、当前值重算；档名不写回 `base` 或天赋）。孩子当前疲软用 `setPenisFlaccid` 反算成定型基准值存储；女性孩子当前静息用 `setVaginaResting` 反算；孩子当前身高用 `setHeightCurrent` 反算定型基准身高；孩子当前体重用 `setWeightCurrent` 反算定型基准体重；孩子当前体脂率用 `setBodyFatCurrent` 反算定型基准体脂率；孩子当前肩宽用 `setShoulderCurrent` 反算定型基准肩宽；孩子当前围度用 `setCircumferenceCurrent` 反算 `围度.定型基准`；孩子当前腿长用 `setLegLengthCurrent` 反算定型基准腿长；**男性四量**（身高/体重/体脂率/肩宽）与女性共用 `定型基准身高/体重/体脂率/肩宽` 字段，数据在 `[body_shape.male.*]`，按角色 `性别` 分派；`generateMaleInitials` 组合生成四量并做 BMI/BFP 软校验；**ACG 女角色**与写实共用同一套 canonical 字段，数据在 `[body_shape.acg.*]`，按 `模式` 分派；成长读 `base.年龄`（16 岁成年），早熟用 `发育偏移`/`胸臀偏移`（只提前、不延长）；9 类人设（固有随机 30% + 8 类各 8.75%）用生成偏置区间，默认关闭；`generateAcgInitials` 联合生成，`applyAcgDesign` 导入（原样落库 + 设锚点）；体重/体脂率不耦合身高/BMI（体成分/BMI 后续 feature）；肩宽不耦合身高（肩宽比派生）；腿长以身高为锚点、腿长比派生；年龄读 `base.年龄`（成长模块维护）。参考角色见 `docs/reference/acg-female-body-reference.md`；详见 `docs/body-shape-system.md` 与 ADR-0029/0030/0035 |
 
 ### 11.2 L2 —— 非平凡字段（可写但罕见，写了给提示）
 
@@ -460,7 +464,7 @@ h_state / body_items / first_records / dirty / hypnosis / action_info
 achievement / equipment_off / equipment_visible / equipment_blood
 ```
 
-- 这些命名空间由对应系统（h-core/h-ejaculation/h-pregnancy/h-hypnosis/h-first-time…）运行时管理
+- 这些命名空间由对应系统（h-core/h-arousal/h-pregnancy/h-hypnosis/h-first-time…）运行时管理
 - 写了 → 加载 warning「引擎独占字段，写入无效」，删除即可
 - 例外说明：`first_records` 在预置 `first_times.virgin_* = true` 且需要详情记录时可自行写（见 §4.4）
 

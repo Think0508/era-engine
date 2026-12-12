@@ -1,6 +1,6 @@
 # 身体特征系统 body-shape-system（2026-11 ACG 双模式 + 数值区间判定）
 
-身体特征数值库：**统一 canonical 通用身材字段**（定型基准身高/体重/体脂率/肩宽/腿长 + `围度.定型基准.*`）——写实与 **ACG 幻想女角色**共用同一套字段；男性**阴茎状态模型**（五个初始量 + 年龄因子）+ **男性四量模型**（身高/体重/肩宽/体脂率：18 岁成熟、不对称 ACG 极端尾部、BMI/BFP 软校验、按角色性别与女性分派）+ 女性**阴道模型**（定型基准静息值 + 双状态 + 三段腔径 + 女性年龄因子；ACG 复用）+ 女性**身高/体重/体脂率/肩宽模型**（定型基准 + 随机分布 + 年龄因子）+ 女性**围度算法库**（四量 → 下胸围/罩杯差/胸围/腰围/臀围/大腿围/臀凸比）+ 女性**腿长模型**（身高锚点 × 腿身比 D 因子；15 岁成熟；ACG 高尾）+ **ACG 模型**（16 岁标准、1→16 年龄成长、发育偏移/胸臀偏移早熟、9 类人设含固有随机 30%、生成偏置区间、30% 可叠加修饰、`applyAcgDesign` 反推、数值区间判定）。
+身体特征数值库：**统一 canonical 通用身材字段**（定型基准身高/体重/体脂率/肩宽/腿长 + `围度.定型基准.*`）——写实与 **ACG 幻想女角色**共用同一套字段；男性**阴茎状态模型**（初始量 + 年龄因子）+ **男性四量模型**（身高/体重/肩宽/体脂率：18 岁成熟、不对称 ACG 极端尾部、BMI/BFP 软校验、按角色性别与女性分派）+ 女性**阴道模型**（定型基准静息值 + 双状态 + 三段腔径 + 女性年龄因子；ACG 复用）+ 女性**身高/体重/体脂率/肩宽模型**（定型基准 + 随机分布 + 年龄因子）+ 女性**围度算法库**（四量 → 下胸围/罩杯差/胸围/腰围/臀围/大腿围/臀凸比）+ 女性**腿长模型**（身高锚点 × 腿身比 D 因子；15 岁成熟；ACG 高尾）+ **ACG 模型**（16 岁标准、1→16 年龄成长、发育偏移/胸臀偏移早熟、9 类人设含固有随机 30%、生成偏置区间、30% 可叠加修饰、`applyAcgDesign` 反推、数值区间判定）。
 
 > **旧 `body_shape.胸围/臀围` 静态数值链、旧胸/臀档位表与天赋已于 2026-11 全部删除**：胸/臀数值唯一来源 = `body_shape.围度.胸围/罩杯差/臀围` 当前值；“大/小/高/矮”由内容直接对 canonical 数值做区间比较（例如 `body_shape.selected.围度.胸围 >= 90`），**不再有档位/天赋**。`body_shape.selected.胸围/臀围` 是数值便捷别名。
 
@@ -19,7 +19,7 @@
 | 肩宽 shoulder | `body_shape.定型基准肩宽` + 当前肩宽（派生） | 数值区间/肩宽比；无档位 | 女 |
 | 围度 circumference | `body_shape.围度.定型基准.*` + 当前（派生） | 数值区间；无档位 | 女 |
 | 腿长 leg | `body_shape.定型基准腿长` + 当前腿长（派生） | 数值区间；无档位 | 女 |
-| 阴茎 penis | `body_shape.阴茎.*`（五个初始量） | 当前正常最大长度档（`jj_0~3` 沿用） | **男** |
+| 阴茎 penis | `body_shape.阴茎.*`（初始参数） | 当前正常最大长度档（`jj_0~3` 沿用） | **男** |
 | 阴道 vagina | `body_shape.阴道.*`（定型基准五数 + 状态） | 数值；无档位 | **女** |
 | **ACG 模式** | `body_shape.模式` / `发育偏移` / `胸臀偏移`（算法特征量） | 模式/偏移；身体数值区间 | 女 |
 
@@ -29,16 +29,16 @@
 
 | 概念 | 含义 | 存储 |
 |---|---|---|
-| **定型基准值** | 定型年龄上的快照（S=83 常态勃起固有尺寸 + 两系数 + 最大硬度）；在定型年龄 ≥ 该 feature 成熟年龄时，成人当前值 = 定型快照，锚点更低时按 f(a)/f(A) 比值理解；**出生时一次定下** | ✅ `body_shape.阴茎` 五字段 |
+| **定型基准值** | 定型年龄上的快照（S=83 常态勃起固有尺寸 + 两系数 + 最大硬度 + 持久度/恢复力）；在定型年龄 ≥ 该 feature 成熟年龄时，成人当前值 = 定型快照，锚点更低时按 f(a)/f(A) 比值理解；**出生时一次定下** | ✅ `body_shape.阴茎` 七字段 |
 | **年龄因子** | 当前年龄相对成年的比例；1–11 慢、11–16 快、16+=1 | ❌ 读数据表 + `base.年龄` |
 | **当前值** | 任意 S 下的当前尺寸/硬度 | ❌ `当前 = 定型基准 × 因子` 派生 |
 
-- **S = 性兴奋度**，0–100，**数值上就是相对硬度百分比**（RigiScan：通常 82.9%、单次峰值 91.4%、理论 100）。
+- **S = 相对硬度**，0–100，即硬度百分比（RigiScan：通常 82.9%、单次峰值 91.4%、理论 100）。
 - **正常区间 S ∈ [0, 91]**；**超常区间 S ∈ (91, 100]** 只由天赋/特殊状态/内容开启。
-- **五个初始量不随成长改变**：`定型基准长度/围度`、`kL`、`kC`、`A_max`；游戏后续可通过 `setPenisBase` 修改。
+- **初始量不随成长改变**：`定型基准长度/围度`、`kL`、`kC`、`A_max`、`持久度`、`恢复力`；游戏后续可通过 `setPenisBase` 修改。
 - **围度是数据语言**：存储/公式用周长（cm）；内容/条件/导入用直径（cm，即「粗细」），`直径 = 围度/π`。
 
-### 2. 五个初始量（authoring / 导入）
+### 2. 初始量（authoring / 导入）
 
 | 字段 | 含义 |
 |------|------|
@@ -47,6 +47,10 @@
 | `长度膨胀系数` | 正常最大长度 / 疲软长度（≥1） |
 | `围度膨胀系数` | 正常最大围度 / 疲软围度（≥1） |
 | `最大硬度` | S=100 时的绝对硬度（gf，>0） |
+| `持久度` | 0–100 有界功能特征：修正有效射精欲上限（h-arousal 消费） |
+| `恢复力` | 0–100 有界功能特征：决定不应期长短（h-arousal 消费） |
+
+> `持久度` / `恢复力` 由身材生成采样（截断正态 N(50, 15²) 钳制 [0,100]），不随年龄成长；缺失时 fallback 50。二者只是数值，语义归 h-arousal（见 `docs/h-arousal.md`）。
 
 > 孩子的初始数据如果是「当前疲软」，用 `setPenisFlaccid` 输入：`定型基准 = 疲软 × A(83) / 年龄因子`；
 > 存的是定型基准值，当前疲软由基准值派生。
@@ -98,6 +102,7 @@ P_C = 定型基准围度 × factorC
 - `阶段` = 该 feature 自己的 growth 判定；`是否成年` = `阶段 === '成人'`。
 - **成人**：在定型年龄 ≥ 该 feature 成熟年龄时，成人当前值 = 定型快照；锚点更低时按 f(a)/f(A) 比值理解。**儿童**：当前 = 基准 × 因子。
 - `档名` = 当前正常最大落档；`基准档名` = 定型基准正常最大落档。
+- `相对硬度` 是**存储值**：由 authored 初值或显式 `setRelativeHardness` 写入；`resolvePenis(charId, s)` 可传假想 S 做纯查询。h-arousal 不回写它（实时勃起用 h-arousal 的 `PENIS_INSERTABLE_*` 前提）。旧字段 `性兴奋度` 无存档迁移：它在游戏中从未被写入，改名不丢运行时数据。
 - `jj_0~3` / pain-adjust 读本系统 `getPenisSizeRank`（**当前**正常最大档，0–3）；无 `base` 镜像，对成人不变（因子=1）。
 
 ### 5. 曲线形状（以定型基准 = 100%；kL=1.64, kC=1.35）
@@ -1028,6 +1033,8 @@ theoretical_max   = 100
 "长度膨胀系数" = 1.5
 "围度膨胀系数" = 1.35
 "最大硬度" = 795
+"持久度" = 50
+"恢复力" = 50
 
 # generation / growth 见上两节；完整内容在 data/default/body-shape.toml
 
@@ -1132,13 +1139,15 @@ char.body_shape = {
        臀凸比: number,          // 无量纲（无成长）
      }
    },
-  性兴奋度?: number,          // S，0–100；缺省 0
+  相对硬度?: number,          // S，0–100；缺省 0
   阴茎?: {
      定型基准长度: number,      // cm，S=83 成年常态勃起
      定型基准围度: number,      // cm 周长
      长度膨胀系数: number,
      围度膨胀系数: number,
      最大硬度: number,          // gf
+     持久度?: number,           // 0–100；修正有效射精欲上限（h-arousal）
+     恢复力?: number,           // 0–100；决定不应期长短（h-arousal）
    },
   阴道?: {
      定型基准静息深度: number,   // cm
@@ -1290,7 +1299,7 @@ condition = "body_shape.selected.围度.臀围 >= 88"
 
 ```
 body_shape.selected.胸围 >= 90
-body_shape.selected.性兴奋度 >= 83
+body_shape.selected.相对硬度 >= 83
 body_shape.selected.阴茎.定型基准长度 >= 15      # 不随年龄变
 body_shape.selected.阴茎.当前长度 >= 12          # 当前（基准 × 因子）
 body_shape.selected.阴茎.当前直径 >= 3.4
@@ -1366,7 +1375,7 @@ body_shape.selected.成年投影.cup.受限 == false
 
 已注册 `plugin.toml [condition_fields]`：
 `定型基准长度/直径`、`常态勃起长度/直径`、`疲软长度/直径`、`正常最大长度/直径`、`当前长度/直径`、
-`长度膨胀系数`、`围度膨胀系数`、`最大硬度`、`当前硬度`、`性兴奋度`、`阴茎阶段`(string)、`阴茎是否成年`(boolean)；
+`长度膨胀系数`、`围度膨胀系数`、`最大硬度`、`当前硬度`、`相对硬度`、`持久度`、`恢复力`、`阴茎阶段`(string)、`阴茎是否成年`(boolean)；
 阴道：`定型基准静息深度/腔径`、`当前静息深度/腔径`、`兴奋深度`、`内段静息/兴奋/当前腔径`、
 `外段静息/兴奋/当前腔径`、`当前深度/内段/外段`、`状态`(string)、`兴奋`(boolean)、
 `深度/内段/外段系数`、`阴道阶段`(string)、`阴道是否成年`(boolean)；
@@ -1387,12 +1396,13 @@ ACG：`体态模式`(string)、`发育偏移`(number)、`胸臀偏移`(number)�
 
 ## API
 
-运行时公共 API（`ctx.api.call('body-shape', ...)`）有三个：
+运行时公共 API（`ctx.api.call('body-shape', ...)`）有四个：
 
 | 方法 | 说明 |
 |---|---|
-| `getSnapshot(charId, { only? })` | 一次取全身体快照：`{ id, mode, sex, age, height, weight, bodyFat, shoulder, circumference, leg, penis, penisSizeRank, vagina, excitement, bust, hip, growthTiming }`（各维度为对应 metrics 或 null）。`only` = 只计算列出的字段（其余 null），热路径单项读取用 |
+| `getSnapshot(charId, { only? })` | 一次取全身体快照：`{ id, mode, sex, age, height, weight, bodyFat, shoulder, circumference, leg, penis, penisSizeRank, vagina, relativeHardness, bust, hip, growthTiming }`（各维度为对应 metrics 或 null）。`only` = 只计算列出的字段（其余 null），热路径单项读取用 |
 | `resolvePath(segments, ctx)` | 条件代理 `body_shape.*` 的转发目标（一般不用手调） |
+| `resolvePenis(charId, s?)` | 纯查询、零写入：可传假想相对硬度 `s`（0–100），返回该 S 下的完整阴茎 metrics（尺寸/硬度/持久度/恢复力…）；女/未配置 → null。h-arousal 用外部 E 取当前硬度 |
 | `diagnose(charId)` | 只读投影/相关性诊断：返回 `ProjectionDiagnostic[]`（channel/projected/ceiling/warnAt/clamped/reason），按**当前年龄**的投影做上限/相关性检查（`getAdultProjection` 才是按成熟年龄的成年投影），并逐条报告 warning；绝不写实体或改数值 |
 
 ### 读取方式怎么选（2026-12-10）
@@ -1427,16 +1437,16 @@ const rank = apiSystem.callSync(
 
 | 方法 | 说明 |
 |---|---|
-| `getPenisMetrics(charId)` | 懒物化后返回全部字段：定型基准 / 当前常态勃起 / 当前疲软 / 正常最大 / 超常最大 / 当前 / 硬度 / 档名 / 基准档名 / 年龄 / 阶段 / 是否成年 / 成长因子；女/未配置 → null |
+| `getPenisMetrics(charId)` | 懒物化后返回全部字段：定型基准 / 当前常态勃起 / 当前疲软 / 正常最大 / 超常最大 / 当前 / 硬度 / 持久度 / 恢复力 / 档名 / 基准档名 / 年龄 / 阶段 / 是否成年 / 成长因子；女/未配置 → null |
 | `resolvePenis(charId, s?)` | **纯查询、零写入**，可传假想 S |
-| `setPenisBase(charId, patch)` | 写五个初始量：`定型基准长度/围度`、`定型基准直径`（×π）、两系数、最大硬度；当前立刻跟随；发 `character:changed` |
+| `setPenisBase(charId, patch)` | 写初始量：`定型基准长度/围度`、`定型基准直径`（×π）、两系数、最大硬度、持久度、恢复力；当前立刻跟随；发 `character:changed` |
 | `setPenisFlaccid(charId, { 疲软长度, 疲软围度, 疲软直径?, age? })` | 孩子初始疲软 → 反算定型基准写入；当前疲软=输入；发 `character:changed` |
-| `generatePenis(options?)` | `{ age?, population?, tail_mode?, tail_prob? }`；返回定型基准 + 当前 + 系数 + A_max + 硬度组 + 抽样人群；无 generation → null + warning |
-| `applyGeneratedPenis(charId, options?)` | 生成并写入五个初始量；当前由角色年龄派生（调用方设置 `base.年龄`）；发 `character:changed` |
+| `generatePenis(options?)` | `{ age?, population?, tail_mode?, tail_prob? }`；返回定型基准 + 当前 + 系数 + A_max + 硬度组 + 持久度/恢复力 + 抽样人群；无 generation → null + warning |
+| `applyGeneratedPenis(charId, options?)` | 生成并写入全部初始量；当前由角色年龄派生（调用方设置 `base.年龄`）；发 `character:changed` |
 | `getPenisTier(charId)` | 当前正常最大档名（= `jj_` 档） |
 | `getPenisSizeRank(charId)` | 当前正常最大档 rank（0–3，`jj_0~3` / pain-adjust 的唯一读取面；零写入） |
 | `adjust(charId, "penis_length"\|"penis_diameter", delta)` | 改**定型基准**长度/直径；钳制 ≥0.1；发 `character:changed` + `body-shape:adjusted`（含年龄/成长因子） |
-| `getExcitement` / `setExcitement` | S 读写；写发 `body-shape:excitement_changed` |
+| `getRelativeHardness` / `setRelativeHardness` | S 读写；写发 `body-shape:relative_hardness_changed` |
 | `getVaginaMetrics(charId, state?)` | 懒物化后返回定型基准 + 当前静息/兴奋/当前 + 年龄/阶段/是否成年/因子；state 可覆盖；男/未配置 → null |
 | `resolveVagina(charId, state?, age?)` | **纯查询、零写入**，可传假想 state/age |
 | `setVaginaBase(charId, patch)` | 写定型基准五数（`定型基准静息深度/腔径` + 三系数）；发 `character:changed` |
@@ -1508,7 +1518,7 @@ const rank = apiSystem.callSync(
 **事件**
 - `character:changed { id }`：永久值写（set/adjust/apply）。
 - `body-shape:adjusted { id, dim, delta, old, value, 年龄, 成长因子长度, 成长因子围度 }`：增量写（value = 定型基准值；胸/臀不再带 tier）。
-- `body-shape:excitement_changed { id, s, 当前长度, 当前围度, 当前直径, 当前硬度 }`：S 变化（不发 character:changed）。
+- `body-shape:relative_hardness_changed { id, s, 当前长度, 当前围度, 当前直径, 当前硬度 }`：S 变化（不发 character:changed）。
 - `body-shape:vagina_state_changed { id, 状态, 兴奋, 当前深度, 当前静息腔径, 当前内段腔径, 当前外段腔径 }`：阴道状态切换（不发 character:changed）。
 
 ## 档位

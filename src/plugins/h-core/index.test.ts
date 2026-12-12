@@ -5,8 +5,7 @@ import { modLoader } from '../../core/mod-loader'
 import { entitySystem } from '../../core/entity-system'
 import { apiSystem } from '../../core/api'
 import { eventBus } from '../../core/event-bus'
-import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
-import { realtimeSettle } from '../../core/realtime-settle'
+import { gameContext } from '../../core/game-context'
 import { bindingResolver } from '../../core/binding-resolver'
 import { commandRegistry } from '../../core/command-registry'
 import { errorReporter } from '../../core/error-reporter'
@@ -51,6 +50,15 @@ describe('body_item 归还语义', () => {
     const ch = entitySystem.get('character', 'toy1') as any
     expect(ch.inventory.find((i: any) => i.itemId === '乳头夹').count).toBe(2)
     expect(ch.body_items['0'].itemId).toBe('乳头夹')
+  })
+
+  it('eja_add_target：目标射精欲 += int((time_cost + baseValue) × ability表[阴茎感度])', async () => {
+    const t = entitySystem.get('character', 'gift_target') as any
+    t.base = { ...(t.base ?? {}), 射精欲: 0 }
+    t.abilities = { 阴茎感度: { level: 0, xp: 0 } }
+    const handler = effectTypeRegistry.getHandler('eja_add_target')!
+    await handler({ baseValue: 30 }, { sourceId: 'toy1', _targetIds: ['gift_target'], _timeCost: 10 })
+    expect(t.base['射精欲']).toBe(40)  // (10+30)×1.0
   })
 
   it('背包无物品时 body_item_equip 中止（不写槽位）', async () => {
@@ -164,28 +172,8 @@ describe('body_item 归还语义', () => {
     })
   })
 
-  // 注释：H 中射精欲不自然消退——判据由 h-core 注册（core 不再直接读 h_state.is_h）
-  describe('射精欲消退抑制（H 中）', () => {
-    it('h_state.is_h 时抑制，离开 H 后恢复消退', () => {
-      const now = gameTimeToTotalMinutes(gameContext.getContext().time)
-      entitySystem.register('character', 'eja_gate', {
-        id: 'eja_gate',
-        name: 'eja_gate',
-        base: { 射精欲: 500 },
-        action_info: { last_eaj_add_time: now - 60 },
-      })
-      const ch = entitySystem.get('character', 'eja_gate') as any
-      const prevPlayer = gameContext.getContext().player?.id
-      gameContext.setPlayer('eja_gate')
-      ch.h_state = { is_h: true }
-      realtimeSettle(ch, 10)
-      expect(ch.base['射精欲']).toBe(500)
-      ch.h_state.is_h = false
-      realtimeSettle(ch, 10)
-      expect(ch.base['射精欲']).toBe(400)
-      if (prevPlayer) gameContext.setPlayer(prevPlayer)
-    })
-  })
+  // 注释：射精欲/兴奋度衰减已统一由 h-arousal 的 decayAll 负责（全员、H 内外一致）——
+  // 原「H 中抑制消退」用例随 core 的抑制规则一同删除（语义已不存在）。
 
   // ── 2026-09-23 末轮 Item 3：h-core 审计站点的最小回归（挂修正 → 裸值不变）──────────────
   // 三个站点都是「把同一属性当前值的一部分当增量写回该属性基础值」，读有效值会按比例复利。

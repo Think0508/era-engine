@@ -535,8 +535,8 @@ describe('h-time-stop 门槛与恢复链（2026-08-16）', () => {
     girl.sp_flag = {}
   })
 
-  it('精液记录：eja_climax 对无意识目标射精 → body_semen_in_unconscious 记录 + 醒来发出叙事事件', async () => {
-    const { onLoad: ejaOnLoad } = await import('../h-ejaculation/index')
+  it('精液记录：ejaculate 对无意识目标射精 → body_semen_in_unconscious 记录 + 醒来发出叙事事件', async () => {
+    const { onLoad: ejaOnLoad } = await import('../h-arousal/index')
     ejaOnLoad(stubCtx)
     const girl = entitySystem.get('character', 'npc_1') as any
     girl.base['好感度'] = 0
@@ -548,10 +548,10 @@ describe('h-time-stop 门槛与恢复链（2026-08-16）', () => {
     player().base['精液量上限'] = 100
     player().h_state = { is_h: true, target_character_id: 'npc_1' }
     girl.h_state = { is_h: true, target_character_id: 'player' }
-    // 射精（eja_shoot——直接射精，无 eja_climax 的忍耐判定；eja_climax 在耐力 0 时
+    // 射精（ejaculate——直接射精，无 ejaculation_check 的忍耐判定；后者在耐力 0 时
     // 100% 忍住是既有公式语义，本测试只验证无意识记录链路）
     await apiSystem.call('effect-system', 'execute', [
-      { type: 'eja_shoot', params: { positionId: 6 } },
+      { type: 'ejaculate', params: { positionId: 6 } },
     ], { sourceId: 'player', _targetIds: ['player'] })
     expect(girl.dirty?.body_semen_in_unconscious ?? []).toContain(6)
     // 关闭时停 → 536 醒来 → settle_unconscious_semen_and_cloth 发 h:unconscious_cum_on_body
@@ -580,7 +580,7 @@ describe('h-time-stop 门槛与恢复链（2026-08-16）', () => {
 
   it('精液等级：body_semen[部位][2] 作为 params.level 传给叙事事件', async () => {
     // 背景（2026-08-16 审查补测；2026-12-11 迁移）：旧口上用 selected.body_semen.{部位}.1 分级；
-    // 新事件 params.level = body_semen[部位][2]（erArk get_semen_now_level，h-ejaculation 维护）。
+    // 新事件 params.level = body_semen[部位][2]（erArk get_semen_now_level，h-arousal 维护）。
     // 本测试钉死等级透传（避免"params.level 未传/恒 0"的静默退化）；文本分级归 narrative-system。
     const girl = entitySystem.get('character', 'npc_1') as any
     girl.base['好感度'] = 0

@@ -1,6 +1,6 @@
 // 条件引擎代理域 body_shape.* 的路径解析（2026-12-10 从 index.ts 拆出）。
 // 条件写法：body_shape.selected.胸围 / body_shape.{charId}.身高 /
-//           body_shape.{charId}.性兴奋度 / body_shape.{charId}.阴茎.当前长度|当前直径|当前硬度 /
+//           body_shape.{charId}.相对硬度 / body_shape.{charId}.阴茎.当前长度|当前直径|当前硬度 /
 //           body_shape.{charId}.阴道.当前深度|当前内段腔径|状态|兴奋
 // 读时先 reconcile（懒物化正确——未消费的 [巨乳] 女孩也能 query 到 90）。
 import { entitySystem } from '../../core/entity-system'
@@ -28,11 +28,11 @@ export function resolvePath(segments: string[], ctx: any): any {
   const field = segments?.[1]
   const r = getPenis()
 
-  if (field === '性兴奋度') {
+  if (field === '相对硬度') {
     if (!r) return undefined
     const char = entitySystem.get('character', charId) as any
     if (!char) return undefined
-    return penis.readExcitement(char, r)
+    return penis.readRelativeHardness(char, r)
   }
   if (field === '阴茎') {
     if (!r) return undefined

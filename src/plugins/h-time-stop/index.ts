@@ -9,7 +9,7 @@
 //   "无门槛"决策——gain.needs 机制解决了 erArk 无获得途径问题）② 移动门控（move 指令补
 //   TIME_STOP_JUDGE_FOR_MOVE 前提，窄域时停中不可移动）③ 536 恢复链（关闭时 H 中目标
 //   醒来判定，经 h-npc-ai recoverFromUnconsciousH mode='time_stop'）④ 时停奸指令
-//   （5214 语义，叙事与睡奸区分）⑤ 无意识精液记录+醒来口上（h-ejaculation +
+//   （5214 语义，叙事与睡奸区分）⑤ 无意识精液记录+醒来口上（h-arousal +
 //   talk-common 默认层数据）⑥ unnormal bit6 深度无意识位维护
 //
 // ⚠️ 关键正确性（2026-08-15 审计）：不监听 h:orgasm 累积——时停门控角色不发 h:orgasm

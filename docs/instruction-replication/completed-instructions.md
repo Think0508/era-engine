@@ -62,7 +62,7 @@
 | B4 | sex/base | 6013 | orgasm_edge_on | 绝顶寸止 | 数据：native-instructions；口上：talk-common-system | 有：behavior/sex/orgasm_edge_on.toml | instruction-sex-base-a.test.ts | orgasm_edge_on 效果 | ✅ 已确认 |
 | B4 | sex/base | 6014 | orgasm_edge_off | 绝顶解放 | 数据：native-instructions；口上：talk-common-system | 有：behavior/sex/orgasm_edge_off.toml | instruction-sex-base-a.test.ts | orgasm_edge_off 效果 | ✅ 已确认 |
 | B4 | sex/base | 6019 | pull_out_penis | 拔出阴茎 | 数据：native-instructions；口上：talk-common-system | 有：behavior/sex/pull_out_penis.toml | instruction-sex-base-b.test.ts | 简化清除插入部位 | ✅ 已确认 |
-| B4 | sex/base | 6020 | stop_endure | 停止忍耐 | 数据：native-instructions；口上：talk-common-system | 有：behavior/sex/stop_endure.toml | instruction-sex-base-b.test.ts | eja_climax force | ✅ 已确认 |
+| B4 | sex/base | 6020 | stop_endure | 停止忍耐 | 数据：native-instructions；口上：talk-common-system | 有：behavior/sex/stop_endure.toml | instruction-sex-base-b.test.ts | force_ejaculate | ✅ 已确认 |
 | B4-B7 | sex/drug | 6102 | philter | 媚药 | 数据：native-instructions；口上：talk-common-system | 有：behavior/sex/philter.toml | instruction-philter.test.ts | judge_base=600；HAVE_PHILTER 修复为查自己背包数组 | ✅ 已确认 |
 | B4-B7 | sex/drug | 6106 | sleeping_pills | 安眠药 | 数据：sleep-system；口上：talk-common-system | 有：behavior/sex/sleeping_pills.toml | instruction-sleeping-pills.test.ts | 新增 target_add_tired_to_sleep；疲劳/熟睡/body_item[9]/入睡 | ✅ 已确认 |
 | B4-B7 | sex/drug | 6107 | clomid | 排卵促进药 | 数据：native-instructions；口上：talk-common-system | 有：behavior/sex/clomid.toml | instruction-clomid.test.ts | 新增 target_add_ovulation_promoting_drug；HAVE_CLOMID 物品名修正 | ✅ 已确认 |

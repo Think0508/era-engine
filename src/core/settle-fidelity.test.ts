@@ -14,7 +14,7 @@ import { errorReporter } from '../core/error-reporter'
 import { onLoad as effectOnLoad, onEnable as effectOnEnable } from '../plugins/effect-system/index'
 import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from '../plugins/h-core/index'
 import { onLoad as abilityOnLoad } from '../plugins/ability-progression/index'
-import { onLoad as ejacOnLoad, onEnable as ejacOnEnable } from '../plugins/h-ejaculation/index'
+import { onLoad as ejacOnLoad, onEnable as ejacOnEnable } from '../plugins/h-arousal/index'
 import { calcJudge } from '../plugins/h-core/settle/judge'
 import { eventBus } from '../core/event-bus'
 import { behaviorHistory, clearBehaviorHistory, getContinuousAdjust } from './command-executor'
@@ -62,7 +62,7 @@ describe('结算保真补全（tenths_add / 连续减值 / 无意识门控）', 
     abilityOnLoad(stubCtx)
     modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
-    // 注释：射精欲读写经 h-ejaculation API（跨插件通信），eja 相关测试需加载
+    // 注释：射精欲读写经 h-arousal API（跨插件通信），eja 相关测试需加载
     ejacOnLoad(stubCtx)
     ejacOnEnable(stubCtx)
 
@@ -695,7 +695,7 @@ describe('结算保真补全（tenths_add / 连续减值 / 无意识门控）', 
     })
 
     // 2026-09-23 Item 2b：这是「临时值 → 永久资产」的最后一处（每次行动重复，跨属性家族）——
-    // ownPFeel 喂**基础**射精欲增量（h-ejaculation addEja 写 base[射精欲]），操作数必须同域。
+    // ownPFeel 喂**基础**射精欲增量（h-arousal addEja 写 base[射精欲]），操作数必须同域。
     // 修复前读 getEntityAttr（有效值）→ 临时「阴茎 +240」被按 /8 折算成永久射精欲（每行动复利）。
     it('射精欲增量按**裸值**阴茎取：临时「阴茎 +240」不改增量（修复前 480/8 → 115）', async () => {
       setup()

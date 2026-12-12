@@ -4,13 +4,13 @@ import { getLevel } from '../core/entity-utils'
 import { entitySystem } from '../core/entity-system'
 import { apiSystem } from '../core/api'
 
-// 注释：注册 h-ejaculation 最小 API stub——单测环境不启动插件，但射精欲读写已走
-// h-ejaculation API（C5：唯一写入口），stub 让 orgasm/sleep 的 API 链路可测
+// 注释：注册 h-arousal 最小 API stub——单测环境不启动插件，但射精欲读写已走
+// arousal API（C5：唯一写入口），stub 让 orgasm/sleep 的 API 链路可测
 let ejaculationStubRegistered = false
 function registerEjaculationApiStub(): void {
   if (ejaculationStubRegistered) return
   ejaculationStubRegistered = true
-  apiSystem.register('h-ejaculation', {
+  apiSystem.register('arousal', {
     getEja: (charId: string) => Promise.resolve((entitySystem.get('character', charId) as any)?.base?.['射精欲'] ?? 0),
     setEja: async (charId: string, val: number) => {
       const char = entitySystem.get('character', charId) as any
@@ -174,7 +174,7 @@ describe('Phase H 集成测试', () => {
     entitySystem.clear()
   })
 
-  it('orgasm 二段结算——射精欲满但精液量≤2 → 无精液高潮（不射精，射精欲归零）', async () => {
+  it('orgasm 二段结算——射精欲满即标记（精液≤2 的无精液处理归 ejaculation_check，不在此双实现）', async () => {
     const { orgasmJudge } = await import('../plugins/h-core/settle/orgasm')
     const { entitySystem } = await import('../core/entity-system')
     const { gameContext } = await import('../core/game-context')
@@ -187,10 +187,12 @@ describe('Phase H 集成测试', () => {
     })
     gameContext.setPlayer('player')
     const result = await orgasmJudge('player')
-    expect(result.shouldEjaculate).toBe(false)
+    // 精液≤2 时 shoot（h-arousal ejaculation_check）负责只流前列腺液 + 忍耐清零；
+    // orgasmJudge 只负责"射精欲满"这一个事实，不重复该分支
+    expect(result.shouldEjaculate).toBe(true)
     const char = entitySystem.get('character', 'player') as any
-    expect(char.base['射精欲']).toBe(0)
-    expect(char.h_state.endure_not_shoot_count).toBe(0)
+    expect(char.base['射精欲']).toBe(1500)
+    expect(char.h_state.endure_not_shoot_count).toBe(3)
     gameContext.reset()
     entitySystem.clear()
   })
@@ -347,8 +349,8 @@ describe('Phase H 集成测试', () => {
     // 注释：effect types 由插件 onLoad 注册——测试不加载插件时默认 false
     // TODO: 集成测试改为加载插件后验证
     expect(effectTypeRegistry.has('eja_add')).toBe(false)
-    expect(effectTypeRegistry.has('eja_climax')).toBe(false)
-    expect(effectTypeRegistry.has('eja_shoot')).toBe(false)
+    expect(effectTypeRegistry.has('ejaculation_check')).toBe(false)
+    expect(effectTypeRegistry.has('ejaculate')).toBe(false)
   })
 
   it('h-core effect types 注册（需加载插件）', async () => {
@@ -641,11 +643,11 @@ describe('Phase H 集成测试', () => {
     entitySystem.clear()
   })
 
-  it('eja_shoot 直接射精链路：精液扣减 + just_shoot/day_first/last_eaj 写入（2026-08-09 审查修复）', async () => {
-    // 2026-08-09 审查发现：eja_shoot 原缺精液扣减/标记（与 eja_climax 不一致）——
+  it('ejaculate 直接射精链路：精液扣减 + just_shoot/day_first/last_eaj 写入（2026-08-09 审查修复）', async () => {
+    // 2026-08-09 审查发现：ejaculate（原 eja_shoot）原缺精液扣减/标记（与原 eja_climax 不一致）——
     // 未来 B3 指令用上时射精不扣精液 + G3 射精欲消退永不触发 = 静默失效
     const { effectTypeRegistry } = await import('../core/effect-type-registry')
-    const { onLoad: ejOnLoad } = await import('../plugins/h-ejaculation/index')
+    const { onLoad: ejOnLoad } = await import('../plugins/h-arousal/index')
     const { gameContext, gameTimeToTotalMinutes } = await import('../core/game-context')
     effectTypeRegistry.clear()
     ejOnLoad({} as any)
@@ -654,7 +656,7 @@ describe('Phase H 集成测试', () => {
       action_info: { day_first_shoot_semen: true },
       h_state: { is_h: true, target_character_id: 'shooter', insert_position: 0 },
     })
-    await effectTypeRegistry.getHandler('eja_shoot')!(
+    await effectTypeRegistry.getHandler('ejaculate')!(
       { level: 'normal', positionId: 6 },
       { _targetIds: ['shooter'] } as any,
     )
@@ -665,6 +667,57 @@ describe('Phase H 集成测试', () => {
     expect(ch.action_info.last_eaj_add_time).toBe(gameTimeToTotalMinutes(gameContext.getContext().time))
     // 插入位置重置（射精后）
     expect(ch.h_state.insert_position).toBe(-1)
+    effectTypeRegistry.clear()
+    entitySystem.clear()
+  })
+
+  it('NPC 射精欲满 → shouldEjaculate=true 且 execution_end 后 just_shoot=1', async () => {
+    // 无玩家门控：h_state.is_h 的任意角色射精欲满都能在行动结束自动射精
+    const { modLoader } = await import('../core/mod-loader')
+    const { effectTypeRegistry } = await import('../core/effect-type-registry')
+    const { eventBus } = await import('../core/event-bus')
+    const { apiSystem } = await import('../core/api')
+    const { commandRegistry } = await import('../core/command-registry')
+    const { gameContext } = await import('../core/game-context')
+    const { onLoad: ejOnLoad } = await import('../plugins/h-arousal/index')
+    const { onLoad: effectOnLoad, onEnable: effectOnEnable } = await import('../plugins/effect-system/index')
+    const { onLoad: hCoreOnLoad, onEnable: hCoreOnEnable } = await import('../plugins/h-core/index')
+    entitySystem.clear()
+    await modLoader.loadMod('test-mod')
+    const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry }
+    effectTypeRegistry.clear()
+    effectOnLoad(stubCtx)
+    // effect-system API 可能在更早的端到端测试已注册（register 不允许重复 method）
+    if (!apiSystem.has('effect-system', 'execute')) effectOnEnable(stubCtx)
+    ejOnLoad(stubCtx)
+    hCoreOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
+    // h-core onEnable 注册 execution_end 二段结算监听器（本文件此前只用过 onLoad）
+    hCoreOnEnable(stubCtx)
+    // 进入 H 场景：execution_end 的二段结算只在 h_scene 模式生效（h-core 已注册该模式）
+    await gameContext.enterMode('h_scene')
+
+    entitySystem.register('character', 'npc_m', {
+      id: 'npc_m', name: 'NPC男',
+      base: { 射精欲: 1000, 射精欲上限: 1000, 精液量: 100, 精液量上限: 100 },
+      h_state: { is_h: true, orgasm_level: {}, orgasm_edge: 0, target_character_id: 'girl_x' },
+      action_info: {},
+    })
+    entitySystem.register('character', 'girl_x', {
+      id: 'girl_x', name: '女孩',
+      base: {},
+      h_state: { is_h: true, insert_position: 0 },
+    })
+    const npc = entitySystem.get('character', 'npc_m') as any
+    // endure(2) > 技巧(0) → 忍耐率 0 → 必射（与 counter-system 真实链路测试同语义）
+    npc.h_state = { ...npc.h_state, endure_not_shoot_count: 2 }
+    const { orgasmJudge } = await import('../plugins/h-core/settle/orgasm')
+    const r = await orgasmJudge('npc_m')
+    expect(r.shouldEjaculate).toBe(true)
+    await eventBus.emit('game:execution_end', { commandId: 'x', timeCost: 10 })
+    expect(npc.h_state.just_shoot).toBe(1)
+
+    await gameContext.exitMode()
     effectTypeRegistry.clear()
     entitySystem.clear()
   })

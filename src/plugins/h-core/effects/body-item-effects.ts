@@ -20,6 +20,12 @@ function canApply(ctx: any): boolean {
   return !ctx?._judgeResult?.retreated
 }
 
+/** 清除避孕套槽位（body_items[13]）——主动取下（take_condom_off）与射精消耗（h-arousal shoot）共用。 */
+export function removeCondom(charId: string): void {
+  const c = entitySystem.get('character', charId) as any
+  if (c?.body_items) delete c.body_items['13']
+}
+
 export function registerBodyItemEffects(): void {
   // ═══════════════════════════════════════════════════════════
   // H 药物效果——精准复刻 erArk 公式
@@ -42,7 +48,7 @@ export function registerBodyItemEffects(): void {
   // 公式：欲情 += min(99999, 10000 - floor(当前 * 0.016))
   //       屈服 += min(99999, 10000 - floor(当前 * 0.016))
   //       desire_point = 100（满值）
-  effectTypeRegistry.register('apply_aphrodisiac', (_p: any, execCtx: any) => {
+  effectTypeRegistry.register('apply_aphrodisiac', async (_p: any, execCtx: any) => {
     if (!canApply(execCtx)) return true
     for (const id of execCtx._targetIds as string[]) {
       const ch = entitySystem.get('character', id) as any
@@ -54,6 +60,10 @@ export function registerBodyItemEffects(): void {
       // 注释：desire_point 满值
       if (!ch.desire_point) ch.desire_point = 0
       ch.desire_point = Math.min(100, (ch.desire_point ?? 0) + 100)
+      // A 渐进：欲情保留（erArk 语义），同时投递兴奋度刺激（h-arousal 未启用则跳过）
+      if (apiSystem.has('arousal', 'addStimulus')) {
+        await apiSystem.call('arousal', 'addStimulus', id, { source: 'aphrodisiac', intensity: 10000 })
+      }
     }
     return true
   })
@@ -269,7 +279,7 @@ export function registerBodyItemEffects(): void {
   })
 
   // 1011 WEAR_CONDOM / 1012 TAKE_CONDOM_OFF：唯一表示 = body_items[13]（erArk body_item[13][1]；
-  // h-ejaculation 射精判定读 body_items['13']）
+  // h-arousal 射精判定读 body_items['13']）
   effectTypeRegistry.register('wear_condom', (_p: any, execCtx: any) => {
     if (!canApply(execCtx)) return true
     const self = execCtx.sourceId ? entitySystem.get('character', execCtx.sourceId) as any : null
@@ -281,8 +291,7 @@ export function registerBodyItemEffects(): void {
   })
   effectTypeRegistry.register('take_condom_off', (_p: any, execCtx: any) => {
     if (!canApply(execCtx)) return true
-    const self = execCtx.sourceId ? entitySystem.get('character', execCtx.sourceId) as any : null
-    if (self?.body_items) delete self.body_items['13']
+    if (execCtx.sourceId) removeCondom(execCtx.sourceId)
     return true
   })
 

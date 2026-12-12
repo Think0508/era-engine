@@ -15,6 +15,7 @@ import { modLoader } from '../../../core/mod-loader'
 import { entitySystem } from '../../../core/entity-system'
 import { gameContext } from '../../../core/game-context'
 import { readRawAttr, ATTR } from '../../../core/entity-utils'
+import { errorReporter } from '../../../core/error-reporter'
 import { getTalentStateAdjust } from './talent-adjust'
 import {
   isFavoritePosition, isFavoritePart, favoritePartApplies,
@@ -157,6 +158,28 @@ function settleInnerMind(
   }
 }
 
+// 状态写入观察者：结算管线每写一次状态就通知订阅者（如 h-arousal 把欲情增量转成刺激）。
+// 观察者是纯旁路：单个观察者抛错被隔离，不得阻断结算本身。
+export type StateWriteHook = (char: any, state: string, delta: number) => void
+const stateWriteHooks: StateWriteHook[] = []
+export function registerStateWriteHook(fn: StateWriteHook): void { stateWriteHooks.push(fn) }
+export function clearStateWriteHooks(): void { stateWriteHooks.length = 0 }
+export function notifyStateWrite(char: any, state: string, delta: number): void {
+  for (const fn of stateWriteHooks) {
+    try {
+      fn(char, state, delta)
+    } catch (err) {
+      // 观察者错误隔离：不阻断结算，但必须可见（禁止静默失败）
+      errorReporter.report({
+        source: 'h-core:state-write',
+        severity: 'error',
+        message: `状态写入观察者抛错（state=${state}, delta=${delta}）：${err instanceof Error ? err.message : String(err)}`,
+        suggestion: '检查注册的状态写入 hook 实现（错误已隔离，不影响本次结算）',
+      })
+    }
+  }
+}
+
 // 状态变更写入：有 settlement → 走结算记录；否则直接改 base（clamp 0-99999，erArk status_data clamp）
 export function applyStateChange(ctx: { settlement?: any }, ch: any, id: string, state: string, value: number): void {
   if (ctx.settlement) {
@@ -251,7 +274,12 @@ export function settleOneState(
   }
   const fv = negate ? -finalValue : finalValue
   if (fv !== 0) {
+    // 实际写入增量（clamp 后可能与 fv 不同）→ 通知状态写入观察者
+    const beforeRaw = readRawAttr(ch, state)
     applyStateChange(ctx, ch, id, state, fv)
+    const afterRaw = readRawAttr(ch, state)
+    const finalDelta = typeof beforeRaw === 'number' && typeof afterRaw === 'number' ? afterRaw - beforeRaw : fv
+    notifyStateWrite(ch, state, finalDelta)
     // 部位快感变化量 → 二段结算累积（extra 高潮用，对齐 erArk change_data.status_data）
     const partId = ORGASM_ATTR_TO_PART[state]
     if (partId !== undefined) accumulateOrgasmFeel(ch, partId, fv)

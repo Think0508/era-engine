@@ -1,11 +1,11 @@
 // 注释：阴茎 feature 的存储/派生逻辑（body-shape-system 内部模块）。
 //
-// 存储（char.body_shape.阴茎）：五个初始量——定型基准长度/围度（S=83 成年常态勃起；围度=周长 cm）、
-//   长度膨胀系数、围度膨胀系数、最大硬度。出生时一次定下，儿童/成人共用；默认不随成长改变，
+// 存储（char.body_shape.阴茎）：authored 初始量——定型基准长度/围度（S=83 成年常态勃起；围度=周长 cm）、
+//   长度膨胀系数、围度膨胀系数、最大硬度、持久度、恢复力。出生时一次定下，儿童/成人共用；默认不随成长改变，
 //   后续游戏可通过 setBase 修改。
 // 当前值：定型基准值 × 年龄因子（generate.ageFactors；年龄读 base.年龄）；成人因子=1，当前=基准。
 //   硬度不随年龄缩放：当前硬度 = 最大硬度 × S/100。
-// 角色级 char.body_shape.性兴奋度 = S（0–100，= 相对硬度百分比）。
+// 角色级 char.body_shape.相对硬度 = S（0–100，即相对硬度百分比）。
 //
 // 单位：存储/公式用「围度（周长 cm）」；内容面（条件路径/API 入参）用「直径 cm」，此处负责换算。
 
@@ -28,12 +28,18 @@ import { projectFeature } from './growth-policy'
 
 const PAYLOAD = 'body_shape'
 const PENIS = '阴茎'
-const S_KEY = '性兴奋度'
+const S_KEY = '相对硬度'
 const PI = Math.PI
 const MIN_CM = 0.1
 
-const AUTH_KEYS = ['定型基准长度', '定型基准围度', '长度膨胀系数', '围度膨胀系数', '最大硬度'] as const
+const AUTH_KEYS = ['定型基准长度', '定型基准围度', '长度膨胀系数', '围度膨胀系数', '最大硬度', '持久度', '恢复力'] as const
 export type AuthoredKey = typeof AUTH_KEYS[number]
+
+// 0–100 的有界性功能特征：持久度修正有效射精欲上限，恢复力决定不应期长短。
+const BOUNDED_KEYS = ['持久度', '恢复力'] as const
+function isBounded(key: AuthoredKey): boolean {
+  return (BOUNDED_KEYS as readonly string[]).includes(key)
+}
 
 export interface PenisRuntime {
   sexValue: number
@@ -51,6 +57,8 @@ export interface PenisAuthored {
   长度膨胀系数: number
   围度膨胀系数: number
   最大硬度: number
+  持久度: number
+  恢复力: number
 }
 
 export interface PenisMetrics {
@@ -80,7 +88,8 @@ export interface PenisMetrics {
   长度膨胀系数: number
   围度膨胀系数: number
   最大硬度: number
-  性兴奋度: number
+  持久度: number
+  恢复力: number
   相对硬度: number
   当前硬度: number
   档名: string | null
@@ -116,16 +125,17 @@ function readAge(char: any): number | null {
 
 function isValid(key: AuthoredKey, v: any): v is number {
   if (typeof v !== 'number' || !Number.isFinite(v)) return false
+  if (isBounded(key)) return v >= 0 && v <= 100
   if (key === '长度膨胀系数' || key === '围度膨胀系数') return v >= 1
   return v > 0
 }
 
 function reportInvalid(char: any, key: AuthoredKey, v: any): void {
-  const rule = key === '长度膨胀系数' || key === '围度膨胀系数' ? '需 ≥ 1' : '需 > 0'
+  const rule = isBounded(key) ? '需在 0–100' : key === '长度膨胀系数' || key === '围度膨胀系数' ? '需 ≥ 1' : '需 > 0'
   warnOnce(char, `${key}=${String(v)} 非法（${rule}），使用 fallback`)
 }
 
-// 读五个初始量（payload → fallback；不写入）
+// 读 authored 初始量（payload → fallback；不写入）
 export function readAuthored(char: any, r: PenisRuntime): PenisAuthored {
   const p = char[PAYLOAD]?.[PENIS]
   const out: any = {}
@@ -141,13 +151,13 @@ export function readAuthored(char: any, r: PenisRuntime): PenisAuthored {
   return out as PenisAuthored
 }
 
-export function readExcitement(char: any, r: PenisRuntime): number {
+export function readRelativeHardness(char: any, r: PenisRuntime): number {
   const v = char?.[PAYLOAD]?.[S_KEY]
   return typeof v === 'number' && Number.isFinite(v) ? clampState(v, r.model.theory) : 0
 }
 
 // 写 S（角色级；不限性别，未来女性 feature 共用）
-export function writeExcitement(char: any, r: PenisRuntime, s: number): number | null {
+export function writeRelativeHardness(char: any, r: PenisRuntime, s: number): number | null {
   if (typeof s !== 'number' || !Number.isFinite(s)) return null
   const bs = payloadOf(char)
   bs[S_KEY] = clampState(s, r.model.theory)
@@ -200,7 +210,8 @@ function compute(char: any, r: PenisRuntime, a: PenisAuthored, s: number): Penis
     长度膨胀系数: a.长度膨胀系数,
     围度膨胀系数: a.围度膨胀系数,
     最大硬度: a.最大硬度,
-    性兴奋度: s,
+    持久度: a.持久度,
+    恢复力: a.恢复力,
     相对硬度: s,
     当前硬度: a.最大硬度 * s / 100,
     档名: tierOf(r.tier, nl),
@@ -240,7 +251,7 @@ export function getMetrics(char: any, r: PenisRuntime, sOverride?: number): Peni
   reconcile(char, r)
   const s = typeof sOverride === 'number' && Number.isFinite(sOverride)
     ? clampState(sOverride, r.model.theory)
-    : readExcitement(char, r)
+    : readRelativeHardness(char, r)
   return compute(char, r, readAuthored(char, r), s)
 }
 
@@ -249,7 +260,7 @@ export function resolve(char: any, r: PenisRuntime, sOverride?: number): PenisMe
   if (!isApplicable(char, r)) return null
   const s = typeof sOverride === 'number' && Number.isFinite(sOverride)
     ? clampState(sOverride, r.model.theory)
-    : readExcitement(char, r)
+    : readRelativeHardness(char, r)
   return compute(char, r, readAuthored(char, r), s)
 }
 
@@ -257,7 +268,7 @@ export function getTier(char: any, r: PenisRuntime): string | null {
   return getMetrics(char, r)?.档名 ?? null
 }
 
-// 永久写五个初始量；支持内部围度键与内容面直径键（直径优先）
+// 永久写 authored 初始量；支持内部围度键与内容面直径键（直径优先）
 export function setBase(char: any, r: PenisRuntime, patch: any): PenisMetrics | null {
   if (!isApplicable(char, r)) return null
   reconcile(char, r)

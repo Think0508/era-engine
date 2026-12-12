@@ -145,9 +145,9 @@ sub_category = "base"
 time_cost = 1
 priority = 50
 premises = ["HAVE_TARGET", "T_NPC_NOT_ACTIVE_H", "TARGET_IS_H", "PL_ENDURE_ORGASM_COUNT_GE_1"]
-tags = ["system:h-core", "system:h-ejaculation"]
+tags = ["system:h-core", "system:h-arousal"]
 effects = [
-  { type = "stop_endurance_shoot", target = "self" },
+  { type = "force_ejaculate", target = "self" },
   { type = "narrative_emit", target = "selected", params = { event = "h:stop_endure" } },
 ]
 

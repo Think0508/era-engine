@@ -9,10 +9,10 @@
 
 import { effectTypeRegistry } from '../../../core/effect-type-registry'
 import { entitySystem } from '../../../core/entity-system'
-import { gameContext, isPlayerChar } from '../../../core/game-context'
+import { gameContext } from '../../../core/game-context'
 import { apiSystem } from '../../../core/api'
 import { getContinuousAdjust } from '../../../core/command-executor'
-import { orgasmJudge, insertPositionToBodyCid, releaseTimeStopOrgasm, type OrgasmSettleOptions } from '../settle/orgasm'
+import { orgasmJudge, releaseTimeStopOrgasm, type OrgasmSettleOptions } from '../settle/orgasm'
 import { startHScene, endHScene, handleOrgasmResults } from '../index'
 import { getItems, getEquipmentSlots } from '../../inventory-system/load'
 
@@ -78,11 +78,12 @@ export function registerOrgasmEffects(): void {
       // 注释：extra 累积走 pending_orgasm_feel（settle_state/tech_adjust 已写入）；statusDelta 兼容参数已弃用
       const result = await orgasmJudge(id, opts)
       await handleOrgasmResults(id, ch, result)
-      // 注释：玩家射精触发（与 execution_end 一致）
-      if (result.shouldEjaculate && isPlayerChar(id)) {
-        if (effectTypeRegistry.has('eja_climax')) {
-          void apiSystem.call('effect-system', 'execute', [
-            { type: 'eja_climax', params: { positionId: insertPositionToBodyCid(ch.h_state?.insert_position ?? -1) }, target: 'self' },
+      // 注释：射精触发（与 execution_end 一致）——任意 H 中角色，无玩家门控
+      if (result.shouldEjaculate) {
+        if (effectTypeRegistry.has('ejaculation_check')) {
+          // 注释：不传 positionId（部位由 h-arousal 的 shoot 解析被射者）；await 保证射精在本次结算内完成
+          await apiSystem.call('effect-system', 'execute', [
+            { type: 'ejaculation_check', params: {}, target: 'self' },
           ], { sourceId: id, _targetIds: [id] })
         }
       }

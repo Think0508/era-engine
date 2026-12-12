@@ -85,7 +85,7 @@ defense_bonus = 3         # 可选：防御加值
 | 手动卸下（body_item_unequip） | +1 | 归还背包 |
 | H 结束清理（body_auto_remove=h_end） | +1 | 归还背包 |
 | 到期（body_auto_remove=expiry） | 0 | **不归还**（已消耗） |
-| 避孕套射精消耗 | 0 | **不归还**（已消耗，h-ejaculation 清槽） |
+| 避孕套射精消耗 | 0 | **不归还**（已消耗，h-arousal 清槽） |
 | 事后避孕药（槽12） | 0 | 受孕判定时失效清槽（h-pregnancy，一次有效） |
 | 排卵促进药（槽10） | 0 | 受孕判定时消耗清槽（h-pregnancy，×5 后消耗） |
 | 即时药（body_slot=-1） | 已扣 | **不归还**（一次性效果） |
@@ -267,5 +267,5 @@ effects = [{ type = "give_gift", params = { mode = "apology", target = "selected
 | `src/plugins/inventory-system/index.ts` | useItem/removeItem/addItem（消耗语义） |
 | `src/plugins/h-core/index.ts` | body_item_equip/unequip/clear_all/tick + give_gift + H 结束清理 |
 | `src/plugins/h-core/types.ts` | BodyItemSlot 类型 |
-| `src/plugins/h-ejaculation/index.ts` | 避孕套射精检查 |
+| `src/plugins/h-arousal/ejaculation.ts` | 避孕套射精检查 |
 | `src/plugins/h-core/premise/premise-body-item.ts` | body_item 前提 |

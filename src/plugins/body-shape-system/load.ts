@@ -9,7 +9,7 @@ import {
   mergePenisModel, mergeShoulder, mergeVagina, mergeWeight,
 } from './merge'
 import {
-  PENIS_FALLBACK_NUM_KEYS, validateAcg, validateBodyFat, validateCircumference,
+  PENIS_BOUNDED_KEYS, PENIS_FALLBACK_NUM_KEYS, validateAcg, validateBodyFat, validateCircumference,
   validateFeatureGrowth, validateGeneration, validateHeight, validateLeg, validateMale,
   validateShoulder, validateVagina, validateWeight,
 } from './validate'
@@ -317,6 +317,11 @@ export function loadBodyShape(rawTomlMap: RawTomlMap, _mod: LoadedMod, modName: 
       if (!(fb.长度膨胀系数 >= 1)) throw new Error(`${penisPath}: [body_shape.penis.fallback] 长度膨胀系数 必须 ≥ 1`)
       if (!(fb.围度膨胀系数 >= 1)) throw new Error(`${penisPath}: [body_shape.penis.fallback] 围度膨胀系数 必须 ≥ 1`)
       if (!(fb.最大硬度 > 0)) throw new Error(`${penisPath}: [body_shape.penis.fallback] 最大硬度 必须 > 0`)
+      for (const k of PENIS_BOUNDED_KEYS) {
+        if (!(fb[k] >= 0 && fb[k] <= 100)) {
+          throw new Error(`${penisPath}: [body_shape.penis.fallback] ${k} 必须在 0–100`)
+        }
+      }
       if (penis.generation) validateGeneration(penis.generation, penisPath)
       if (penis.growth) validateFeatureGrowth(penis.growth, penisPath, 'penis', ['length', 'girth'])
     }

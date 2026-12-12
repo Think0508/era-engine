@@ -1,0 +1,9 @@
+# h-arousal 数值参数（v1 默认；mod 可覆盖）
+arousal_max = 100
+decay_half_life_minutes = 120
+hungry_for_h_threshold = 50
+post_ejaculation_factor = 0.5
+refractory_base_minutes = 10
+refractory_range_minutes = 50
+refractory_flaccid_start = 0.1
+ejaculation_decay_per_minute = 10

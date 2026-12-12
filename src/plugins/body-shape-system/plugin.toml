@@ -75,7 +75,7 @@ description = "身体特征数值库（2026-11 ACG 双模式 + 数值区间判�
 "body_shape.{id}.腿长是否成年" = { type = "boolean", description = "腿长是否已到成年（age >= 15 或缺失年龄）" }
 "body_shape.{id}.腿长比" = { type = "number", description = "当前腿长 / 当前身高（cm/cm，派生；正常≈0.465，高尾到 0.70）" }
 "body_shape.{id}.基准腿长比" = { type = "number", description = "定型基准腿长 / 定型基准身高（cm/cm，派生）" }
-"body_shape.{id}.性兴奋度" = { type = "number", description = "角色性兴奋度 S(0-100)=相对硬度百分比" }
+"body_shape.{id}.相对硬度" = { type = "number", description = "角色相对硬度 S(0-100)；当前硬度 = 最大硬度 × S/100" }
 "body_shape.{id}.阴茎.定型基准长度" = { type = "number", description = "阴茎定型基准长度(cm, S=83, 出生时定下；成人当前=基准)" }
 "body_shape.{id}.阴茎.定型基准直径" = { type = "number", description = "阴茎定型基准直径(cm, 出生时定下；成人当前=基准)" }
 "body_shape.{id}.阴茎.阶段" = { type = "string", description = "阴茎成长阶段：成人 / 儿童" }
@@ -92,6 +92,8 @@ description = "身体特征数值库（2026-11 ACG 双模式 + 数值区间判�
 "body_shape.{id}.阴茎.围度膨胀系数" = { type = "number", description = "围度膨胀系数(正常最大/疲软, ≥1；出生时定下)" }
 "body_shape.{id}.阴茎.最大硬度" = { type = "number", description = "最大硬度(gf, S=100；出生时定下，不随年龄缩放)" }
 "body_shape.{id}.阴茎.当前硬度" = { type = "number", description = "当前硬度(gf = 最大硬度 × S/100)" }
+"body_shape.{id}.阴茎.持久度" = { type = "number", description = "阴茎持久度(0-100)：修正有效射精欲上限" }
+"body_shape.{id}.阴茎.恢复力" = { type = "number", description = "阴茎恢复力(0-100)：决定不应期长短" }
 "body_shape.{id}.阴道.定型基准静息深度" = { type = "number", description = "阴道定型基准静息深度(cm, 成人当前=基准)" }
 "body_shape.{id}.阴道.定型基准静息腔径" = { type = "number", description = "阴道定型基准静息腔径(cm 直径, 中段基准；成人当前=基准)" }
 "body_shape.{id}.阴道.阶段" = { type = "string", description = "阴道成长阶段：成人 / 儿童（12 岁成年）" }

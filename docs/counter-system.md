@@ -323,7 +323,7 @@ mod 新字段卡死在原生校验里，正是你担心的反面）。兜底：�
 
 **已审计的发射点清单**（生产代码唯一发射点，新增时保持"每类事实只有一处 emit"）：
 - `h:start` → `h-core/index.ts startHScene`（`{ ally, target }`；H 开始唯一入口，NPC 主动/睡奸同走）
-- `h:shoot` → `h-ejaculation` 的 `eja_climax`（套套/非套套两分支）与 `eja_shoot` 三个点（`{ character, target, amount, position, condom }`）
+- `h:shoot` → `h-arousal` 的 `shoot()`（避孕套/非避孕套两分支，统一后处理；`{ character, target, amount, position, condom }`）
 - **教训（真 bug）**：`eja_shoot` 曾漏 emit `h:shoot` → 走该路径的射精计数器/妊娠全部漏计；
   已修复（补 emit + async await 保证派发完整），并有真实链路测试锚定
 

@@ -289,7 +289,7 @@ export function registerSettleEffects(): void {
         if (feelPartId !== undefined) accumulateOrgasmFeel(target, feelPartId, feel)
         // 注释：射精欲积累已移出本效果——对齐 erArk 二段结算 ADD_SMALL_P_FEEL
         // （Second_effect.py:657-679：每次 P 部位快感产生时 eja_point += 100 + int(eja_point×0.4)），
-        // 由 orgasm.ts orgasmJudge 读 pending_orgasm_feel[3] 统一处理（h-ejaculation API 写入）
+        // 由 orgasm.ts orgasmJudge 读 pending_orgasm_feel[3] 统一处理（h-arousal API 写入）
         // 欲情 = base × max(0, ability表[目标.部位感度] + 催眠敏感 + 素质修正 + 攻略进度 + 群交0.05)
         // state 12 非快感分支（chara_base_state_adjust:358-454 + :455-458 fall + :479 max(0) 钳制，非 sqrt；
         // 欲情吃羞耻/开放天赋修正 + fall×0.05——2026-08-08 审查补：原手写公式漏攻略进度修正）
@@ -374,7 +374,7 @@ export function registerSettleEffects(): void {
     // 读有效值会把「阴茎」上的临时修正按 /8 永久铸进射精欲（跨属性家族，且每行动复利）。
     const ownPFeel = readRawAttr(src, ATTR.PENIS)
     const delta = Math.floor((tc + 50) * adjust + ownPFeel / 8)
-    // 注释：跨插件写射精欲走 h-ejaculation API（唯一通信路径铁律；h-ejaculation 未启用 → 静默降级）
+    // 注释：跨插件写射精欲走 h-arousal API（唯一通信路径铁律；h-arousal 未启用 → 静默降级）
     await addEja(srcId, delta)
     return true
   })

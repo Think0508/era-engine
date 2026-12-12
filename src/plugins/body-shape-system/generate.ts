@@ -1,6 +1,6 @@
 // 注释：阴茎随机生成 + 年龄成长投影（纯函数，零 core/entity 依赖）。
 //
-// 生成：一次抽五个初始量（成年潜在长度/围度、kL、kC、A_max）；儿童/成人共用同一套采样。
+// 生成：一次抽初始量（成年潜在长度/围度、kL、kC、A_max、持久度、恢复力）；儿童/成人共用同一套采样。
 // 成长：当前尺寸 = 成年潜在值 × 年龄因子；kL/kC/A_max 不随年龄改变；硬度不缩放。
 // 年龄因子以 age_mature（默认 16）为 1.0 归一；0–1 岁按 age_start（1）计。
 
@@ -62,6 +62,8 @@ export interface GeneratedPenis {
   长度膨胀系数: number
   围度膨胀系数: number
   最大硬度: number
+  持久度: number
+  恢复力: number
   硬度组: HardnessGroup
   抽样人群: string
 }
@@ -252,6 +254,11 @@ export function samplePenis(
   const kL = sampleCoefficient(gen.kL, rng)
   const kC = sampleCoefficient(gen.kC, rng)
   const h = sampleHardness(gen.hardness, rng)
+  // 0–100 有界功能特征：未配置 traits 时确定性 50（不吞 rng）。
+  const trait = (k: '持久度' | '恢复力') => {
+    const t = gen.traits?.[k]
+    return t ? truncatedNormal(t.mean, t.sd, t.min, t.max, rng) : 50
+  }
 
   const age = typeof options.age === 'number' && Number.isFinite(options.age) ? options.age : null
   const f = ageFactors(age, growth)
@@ -273,6 +280,8 @@ export function samplePenis(
     长度膨胀系数: kL,
     围度膨胀系数: kC,
     最大硬度: h.value,
+    持久度: trait('持久度'),
+    恢复力: trait('恢复力'),
     硬度组: h.group,
     抽样人群: popName,
   }

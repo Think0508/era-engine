@@ -59,7 +59,7 @@ export function evaluateBodyPartPrefs(charId: string): number {
 // executionState、不发 execution_start/end——AGENTS §29 EXECUTING 不嵌套，逆推执行属
 // 外层执行的一部分；二段结算（body_item_tick/时姦/发现度等）由外层 execution_end 统一触发。
 // 此前传真实 engine：C-1 修复后外层 UI 也真实发事件 → 每回合 execution_end 2 发 →
-// 无守卫的监听器双倍结算（h-time-stop TSP 双扣/h-hidden 发现度双 tick/h-ejaculation
+// 无守卫的监听器双倍结算（h-time-stop TSP 双扣/h-hidden 发现度双 tick/h-arousal
 // 精液双倍/h-pregnancy 涨奶双倍/body_item_tick 双 tick）+ random-event 嵌套 start 误清选项
 export async function executeInstructionForNpc(cmdId: string, targetId: string): Promise<boolean> {
   const cmd = commandRegistry.getById(cmdId)
@@ -74,12 +74,12 @@ export async function executeInstructionForNpc(cmdId: string, targetId: string):
     sourceId: playerId,
     _targetIds: [targetId],
     evaluatePremises: (premises: string[]) =>
-      { try { return conditionEngine.evaluatePremises(premises, { ...gameContext.getContext(), selectedCharacterId: targetId }) } catch { return false } },
+      { try { return conditionEngine.evaluatePremises(premises, { ...gameContext.getContext(), selectedCharacterId: targetId, sourceId: targetId }) } catch { return false } },
     evaluateCondition: (expr: string) => {
       try {
         // 注释：selected 注入目标 NPC（2026-08-13 审计修复——原全局上下文，
         // selected.xxx 解析到 UI 选中而非行为对象，条件静默误判）
-        return conditionEngine.evaluate(expr, { ...gameContext.getContext(), selectedCharacterId: targetId })
+        return conditionEngine.evaluate(expr, { ...gameContext.getContext(), selectedCharacterId: targetId, sourceId: targetId })
       } catch {
         return false
       }

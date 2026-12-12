@@ -72,7 +72,7 @@ export function onEnable(ctx: PluginContext): void {
   // 注释：监听 h:shoot → 自动触发受孕判定
   eventBus.on('h:shoot', (payload: any) => {
     if (payload?.condom) return  // 避孕套 → 精液不进体内
-    // 注释：精液接收方 = payload.target（eja_climax 已确定）；fallback 用遍历
+    // 注释：精液接收方 = payload.target（shoot 已确定）；fallback 用遍历
     const targetId = payload?.target ?? getTargetForSemen(payload?.character, payload?.position)
     if (targetId) {
       const targetChar = entitySystem.get('character', targetId) as any

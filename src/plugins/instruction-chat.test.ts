@@ -27,7 +27,7 @@ import { onLoad as exposureOnLoad, onEnable as exposureOnEnable } from './h-expo
 import { onLoad as followOnLoad, onEnable as followOnEnable } from './follow-system/index'
 import { onLoad as hiddenOnLoad, onEnable as hiddenOnEnable } from './h-hidden/index'
 import { onLoad as groupSexOnLoad, onEnable as groupSexOnEnable } from './h-group-sex/index'
-import { onLoad as ejaOnLoad, onEnable as ejaOnEnable } from './h-ejaculation/index'
+import { onLoad as ejaOnLoad, onEnable as ejaOnEnable } from './h-arousal/index'
 import { validateInstructionData } from './h-core/instruction-loader'
 import { getInstructions } from './h-core/instruction-load'
 import { eventBus } from '../core/event-bus'
@@ -101,7 +101,7 @@ describe('chat（1004）复刻', () => {
     hiddenOnEnable(stubCtx)
     groupSexOnLoad(stubCtx)
     await groupSexOnEnable(stubCtx)
-    // 注释：h-ejaculation 是精液污浊前提的 owner（clean_blowjob 引用 PL_PENIS_SEMEN_DIRTY）
+    // 注释：h-arousal 是精液污浊前提的 owner（clean_blowjob 引用 PL_PENIS_SEMEN_DIRTY）
     ejaOnLoad(stubCtx)
     ejaOnEnable(stubCtx)
 

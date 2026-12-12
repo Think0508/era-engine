@@ -24,7 +24,7 @@ import { effectTypeRegistry } from '../../core/effect-type-registry'
 
 const counterDefs = (): Record<string, any> => getCounterDefinitions().defs
 const counterViews = (): Record<string, any> => getCounterDefinitions().views
-import { onLoad as ejacOnLoad } from '../h-ejaculation/index'
+import { onLoad as ejacOnLoad } from '../h-arousal/index'
 import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from '../h-core/index'
 import { compileRules, invalidateRules, getCompiledRules } from '../gain-rule-system/rule-engine'
 
@@ -70,7 +70,7 @@ describe('counter-system', () => {
     gainRuleOnLoad(stubCtx)
     modLoader.applyDefinitionLoaders()
     await onEnable(stubCtx)
-    ejacOnLoad(stubCtx)   // 注册 eja_shoot/eja_climax（真实链路测试用；effect 重复注册会抛错，只调一次）
+    ejacOnLoad(stubCtx)   // 注册 ejaculate/ejaculation_check（真实链路测试用；effect 重复注册会抛错，只调一次）
     hCoreOnLoad(stubCtx)  // 注册 sex_insert/sex_position_set 等插入效果（h:insert 发射点）
     hCoreOnEnable(stubCtx) // 注册插体位前提；真实触发 sex_insert 需要 h-core 效果域
     entitySystem.register('character', 'girl', { id: 'girl', name: '测试女孩', base: { 性别: 2 } })
@@ -414,12 +414,12 @@ describe('counter-system', () => {
   })
 
   // ============ 真实链路（接线验证：effect 执行 → emit → counter 累计）============
-  it('真实链路——h-ejaculation 射精 effect 执行 → emit h:shoot → male_stats 累计', async () => {
+  it('真实链路——h-arousal 射精 effect 执行 → emit h:shoot → male_stats 累计', async () => {
     const guy = getChar('guy')
     guy.base['精液量'] = 100
     guy.h_state = { target_character_id: 'girl', insert_position: 6 }
-    // 走真实 eja_shoot effect（h-ejaculation 注册；内部 trackSemen + emit h:shoot 的同一代码路径）
-    const handler = effectTypeRegistry.getHandler('eja_shoot')!
+    // 走真实 ejaculate effect（h-arousal 注册；内部 trackSemen + emit h:shoot 的同一代码路径）
+    const handler = effectTypeRegistry.getHandler('ejaculate')!
     expect(handler).toBeDefined()
     await handler({ positionId: 6 }, { _targetIds: ['guy'], _timeCost: 10 })
     const girl = getChar('girl')
@@ -430,13 +430,13 @@ describe('counter-system', () => {
     delete guy.h_state
   })
 
-  it('真实链路——eja_climax 忍住射精（技巧0/忍耐0 → 必忍住）→ 不发 h:shoot → 不计数（正确语义）', async () => {
+  it('真实链路——ejaculation_check 忍住射精（技巧0/忍耐0 → 必忍住）→ 不发 h:shoot → 不计数（正确语义）', async () => {
     const guy = getChar('guy')
     guy.base['精液量'] = 100
     guy.base['射精欲'] = 1000
     guy.base['射精欲上限'] = 1000
     guy.h_state = { target_character_id: 'girl', insert_position: 6, endure_not_shoot_count: 0 }
-    const handler = effectTypeRegistry.getHandler('eja_climax')!
+    const handler = effectTypeRegistry.getHandler('ejaculation_check')!
     expect(handler).toBeDefined()
     await handler({ positionId: 6 }, { _targetIds: ['guy'], _timeCost: 10 })
     const girl = getChar('girl')
@@ -449,17 +449,16 @@ describe('counter-system', () => {
     delete guy.h_state
   })
 
-  it('真实链路——eja_climax 射出（endure>技巧 → 必射）→ emit h:shoot → 计数（主路径）', async () => {
+  it('真实链路——ejaculation_check 射出（endure>技巧 → 必射）→ emit h:shoot → 计数（主路径）', async () => {
     const guy = getChar('guy')
     guy.base['精液量'] = 100
     guy.base['射精欲'] = 1000
     guy.base['射精欲上限'] = 1000
     // endure(2) > 技N(0) → 超限 rate = 100 - 2×(50-0) = 0 → 必射
     guy.h_state = { target_character_id: 'girl', insert_position: 6, endure_not_shoot_count: 2 }
-    const handler = effectTypeRegistry.getHandler('eja_climax')!
+    const handler = effectTypeRegistry.getHandler('ejaculation_check')!
     await handler({ positionId: 6 }, { _targetIds: ['guy'], _timeCost: 10 })
-    // eja_climax 的 emit 未 await（非 async handler）——让派发链完成后再断言
-    await new Promise(r => setTimeout(r, 0))
+    // shoot 内部 await emit('h:shoot')——返回即已派发完成，无需再等
     const girl = getChar('girl')
     expect(girl.counters.male_stats['6']['guy'].shoots).toBe(1)
     expect(girl.counters.male_stats['6']['guy'].semen).toBeGreaterThan(0)

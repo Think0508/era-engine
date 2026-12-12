@@ -2,7 +2,6 @@
 // 对齐 erark Script/Settle/realtime_settle.py
 
 import { getEntityAttr, setEntityAttr, readRawAttr, applyAttrDelta, ATTR, ATTR_CAPS, clampAttrValue } from './entity-utils'
-import { gameContext } from './game-context'
 import { getCurrentMod } from './mod-state'
 
 export interface SettleOptions {
@@ -15,7 +14,7 @@ export interface SettleOptions {
 // ── 实时结算冻结规则（2026-08-15 复查轮 3）──
 // core 通用机制：插件可注册"实体结算冻结"谓词（skip-registry 同款先例——
 // core 不认知具体玩法字段，谓词由插件提供）。命中 = 该实体的实时身体结算
-// （疲劳/饥饿/尿意/精液/射精欲）整体跳过。h-time-stop 注册时停冻结
+// （疲劳/饥饿/尿意/精液）整体跳过。h-time-stop 注册时停冻结
 // （erArk realtime_settle.py:306：时停中疲劳不结算；时间冻结 → 身体数值冻结）。
 const bodySettleFreezeRules: ((entity: any) => boolean)[] = []
 
@@ -32,28 +31,6 @@ export function isBodySettleFrozen(entity: any): boolean {
   return bodySettleFreezeRules.some(fn => {
     try { return !!fn(entity) } catch { return false }
   })
-}
-
-// ── 射精欲消退抑制规则 ──
-// settleEjaDecay 只负责"射精欲自然消退"这一条结算；H 中不消退的判据由 h-core 提供，
-// core 不认知 h_state。不能复用整体冻结：H 中疲劳/饥饿/尿意等仍要照常结算。
-// 按 owner 注册（幂等，重复 onEnable 不叠加）。
-const ejaDecaySuppressors = new Map<string, (entity: any) => boolean>()
-
-export function registerEjaDecaySuppressor(owner: string, fn: (entity: any) => boolean): void {
-  ejaDecaySuppressors.set(owner, fn)
-}
-
-export function clearEjaDecaySuppressors(owner?: string): void {
-  if (owner) ejaDecaySuppressors.delete(owner)
-  else ejaDecaySuppressors.clear()
-}
-
-function isEjaDecaySuppressed(entity: any): boolean {
-  for (const fn of ejaDecaySuppressors.values()) {
-    try { if (fn(entity)) return true } catch { /* 谓词失败不阻断结算（同冻结规则） */ }
-  }
-  return false
 }
 
 // ── 疲劳 ──
@@ -216,26 +193,6 @@ export function clampHpMp(entity: any): void {
   }
 }
 
-// ── 射精欲自然消退（G3 决策 2026-08-09）──
-// 仅玩家、未被抑制 → 射精欲 -10/分钟（下限 0）。
-// 何时抑制（H 中、距上次射精 30 分钟内…）由拥有该规则的插件注册（见上方抑制规则）：
-// core 不认知 h_state，也不读取 action_info 里的任何玩法字段。
-function settleEjaDecay(entity: any, minutes: number): void {
-  // 注释：仅玩家——玩家 id 唯一来源是 gameContext（meta.toml player_character）
-  const playerId = gameContext.getContext().player?.id
-  if (!playerId || entity.id !== playerId) return
-  if (isEjaDecaySuppressed(entity)) return
-  const eja = readRawAttr(entity, ATTR.EJA_GAUGE)
-  if (typeof eja !== 'number' || !Number.isFinite(eja) || eja <= 0) return
-  // 2026-09-23 末轮清扫：**去掉写入端的上限钳制**（原 `clampAttrValue(entity, '射精欲', …)`）。
-  // 它是本文件最后一个没加上限判据的写回点：`clampAttrValue` 按**有效**「射精欲上限」解析，
-  // 于是临时 `射精欲上限 −N` 会把裸值截断（裸值 500 / 上限修正 −900 → 有效上限 100 → 写成 100，
-  // 撤修正仍 100 = 永久 −400）——与 R1 同一个通道。消退是**减量**路径，故不需要
-  // `applyAttrDelta` 的「非负增量不反噬」守卫，只需下限 0：上限的约束由**读时封顶投影**
-  // （attribute-eval.applyCapProjection）负责——裸值留在基础值域，读出来的有效值不超有效上限。
-  setEntityAttr(entity, ATTR.EJA_GAUGE, Math.max(0, eja - minutes * 10))
-}
-
 // ── 入口 ──
 export function realtimeSettle(entity: any, minutes: number, opts: SettleOptions = {}): void {
   if (!entity || minutes <= 0) return
@@ -247,6 +204,5 @@ export function realtimeSettle(entity: any, minutes: number, opts: SettleOptions
   settleHunger(entity, minutes)
   settleUrine(entity, minutes)
   settleSemen(entity, minutes)
-  settleEjaDecay(entity, minutes)
   clampHpMp(entity)
 }

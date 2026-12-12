@@ -275,7 +275,7 @@ export async function handleNpcInstructCondition(actorId: string, _mode?: Recove
   // 原直查 sp_flag.imprisonment——语义条件应走前提注册表；插件未启用（前提未注册）→
   // 降级走正常判定，不报错）
   try {
-    const impCtx = { ...gameContext.getContext(), selectedCharacterId: target.id } as any
+    const impCtx = { ...gameContext.getContext(), selectedCharacterId: target.id, sourceId: target.id } as any
     if (conditionEngine.getPremiseValue('T_IMPRISONMENT_1', impCtx)) return true
   } catch {
     // confinement 未启用 → T_IMPRISONMENT_1 未注册 → 走正常判定
@@ -351,7 +351,7 @@ async function settleUnconsciousSemenAndCloth(c: any): Promise<void> {
   if (c?.dirty && Array.isArray(c.dirty.body_semen_in_unconscious)) {
     for (const partId of [...new Set(c.dirty.body_semen_in_unconscious)]) {
       const part = Number(partId)
-      // 精液等级 = body_semen 索引 [2]（erArk get_semen_now_level，h-ejaculation 写入）
+      // 精液等级 = body_semen 索引 [2]（erArk get_semen_now_level，h-arousal 写入）
       const level = Number(c?.body_semen?.[part]?.[2] ?? 0)
       await emitUnconsciousSemenText(c?.id ?? '', part, level)
     }

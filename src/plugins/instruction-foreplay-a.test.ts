@@ -21,7 +21,7 @@ import { onLoad as followOnLoad, onEnable as followOnEnable } from './follow-sys
 import { onLoad as hiddenOnLoad, onEnable as hiddenOnEnable } from './h-hidden/index'
 import { onLoad as groupSexOnLoad, onEnable as groupSexOnEnable } from './h-group-sex/index'
 import { onLoad as hNpcAiOnLoad, onEnable as hNpcAiOnEnable } from './h-npc-ai/index'
-import { onLoad as ejaculationOnLoad } from './h-ejaculation/index'
+import { onLoad as ejaculationOnLoad } from './h-arousal/index'
 import { eventBus } from '../core/event-bus'
 import { clearBehaviorHistory } from '../core/command-executor'
 import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE } from '../utils/test-helpers'

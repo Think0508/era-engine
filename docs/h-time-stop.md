@@ -45,7 +45,7 @@
 | dialogue-system | 无意识屏蔽（时停目标只出 unconscious 口上）；时停中 enter/greet 叙事静默（narrative 事件由 dialogue-system 的 location:enter 监听发出） |
 | combat-base | 时停中拒战（冻结敌人不可战） |
 | status/hunger | hour_changed tick/进食时停守卫（冻结世界不被污染） |
-| h-ejaculation/h-pregnancy | 精液吸收/涨奶时停守卫（realtime 家族冻结）；**无意识射精部位记录（body_semen_in_unconscious，2026-08-16）** |
+| h-arousal/h-pregnancy | 精液吸收/涨奶时停守卫（realtime 家族冻结）；**无意识射精部位记录（body_semen_in_unconscious，2026-08-16）** |
 | narrative-system / h-npc-ai | **无意识醒来精液叙事事件 `h:unconscious_cum_on_body`（事件声明在 h-npc-ai，文本由 narrative 选块，内容待补）** |
 | realtimeSettle | core 冻结规则（插件谓词注册）——时停中疲劳/饥饿/尿意等不结算（erArk realtime_settle.py:306） |
 
@@ -53,7 +53,7 @@
 
 - **spawn pending 路径**（2026-08-15 复查轮 3 登记）：`command-executor.processPendingSpawns`（任务/脚本生成的待生成角色）无时停守卫——时停中 spawn_condition 满足时会生成清醒角色。当前无 mod 数据触发该路径；触发需 mod 自定义 spawn_condition。
 - **时停中结束 H 丢绝顶累计**：endHScene 清 h_state 整包（master-todo 已登记，修复方向=endHScene 时停守卫转存）。
-- **时停中射精不冻结**（既有登记）：eja_climax 实时结算。
+- **时停中射精不冻结**（既有登记）：`ejaculation_check` / `shoot` 实时结算。
 - **群交 applyGroupSexRealtimeTick 无守卫**（2026-08-15 登记）：需群交模式在时停中开启才可达（群交模式当前仅脚本可开），直写羞耻/心理绕过心理门控。
 - **free 自由活动 AI 豁免未实现**（2026-08-15 登记）：npc-ai 跳过集无 freeTargetId 豁免。
 - **时停中 spawn 的新角色不冻结**（快照外，2026-08-16 登记）：time_stop_off 只恢复快照内角色。

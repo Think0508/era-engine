@@ -164,7 +164,7 @@ level_thresholds = [0, 100, 500, 1000, 2500, 6000, 12000, 30000, 50000, 75000, 1
      回归：`src/plugins/h-mark.test.ts` 的「等级换算读裸值」+「正对照」+「门槛判定仍读有效值」三条。
   2. `src/plugins/h-core/effects/settle-effects.ts`（`pl_p_adjust`）——`ownPFeel`
      （发起者当前 **P 快感 `ATTR.PENIS`（阴茎）**；erArk `status_data[3]`，早期注释误写作"阴茎大小"）
-     读裸值后再折算进**基础**射精欲（`h-ejaculation` 的 `addEja` 写 `base[射精欲]`，每次行动重复）。
+     读裸值后再折算进**基础**射精欲（`h-arousal` 的 `addEja` 写 `base[射精欲]`，每次行动重复）。
      `base 阴茎 240 + 临时「阴茎 +240」`：增量仍是 `floor(55 + 240/8) = 85`（修复前按有效值 480/8 → 115）。
      回归：`src/core/settle-fidelity.test.ts`「射精欲增量按**裸值**阴茎取」。
   纯系数型（`settle/favorability.ts:19` 状态等级→好感倍率、`settle/pain-adjust.ts` 润滑/阴茎尺寸档（body-shape API）→苦痛）

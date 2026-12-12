@@ -38,10 +38,10 @@ const MARK_UP_CONDITIONS: Record<string, (number | number[])[]> = {
 
 // 注释：刻印副作用——升级后设定对应能力的最低值
 const MARK_SIDE_EFFECTS: Record<number, ([string, number] | [])[]> = {
-  13: [[ATTR.AROUSAL, 1], [ATTR.AROUSAL, 3], [ATTR.AROUSAL, 5]],     // 快乐→欲望最低
+  13: [[ATTR.LUST, 1], [ATTR.LUST, 3], [ATTR.LUST, 5]],     // 快乐→欲望最低
   14: [[ATTR.SUBMISSION, 1], [ATTR.SUBMISSION, 3], [ATTR.SUBMISSION, 5]],     // 屈服→顺从最低
   15: [[ATTR.MASOCHISM, 1], [ATTR.MASOCHISM, 3], [ATTR.MASOCHISM, 5]],     // 苦痛→受虐最低
-  19: [[], [], [], [ATTR.AROUSAL, 6], [ATTR.AROUSAL, 7], [ATTR.AROUSAL, 8]],  // 无觉→欲望最低
+  19: [[], [], [], [ATTR.LUST, 6], [ATTR.LUST, 7], [ATTR.LUST, 8]],  // 无觉→欲望最低
 }
 
 export function onLoad(_ctx: PluginContext): void {}

@@ -586,13 +586,15 @@ export const bodyShapeQuery: any = {
       if (!r || !char) return null
       const g = sampleGeneratedPenis(r, options)
       if (!g) return null
-      const m = penis.setBase(char, r, {
-        定型基准长度: g.定型基准长度,
-        定型基准围度: g.定型基准围度,
-        长度膨胀系数: g.长度膨胀系数,
-        围度膨胀系数: g.围度膨胀系数,
-        最大硬度: g.最大硬度,
-      })
+      const m = penis.setBase(char, r, {
+        定型基准长度: g.定型基准长度,
+        定型基准围度: g.定型基准围度,
+        长度膨胀系数: g.长度膨胀系数,
+        围度膨胀系数: g.围度膨胀系数,
+        最大硬度: g.最大硬度,
+        持久度: g.持久度,
+        恢复力: g.恢复力,
+      })
       if (m) eventBus.emit('character:changed', { id: charId })
       return m
     },
@@ -619,20 +621,20 @@ export const bodyShapeQuery: any = {
       if (!r || !char) return null
       return penis.getSizeRank(char, r)
     },
-    getExcitement: (charId: string): number | null => {
-      const r = getPenis()
-      const char = entitySystem.get('character', charId) as any
-      if (!r || !char) return null
-      return penis.readExcitement(char, r)
-    },
-    setExcitement: (charId: string, s: number): number | null => {
-      const r = getPenis()
-      const char = entitySystem.get('character', charId) as any
-      if (!r || !char) return null
-      const v = penis.writeExcitement(char, r, s)
-      if (v === null) return null
-      const m = penis.getMetrics(char, r)
-      eventBus.emit('body-shape:excitement_changed', {
+    getRelativeHardness: (charId: string): number | null => {
+      const r = getPenis()
+      const char = entitySystem.get('character', charId) as any
+      if (!r || !char) return null
+      return penis.readRelativeHardness(char, r)
+    },
+    setRelativeHardness: (charId: string, s: number): number | null => {
+      const r = getPenis()
+      const char = entitySystem.get('character', charId) as any
+      if (!r || !char) return null
+      const v = penis.writeRelativeHardness(char, r, s)
+      if (v === null) return null
+      const m = penis.getMetrics(char, r)
+      eventBus.emit('body-shape:relative_hardness_changed', {
         id: charId,
         s: v,
         当前长度: m?.当前长度,
@@ -874,7 +876,7 @@ export interface BodySnapshot {
   penis: penis.PenisMetrics | null
   penisSizeRank: number | null
   vagina: vagina.VaginaMetrics | null
-  excitement: number | null
+  relativeHardness: number | null
   bust: number | null
   hip: number | null
   growthTiming: acg.AcgTimingValues | null
@@ -913,7 +915,7 @@ export function getSnapshot(charId: string, options?: SnapshotOptions): BodySnap
     penis: want('penis') && rp ? penis.getMetrics(char, rp) : null,
     penisSizeRank: want('penisSizeRank') && rp ? penis.getSizeRank(char, rp) : null,
     vagina: want('vagina') && rv ? vagina.getMetrics(char, rv) : null,
-    excitement: want('excitement') && rp ? penis.readExcitement(char, rp) : null,
+    relativeHardness: want('relativeHardness') && rp ? penis.readRelativeHardness(char, rp) : null,
     bust: want('bust') ? getBustValue(charId) : null,
     hip: want('hip') ? getHipValue(charId) : null,
     growthTiming: want('growthTiming') ? getGrowthTimingValue(charId) : null,

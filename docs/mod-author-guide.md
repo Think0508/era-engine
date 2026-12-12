@@ -593,7 +593,7 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 | `open_sex_position_panel` | `sexType` | 打开性交体位面板（1=V 2=宫颈 3=子宫 4=A）；发 `ui:open_sex_position_panel` 事件，engine-ui-bridge 转 UI |
 | | `change` | true = 换体位面板（erArk change_position） |
 
-### 射精欲效果（h-ejaculation 注册）
+### 射精欲效果（h-core 注册；射精欲字段归 h-arousal）
 
 | 效果 type | 参数 | 语义 |
 |-----------|------|------|
@@ -712,7 +712,7 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 | 主题 | `theme.toml`（CSS变量） | — |
 | 依赖插件 | `meta.toml` 的 dependencies | — |
 | H 公式系数 | `h-config.toml` | ✅ h-core 提供默认（含 state_ability 映射） |
-| 精液追踪 | `selected.body_semen.{部位}.{索引}` | ✅ h-ejaculation 自动追踪 |
+| 精液追踪 | `selected.body_semen.{部位}.{索引}` | ✅ h-arousal 自动追踪 |
 | 事件/任务 | `quests/` 或 `events/` 下的 TOML | — |
 | 全局对话 | `conversations/` 下的 TOML | — |
 

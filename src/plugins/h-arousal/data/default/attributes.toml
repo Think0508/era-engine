@@ -1,0 +1,8 @@
+[attributes]
+# h-arousal 拥有的属性（原 h-core 定义迁入）
+"兴奋度" = { type = "number", default = 0, category = "base", display = true, display_group = "h" }
+"射精欲" = { type = "number", default = 0, category = "base", display = true, display_group = "h" }
+"射精欲上限" = { type = "number", default = 1000, category = "base", display = true, display_group = "h" }
+"精液量" = { type = "number", default = 100, category = "base", display = true, display_group = "h" }
+"精液量上限" = { type = "number", default = 100, category = "base", display = true, display_group = "h" }
+"额外精液量" = { type = "number", default = 0, category = "base", display = true, display_group = "h" }

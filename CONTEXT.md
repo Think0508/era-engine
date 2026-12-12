@@ -45,7 +45,7 @@ A sexual intercourse posture, identified by numeric ID 1-12 (with -1 = no positi
 _Avoid_: Hardcoding position coefficients in engine code, treating position as a global scene state
 
 **Ejaculation desire**:
-The accumulated urge to ejaculate (射精欲), built up during H scenes. Every time P-part pleasure is settled, the second-stage settlement adds `100 + int(ejaculation_desire × 0.4)` (erArk ADD_SMALL_P_FEEL — per-character generalization of the fork's player-only behavior, ADR-0006). Additional sources: PL_P effects (being serviced) and explicit eja effects. When desire reaches its cap, ejaculation triggers (eja_climax). The field is owned by the h-ejaculation plugin — other plugins read/write it only through its public API.
+The accumulated urge to ejaculate (射精欲), built up during H scenes. Every time P-part pleasure is settled, the second-stage settlement adds `100 + int(ejaculation_desire × 0.4)` (erArk ADD_SMALL_P_FEEL — per-character generalization of the fork's player-only behavior, ADR-0006). Additional sources: PL_P effects (being serviced) and explicit eja effects. When desire reaches its cap, ejaculation triggers (ejaculation_check). The field is owned by the h-arousal plugin — other plugins read/write it only through its public API.
 _Avoid_: Writing 射精欲 directly from other plugins, player-only accumulation hardcoding, stale formula comments
 
 **Player alias**:
@@ -303,8 +303,8 @@ _Avoid_: Mod-customized title screen UI, character creation on save load, skippi
 A per-character model for body dimensions that change with arousal and age. Each feature stores its adult base values — penis S=83 length/girth with expansion coefficients and absolute maximum hardness; vagina resting depth/cavity with expansion/contraction coefficients; height with its adult base; weight with its adult base; body-fat rate with its adult base; shoulder width with its adult base — sampled once at birth and shared by child and adult. Current dimensions are derived on read as `adult base × feature age factor` and then the state curve; only the base values (plus the character's age attribute and state) are persisted. A later game effect may rewrite any base value.
 _Avoid_: Storing both flaccid and erect sizes, deriving dimensions from a stored "current" value, per-system duplicate formulas, storing a separate child flaccid base
 
-**Excitement state (S)**:
-The character's current sexual excitement, 0-100, which is numerically also the relative hardness percentage (RigiScan-inspired: sustained 82.9%, single-event peak 91.4%, theoretical 100). Normal content keeps S in 0-91; the (91, 100] "super" band is opened only by talents or special states. S is distinct from 欲情 (the daily-reset psychological arousal parameter) — the H system decides how to set it. S is stored on the character so conditions and UI can read it; callers may also pass an explicit S for hypothetical calculations. This is the male penis model; the female vagina uses a binary state instead.
+**Relative hardness (S)**:
+The character's current hardness as a percentage, 0-100, stored as `body_shape.相对硬度` (RigiScan-inspired: sustained 82.9%, single-event peak 91.4%, theoretical 100). Normal content keeps S in 0-91; the (91, 100] "super" band is opened only by talents or special states. S is distinct from 欲情 (the daily-reset psychological arousal parameter) — the H system decides how to set it. S is stored on the character so conditions and UI can read it; callers may also pass an explicit S for hypothetical calculations. This is the male penis model; the female vagina uses a binary state instead.
 _Avoid_: Treating S as identical to 欲情, letting normal content reach 91-100 freely, computing hardness with a second curve
 
 **Adult base (S=83)**:
@@ -345,7 +345,7 @@ _Avoid_: Storing the child's current resting values as the canonical truth, trea
 
 **Vaginal state (静息/兴奋)**:
 A binary state (no continuous S/Hill) selecting the resting or excited formulas. `状态` is stored in `body_shape.阴道` (default 静息), written by the H system via setVaginaState; getVaginaMetrics can take a hypothetical state. The excited state applies the full coefficients (depth kD, inner kW_inner, outer kW_outer); no partial response. Orgasm rhythmic contraction is out of scope.
-_Avoid_: Reusing penile 性兴奋度 S, adding a Hill curve for the vagina, modeling partial arousal
+_Avoid_: Reusing penile 相对硬度 S, adding a Hill curve for the vagina, modeling partial arousal
 
 **Vaginal segment ratios**:
 The inner and outer segment cavity diameters are proxies derived from the mid-segment W0 by fixed ratios (1.08 inner, 0.87 outer); the mid-segment is the base and does not change with state. The outer segment contracts on excitement (kW_outer 0.5–0.7); the inner expands (kW_inner). Only the ratios are stored as data; the three segments are not three independent truths.

@@ -38,10 +38,8 @@
 
 - [ ] 被发现面板（隐奸系 UI stub）
 - [ ] 食物获取方式（后续）：商店购买 / 烹饪制作 / 采集打猎 / NPC 一起吃饭加好感 / 特殊食物效果
-- [ ] 目标榨精 ability[77]：`calcSemenAmount` 因子 6 需要目标角色 ID 与 `abilities.榨精.level`
-- [ ] 精液存量检查：`calcSemenAmount` 因子 7，射精量不超过 `semen_point + extra_semen_point`
 - [ ] 衣物精液追踪（`cloth_semen`）：
-  - 涉及 h-ejaculation（射精时同步）、条件路径（`selected.cloth_semen.{slotName}.{索引}`）、clothing-system（容量/清洗）
+  - 涉及 h-arousal（射精时同步）、条件路径（`selected.cloth_semen.{slotName}.{索引}`）、clothing-system（容量/清洗）
   - 数据结构 `ch.cloth_semen[slotId] = [0, current_ml, level, total_ml]`（同 `body_semen`）
   - 条件路径 `selected.cloth_semen.{slotName}.{索引} > N`
   - 入口：射精时按部位关联的服装槽位增加精液；`update_semen_dirty` 对齐 erArk
@@ -67,6 +65,8 @@ talk-common 及其纸娃娃数据已删除，本项不再需要迁移。现行�
 - NPC H AI → H 内自动行动
 - 二段行为 → 绝顶/射精后连锁
 - 宝珠系统 → 23 种宝珠睡眠结算
+- `body_semen` 中文别名在 JSON 存档往返后与数字键失去共享引用（条件读到旧值）→ 改读时解析或在读档迁移中重建
+- 部位编号两套体系（`BODY_PART_CID` vs `insertPositionToBodyCid`）在腿/足/尿道等编号上不一致 → 统一为单一来源
 
 ### 引擎深化
 

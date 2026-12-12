@@ -30,7 +30,7 @@ import { gameContext, isPlayerChar } from '../../../core/game-context'
 import { getContinuousAdjust } from '../../../core/command-executor'
 import { settleOneState, ORGASM_PART_ATTR, applyStateChange } from './state-settle'
 import { calcHpMpChange, type HpMpInput } from './hp-mp'
-import { getEja, addEja, setEja } from './eja'
+import { getEja, addEja, getEjaLimit } from './eja'
 
 // 部位状态ID → 属性名（与 state-settle 同源；外部兼容导出）
 export { ORGASM_PART_ATTR, ORGASM_ATTR_TO_PART, accumulateOrgasmFeel } from './state-settle'
@@ -83,7 +83,7 @@ export interface SecondSettleResult {
   orgasms: OrgasmEvent[]
   pluralCount: number   // 本次同时绝顶部位数（≥2 触发多重绝顶）
   released: boolean     // 寸止失败解放
-  shouldEjaculate: boolean  // 玩家射精欲≥上限，应触发 eja_climax
+  shouldEjaculate: boolean  // 射精欲≥上限，应触发 ejaculation_check（任意 H 中角色）
 }
 
 /** 状态值 → 等级（对齐 erArk get_status_level） */
@@ -575,7 +575,7 @@ export async function orgasmJudge(charId: string, opts?: OrgasmSettleOptions): P
 
   // 注释：射精欲积累——对齐 erArk 二段结算 ADD_SMALL_P_FEEL（Second_effect.py:657-679 +
   // 04-射精系统.md:50-54：每次 P 部位快感产生时 eja_point += 100 + int(eja_point × 0.4)）
-  // 引擎泛化：任意角色自己产生 P 快感即积累（fork 硬编码玩家 0；per-character 与 eja_climax
+  // 引擎泛化：任意角色自己产生 P 快感即积累（fork 硬编码玩家 0；per-character 与 ejaculation_check
   // 通用性一致——2026-08-08 grilling 决策）。读取必须发生在 pending 清空（本函数尾部）之前。
   // 写在射精判定之前——本指令积累的射精欲可立即触发应射精判定（erArk 同序）
   const pendingP = hs.pending_orgasm_feel?.[3] ?? 0
@@ -584,26 +584,16 @@ export async function orgasmJudge(charId: string, opts?: OrgasmSettleOptions): P
     await addEja(charId, Math.floor(100 + cur * 0.4))
   }
 
-  // 玩家射精判定（erArk orgasm_judge 前半段，orgasm_settle.py:43-61）
+  // 射精判定（erArk orgasm_judge 前半段，orgasm_settle.py:43-61）——H 中任意角色，无玩家门控
   // erArk: eja_point >= eja_point_max → 触发射精（忍耐面板/精液量/强度）
-  // 我们：标记 shouldEjaculate，由 h-core 的 execution_end 监听器调 eja_climax
-  // （eja_climax 负责射精量/避孕套/污染/事件，见 h-ejaculation）
-  // 注：忍耐射精面板交互未实现（erArk 弹窗），强度由 eja_climax 的 level 参数决定
-  // 2026-08-08 修复：精液量+额外 ≤ 2ml → 无精液高潮（p_no_semen_climax）——
-  // 绝顶但不射精：射精欲归零、忍耐计数清零（erArk orgasm_settle.py:52-59）
-  if (isPlayerChar(charId)) {
-    const ejaPoint = await getEja(charId)
-    const ejaMax = char.base?.[ATTR.EJA_GAUGE_MAX] ?? 1000
-    if (ejaPoint >= ejaMax) {
-      const semen = (char.base?.[ATTR.SEMEN] ?? 0) + (char.base?.[ATTR.EXTRA_SEMEN] ?? 0)
-      if (semen <= 2) {
-        await setEja(charId, 0)
-        if (hs) hs.endure_not_shoot_count = 0
-      } else {
-        empty.shouldEjaculate = true
-      }
-    }
-  }
+  // 我们：只标记 shouldEjaculate，由 h-core 的 execution_end 监听器 / h_orgasm_check 调
+  // ejaculation_check（忍耐判定 + 射精量/避孕套/污染/事件，见 h-arousal）
+  // 注：忍耐射精面板交互未实现（erArk 弹窗），强度由 ejaculation_check 的 level 参数决定
+  // 注：精液≤2ml 的无精液高潮统一在 ejaculation_check（shoot 内处理）——此处不重复实现
+  const ejaPoint = await getEja(charId)
+  // 有效上限 = 基准 × 持久度修正（h-arousal 拥有）；h-arousal 未启用时回退基准上限
+  const ejaMax = await getEjaLimit(charId, char.base?.[ATTR.EJA_GAUGE_MAX] ?? 1000)
+  if (ejaPoint >= ejaMax) empty.shouldEjaculate = true
 
   const normalOrgasm: Record<number, number> = {}
   const extraOrgasm: Record<number, number> = {}

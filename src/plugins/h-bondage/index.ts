@@ -134,7 +134,7 @@ export function onLoad(_ctx: PluginContext): void {
   //     欲情(12) → ability[33] → get_ability_adjust（标准表）
   //     羞耻(16) → ability[34] → get_ability_adjust（标准表）
   //     苦痛(17) → ability[15] → get_mark_debuff_adjust（刻印表）
-  effectTypeRegistry.register('bondage_tick', (_p: any, execCtx: any) => {
+  effectTypeRegistry.register('bondage_tick', async (_p: any, execCtx: any) => {
     const addTime = execCtx._timeCost ?? 10
     for (const id of execCtx._targetIds as string[]) {
       const ch = entitySystem.get('character', id) as any
@@ -151,7 +151,13 @@ export function onLoad(_ctx: PluginContext): void {
       // 2026-08-12（audit-b I2）：读错键 '欲情'（ABL 无此能力，恒 0）→ 改 '欲望'（ability[33]，文件注释 :142 自证）
       const lustAb = ch.abilities?.[ATTR.LUST]?.level ?? 0
       const lustAdj = getAbilityAdjust(lustAb) + adjust
-      ch.base[ATTR.AROUSAL] = Math.min(99999, (ch.base[ATTR.AROUSAL] ?? 0) + Math.floor(timeBase * lustAdj))
+      const lustPoints = Math.floor(timeBase * lustAdj)
+      ch.base[ATTR.AROUSAL] = Math.min(99999, (ch.base[ATTR.AROUSAL] ?? 0) + lustPoints)
+      // A 渐进：欲情仍按 erArk 写入（零行为变化），同时把同一强度投递给兴奋度管线。
+      // h-arousal 未启用时无该 API，跳过（欲情行为不变）。
+      if (lustPoints > 0 && apiSystem.has('arousal', 'addStimulus')) {
+        await apiSystem.call('arousal', 'addStimulus', id, { source: 'bondage_tick', intensity: lustPoints })
+      }
       // 注释：羞耻(16) = standard adjust(ability[34]) + adjust
       const shameAb = ch.abilities?.[ATTR.EXPOSURE]?.level ?? 0
       const shameAdj = getAbilityAdjust(shameAb) + adjust

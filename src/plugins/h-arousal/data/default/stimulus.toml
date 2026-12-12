@@ -1,0 +1,61 @@
+# stays_in_lust 是迁移元数据：true = 该来源目前仍保留欲情写入（A 渐进双写或纯欲情路径）；
+# addStimulus 自身从不写欲情。来源完全迁出欲情后改为 false。
+[stimulus.general_lust]
+kind = "event"
+intensity_unit = "lust_delta"
+arousal = { curve = "saturate", half = 60, cap = 4 }
+ejaculation = { weight = 0.15, cap = 100 }
+stays_in_lust = true
+
+[stimulus.body_feel]
+kind = "event"
+intensity_unit = "part_feel_delta"
+arousal = { curve = "saturate", half = 150, cap = 4 }
+ejaculation = { weight = 0.1, cap = 500 }
+stays_in_lust = false
+
+[stimulus.served_p]
+kind = "event"
+intensity_unit = "eja_delta"
+arousal = { curve = "saturate", half = 150, cap = 3 }
+ejaculation = { weight = 1.0, cap = 500 }
+stays_in_lust = false
+
+[stimulus.self_p]
+kind = "event"
+intensity_unit = "eja_delta"
+arousal = { curve = "saturate", half = 250, cap = 3 }
+ejaculation = { weight = 1.0, cap = 500 }
+stays_in_lust = false
+
+[stimulus.bondage_tick]
+kind = "continuous"
+intensity_unit = "lust_delta"
+arousal = { curve = "saturate", half = 60, cap = 1 }
+ejaculation = { weight = 0.1 }
+stays_in_lust = true   # 双写阶段：欲情保留，同时投递刺激
+
+[stimulus.sm_pain]
+kind = "event"
+intensity_unit = "pain_delta"
+arousal = { curve = "saturate", half = 300, cap = 3 }
+ejaculation = { weight = 0.2 }
+stays_in_lust = false
+
+[stimulus.aphrodisiac]
+kind = "event"
+intensity_unit = "lust_delta"
+arousal = { curve = "saturate", half = 3000, cap = 20 }
+ejaculation = { weight = 0.05, cap = 500 }
+stays_in_lust = true   # 双写阶段：欲情保留，同时投递刺激
+
+[stimulus.orgasm_afterglow]
+kind = "event"
+intensity_unit = "lust_delta"
+arousal = { curve = "saturate", half = 300, cap = 5 }
+ejaculation = { weight = 0.1 }
+stays_in_lust = true
+
+[stimulus.mark_baseline]
+kind = "modifier"
+stays_in_lust = false

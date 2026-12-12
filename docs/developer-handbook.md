@@ -92,7 +92,7 @@ mods/     内容模组——TOML数据，一次只启用一个
 | combat-base | combat:ready | combat | 回合循环/钩子系统/队友接口/标准事件 |
 | quest-system | quests:ready | quest | 7step类型/objective事件驱动/auto_start |
 | h-core | h:ready | h-core | H指令管道/前提系统/15公式/实行判定/h_state/绝顶 |
-| h-ejaculation | ejaculation:ready | h-ejaculation | 射精积累/射精量/精液追踪 |
+| h-arousal | arousal:ready | h-arousal | 兴奋/勃起/插入资格/射精欲/射精/精液追踪 |
 | h-pregnancy | pregnancy:ready | h-pregnancy | 受孕判定/7阶段孕期/泌乳 |
 | h-first-time | first-time:ready | h-first-time | 处女/初次标记/剧痛惩罚 |
 | h-exposure | exposure:ready | h-exposure | 4级露出/被发现处理 |

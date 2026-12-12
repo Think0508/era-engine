@@ -1,7 +1,7 @@
 [meta]
 id = "body-shape-system"
 name = "身材系统"
-version = "2.13.0"
+version = "2.14.0"
 description = "身体特征数值库（2026-11 ACG 双模式 + 数值区间判定）：统一 canonical 通用身材字段（定型基准身高/体重/体脂率/肩宽/腿长 + 围度.定型基准），写实/ACG 共用；旧 body_shape.胸围/臀围 静态数值链与旧胸/臀档位/天赋已删除，“大/小”由内容直接对 canonical 数值做区间比较。男性阴茎状态模型；男性四量；女性阴道；女性四量；女性围度算法库；女性腿长；**ACG 幻想女角色**（16 岁标准、1→16 年龄成长、发育偏移/胸臀偏移早熟、9 类人设含固有随机 30%、生成偏置区间、30% 可叠加修饰、applyAcgDesign 反推）。懒物化、条件代理域"
 
 # 注释：条件字典（手工册/加载期校验）——代理域 body_shape.* 路径，读时先 reconcile。
@@ -92,8 +92,8 @@ description = "身体特征数值库（2026-11 ACG 双模式 + 数值区间判�
 "body_shape.{id}.阴茎.围度膨胀系数" = { type = "number", description = "围度膨胀系数(正常最大/疲软, ≥1；出生时定下)" }
 "body_shape.{id}.阴茎.最大硬度" = { type = "number", description = "最大硬度(gf, S=100；出生时定下，不随年龄缩放)" }
 "body_shape.{id}.阴茎.当前硬度" = { type = "number", description = "当前硬度(gf = 最大硬度 × S/100)" }
-"body_shape.{id}.阴茎.持久度" = { type = "number", description = "阴茎持久度(0-100)：修正有效射精欲上限" }
-"body_shape.{id}.阴茎.恢复力" = { type = "number", description = "阴茎恢复力(0-100)：决定不应期长短" }
+"body_shape.{id}.阴茎.持久度" = { type = "number", description = "阴茎持久度(0-100)：修正有效射精欲上限；生成即定，不随年龄成长" }
+"body_shape.{id}.阴茎.恢复力" = { type = "number", description = "阴茎恢复力(0-100)：决定不应期长短；生成即定，不随年龄成长" }
 "body_shape.{id}.阴道.定型基准静息深度" = { type = "number", description = "阴道定型基准静息深度(cm, 成人当前=基准)" }
 "body_shape.{id}.阴道.定型基准静息腔径" = { type = "number", description = "阴道定型基准静息腔径(cm 直径, 中段基准；成人当前=基准)" }
 "body_shape.{id}.阴道.阶段" = { type = "string", description = "阴道成长阶段：成人 / 儿童（12 岁成年）" }
@@ -115,3 +115,7 @@ description = "身体特征数值库（2026-11 ACG 双模式 + 数值区间判�
 "body_shape.{id}.阴道.深度膨胀系数" = { type = "number", description = "深度膨胀系数(≥1；出生时定下)" }
 "body_shape.{id}.阴道.内段膨胀系数" = { type = "number", description = "内段膨胀系数(≥1；出生时定下)" }
 "body_shape.{id}.阴道.外段收缩系数" = { type = "number", description = "外段收缩系数(0<k≤1；出生时定下)" }
+# 女性形状分类（胸型/八字奶/阴唇形状）——生成即定，不参与年龄成长；写实/ACG 共用
+"body_shape.{id}.形状.胸型" = { type = "string", description = "胸型基础分类：水滴型 / 圆润型 / 竹笋型（大小只影响显示名）" }
+"body_shape.{id}.形状.八字奶" = { type = "boolean", description = "胸部是否外扩（八字奶；独立于基础胸型）" }
+"body_shape.{id}.形状.阴唇形状" = { type = "string", description = "阴唇形状：蝴蝶型 / 馒头型 / 一线天 / 鲍鱼型 / 水滴型 / 柳叶型 / 船型" }

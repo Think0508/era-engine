@@ -232,6 +232,13 @@ function sampleHardness(h: any, rng: Rng): { value: number; group: HardnessGroup
   }
 }
 
+// 注释：持久度/恢复力是 0–100 的有界性功能特征；不进入任何 growth.factors 通道，
+// 因此从出生/生成起就是 authored 值，年龄成长不改变它们。
+function sampleTrait(t: { mean: number; sd: number; min: number; max: number } | undefined, rng: Rng): number {
+  if (!t) return 50
+  return truncatedNormal(t.mean, t.sd, t.min, t.max, rng)
+}
+
 export function samplePenis(
   gen: PenisGenerationDef,
   model: FeatureStateModel,
@@ -254,11 +261,8 @@ export function samplePenis(
   const kL = sampleCoefficient(gen.kL, rng)
   const kC = sampleCoefficient(gen.kC, rng)
   const h = sampleHardness(gen.hardness, rng)
-  // 0–100 有界功能特征：未配置 traits 时确定性 50（不吞 rng）。
-  const trait = (k: '持久度' | '恢复力') => {
-    const t = gen.traits?.[k]
-    return t ? truncatedNormal(t.mean, t.sd, t.min, t.max, rng) : 50
-  }
+  const stamina = sampleTrait(gen.traits?.持久度, rng)
+  const recovery = sampleTrait(gen.traits?.恢复力, rng)
 
   const age = typeof options.age === 'number' && Number.isFinite(options.age) ? options.age : null
   const f = ageFactors(age, growth)
@@ -280,10 +284,10 @@ export function samplePenis(
     长度膨胀系数: kL,
     围度膨胀系数: kC,
     最大硬度: h.value,
-    持久度: trait('持久度'),
-    恢复力: trait('恢复力'),
     硬度组: h.group,
     抽样人群: popName,
+    持久度: stamina,
+    恢复力: recovery,
   }
 }
 

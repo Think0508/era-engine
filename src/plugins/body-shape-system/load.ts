@@ -6,12 +6,12 @@ import type { BodyShapeDef, BodyShapeTierDef } from './types'
 import {
   deepMergePenis, mergeAcg, mergeBodyFat, mergeCircumference, mergeHeightFallback,
   mergeLeg, mergeMale, mergePenisFallback, mergePenisGeneration, mergePenisGrowth,
-  mergePenisModel, mergeShoulder, mergeVagina, mergeWeight,
+  mergePenisModel, mergeShape, mergeShoulder, mergeVagina, mergeWeight,
 } from './merge'
 import {
   PENIS_BOUNDED_KEYS, PENIS_FALLBACK_NUM_KEYS, validateAcg, validateBodyFat, validateCircumference,
   validateFeatureGrowth, validateGeneration, validateHeight, validateLeg, validateMale,
-  validateShoulder, validateVagina, validateWeight,
+  validateShape, validateShoulder, validateVagina, validateWeight,
 } from './validate'
 
 export function loadBodyShape(rawTomlMap: RawTomlMap, _mod: LoadedMod, modName: string): BodyShapeDef {
@@ -26,6 +26,7 @@ export function loadBodyShape(rawTomlMap: RawTomlMap, _mod: LoadedMod, modName: 
     let legPath = 'body-shape.toml'
     let malePath = 'body-shape.toml'
     let acgPath = 'body-shape.toml'
+    let shapePath = 'body-shape.toml'
 
     // 注释：收集 body-shape.toml 层（插件默认层 + mod 层），逐文件字段级合并。
     const paths = Object.keys(rawTomlMap).filter(p =>
@@ -270,6 +271,15 @@ export function loadBodyShape(rawTomlMap: RawTomlMap, _mod: LoadedMod, modName: 
         result.acg = mergeAcg(result.acg as any, acgRaw, path)
         acgPath = path
       }
+
+      const shapeRaw = raw.shape
+      if (shapeRaw !== undefined) {
+        if (!shapeRaw || typeof shapeRaw !== 'object' || Array.isArray(shapeRaw)) {
+          throw new Error(`${path}: [body_shape.shape] 必须是表`)
+        }
+        result.shape = mergeShape(result.shape as any, shapeRaw, path)
+        shapePath = path
+      }
     }
     // 注释：阴茎 model/fallback 语义校验（合并后；结构类型已按文件校验）。
     const penis = result.penis
@@ -355,6 +365,9 @@ export function loadBodyShape(rawTomlMap: RawTomlMap, _mod: LoadedMod, modName: 
     if (result.default_mode === 'ACG' && !acg) {
       throw new Error(`${acgPath}: [body_shape] default_mode="ACG" 但缺少 [body_shape.acg] 段`)
     }
+
+    const shape = result.shape
+    if (shape) validateShape(shape, shapePath)
 
     // 注释：默认锚点年龄应 ≥ 所有 feature 的成熟年龄；否则缺省定型行为会与旧公式不同。
     if (result.default_anchor_age !== undefined) {

@@ -12,10 +12,11 @@ import * as bodyFat from './body-fat'
 import * as shoulder from './shoulder'
 import * as circumference from './circumference'
 import * as leg from './leg'
+import * as shape from './shape'
 import {
   BUST, HEIGHT, HIP,
   getPenis, getVagina, getHeight, getCircumference, getLeg,
-  heightFor, weightFor, bodyFatFor, shoulderFor,
+  heightFor, weightFor, bodyFatFor, shoulderFor, shapeFor,
   modeOf, readAcgTiming, getBustValue, getHipValue,
   getAnchorAgeValue, getGrowthModeValue, getAdultProjection,
 } from './runtime'
@@ -52,6 +53,17 @@ export function resolvePath(segments: string[], ctx: any): any {
     const sub = segments?.[2]
     if (!sub) return undefined
     const m = vagina.getMetrics(char, rv)
+    if (!m) return undefined
+    return Object.prototype.hasOwnProperty.call(m, sub) ? (m as any)[sub] : undefined
+  }
+  // 女性形状分类（胸型/八字奶/阴唇形状）——无成长，任意年龄等于 authored 值；写实/ACG 共用。
+  if (field === '形状') {
+    const char = entitySystem.get('character', charId) as any
+    const rsh = shapeFor(char)
+    if (!rsh || !char) return undefined
+    const sub = segments?.[2]
+    if (!sub) return undefined
+    const m = shape.getMetrics(char, rsh)
     if (!m) return undefined
     return Object.prototype.hasOwnProperty.call(m, sub) ? (m as any)[sub] : undefined
   }

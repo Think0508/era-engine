@@ -8,6 +8,7 @@ import {
   clearEventFacts,
   getEventFact,
   listEventFacts,
+  nextEventFactId,
   recordEventFact,
   removeEventFact,
   restoreEventFacts,
@@ -21,6 +22,7 @@ interface EventFactApi {
   list: (filter?: EventFactFilter) => EventFact[]
   remove: (id: string) => boolean
   canObserve: (id: string, charId: string) => boolean
+  nextId: (prefix: string) => string
 }
 
 function baseInput(overrides: Partial<EventFactInput> = {}): EventFactInput {
@@ -481,7 +483,7 @@ describe('event-fact-system', () => {
 
   it('onEnable 注册 event-fact API 与 event-fact-system 存档提供器', () => {
     const api = enablePlugin()
-    expect(Object.keys(api).sort()).toEqual(['canObserve', 'get', 'list', 'record', 'remove'])
+    expect(Object.keys(api).sort()).toEqual(['canObserve', 'get', 'list', 'nextId', 'record', 'remove'])
     for (const method of Object.values(api)) {
       expect(typeof method).toBe('function')
     }
@@ -533,6 +535,50 @@ describe('event-fact-system', () => {
 
     expect(() => provider.restore({ events: [{ id: 'ev_bad' }] })).toThrow('非空 kind')
     expect(getEventFact('ev1')).not.toBeNull()
+  })
+
+  it('nextId 拒绝非字符串/空/空白前缀', () => {
+    for (const bad of ['', '   ', null, undefined, 123, ['x']]) {
+      expect(() => nextEventFactId(bad as unknown as string))
+        .toThrow('event-fact: nextId 需要非空 prefix')
+    }
+  })
+
+  it('nextId 在空 store 返回 prefix:1，不修改事件列表', () => {
+    expect(nextEventFactId('x')).toBe('x:1')
+    expect(listEventFacts()).toEqual([])
+  })
+
+  it('nextId 扫描匹配前缀的最大序号并忽略不匹配 id', () => {
+    recordEventFact(baseInput({ id: 'x:1' }))
+    recordEventFact(baseInput({ id: 'x:3' }))
+    recordEventFact(baseInput({ id: 'y:9' }))
+    recordEventFact(baseInput({ id: 'x:abc' }))
+    recordEventFact(baseInput({ id: 'xx:7' }))
+    const before = listEventFacts()
+
+    expect(nextEventFactId('x')).toBe('x:4')
+    expect(nextEventFactId('y')).toBe('y:10')
+    expect(nextEventFactId('z')).toBe('z:1')
+    expect(listEventFacts()).toEqual(before)
+  })
+
+  it('nextId 转义前缀中的正则特殊字符并整串匹配', () => {
+    recordEventFact(baseInput({ id: 'a.b:2' }))
+    recordEventFact(baseInput({ id: 'axb:9' }))
+    recordEventFact(baseInput({ id: 'a+b:4' }))
+
+    expect(nextEventFactId('a.b')).toBe('a.b:3')
+    expect(nextEventFactId('a+b')).toBe('a+b:5')
+    expect(nextEventFactId('a?b')).toBe('a?b:1')
+  })
+
+  it('API 接线：nextId 可调用且与 store 一致', () => {
+    const api = enablePlugin()
+    expect(api.nextId('action')).toBe('action:1')
+    api.record(baseInput({ id: 'action:1' }))
+    expect(api.nextId('action')).toBe('action:2')
+    expect(api.nextId('other')).toBe('other:1')
   })
 
   it('onLoad 注册 plugin:event-fact-system resettable（test 域）并清空 store', () => {

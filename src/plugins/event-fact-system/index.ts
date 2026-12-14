@@ -6,6 +6,7 @@ import {
   clearEventFacts,
   getEventFact,
   listEventFacts,
+  nextEventFactId,
   recordEventFact,
   removeEventFact,
   restoreEventFacts,
@@ -28,6 +29,7 @@ export function onEnable(ctx: PluginContext): void {
     list: (filter?: EventFactFilter) => listEventFacts(filter),
     remove: (id: string) => removeEventFact(id),
     canObserve: (id: string, charId: string) => canObserveEventFact(id, charId),
+    nextId: (prefix: string) => nextEventFactId(prefix),
   })
 
   registerGameStateProvider({

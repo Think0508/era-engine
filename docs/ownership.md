@@ -24,6 +24,7 @@
 | 存档数据 | `src/core/save-system.ts` | `saveGame/loadGame/...` 或 `engine` API |
 | 条件 / 前提 | `src/core/condition-engine.ts` + `condition-registry.ts` | `evaluate` / `premise` API |
 | H 场景状态（`h_state`） | `h-core`（形状、类型契约、`h-state.ts` 访问器） | 其他插件用 `h-core/h-state.ts` 的类型化函数；字段类型由 owner 插件 module augmentation 声明 |
+| 响应状态（response states） | `response-system`（`state.ts` 运行时 Map + 存档 provider `response-system`） | 其他模块经 `response` API（`deriveState` / `choose` / `getState` / `setState` / `listStates`） |
 | 角色属性 | `entity-system` 中的实体 + `attribute-eval` 管线 | `entity-utils.ts` 的 `ATTR` 常量 / `bindings.*` API |
 | UI 偏好 | `src/ui/stores/ui-store.ts`（Pinia + localStorage） | store action |
 | core 的响应式镜像 | `src/ui/stores/game-store.ts` | 只由 `engine-ui-bridge.ts` 写入 |
@@ -32,7 +33,7 @@
 
 这些是当前事实，不是理想：
 
-1. **模组数据 schema/loader 已按类型迁到 owner 插件**（2026-12-09/10，通过 `definition-registry`）：`body_shape`、`sleep_config`、`counter`、`battle_effect`、`ai_target`、`ai_behavior`/`ai_work_type`/`ai_entertainment_type`、`h_config`、`item`、`equipment_slot`、`gain_rule`、`achievement`、`status_effect`、`set`、`manual`、`move_config`、`ability`、`talent`、`instruction`（含 `effect_blocks`，owner h-core）、`relation`（types/pairs/groups，owner character-system）、`stake`（owner stake-system）、`trait`（语义角色与范围，owner trait-system）、`evaluation`（维度评价规则，owner evaluation-system）、`response`（行动家族规则，owner response-system）、`style` / `narrative_catalog`（owner narrative-system）、`conversation`（owner dialogue-system）、`npc_spawn`（owner npc-ai-system）、`juel`（owner ability-progression）、`quest`（任务/场景，owner quest-system）。core 只提供 TOML 管线与注册表。`calendar` 与 `migrations` 不是待迁项：前者是 core 时间机制的世界配置（`game-context` 消费），后者是 core 存档迁移步骤（`save-system` 消费）。
+1. **模组数据 schema/loader 已按类型迁到 owner 插件**（2026-12-09/10，通过 `definition-registry`）：`body_shape`、`sleep_config`、`counter`、`battle_effect`、`ai_target`、`ai_behavior`/`ai_work_type`/`ai_entertainment_type`、`h_config`、`item`、`equipment_slot`、`gain_rule`、`achievement`、`status_effect`、`set`、`manual`、`move_config`、`ability`、`talent`、`instruction`（含 `effect_blocks`，owner h-core）、`relation`（types/pairs/groups，owner character-system）、`stake`（owner stake-system）、`trait`（语义角色与范围，owner trait-system）、`evaluation`（维度评价规则，owner evaluation-system）、`response`（行动家族与响应状态规则，owner response-system）、`style` / `narrative_catalog`（owner narrative-system）、`conversation`（owner dialogue-system）、`npc_spawn`（owner npc-ai-system）、`juel`（owner ability-progression）、`quest`（任务/场景，owner quest-system）。core 只提供 TOML 管线与注册表。`calendar` 与 `migrations` 不是待迁项：前者是 core 时间机制的世界配置（`game-context` 消费），后者是 core 存档迁移步骤（`save-system` 消费）。
 2. **`h_state` 的写路径已统一**：h-core 拥有形状与实现；其他插件通过 `h-core/h-state.ts` 的类型化函数（或同名 API）写入，由 `h-state-contract.test.ts` 强制（含别名写入扫描）。剩余：跨插件字段仍集中声明在 h-core 的 `H_STATE` 里，长期应按 owner 拆成声明合并。
 3. **UI 的 core 访问边界**：展示组件可以只读 core / store；**写 core 的逻辑放在 `engine-ui-bridge` 或 `src/ui/services/`**（如角色创建已抽到 `services/character-creation.ts`）。不再用「所有 UI→core import 都算违规」的口径——那会产生大量无行动价值的告警。剩余问题是 `game-store` 的镜像职责（见下一条）。
 4. **`game-store` 存了游戏数据镜像**：与「Pinia 只存 UI 状态」的字面规则冲突；它由 bridge 单向同步，短期保留，长期要么改名/降级为 view model，要么移除镜像。

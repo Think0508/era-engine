@@ -320,10 +320,12 @@ ctx.api.call('event-fact', 'get', id)                  // → EventFact | null�
 ctx.api.call('event-fact', 'list', filter?)            // → EventFact[]（深拷贝）
 ctx.api.call('event-fact', 'remove', id)               // → boolean
 ctx.api.call('event-fact', 'canObserve', id, charId)   // → boolean
+ctx.api.call('event-fact', 'nextId', prefix)           // → string（如 'action:1'；不修改 store）
 ```
 
 - `EventFactInput`：`id / kind / summary / participants / visibility` 必填，`intent? / facets? / intensity? / taboo? / agency? / results?` 可选；校验失败或重复 id 抛 `event-fact: ...`。
 - `EventFactFilter`：`{ participantId?, kind?, facet? }`；`canObserve` 按 `private / witnessed / public / secret` 判定。
+- `nextId(prefix)`：`prefix` 去空白后须非空（否则抛 `event-fact: nextId 需要非空 prefix`）；扫描现有事件 id 中整串匹配 `^<prefix>:(\d+)$` 的最大序号并返回 +1，无匹配返回 `<prefix>:1`；前缀按字面匹配（正则字符转义），不修改 store、不预留 id。
 - 存档 provider `event-fact-system`：`{ events: EventFact[] }`；test 域 resettable `plugin:event-fact-system`。
 - 完整字段、默认值与可见性矩阵见 `docs/event-fact-system.md`。
 
@@ -350,15 +352,24 @@ ctx.api.call('evaluation', 'evaluate', eventId, characterId, counterpartId?) // 
 - 从事件事实 + `trait.get(charId, role)` + `stake.get(charId, counterpart)` 按 `data/default/evaluation.toml`（mod 可覆盖 `definitions/evaluation.toml`）推导 `0..100` 维度；只读、无状态。
 - 定义 loader 类型 `evaluation`（owner `evaluation-system`）。完整公式与定义格式见 `docs/evaluation-system.md`。
 
-#### response — 行动家族选项（response-system）
+#### response — 行动家族选项与响应状态（response-system）
 
 ```typescript
 ctx.api.call('response', 'getOptions', characterId, eventId, counterpartId?) // → ResponseOptions
+ctx.api.call('response', 'deriveState', characterId, eventId, counterpartId?) // → ResponseState（不写 store）
+ctx.api.call('response', 'choose', input)                                    // → ActionResult
+ctx.api.call('response', 'setState', input)                                  // → ResponseState
+ctx.api.call('response', 'getState', characterId, targetId?)                 // → ResponseState | null
+ctx.api.call('response', 'listStates', characterId?)                         // → ResponseState[]
 ```
 
-- `ResponseOptions`：`{ characterId, eventId, counterpartId, evaluation: EvaluationProfile, options: ActionOption[] }`；`ActionOption = { family, label, score, threshold, available, evidence }`。
-- 按 `data/default/response.toml`（mod 可覆盖 `definitions/response.toml`）对全部家族打分，按 `score` 降序稳定排序；缺省 `label = 家族 id`、`base = 0`、`threshold = 50`。
-- 定义 loader 类型 `response`（owner `response-system`）。完整公式与定义格式见 `docs/response-system.md`。
+- `ResponseOptions`：`{ characterId, eventId, counterpartId, evaluation: EvaluationProfile, options: ActionOption[] }`；`ActionOption = { family, label, score, threshold, available, evidence }`。按 `data/default/response.toml`（mod 可覆盖 `definitions/response.toml`）对全部家族打分，按 `score` 降序稳定排序；缺省 `label = 家族 id`、`base = 0`、`threshold = 50`。
+- `ResponseStateValues`：`{ pain, comfort, arousal, acceptance, selfAwareness, externalDisplay }`；`ResponseState` 增加 `{ characterId, targetId: string | null, sourceEventId: string | null }`；枚举：`acceptance ∈ oppose/endure/accept/encourage`、`selfAwareness ∈ unknown/recognized/denied`、`externalDisplay ∈ unspoken/hint/deny/state`。状态按 `(characterId, targetId)` 分键，所有返回值深拷贝。
+- `deriveState`：按 `[state]` 规则从评价维度推导 `pain/comfort/arousal`（`clamp(round(Σ weight × dim),0,100)`）与 `acceptance`（`comfort - pain` 对照 `encourage/accept/endure` 阈值，默认 50/20/-10），默认 `selfAwareness = unknown`、`externalDisplay = unspoken`；不使用 overrides、不写 store。缺失/非法维度抛 `response: ...`。
+- `choose`：`ChooseActionInput = { characterId, eventId, actionFamily, counterpartId?, resultEventId?, summary?, visibility?, state?: Partial<ResponseStateValues> }`；`ActionResult = { characterId, sourceEventId, actionFamily, counterpartId, actionEvent: EventFact, state: ResponseState }`。校验顺序：参数（`response.choose:`）→ 定义与选项（家族未定义/不可用报错）→ 状态推导与覆盖校验（`state` 覆盖可改数值/枚举，数值覆盖会重算 acceptance 除非显式覆盖）→ 结果事件 id（显式 `resultEventId` 或 `event-fact.nextId('action')`）→ `event-fact.record`（`kind:'action'`、`summary` 默认 `action:<family>`、participants actor/target、`visibility` 默认 `{type:'private'}`、`intent:'intentional'`、`facets:['action', family]`、`agency:{}`）→ 写入状态 store。事件记录失败（含重复 id/非法 visibility）不写状态；`ActionResult.sourceEventId` 为输入事件 id，`state.sourceEventId` 为结果事件 id。
+- `setState` / `getState` / `listStates`：读写运行时状态；`setState` 校验并覆盖同键（错误前缀 `response:`），`getState` 未找到返回 `null`（`targetId` 省略/null 表示无目标；错误前缀 `response.getState:`），`listStates` 省略 `characterId` 返回全部（错误前缀 `response.listStates:`）。
+- 存档 provider `response-system`：`serialize() → { states: ResponseState[] }`；`restore` 缺失/缺 `states` 清空，非法条目/重复键抛错且保留旧状态；`onLoad` 注册 test 域 resettable `plugin:response-system`。
+- 定义 loader 类型 `response`（owner `response-system`）；依赖 `evaluation-system` / `event-fact-system` / `trait-system`，绑定 `evaluation` / `event-fact` / `trait`。完整公式与定义格式见 `docs/response-system.md`。
 
 #### ntr — NTR 只读视图（ntr-system 2.0）
 
@@ -799,8 +810,8 @@ ctx.api.call('h-exposure', 'checkAchievements', charId)       // → number[]（
 ```
 
 效果类型（`effect-type-registry` 注册）：
-- `exposure_set_level`：`params.level` 显式（0-4）或缺省=按场景自动计算初始模式（邀请露出用）；设置 mode≥1 时初始化成就记录 rec[1]/rec[2]
-- `exposure_discovered`：被发现占位（半成品——面板系统未实装，仅叙事日志）
+- `exposure_set_level`：`params.level` 显式（0-4）或缺省=按场景自动计算初始模式（邀请露出用）；设置 mode≥1 时初始化成就记录 rec[1]/rec[2]，并经软依赖记录 `exposure` 事件事实
+- `exposure_discovered`：被发现占位（半成品——面板系统未实装，仅叙事日志），并经软依赖记录 `discovery` 事件事实
 
 前提（erArk 原名）：`EXHIBITIONISM_SEX_MODE_0/GE_1/1~4`（自己）、`TARGET_EXHIBITIONISM_SEX_MODE_GE_1/1~4`、`TARGET_NOT_IN_EXHIBITIONISM_SEX_MODE`（目标）、`PLAYER_NOT_IN_EXHIBITIONISM_SEX_MODE`（玩家）。
 
@@ -837,6 +848,8 @@ ctx.api.call('h-hidden', 'getHiddenLevel', charId)            // → {cid, name}
 ctx.api.call('h-hidden', 'isHidden', charId)                  // → boolean
 ctx.api.call('h-hidden', 'checkAchievements', charId)         // → number[]（已达成成就 ID 列表）
 ```
+
+- 被发现在 `settleDiscovered` 中经软依赖（`event-fact-system` 可选）记录 `discovery` 事件事实；详见 `docs/h-hidden.md`。
 
 #### h-group-sex — 群交
 

@@ -14,7 +14,13 @@ import type { EvaluationProfile } from '../evaluation-system/types'
 import { deriveResponseOptions } from './derive'
 import { getResponseDefinitions, loadResponseDefinitions } from './load'
 import { onEnable, onLoad } from './index'
-import type { ActionFamilyRule, ResponseDefinitions, ResponseOptions } from './types'
+import { clearResponseStates } from './state'
+import type {
+  ActionFamilyRule,
+  ResponseDefinitions,
+  ResponseOptions,
+  ResponseStateRules,
+} from './types'
 
 const DEFAULT_PATH = '/src/plugins/response-system/data/default/response.toml'
 
@@ -44,7 +50,14 @@ function expectLoadError(raw: string, ...fragments: string[]): void {
   }
 }
 
-const DEFAULT_FAMILIES: ResponseDefinitions = {
+const DEFAULT_STATE: ResponseStateRules = {
+  pain: { threat_loss: 0.4, norm_conflict: 0.4, social_face: 0.2 },
+  comfort: { attachment_love: 0.5, agency: 0.3, curiosity_opportunity: 0.2 },
+  arousal: { arousal: 1 },
+  acceptance: { encourage: 50, accept: 20, endure: -10 },
+}
+
+const DEFAULT_DEFINITIONS: ResponseDefinitions = {
   families: {
     hide_deny: {
       label: '隐藏、否认、装不知道',
@@ -94,10 +107,11 @@ const DEFAULT_FAMILIES: ResponseDefinitions = {
       traits: { resolve: 0.1 },
     },
   },
+  state: DEFAULT_STATE,
 }
 
 function defs(families: Record<string, ActionFamilyRule>): ResponseDefinitions {
-  return { families }
+  return { families, state: DEFAULT_STATE }
 }
 
 function profile(overrides: Partial<EvaluationProfile> = {}): EvaluationProfile {
@@ -160,6 +174,16 @@ function enablePlugin(options: {
             },
           }
         }
+        if (namespace === 'event-fact') {
+          return {
+            record: () => {
+              throw new Error('测试未预期 event-fact.record')
+            },
+            nextId: () => {
+              throw new Error('测试未预期 event-fact.nextId')
+            },
+          }
+        }
         throw new Error(`测试未预期的 namespace '${namespace}'`)
       },
       register: (namespace: string, methods: Record<string, unknown>) => {
@@ -174,13 +198,15 @@ function enablePlugin(options: {
 describe('response-system', () => {
   beforeEach(() => {
     clearDefinitionData()
+    clearResponseStates()
     putDefinition('response', loadDefaults())
   })
 
   describe('load', () => {
-    it('默认 response.toml 加载全部 6 个家族且数值与默认规则一致', () => {
+    it('默认 response.toml 加载全部 6 个家族与 state 规则且数值与默认规则一致', () => {
       const loaded = loadDefaults()
-      expect(loaded).toEqual(DEFAULT_FAMILIES)
+      expect(loaded).toEqual(DEFAULT_DEFINITIONS)
+      expect(loaded.state).toEqual(DEFAULT_STATE)
       expect(Object.keys(loaded.families)).toEqual([
         'hide_deny',
         'observe_probe',
@@ -204,6 +230,16 @@ traits = { resolve = 0.3 }
 
 [families.max]
 threshold = 100
+
+[state]
+pain = { a = 1 }
+comfort = { b = 2 }
+arousal = { c = 3 }
+
+[state.acceptance]
+encourage = 40
+accept = 10
+endure = -20
 `)
       expect(loaded).toEqual({
         families: {
@@ -216,6 +252,12 @@ threshold = 100
           },
           empty: {},
           max: { threshold: 100 },
+        },
+        state: {
+          pain: { a: 1 },
+          comfort: { b: 2 },
+          arousal: { c: 3 },
+          acceptance: { encourage: 40, accept: 10, endure: -20 },
         },
       })
     })
@@ -271,7 +313,7 @@ threshold = 20
       clearDefinitionData()
       onLoad({} as unknown as PluginContext)
       runDefinitionLoaders({ [DEFAULT_PATH]: defaultRaw() }, {} as unknown as LoadedMod, 'x')
-      expect(getDefinition<ResponseDefinitions>('response')).toEqual(DEFAULT_FAMILIES)
+      expect(getDefinition<ResponseDefinitions>('response')).toEqual(DEFAULT_DEFINITIONS)
     })
 
     it('加载校验：families 必须为非空表', () => {
@@ -682,11 +724,20 @@ threshold = 20
   })
 
   describe('API', () => {
-    it('onEnable 注册 response API（仅 getOptions）并绑定 evaluation/trait', () => {
+    it('onEnable 注册 response API（getOptions/choose/deriveState/setState/getState/listStates）并绑定 evaluation/event-fact/trait', () => {
       const { api, calls } = enablePlugin()
-      expect(Object.keys(api)).toEqual(['getOptions'])
-      expect(typeof api.getOptions).toBe('function')
-      expect([...calls.namespaces].sort()).toEqual(['evaluation', 'trait'])
+      expect(Object.keys(api)).toEqual([
+        'getOptions',
+        'choose',
+        'deriveState',
+        'setState',
+        'getState',
+        'listStates',
+      ])
+      for (const method of Object.values(api)) {
+        expect(typeof method).toBe('function')
+      }
+      expect([...calls.namespaces].sort()).toEqual(['evaluation', 'event-fact', 'trait'])
     })
 
     it('getOptions 调用 evaluation.evaluate(eventId, characterId, counterpartId) 与 trait.get 并返回完整选项', () => {
@@ -841,7 +892,7 @@ threshold = 20
       expect(calls.traitGet).toEqual([])
     })
 
-    it('无状态：重复调用结果一致且互不共享；不注册 provider/resettable', () => {
+    it('getOptions 重复调用结果一致且互不共享；不写入响应状态；注册 provider/resettable', () => {
       putDefinition('response', defs({
         d: { base: 1, threshold: 0, traits: { t: 0.1 } },
       }))
@@ -867,8 +918,8 @@ threshold = 20
       ])
       expect(second.evaluation.dimensions).toEqual({})
       expect(shared.dimensions).toEqual({})
-      expect(getGameStateProviders().some(p => p.id === 'response-system')).toBe(false)
-      expect(listResettables().some(r => r.id.includes('response-system'))).toBe(false)
+      expect(getGameStateProviders().some(p => p.id === 'response-system')).toBe(true)
+      expect(listResettables()).toContainEqual({ id: 'plugin:response-system', scopes: ['test'] })
     })
   })
 })

@@ -33,7 +33,7 @@
 | 事件事实系统（event-fact-system） | [event-fact-system.md](event-fact-system.md) |
 | 观察与知情系统（observation-system） | [observation-system.md](observation-system.md) |
 | 事件评价系统（evaluation-system） | [evaluation-system.md](evaluation-system.md) |
-| 行动家族选项系统（response-system） | [response-system.md](response-system.md) |
+| 行动家族选项与响应状态系统（response-system） | [response-system.md](response-system.md) |
 | NTR 只读视图（ntr-system 2.0，stake/第三方卷入） | [ntr-system.md](ntr-system.md) |
 | 跟随系统（follow-system）使用手册 | [follow-system.md](follow-system.md) |
 | npc-ai-system — NPC 行为系统使用手册 | [npc-ai-system.md](npc-ai-system.md) |
@@ -68,6 +68,7 @@
 | H 初次系统（h-first-time） | [h-first-time.md](h-first-time.md) |
 | H 刻印系统（h-mark） | [h-mark.md](h-mark.md) |
 | H 露出系统（h-exposure） | [h-exposure.md](h-exposure.md) |
+| H 隐奸系统（h-hidden） | [h-hidden.md](h-hidden.md) |
 | h-time-stop — 时停系统 | [h-time-stop.md](h-time-stop.md) |
 | h-npc-ai —— H 内 NPC AI 系统 | [h-npc-ai.md](h-npc-ai.md) |
 | 紧缚系统手册（h-bondage） | [bondage-system.md](bondage-system.md) |

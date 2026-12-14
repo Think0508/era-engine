@@ -2,8 +2,9 @@
 id = "response-system"
 name = "行动家族选项"
 version = "1.0.0"
-description = "从评价结果与语义角色特质推导少量行动家族选项；不存储、不写角色卡"
+description = "从评价结果推导行动选项与响应状态；状态仅运行时持久化，不写角色卡"
 dependencies = [
   { plugin = "evaluation-system", version = "^1.0.0" },
+  { plugin = "event-fact-system", version = "^1.0.0" },
   { plugin = "trait-system", version = "^1.0.0" },
 ]

@@ -40,3 +40,13 @@ base = 5
 threshold = 35
 dimensions = { threat_loss = 0.3, norm_conflict = 0.2, attachment_love = -0.2 }
 traits = { resolve = 0.1 }
+
+[state]
+pain = { threat_loss = 0.4, norm_conflict = 0.4, social_face = 0.2 }
+comfort = { attachment_love = 0.5, agency = 0.3, curiosity_opportunity = 0.2 }
+arousal = { arousal = 1.0 }
+
+[state.acceptance]
+encourage = 50
+accept = 20
+endure = -10

@@ -1,5 +1,6 @@
 # H 露出系统（h-exposure）
 
+> 最后核对：2026-12-15 · `src/plugins/h-exposure/`
 > erArk 露出系统完整复刻（2026-08-15）。管理露出模式（0-4）、动态模式切换、露出中羞耻/心理快感、露出经验、成就。
 > 关键设计决策见 `docs/adr/0014-exposure-system-replication.md`（成就结构契约、砍门决策、has_indoor 约定）。
 
@@ -59,6 +60,15 @@
 
 成就结构契约已记入 ADR-0014（可能增删改）。
 
+## 事件事实接入（可选）
+
+`h-exposure` 不新增硬依赖；通过 `apiSystem.has('event-fact', 'record') && apiSystem.has('event-fact', 'nextId')` 软依赖守卫写入 `event-fact-system`。缺失时静默跳过（不抛错、不记录）；存在但记录失败时 `errorReporter.report` 上报 `source: 'h-exposure'`、`severity: 'warning'`、`message: '记录事件事实失败：...'` 并附 suggestion，不抛出、不影响露出主流程。事件只写 event-fact store，不改角色实体字段。
+
+- **`exposure_set_level`（`level >= 1`）**：`kind: 'exposure'`，id 前缀 `exposure`（`nextId`），`summary: '<name ?? id> 进入露出模式 <level>'`，`intent: 'intentional'`，`facets: ['exposure','sexual']`（`level >= 3` 追加 `public_exposure`），`intensity = min(100, level × 20)`，`taboo = min(100, level × 15)`。`level = 0` 不记录。
+- **`exposure_discovered`**：`kind: 'discovery'`，id 前缀 `discovery`，`summary: '<name ?? id> 的露出被发现'`，`intent: 'accidental'`，`facets: ['exposure','sexual','discovered']`（当前 `exhibitionism_sex_mode >= 3` 时追加 `public_exposure`），`intensity: 50`，`taboo: 50`。
+- **参与者**：`subject`（角色本人）、`partner`（`h_state.target_character_id ?? sp_flag.target_character_id`，空或等于本人时省略）、`witness`（同地点其他角色，排除本人与 partner，去重保序）。
+- **可见性**：`exposure_set_level` 仅当 `level >= 3` 且有 witness 时为 `{ type: 'witnessed', witnessIds }`，否则 `{ type: 'private' }`；`exposure_discovered` 有 witness 即 `witnessed`，否则 `private`（与 level 无关）。
+
 ## 前提（erArk 原名，constant_promise.py:1664-1689）
 
 | 前提 | 语义 |
@@ -94,7 +104,7 @@ ctx.api.call('h-exposure', 'checkAchievements', charId)   → number[]
 - **差异**：露出 tick 无行为条件、无发现度（被发现是被动事件驱动，隐奸是概率驱动）
 
 ## 待办（半成品标记）
-- 被发现处理（Sex_Be_Discovered_Panel 5 选项）——`exposure_discovered` 效果占位，检测事件+面板 UI 推迟
+- 被发现处理（Sex_Be_Discovered_Panel 5 选项）——`exposure_discovered` 效果占位（已接入 event-fact 记录 discovery 事件，检测事件+面板 UI 推迟）
 - 邀请模式选择面板——`exposure_set_level` level 显式传参可绕过自动计算
 - 704 RECORD_CONSCIOUS_H_TIME（last_conscious_h_time 字段，无意识H系统消费）/ 1409 CONDOM_INFO_SHOW_FLAG_ON（UI 标记）——邀请露出效果链中注释标注
 - UI 标签 `<露>`——`ExposureTag` 组件 TODO（与 h-hidden HiddenSexTag 同批落地）

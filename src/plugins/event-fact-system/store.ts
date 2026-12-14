@@ -40,6 +40,10 @@ function requireNonEmptyString(value: unknown, label: string): string {
   return value.trim()
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 function normalizeParticipants(raw: unknown): EventParticipant[] {
   if (!Array.isArray(raw) || raw.length === 0) {
     throw new Error('event-fact: participants 必须是非空数组')
@@ -222,6 +226,22 @@ export function removeEventFact(id: string): boolean {
   const key = typeof id === 'string' ? id.trim() : ''
   if (!key) return false
   return events.delete(key)
+}
+
+export function nextEventFactId(prefix: string): string {
+  if (typeof prefix !== 'string' || prefix.trim() === '') {
+    throw new Error('event-fact: nextId 需要非空 prefix')
+  }
+  const normalized = prefix.trim()
+  const pattern = new RegExp(`^${escapeRegExp(normalized)}:(\\d+)$`)
+  let max = 0
+  for (const id of events.keys()) {
+    const match = pattern.exec(id)
+    if (!match) continue
+    const value = Number(match[1])
+    if (Number.isSafeInteger(value) && value > max) max = value
+  }
+  return `${normalized}:${max + 1}`
 }
 
 export function canObserveEventFact(id: string, charId: string): boolean {

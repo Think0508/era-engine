@@ -11,6 +11,7 @@ import { narrativeLog } from '../../core/narrative-log'
 import { commandRegistry } from '../../core/command-registry'
 import { apiSystem } from '../../core/api'
 import { ATTR } from '../../core/entity-utils'
+import { recordHiddenDiscoveryEvent } from './event-facts'
 
 
 // 注释：Hidden_Level.csv 的 4 级发现度阈值
@@ -155,6 +156,7 @@ async function settleDiscovered(charId: string): Promise<void> {
   if (!ch.achievement.hidden_sex_record) ch.achievement.hidden_sex_record = {}
   ch.achievement.hidden_sex_record[5] = 1
   narrativeLog.write(`${ch.name ?? charId} 的隐奸被发现了！`, 'system', 'h-hidden')
+  recordHiddenDiscoveryEvent(charId)
   // 注释：TODO — 打开被发现面板（需 UI 系统就绪）
   // TODO: 弹出 Sex_Be_Discovered_Panel
 }

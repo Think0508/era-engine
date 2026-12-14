@@ -14,6 +14,12 @@
 | **mods** | 世界观内容、角色/地图/任务数据、override、模板；mod 专属插件（`mods/[mod]/plugins/`） | 引擎代码；其他 mod 的数据 |
 | **ui** | 展示、布局、UI 偏好状态（`ui-store`）；对 core 的只读镜像（`game-store`） | 游戏数据的权威副本；直接改写 core 内部状态（应经 bridge 或公共 API） |
 
+> **通用个体值归属**：19 项通用个体值默认属性（`trait-system/data/default/attributes.toml`，
+> default 50 / category social / display_group 个体值）与语义角色/范围/canonical `attr` 映射
+> （`trait-system/data/default/trait.toml`）归 **trait-system**；所有 mod 默认继承，**不重定义**
+> 个体值（可选 `[bindings.trait-system]` 重命名/扩展覆盖）。`h-core` 不再拥有原 3 项人设属性
+> （坚定度/道德感/贞操观，已并入 19 项）。见 ADR-0037、`docs/individual-value-system.md`。
+
 ## 2. 运行时状态的唯一所有者
 
 | 状态 | 所有者 | 其他模块的访问方式 |
@@ -33,7 +39,7 @@
 
 这些是当前事实，不是理想：
 
-1. **模组数据 schema/loader 已按类型迁到 owner 插件**（2026-12-09/10，通过 `definition-registry`）：`body_shape`、`sleep_config`、`counter`、`battle_effect`、`ai_target`、`ai_behavior`/`ai_work_type`/`ai_entertainment_type`、`h_config`、`item`、`equipment_slot`、`gain_rule`、`achievement`、`status_effect`、`set`、`manual`、`move_config`、`ability`、`talent`、`instruction`（含 `effect_blocks`，owner h-core）、`relation`（types/pairs/groups，owner character-system）、`stake`（owner stake-system）、`trait`（语义角色与范围，owner trait-system）、`evaluation`（维度评价规则，owner evaluation-system）、`response`（行动家族与响应状态规则，owner response-system）、`style` / `narrative_catalog`（owner narrative-system）、`conversation`（owner dialogue-system）、`npc_spawn`（owner npc-ai-system）、`juel`（owner ability-progression）、`quest`（任务/场景，owner quest-system）。core 只提供 TOML 管线与注册表。`calendar` 与 `migrations` 不是待迁项：前者是 core 时间机制的世界配置（`game-context` 消费），后者是 core 存档迁移步骤（`save-system` 消费）。
+1. **模组数据 schema/loader 已按类型迁到 owner 插件**（2026-12-09/10，通过 `definition-registry`）：`body_shape`、`sleep_config`、`counter`、`battle_effect`、`ai_target`、`ai_behavior`/`ai_work_type`/`ai_entertainment_type`、`h_config`、`item`、`equipment_slot`、`gain_rule`、`achievement`、`status_effect`、`set`、`manual`、`move_config`、`ability`、`talent`、`instruction`（含 `effect_blocks`，owner h-core）、`relation`（types/pairs/groups，owner character-system）、`stake`（owner stake-system）、`trait`（语义角色与范围、canonical `attr` 映射，owner trait-system；19 项默认属性见 §1 通用个体值归属）、`evaluation`（维度评价规则，owner evaluation-system）、`response`（行动家族与响应状态规则，owner response-system）、`style` / `narrative_catalog`（owner narrative-system）、`conversation`（owner dialogue-system）、`npc_spawn`（owner npc-ai-system）、`juel`（owner ability-progression）、`quest`（任务/场景，owner quest-system）。core 只提供 TOML 管线与注册表。`calendar` 与 `migrations` 不是待迁项：前者是 core 时间机制的世界配置（`game-context` 消费），后者是 core 存档迁移步骤（`save-system` 消费）。
 2. **`h_state` 的写路径已统一**：h-core 拥有形状与实现；其他插件通过 `h-core/h-state.ts` 的类型化函数（或同名 API）写入，由 `h-state-contract.test.ts` 强制（含别名写入扫描）。剩余：跨插件字段仍集中声明在 h-core 的 `H_STATE` 里，长期应按 owner 拆成声明合并。
 3. **UI 的 core 访问边界**：展示组件可以只读 core / store；**写 core 的逻辑放在 `engine-ui-bridge` 或 `src/ui/services/`**（如角色创建已抽到 `services/character-creation.ts`）。不再用「所有 UI→core import 都算违规」的口径——那会产生大量无行动价值的告警。剩余问题是 `game-store` 的镜像职责（见下一条）。
 4. **`game-store` 存了游戏数据镜像**：与「Pinia 只存 UI 状态」的字面规则冲突；它由 bridge 单向同步，短期保留，长期要么改名/降级为 view model，要么移除镜像。

@@ -8,7 +8,8 @@
 ```
  Layer 1（插件默认）
    src/plugins/*/data/default/
-   ├── attributes.toml    ← 纯数值属性（体力/好感度/每日重置参数）
+   ├── attributes.toml    ← 纯数值属性（h-core 标准卡：体力/好感度/每日重置参数；
+   │                         trait-system：19 项通用个体值）
    └── abilities.toml     ← 带等级的能力（感觉/ABL/刻印/技术）
          ↓ deepMerge
  Layer 3（mod 定义）
@@ -59,7 +60,7 @@
 | `base` | `entity.base.*` | 不重置，存档保存 |
 | `parameter` | `entity.params.*` | `daily_reset=true`，每天重置 |
 | `ability` | `entity.abilities.*` | 能力等级，由 ability-progression 管理 |
-| `social` | `entity.social.*` | 好感度/信赖度等社交值 |
+| `social` | `entity.social.*` | 好感度/信赖度等社交值；trait-system 默认的 19 项通用个体值（default 50、display_group 个体值，见 `docs/individual-value-system.md`） |
 | `economy` | `entity.economy.*` | 金钱等经济值 |
 | `combat` | `entity.combat.*` | 战斗力/防御等战斗属性 |
 
@@ -511,7 +512,8 @@ export const ATTR = {
 
 ### 什么时候需要
 
-需要写 `bindings.toml` 的两种情况：插件在 `plugin.toml` 中声明了 `required_attributes`，或 mod 要使用 `trait-system` 的语义角色（如 `[bindings.trait-system]`，见 `docs/trait-system.md`）。
+需要写 `bindings.toml` 的两种情况：插件在 `plugin.toml` 中声明了 `required_attributes`，或 mod 重命名了 `trait-system` 的 canonical 属性 / 使用没有 canonical `attr` 的语义角色（如 `same_sex_orientation`，见 `docs/trait-system.md`）。
+`trait-system` 默认提供的 19 项通用个体值已用 canonical `attr` 直连角色属性（`家境/智力/…/羞耻心` 等），**默认不需要任何绑定**；自定义角色只要在 `trait.toml` 写了 `attr` 也无需绑定（见 `docs/individual-value-system.md`）。
 
 大多数引擎插件（h-core 等）直接引用 `ATTR` 常量中的中文属性名，**不走绑定系统**；
 武侠规则集是 mod 插件，自己声明武侠属性名。
@@ -537,7 +539,9 @@ mp = "内力"          # 插件说 mp，mod 叫内力
 | 直接用 erArk 那套中文属性名 | ❌ 不需要 |
 | 改了某个属性名（体力→气血） | ✅ 需要映射到插件 |
 | 新增了一个自定义属性 | ❌ 不需要（自己写的自己读）|
-| 使用 trait-system 语义角色（性取向/羞耻心…） | ✅ 需要 `[bindings.trait-system]`（未绑定返回 `null`）|
+| 使用 trait-system 19 项通用个体值（家境/智力/…/羞耻心） | ❌ 不需要（默认直连 canonical 属性）|
+| 重命名 trait 的 canonical 属性 / 使用无 canonical `attr` 的角色（如 `same_sex_orientation`） | ✅ 需要 `[bindings.trait-system]`（或 mod 定义属性并给角色写 `attr`；无 canonical 且未绑定返回 `null`）|
+| 自定义角色（在 `trait.toml` 写了 `attr`） | ❌ 不需要（直连 canonical 属性）|
 
 ---
 
@@ -796,4 +800,6 @@ hp = "气血"          # 之前是 "体力"
 | `docs/mod-override.md` | 三层优先级 + 合并规则 |
 | `docs/mod-author-guide.md` | Mod 作者指南 |
 | `docs/entity-namespaces.md` | 实体命名空间映射 |
+| `docs/individual-value-system.md` | 19 项通用个体值（字段、刻度、读取、交互） |
+| `docs/trait-system.md` | 语义角色、`attr` canonical 映射与绑定覆盖 |
 | `CONTEXT.md` | 术语表 |

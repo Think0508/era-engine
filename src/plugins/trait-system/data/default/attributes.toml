@@ -1,0 +1,28 @@
+[attributes]
+# ════════════════════════════════════════
+# 通用个体值（引擎默认层，所有 mod 默认继承）
+# ════════════════════════════════════════
+# 19 项角色固有个体值：角色卡写初始值（base/generic 覆盖），条件路径直接引用。
+# 默认 50 = 常人中性；软区间（作者约定，不强行钳制存储）：
+#   通用 15 项 0..100（0 = 完全无此特质，100 = 极强）；
+#   H 4 项 -100..100（负值 = 性质反转）。
+# 与 h-core 的 parameter「羞耻」（行动参数）是两个不同属性，不可合并。
+"家境" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"智力" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"魅力" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"审美" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"好奇心" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"玩乐心" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"倒错度" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"自毁倾向" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"自尊心" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"变通程度" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"自制力" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"勇气" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"正义心" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"好动程度" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"观察力" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"坚定度" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"道德感" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"贞操观" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }
+"羞耻心" = { type = "number", default = 50, category = "social", display = true, display_group = "个体值" }

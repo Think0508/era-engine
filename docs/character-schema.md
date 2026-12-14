@@ -57,7 +57,8 @@ entity
 
 > 默认值语义：mod 不写属性时角色按 default 初始化；读档缺字段按 default 补齐 + warning。
 > 读取方 = 消费该属性的系统；缺失影响 = 该属性缺失时会发生什么（多数因默认 0 而静默失效）。
-> **h-core 默认层提供 erArk 标准角色卡全集**（base/params/ABL/刻印/感度/扩张/性技，2026-08-09 审查补全）——
+> **h-core 默认层提供 erArk 标准角色卡全集**（base/params/ABL/刻印/感度/扩张/性技，2026-08-09 审查补全）；
+> **trait-system 默认层提供 19 项通用个体值**（social / default 50 / display_group 个体值，见 §2.5 与 `docs/individual-value-system.md`）——
 > 任何 mod 不写 attributes.toml 也能拿到完整角色卡；mod 只写差异（deepMerge 覆盖/新增）。
 
 ### 2.1 base —— 基础数值属性（entity.base）
@@ -122,6 +123,9 @@ entity
 | hp/mp/attack/defense/speed | 100/50/10/5/5 | 战斗绑定系统 | 战斗数值按默认 | 可删（关战斗） |
 | 力道/根骨/定力/灵敏/福缘 | 0 | 武侠 mod 战斗规则集六维面板 | 六维恒 0 | 可删（关武侠战斗） |
 | 气血/内力 | 100/50 | test-mod 示范（mod 自定义属性） | — | mod 自由 |
+| 个体值 19 项（家境/智力/…/观察力、坚定度/道德感/贞操观/羞耻心） | 50 | trait-system 语义角色读取（evaluation/response/observation 等） | `trait.get` 返回 `null`（不伪造 0/50） | 保留（引擎通用个体值） |
+
+> **个体值 19 项（引擎通用，trait-system 默认层）**：通用 15 项（`家境/智力/魅力/审美/好奇心/玩乐心/倒错度/自毁倾向/自尊心/变通程度/自制力/勇气/正义心/好动程度/观察力`）软区间 `0..100`；H 4 项（`坚定度/道德感/贞操观/羞耻心`）软区间 `-100..100`，**负值 = 性质反转**。全部 `category=social`、`default=50`、`display_group=个体值`，由 `src/plugins/trait-system/data/default/attributes.toml` 提供，所有 mod 默认继承（`h-core` 不再定义原 3 项人设属性）。角色卡写 `base = {...}` 覆盖，条件路径 `character.{id}.{属性名}`；读取语义角色走 `trait.get`（缺失返回 `null`，读取值按角色范围钳制）。完整字段表、语义与交互见 `docs/individual-value-system.md`。
 
 ---
 

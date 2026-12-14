@@ -198,7 +198,7 @@ needs = [{ type = "juel", id = 0, value = 125 }, { type = "experience", id = 0, 
     template: `"新属性" = { type = "number", default = 0, category = "base", display = true, display_group = "status" }
 # category: base/parameter/combat/...；parameter 可加 daily_reset=true
 # 绑定系统：插件 required_attributes 用 bindings.toml 映射到本属性`,
-    note: `h-core/attributes.toml ·
+    note: `h-core/data/default/attributes.toml + trait-system/data/default/attributes.toml（19 项通用个体值）·
 定义权威：条件字段 player.{属性}/character.{ID}.{属性} 自动生成；绑定同名`,
   },
 

@@ -8,7 +8,7 @@ NTR 不是一个关系类型或角色卡字段，而是「某类 stake 被第三
 ## 边界
 
 - 角色卡只写个体值、天赋、经验、一般关系；不写 NTR 线、stake、进度、知情、协议或角色位。
-- stake 由 `stake-system` 从一般关系与好感/情欲自动推断（性取向经 trait 绑定缩放由数值推导的部分；显式关系类型下限不变）；不存储。
+- stake 由 `stake-system` 从一般关系与好感/情欲自动推断（性取向经 `trait.get(charId, 'same_sex_orientation')` 读取，`null`（无 canonical 属性且未绑定）按中性 `100` 处理，用以缩放由数值推导的部分；显式关系类型下限不变）；不存储。
 - NTR 视图由 `ntr-system` 查询时计算：读取 `stake.get` 与 `proposition.getKnower`。
 - 没有 agreement 不判违约；BSS 是无共同约定的失落视角，不是背叛/绿帽。
 - `ntr-system` 自身只提供只读视图；事件记录、观察/知情、评价、行动选项与响应状态由 Phase 2B/3 通用插件提供（见下），仍不回流角色卡。

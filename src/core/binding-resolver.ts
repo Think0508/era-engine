@@ -48,6 +48,15 @@ class BindingResolver {
     return hasEntityAttr(entity, attrKey) ? readRawAttr(entity, attrKey) : null
   }
 
+  /**
+   * 插件是否声明了某个绑定键（只查本插件的映射表，不查实体/属性是否存在）。
+   * 用于区分「显式绑定了但属性缺失 → null」与「未绑定 → 可回退 canonical」。
+   */
+  hasForPlugin(pluginId: string, pluginKey: string): boolean {
+    const mapping = this.bindings.get(pluginId)
+    return mapping !== undefined && Object.prototype.hasOwnProperty.call(mapping, pluginKey)
+  }
+
   // 注释：按插件读自己的绑定映射（2026-08-10）——get() 跨插件搜索首个含 key 的映射，
   // 多个插件绑同名通用键（如 combat-base 与 follow-system 都绑 hp）时会读错属性（静默）。
   // 语义归属明确的读取方（本插件声明的绑定）必须用此方法。

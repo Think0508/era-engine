@@ -1,9 +1,14 @@
 # 人设三属性（坚定度 / 道德感 / 贞操观）· 设计裁决与记录
 
-> **定位**：这是「个体值」字段中已落地的一个子集；完整字段设计尚未定稿（外部笔记）。
+> **更新（2026-12-15）**：3 项人设属性已并入引擎通用 19 项个体值（见 `docs/individual-value-system.md` 与 ADR-0037）。
+> 属性定义由 `h-core` 移至 `trait-system/data/default/attributes.toml`，显示分组由「人设」改为「个体值」
+> （default 50 / category social / -100..100 软区间不变）；`h-core` 不再重复定义。本文件保留为 2026-08-25 的
+> 历史裁定记录，现行写法与读取以 `individual-value-system.md` / `trait-system.md` 为准。
+>
+> **定位**：本文件记录 3 项人设属性（个体值的前身/子集）；完整 19 项字段现已落地。
 > **状态：设计裁定 + 落地完成（2026-08-25）**。取代 2026-08-21 的「五度属性」方案
 > （关联的历史计划已清理，git 历史可查。）
-> 相关文档：`docs/attributes-system.md`（属性系统全链路）、`docs/mod-author-guide.md`（人设属性写法）。
+> 相关文档：`docs/attributes-system.md`（属性系统全链路）、`docs/individual-value-system.md`（现行 19 项个体值）、`docs/mod-author-guide.md`「个体值属性（19 项，引擎通用）」写法。
 
 ---
 
@@ -83,6 +88,7 @@
 
 - ✅ `src/plugins/h-core/data/default/attributes.toml`：删 屈服度/软弱度/欲望度，增 坚定度/道德感/贞操观
   （social、default=50、display=true、display_group=人设）
+  （2026-12-15 起定义迁至 `trait-system/data/default/attributes.toml`，display_group 改为「个体值」，见顶部更新）
 - ✅ 删除 `effects/degree-effects.ts`、`settle/degree.ts`、`degree-effects.test.ts`；`index.ts` 三处接线清理
 - ✅ 新增 `src/plugins/h-core/persona-attributes.test.ts`（4 条管线测试：声明即注册 / 默认 50 /
   正值阈值翻转 / 负值负数字面量直接比较（`道德感 == -60`））

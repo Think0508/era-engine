@@ -272,18 +272,20 @@ ctx.api.call('character', 'spawnCharacter', templateId, atLocation, overrides?) 
 
 - 离线生命周期契约：`character:offline` 是统一清理信号——各"在场活动状态"属主监听它清自己的领域（follow-system 已接入：解除跟随 reason=offline）。只清位置，不动身份持久数据（属性/关系/物品/经验）
 
-#### trait — 特质语义绑定（trait-system）
+#### trait — 个体值与语义角色读取（trait-system）
 
 ```typescript
-ctx.api.call('trait', 'get', charId, role)   // → number | null（绑定属性有效值，钳制到角色 min..max；缺失绑定/属性/角色 → null）
-ctx.api.call('trait', 'listRoles')           // → string[]（已定义语义角色 id）
+ctx.api.call('trait', 'get', charId, role)   // → number | null（按角色 min..max 钳制；缺失返回 null；未知角色/非有限值抛错）
+ctx.api.call('trait', 'listRoles')           // → string[]（已定义语义角色 id，默认 20 个）
 ctx.api.call('trait', 'getAll', charId)      // → Record<string, number | null>（全部已定义角色 → 值或 null）
 ```
 
-- 语义角色（如 `same_sex_orientation`、`shame`）→ mod 实际属性名，由 mod `bindings.toml` 的 `[bindings.trait-system]` 绑定；插件代码禁止硬编码中文属性名。
-- 未绑定返回 `null`（不伪造 0/50）；未知角色或非法绑定值抛错。`trait-system` 无插件依赖、不存角色数据、不定义玩法。
-- `same_sex_orientation` 约定 0-100（越高同性吸引越强）；`stake-system` 用它计算性取向因子。
-- 完整格式、默认角色列表与语义约定见 `docs/trait-system.md`。
+- `trait-system` 默认层提供 19 项通用个体值属性（`category=social`、`default=50`、`display_group=个体值`，见 `docs/individual-value-system.md`）与 20 个默认语义角色（19 个体值 + `same_sex_orientation`）。插件代码只用语义角色 id，禁止硬编码中文属性名。
+- 读取优先级：① 若 mod 在 `[bindings.trait-system]` 为该角色写了显式绑定，则读绑定属性有效值（绑定优先覆盖）；② 否则若角色定义有 canonical `attr`（19 个个体值角色默认直连，无需任何绑定），则读该属性有效值；③ 两者都没有 → 返回 `null`。
+- 缺失语义：角色实体不存在、属性缺失、绑定目标缺失 → 返回 `null`（不伪造 0/50）；绑定键存在但绑定属性缺失时**不回退** canonical。语义角色未定义或读到的值不是有限数字 → 抛错（`trait: ...`）。
+- 范围钳制：`get`/`getAll` 将读到的有效值按角色 `min..max` 钳制（如 `倒错度 = 200` 读出 `100`、`贞操观 = -150` 读出 `-100`）；条件路径 `character.{id}.{属性名}` 直接读有效值，不经 trait 钳制。
+- 绑定是可选的：只用于重命名 canonical 属性（如观察力叫「洞察力」）或没有 canonical `attr` 的角色（`same_sex_orientation` 默认无属性，未接入时返回 `null`）。`same_sex_orientation` 约定 0-100（越高同性吸引越强）；`stake-system` 用它计算性取向因子。
+- 全部同步、只读：不存角色数据、不发事件、不写存档、不定义玩法；`trait-system` 无插件依赖。完整角色表、`attr` 校验与错误语义见 `docs/trait-system.md`；19 项字段语义与负值约定见 `docs/individual-value-system.md`。
 
 #### proposition — 命题与知情（proposition-system）
 
@@ -308,7 +310,7 @@ ctx.api.call('stake', 'get', charId, targetId) // → StakeProfile
 
 - `StakeProfile`：`romantic / sexual / partner / exclusiveExpectation / investment / confidence / evidence / relationTypes`。
 - 由 `character.getRelations` 的好感/情欲与 `stake.toml` 关系类型语义推导；不存储、不写角色卡。
-- 性取向因子：读取 `trait.get(charId, 'same_sex_orientation')` 与双方 `character.getSex`；未绑定/性别未知 → 因子 100，同性 → 取向值，异性 → `100 - 取向值`。因子只缩放好感/情欲推导的 base，显式关系类型下限不受缩放；`evidence` 在因子 < 100 时追加 `orientation:<因子>`。见 `docs/trait-system.md`。
+- 性取向因子：读取 `trait.get(charId, 'same_sex_orientation')` 与双方 `character.getSex`；`trait.get` 返回 `null`（无 canonical 属性且未绑定）或性别未知 → 因子 100，同性 → 取向值，异性 → `100 - 取向值`。因子只缩放好感/情欲推导的 base，显式关系类型下限不受缩放；`evidence` 在因子 < 100 时追加 `orientation:<因子>`。见 `docs/trait-system.md`。
 - `stake-system` 仅消费关系（好感/情欲/关系类型）与性别/性取向；事件、观察/知情、评价与行动选项由独立的 `event-fact` / `observation` / `evaluation` / `response` 插件提供（仍不产出 NTR 线/阶段）。
 - 完整公式与 `stake.toml` 定义见 `docs/stake-system.md`。
 

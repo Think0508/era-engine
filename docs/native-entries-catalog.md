@@ -13,7 +13,7 @@
 | 关系 stake 语义 stake | 4 | stake-system/data/default/stake.toml · 关系类型语义（仅 partner/exclusive/romantic/sexual 布尔）；mod 在 definitions/stake.toml 覆盖；公式见 docs/stake-system.md |
 | 能力 abilities | 36 | h-core/data/default/abilities.toml · 带等级的一切（感度/扩张/ABL/刻印/技术）；升级路径另见 ability-upgrades |
 | 能力升级表 ability-upgrades | 29 | h-core/data/default/ability-upgrades.toml（生成文件，勿手改）· 仅声明已存在能力的条件升级路径；needs 里 juel→实绩、ability→能力 会被校验 |
-| 属性 attributes | 90 | h-core/attributes.toml · 定义权威：条件字段 player.{属性}/character.{ID}.{属性} 自动生成；绑定同名 |
+| 属性 attributes | 106 | h-core/data/default/attributes.toml + trait-system/data/default/attributes.toml（19 项通用个体值）· 定义权威：条件字段 player.{属性}/character.{ID}.{属性} 自动生成；绑定同名 |
 | 状态效果 status-effects | 3 | h-core/data/default/status-effects.toml · 条件路径 character.{id}.status.{状态ID} / .stack；v1 不深挖 tick_effects 内部引用 |
 | 战斗效果 battle-effects | 0 | 战斗效果库由战斗规则集插件/模组提供（引擎默认层当前无条目；mod 可覆盖/新增）· 技能引用：abilities[].battle_effects = [{ effect = "效果名", chance = 0.3 }]（只覆盖参数白名单） |
 | 物品 items | 24 | h-core/items/（药物/玩具/特种）+ h-bondage + hunger-system + confinement-system， 分散多文件、跨文件按 ID 合并 → 跨文件重名会被查重；v1 不展开 effects 内部引用 |
@@ -21,7 +21,7 @@
 | 实绩 juels | 23 | h-core/data/default/juels.toml（生成文件，勿手改）· status_attr 必须指向 attributes.toml 里存在的每日重置属性 → 校验 |
 | 装备槽 equipment | 9 | h-core/data/default/equipment.toml · 数组表（[[slots]]） |
 | 天赋获得规则 talent-gains | 8 | h-core/data/default/talent-gains.toml（生成文件，勿手改）· [talents."X"] 的 key 必须已定义于 talents.toml； needs 的 ability→能力 / talent→天赋 / juel→实绩 都会被校验 |
-| **合计** | **415** | 含关系子表 |
+| **合计** | **431** | 含关系子表 |
 
 ## 天赋 talents
 
@@ -411,12 +411,12 @@ needs = [{ type = "juel", id = 0, value = 125 }, { type = "experience", id = 0, 
 # 绑定系统：插件 required_attributes 用 bindings.toml 映射到本属性
 ```
 
-> 归属/注意：h-core/attributes.toml ·
+> 归属/注意：h-core/data/default/attributes.toml + trait-system/data/default/attributes.toml（19 项通用个体值）·
 定义权威：条件字段 player.{属性}/character.{ID}.{属性} 自动生成；绑定同名
 
-**属性 attributes（90）**
+**属性 attributes（106）**
 
-分组小计：`base` 29　`combat` 2　`parameter` 24　`economy` 1　`social` 5　`ability` 29
+分组小计：`base` 29　`combat` 2　`parameter` 24　`economy` 1　`social` 21　`ability` 29
 
 | ID | 分组 | 关键字段 | 来源 |
 |---|---|---|---|
@@ -505,11 +505,27 @@ needs = [{ type = "juel", id = 0, value = 125 }, { type = "experience", id = 0, 
 | 优越 | parameter | type=number · def=0 · 显示[行为参数] · 每日重置 | h-core/attributes.toml |
 | 欲情 | parameter | type=number · def=0 · 显示[行为参数] · 每日重置 | h-core/attributes.toml |
 | 子宫 | parameter | type=number · def=0 · 显示[身体快感] · 每日重置 | h-core/attributes.toml |
-| 道德感 | social | type=number · def=50 · 显示[人设] | h-core/attributes.toml |
+| 变通程度 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
+| 倒错度 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
+| 道德感 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
+| 观察力 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
+| 好动程度 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
 | 好感度 | social | type=number · def=30 · 显示[social] | h-core/attributes.toml |
-| 坚定度 | social | type=number · def=50 · 显示[人设] | h-core/attributes.toml |
+| 好奇心 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
+| 家境 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
+| 坚定度 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
+| 魅力 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
+| 审美 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
+| 玩乐心 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
 | 信赖度 | social | type=number · def=0 · 显示[social] | h-core/attributes.toml |
-| 贞操观 | social | type=number · def=50 · 显示[人设] | h-core/attributes.toml |
+| 羞耻心 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
+| 勇气 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
+| 贞操观 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
+| 正义心 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
+| 智力 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
+| 自毁倾向 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
+| 自制力 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
+| 自尊心 | social | type=number · def=50 · 显示[个体值] | trait-system/attributes.toml |
 
 ## 状态效果 status-effects
 

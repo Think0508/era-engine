@@ -32,6 +32,8 @@
 > mod/世界观专属的属性名（气血/内力/调教度…）不得进 core；而 **体力/气力/精力/精液量/射精欲** 这类
 > 足够底层通用的原生属性名**合法地留在 core**，其唯一登记处是 `src/core/entity-utils.ts` 的
 > `ATTR` 常量与 `ATTR_CAPS` 上限表（ADR-0013）。`ATTR_CAPS` 保持现状（core 单表维护，不改由 mod 声明）。
+>
+> **澄清（2026-12-15）**：`个体值字段：通用.md`（15 项）与 `个体值字段：H.md`（4 项）的 **19 项个体值是全 mod 通用底层个体值**（不是武侠 mod 专属）：默认属性定义在 `src/plugins/trait-system/data/default/attributes.toml`（default 50 / category social / display_group 个体值），语义角色/范围/canonical `attr` 在 `src/plugins/trait-system/data/default/trait.toml`；mod 默认继承，`[bindings.trait-system]` 仅作可选重命名/扩展覆盖（ADR-0037）。
 
 任何设计决策，优先检查：
 1. 这个逻辑属于三层中的哪一层？
@@ -207,6 +209,7 @@ mods/武侠/
 |------|----------|
 | 总索引 / 文档规范 | `docs/README.md`、`docs/developer-handbook.md` |
 | 属性 / 绑定 / 角色契约 | `docs/attributes-system.md`、`docs/bindings.md`、`docs/character-schema.md` |
+| 通用个体值（19 项） | `docs/individual-value-system.md`（语义角色见 `docs/trait-system.md`） |
 | 角色三级 / 模组文件字段 | `docs/mod-file-guide.md`、`docs/mod-author-guide.md` |
 | 地图 | `docs/map-system.md` |
 | 插件格式 / 继承 / 公共 API | `docs/plugin-author-guide.md` |

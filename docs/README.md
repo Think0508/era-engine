@@ -24,11 +24,12 @@
 | 绑定系统 — bindings | [bindings.md](bindings.md) |
 | 标准角色契约（Character Schema） | [character-schema.md](character-schema.md) |
 | 实体命名空间 — entity-namespaces.md | [entity-namespaces.md](entity-namespaces.md) |
+| 通用个体值（19 项，trait-system 默认属性） | [individual-value-system.md](individual-value-system.md) |
 | 天赋系统 — talent-system | [talent-system.md](talent-system.md) |
 | 身体特征系统 body-shape-system（2026-11 ACG 双模式 + 数值区间判定） | [body-shape-system.md](body-shape-system.md) |
 | 关系系统（relation-system v2） | [relation-system.md](relation-system.md) |
 | 命题与知情系统（proposition-system） | [proposition-system.md](proposition-system.md) |
-| 特质语义绑定（trait-system） | [trait-system.md](trait-system.md) |
+| 个体值与特质语义角色（trait-system） | [trait-system.md](trait-system.md) |
 | 关系 stake 推导（stake-system） | [stake-system.md](stake-system.md) |
 | 事件事实系统（event-fact-system） | [event-fact-system.md](event-fact-system.md) |
 | 观察与知情系统（observation-system） | [observation-system.md](observation-system.md) |
@@ -72,7 +73,7 @@
 | h-time-stop — 时停系统 | [h-time-stop.md](h-time-stop.md) |
 | h-npc-ai —— H 内 NPC AI 系统 | [h-npc-ai.md](h-npc-ai.md) |
 | 紧缚系统手册（h-bondage） | [bondage-system.md](bondage-system.md) |
-| 人设三属性（坚定度 / 道德感 / 贞操观）· 设计裁决与记录 | [persona-attributes.md](persona-attributes.md) |
+| 人设三属性（历史裁定记录；现行 19 项个体值见 individual-value-system.md） | [persona-attributes.md](persona-attributes.md) |
 
 ## 子目录
 

@@ -38,11 +38,12 @@
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| `[bindings.插件ID]` | 表 | ✅ | 插件声明的 required_attributes 或 trait-system 语义角色才有意义 |
-| `通用名 = "属性名"` | string | ✅ | 插件要的 hp → 你的「气血」；trait 角色 `same_sex_orientation` → 「同性倾向」 |
+| `[bindings.插件ID]` | 表 | 按需 | 启用声明了 `required_attributes` 的插件时必填（当前 combat-base / confinement-system 的 `hp`/`mp`）；`[bindings.trait-system]` 仅重命名或无 canonical `attr` 的语义角色才需要 |
+| `通用名 = "属性名"` | string | 按需 | 插件要的 hp → 你的「气血」；trait 角色重命名如 `observation = "洞察力"`，或无 canonical 角色 `same_sex_orientation = "同性倾向"` |
 
-不写会怎样：mod 未启用声明了必绑属性的插件 → 无影响；启用了 → 缺绑定加载报错。trait-system 的语义角色未绑定不报错，`trait.get` 返回 `null`（见 `docs/trait-system.md`）。
-注意：只能映射**插件声明**的属性或语义角色；h-core 代码硬编码的属性名不能靠它改名。
+不写会怎样：mod 未启用声明了 `required_attributes` 的插件 → 无影响；启用了但缺绑定 → 启动校验（`bootEngine` 的 `validateBindings`）报错并阻止进入游戏。
+`[bindings.trait-system]` **默认不需要**：19 项通用个体值默认直连 canonical 属性（`家境/智力/…/羞耻心`），`trait.get` 直接读到值；只有重命名属性或使用无 canonical `attr` 的角色（如默认 `same_sex_orientation`）才写。未绑定且无 canonical `attr` 的角色 `trait.get` 返回 `null`（不报错，见 `docs/trait-system.md`）。
+注意：只能映射**插件声明**的属性或 trait 语义角色；h-core 代码硬编码的属性名不能靠它改名。
 
 ## 3. theme.toml —— 主题变量（必写最小集 26 个）
 
@@ -54,7 +55,7 @@
 
 不写会怎样：缺变量 → UI 按引擎兜底值（建议写全）。模组可加自定义变量。
 
-## 4. definitions/attributes.toml —— 属性定义（h-core 已提供全套，这里只写差异）
+## 4. definitions/attributes.toml —— 属性定义（h-core 标准角色卡 + trait-system 19 项个体值已提供默认，这里只写差异）
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
@@ -86,8 +87,9 @@
 | 刻印 7 种 | 0 | 0-5 级（abilities 存储） | mark → abilities |
 | 感度/扩张/性技/技巧系 | 0 | 0-10 级 | ability |
 | 精神 | 100 | 0-100（h-hypnosis 钳制） | base |
+| 个体值 19 项（家境…观察力、坚定度/道德感/贞操观/羞耻心） | 50 | 0..100（通用 15）/ -100..100（H 4，负值=性质反转）；软约束 | social |
 
-不写会怎样：不写本文件 = 全用 h-core 默认。角色数据写了未定义属性 → 加载 warning「裸字段」。
+不写会怎样：不写本文件 = 全用插件默认（h-core 标准角色卡 + trait-system 19 项个体值）。角色数据写了未定义属性 → 加载 warning「裸字段」。
 
 ## 5. definitions/abilities.toml —— 能力定义（新增）
 
@@ -169,14 +171,40 @@ romantic = true
 
 ## 7.2 definitions/trait.toml —— 语义角色与取值范围（trait-system）
 
-可选。覆盖/增补通用插件默认的语义角色（默认层：`src/plugins/trait-system/data/default/trait.toml`）；不写则用默认角色（`same_sex_orientation`、`perversion`、`shame`、`self_esteem`、`resolve`、`morality`、`chastity`、`self_control`、`observation`、`playfulness`、`self_destruction`）。语义角色本身不存数据，取值需在 `bindings.toml` 的 `[bindings.trait-system]` 绑定到实际属性名。
+可选。覆盖/增补通用插件默认的语义角色（默认层：`src/plugins/trait-system/data/default/trait.toml`）；不写则用全部 20 个默认角色（19 个体值 + `same_sex_orientation`）。`trait-system` 默认层同时提供 19 项通用个体值属性（`src/plugins/trait-system/data/default/attributes.toml`），**mod 默认继承、无需重定义，也无需写绑定**。语义角色本身不存数据，`trait.get` 实时读取角色属性有效值（缺失返回 `null`）。
 
 | 段/字段 | 类型 | 必填 | 说明 |
 |---------|------|------|------|
-| `[roles.<角色id>]` | 表 | — | 语义角色定义；`{ min = 0, max = 100 }` 内联写法等价 |
+| `[roles.<角色id>]` | 表 | — | 语义角色定义；`{ min = 0, max = 100, attr = "观察力" }` 内联写法等价 |
 | `min` / `max` | number | ✅ | 有限数字且 `min <= max`；读值钳制到此范围 |
+| `attr` | string | — | canonical 属性名（可选；trim 后须非空字符串）；默认直连该角色属性有效值，**无需绑定**。只允许 `min`/`max`/`attr` 三字段；未知字段或非法 `attr` 加载报错 |
 
-完整角色语义、API 与绑定规则见 `docs/trait-system.md`。
+`attr` 是 canonical 属性名（如 `attr = "观察力"`）；mod 若改了属性名（如「洞察力」），优先用 `[bindings.trait-system] observation = "洞察力"`（显式绑定优先于 canonical），也可覆盖角色定义改 `attr`。**默认角色 id 与 `attr`**：
+
+| role id | `attr` | 范围 |
+|---------|--------|------|
+| `family_background` | 家境 | 0..100 |
+| `intelligence` | 智力 | 0..100 |
+| `charm` | 魅力 | 0..100 |
+| `aesthetics` | 审美 | 0..100 |
+| `curiosity` | 好奇心 | 0..100 |
+| `playfulness` | 玩乐心 | 0..100 |
+| `perversion` | 倒错度 | 0..100 |
+| `self_destruction` | 自毁倾向 | 0..100 |
+| `self_esteem` | 自尊心 | 0..100 |
+| `flexibility` | 变通程度 | 0..100 |
+| `self_control` | 自制力 | 0..100 |
+| `courage` | 勇气 | 0..100 |
+| `justice` | 正义心 | 0..100 |
+| `activity` | 好动程度 | 0..100 |
+| `observation` | 观察力 | 0..100 |
+| `resolve` | 坚定度 | -100..100 |
+| `morality` | 道德感 | -100..100 |
+| `chastity` | 贞操观 | -100..100 |
+| `shame` | 羞耻心 | -100..100 |
+| `same_sex_orientation` | —（无默认属性） | 0..100 |
+
+`same_sex_orientation` 无默认属性：mod 可定义属性并写 `[bindings.trait-system] same_sex_orientation = "同性倾向"`，或在此给它补 `attr`；未接入时 `trait.get` 返回 `null`。绑定是可选的——19 项个体值角色直连 canonical 属性，自定义角色写了 `attr` 也无需绑定。完整角色语义、API、优先级与绑定规则见 `docs/trait-system.md`；字段说明见 `docs/individual-value-system.md`。
 
 ## 8. definitions/status-effects.toml —— 状态效果定义（新增）
 

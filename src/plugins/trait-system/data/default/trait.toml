@@ -1,45 +1,104 @@
 # trait-system 默认语义角色（mod 可在 definitions/trait.toml 覆盖/增补）
-# 实际属性由 mods/<mod>/bindings.toml 的 [bindings.trait-system] 绑定
-[roles.same_sex_orientation]
+# attr = canonical 属性名：默认直连角色属性有效值（无需 bindings）；
+# mod 的 [bindings.trait-system] 仍可作为显式重命名覆盖（绑定优先）。
+# 无 canonical 属性的角色（如 same_sex_orientation）由 mod 定义属性或绑定。
+
+[roles.family_background]
 min = 0
 max = 100
+attr = "家境"
 
-[roles.perversion]
+[roles.intelligence]
 min = 0
 max = 100
+attr = "智力"
 
-[roles.shame]
-min = -100
-max = 100
-
-[roles.self_esteem]
+[roles.charm]
 min = 0
 max = 100
+attr = "魅力"
 
-[roles.resolve]
-min = -100
-max = 100
-
-[roles.morality]
-min = -100
-max = 100
-
-[roles.chastity]
-min = -100
-max = 100
-
-[roles.self_control]
+[roles.aesthetics]
 min = 0
 max = 100
+attr = "审美"
 
-[roles.observation]
+[roles.curiosity]
 min = 0
 max = 100
+attr = "好奇心"
 
 [roles.playfulness]
 min = 0
 max = 100
+attr = "玩乐心"
+
+[roles.perversion]
+min = 0
+max = 100
+attr = "倒错度"
 
 [roles.self_destruction]
+min = 0
+max = 100
+attr = "自毁倾向"
+
+[roles.self_esteem]
+min = 0
+max = 100
+attr = "自尊心"
+
+[roles.flexibility]
+min = 0
+max = 100
+attr = "变通程度"
+
+[roles.self_control]
+min = 0
+max = 100
+attr = "自制力"
+
+[roles.courage]
+min = 0
+max = 100
+attr = "勇气"
+
+[roles.justice]
+min = 0
+max = 100
+attr = "正义心"
+
+[roles.activity]
+min = 0
+max = 100
+attr = "好动程度"
+
+[roles.observation]
+min = 0
+max = 100
+attr = "观察力"
+
+[roles.resolve]
+min = -100
+max = 100
+attr = "坚定度"
+
+[roles.morality]
+min = -100
+max = 100
+attr = "道德感"
+
+[roles.chastity]
+min = -100
+max = 100
+attr = "贞操观"
+
+[roles.shame]
+min = -100
+max = 100
+attr = "羞耻心"
+
+# 无默认属性定义；mod 可定义属性或通过 bindings.trait-system 绑定
+[roles.same_sex_orientation]
 min = 0
 max = 100

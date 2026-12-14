@@ -92,7 +92,7 @@ ctx.api.call('response', 'listStates', characterId?)                         // 
 ```
 
 - `getOptions(characterId, eventId, counterpartId?)`：校验 id 非空且 counterpart ≠ character（`response.getOptions: ...`）；先读取定义（未加载立即抛，不调用评价），再调用 `evaluation.evaluate` 与 `trait.get`。事件不存在等评价错误原样传播。`getOptions` 不读写状态 store、不写事件。
-- `deriveState(characterId, eventId, counterpartId?)`：参数校验同 `getOptions`（错误前缀 `response.deriveState: ...`）；读取定义后调用 `evaluation.evaluate`，用 `definitions.state` 推导（不支持 overrides），返回 `{ characterId, targetId: profile.counterpartId ?? null, sourceEventId: profile.eventId, ...values }`。不写 store、不调用 `response` 的 trait 绑定；每次返回新对象。
+- `deriveState(characterId, eventId, counterpartId?)`：参数校验同 `getOptions`（错误前缀 `response.deriveState: ...`）；读取定义后调用 `evaluation.evaluate`，用 `definitions.state` 推导（不支持 overrides），返回 `{ characterId, targetId: profile.counterpartId ?? null, sourceEventId: profile.eventId, ...values }`。不写 store、不调用 `trait.get` 读取行动选项；每次返回新对象。
 - `choose(input: ChooseActionInput)`：`ChooseActionInput = { characterId, eventId, actionFamily, counterpartId?, resultEventId?, summary?, visibility?, state? }`；返回 `ActionResult = { characterId, sourceEventId, actionFamily, counterpartId, actionEvent, state }`（`actionEvent` 由 `event-fact.record` 归一化后深拷贝；`state` 为持久化状态副本）。语义与校验顺序：
   1. 参数校验：`input` 非对象 → `response.choose: input 必须是对象`；`characterId` / `eventId` / `actionFamily` 必须是非空字符串（trim）；`counterpartId` 若提供必须是非空字符串且不能等于 `characterId`；`resultEventId` / `summary` 若提供必须去空白后非空。错误前缀 `response.choose:`。
   2. 读取定义（缺失先抛）并计算 `getOptions` 等价选项（`evaluation.evaluate` + `trait.get`）。

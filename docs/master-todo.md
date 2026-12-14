@@ -88,10 +88,10 @@ talk-common 及其纸娃娃数据已删除，本项不再需要迁移。现行�
 - 地图层级文档自动生成
 - 深色模式算法反色优化
 
-### 人设三属性后续（内容层）
+### 个体值后续（内容层）
 
-- 威胁/绑架/哄骗指令按三轴引用（`character.{id}.坚定度 >= N` 等）
-- 背景与边界见 `docs/persona-attributes.md`
+- 威胁/绑架/哄骗指令按三轴引用（`character.{id}.坚定度 >= N` 等）；其余个体值由后续内容/规则按需接入
+- 背景与边界见 `docs/individual-value-system.md`（3 项人设历史裁定见 `docs/persona-attributes.md`）
 
 ### UI 剩余项
 

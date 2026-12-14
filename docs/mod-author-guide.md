@@ -13,7 +13,7 @@
 ```
 mods/武侠/
 ├── meta.toml                 # 必需：mod 元信息
-├── bindings.toml             # 必需：插件通用名 → 你的属性名
+├── bindings.toml             # 按需：插件通用名 → 你的属性名（[required_attributes] 必填；[bindings.trait-system] 默认不需要）
 ├── theme.toml                # 必需：颜色/字体/间距
 ├── era-engine.config.toml    # 项目根目录，设 active_mod = "武侠"
 ├── definitions/
@@ -657,19 +657,23 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 - **warning**：`use` 值未注册（useRegistry）；`consume` 非 boolean；`price`/`level`/`time_cost` 非 number
 - **不校验**：tags 内容、attack_bonus/defense_bonus、槽位冲突
 
-## 人设属性（坚定度/道德感/贞操观）
+## 个体值属性（19 项，引擎通用）
 
-角色固有属性（2026-08-25 裁决，`docs/persona-attributes.md`）：**纯静态人设数据**——写角色时定初始值，不接任何指令来源/挂钩/钳制/换算。
+角色固有个体值（ADR-0037，`docs/individual-value-system.md`）：**引擎通用底层属性**，由 `trait-system` 默认层提供（`src/plugins/trait-system/data/default/attributes.toml`），所有 mod 默认继承，**不需要在每个 mod 里重新定义或写绑定**。原 3 项人设属性（坚定度/道德感/贞操观）已并入这 19 项。
 
-- **三属性**：`坚定度`（抗威胁）/ `道德感`（抗哄骗·道义）/ `贞操观`（抗淫猥·性胁迫），h-core 默认层声明（category=social，default=50，display 分组「人设」）
-- **刻度约定**（作者约定，引擎不钳制）：`50` = 常人中性（**不写即 50**）；`0` = 完全无此特质；`100` = 极强；**负值** = 夸张反向人设（比"完全无"更夸张的软弱/无道德感/放荡，为特殊人设预留）
+- **19 项**（全部 `category=social`、`default=50`、`display 分组「个体值」`，不写即 50）：
+  - 通用 15 项（软区间 0..100）：`家境`、`智力`、`魅力`、`审美`、`好奇心`、`玩乐心`、`倒错度`、`自毁倾向`、`自尊心`、`变通程度`、`自制力`、`勇气`、`正义心`、`好动程度`、`观察力`
+  - H 4 项（软区间 -100..100）：`坚定度`、`道德感`、`贞操观`、`羞耻心`
+- **刻度约定**（作者约定，引擎**不钳制存储**）：`50` = 常人中性；通用 15 项 `0` = 完全无此特质、`100` = 极强；H 4 项**负值不是"更低"，而是性质反转**（正向的完全反面，如 `道德感 = -60` = 以违背道德为乐）；`trait.get` 读取时按角色 `min..max` 钳制（通用 0..100 / H -100..100）。
 - **写法**（与其他属性同表同机制）：named `characters/named/令狐冲/base.toml`、批量 `characters/roster.toml`、模板 `templates/character/*.toml`、路人 `npc.toml` overrides：
   ```toml
-  base = { "坚定度" = 80, "道德感" = 90, "贞操观" = 85 }
+  base = { "观察力" = 80, "羞耻心" = -30, "家境" = 20 }
   ```
-- **条件引用**（声明即注册）：`character.令狐冲.坚定度 >= 70`、`character.某女.贞操观 < 30`、`character.某女.道德感 == -30`
+- **条件引用**（声明即注册）：`character.令狐冲.观察力 >= 75`、`character.某女.贞操观 < 30`、`character.某女.道德感 == -30`
 - ⚠️ 条件引擎**支持负数字面量**（`-` 后紧跟数字即负数，如 `道德感 >= -50`）；**二元算术仍禁**（`a - b` 报错，复杂逻辑走 condition_script/专用 effect）
-- ⚠️ 稀有事件若需改人设：用 `set_attribute`（不钳制、可写负）；`modify_attribute` 会把负值钳到 0
+- ⚠️ 稀有事件若需改个体值：用 `set_attribute`（不钳制、可写负）；`modify_attribute` 会把负值钳到 0
+- **语义角色读取**：`trait.get(charId, role)` 默认直连 canonical 属性（如 `观察力`↔`observation`、`羞耻心`↔`shame`），19 个个体值角色均无需绑定；仅重命名属性或无 canonical `attr` 的角色（如 `same_sex_orientation`）才写 `bindings.toml` 的 `[bindings.trait-system]`。
+- 完整 19 项字段表、语义、刻度与交互见 `docs/individual-value-system.md`，角色表/读值规则见 `docs/trait-system.md`。`羞耻心`（个体值）≠ `羞耻`（h-core `parameter` 行动参数），不可合并。
 - 边界：`talents.toml` 的「坚强/脆弱」天赋（结算系数微调）保留原样，不并入属性
 
 ## 角色字段速查（标准角色契约）
@@ -677,7 +681,7 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 > 权威契约：`docs/character-schema.md`（11 节：属性表/最小必需集/字段字典/校验规则/**字段分层表**/改名记录）。
 > 写角色数据（roster/named/base.toml）前必读。速查要点：
 
-- **定义权威**：`definitions/attributes.toml`（h-core 提供全套默认，mod 可覆写/新增）——角色数据禁止裸字段，未定义键 → 加载 warning
+- **定义权威**：`definitions/attributes.toml`（h-core 提供标准角色卡默认、trait-system 提供 19 项通用个体值，mod 可覆写/新增）——角色数据禁止裸字段，未定义键 → 加载 warning
 - **命名空间映射**：`category=base` → 写 `base = {}`；`parameter` → `params = {}`；`ability` → `abilities = {}`（简写数字，加载展开为 `{level, xp}`）
 - **最小必需集**（角色必须有的字段，缺了结算/判定静默失效）：
   - base：体力/气力/体力上限/气力上限/好感度/信赖度/欲望值/射精欲/射精欲上限/精液量/精液量上限
@@ -697,7 +701,7 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 
 | 你要做的 | 对接哪里 | 是否有插件默认？ |
 |----------|----------|------------------|
-| 定义属性 | `definitions/attributes.toml` | ✅ h-core 提供全套 |
+| 定义属性 | `definitions/attributes.toml` | ✅ h-core 标准角色卡 + trait-system 19 项个体值 |
 | 定义能力 | `definitions/abilities.toml` | ✅ h-core 提供全套 |
 | 绑定插件属性 | `bindings.toml` | — |
 | 创建角色 | `roster.toml`（次要）或 `templates/`+`roster`（重要） | — |

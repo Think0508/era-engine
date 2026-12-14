@@ -28,6 +28,7 @@ dist-ssr
 
 # Agent workflow state
 .opencode/
+.zcode/
 
 # graphify knowledge graph artifacts
 graphify-out/

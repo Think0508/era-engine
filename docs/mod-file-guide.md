@@ -139,6 +139,34 @@
 **角色数据**：`relations = { 段延庆 = { "父母子女（为小）" = "正面" } }`（字符串或 1/0/-1 都收）。
 关系有向、可多关系多对象（段誉两个父亲）。完整语义见 docs/relation-system.md / character-schema §3.5。
 
+## 7.1 definitions/stake.toml —— 关系 stake 语义（stake-system）
+
+可选。覆盖通用插件默认的 stake 语义（默认层：`src/plugins/stake-system/data/default/stake.toml`）；不写则用默认（好感度/情欲度、阈值 40/40、夫妻/恋人/情人/炮友）。与默认层按对象深合并，只写差分即可（`= null` 删除）。公式与完整语义见 `docs/stake-system.md`。
+
+| 段/字段 | 类型 | 必填 | 默认 | 说明 |
+|---------|------|------|------|------|
+| `[values].affection` | string | ✅ | `"好感度"` | 作为好感数值读取的角色关系键名（sentiment 类型名） |
+| `[values].desire` | string | ✅ | `"情欲度"` | 作为情欲数值读取的角色关系键名 |
+| `[thresholds].affection` | number | ✅ | `40` | 好感阈值（0-100）；参与浪漫/性推导 |
+| `[thresholds].desire` | number | ✅ | `40` | 情欲阈值（0-100）；达到后产生性 stake |
+| `[relation_types.<关系类型名>]` | 表 | — | — | 关系类型语义；类型名应与 `definitions/relations.toml` 的 `[types]` 一致 |
+| `partner` | boolean | — | `false` | 命中 → `partner=100`，并把 `romantic` 下限抬到 `thresholds.affection` |
+| `exclusive` | boolean | — | `false` | 命中 → `exclusiveExpectation=100` |
+| `romantic` | boolean | — | `false` | 命中 → `romantic` 下限为 `thresholds.affection` |
+| `sexual` | boolean | — | `false` | 命中 → `sexual` 下限为 `thresholds.desire` |
+
+规则表只允许 `partner`/`exclusive`/`romantic`/`sexual` 四个布尔键；`relation_types` 或规则条目不是表、出现未知键、值非布尔 → 加载报错。
+
+```toml
+# mods/<模组>/definitions/stake.toml（示例：调低阈值，并给已定义的关系类型「师徒」加浪漫语义）
+[thresholds]
+affection = 30
+desire = 30
+
+[relation_types."师徒"]   # 须与 relations.toml 的 [types] 同名
+romantic = true
+```
+
 ## 8. definitions/status-effects.toml —— 状态效果定义（新增）
 
 | 字段 | 类型 | 必填 | 说明 |

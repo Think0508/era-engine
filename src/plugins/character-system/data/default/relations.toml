@@ -11,6 +11,11 @@
 
 [types]
 "好感度" = { min = 0, max = 100, default = 30, name = "好感度" }
+"情欲度" = { min = 0, max = 100, default = 0, name = "情欲度" }
+"夫妻" = { kind = "relation", pair = "spouse", name = "夫妻" }
+"恋人" = { kind = "relation", pair = "lover", name = "恋人" }
+"情人" = { kind = "relation", pair = "paramour", name = "情人" }
+"炮友" = { kind = "relation", pair = "fwb", name = "炮友" }
 
 # ═══ 内置称呼词表（pairs）——mod 可覆盖/新增 ═══
 [pairs]
@@ -41,6 +46,14 @@ address = { male = "丈夫", female = "妻子" }
 [pairs.lover]
 panel = "恋人"
 address = { male = "恋人", female = "恋人" }
+
+[pairs.paramour]
+panel = "情人"
+address = { male = "情人", female = "情人" }
+
+[pairs.fwb]
+panel = "炮友"
+address = { male = "炮友", female = "炮友" }
 
 # ═══ 内置关系组（groups）——血亲组按 pair 引用，不依赖 mod 的类型命名 ═══
 [groups]

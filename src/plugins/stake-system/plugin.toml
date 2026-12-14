@@ -1,0 +1,12 @@
+[meta]
+id = "stake-system"
+name = "关系 stake 推断"
+version = "1.0.0"
+description = "从一般关系与好感/情欲推导关系 stake；不存储、不写角色卡"
+dependencies = [
+  { plugin = "character-system", version = "^1.0.0" },
+]
+
+[data_dependencies]
+provides = ["stake:ready"]
+depends_on = ["characters:initialized"]

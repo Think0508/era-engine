@@ -1,0 +1,5 @@
+[meta]
+id = "proposition-system"
+name = "命题与知情"
+version = "1.0.0"
+description = "通用命题记录与知情者状态；不存 NTR 线或关系标签"

@@ -252,6 +252,7 @@ ctx.api.call('character', 'getAttribute', charId, attr)       // → any（走�
 ctx.api.call('character', 'setAttribute', charId, attr, value)// → void
 ctx.api.call('character', 'setField', charId, path, value)    // → void（直接设 entity.field）
 ctx.api.call('character', 'getRelation', charId, targetId, type) // → number（-1/0/1 或 sentiment 数值）
+ctx.api.call('character', 'getRelations', charId, targetId)   // → Record<string, number>（该对全部关系深拷贝；无关系返回 {}）
 ctx.api.call('character', 'setRelation', charId, targetId, type, value) // → void（relation 型收 1/0/-1 或 "正面"/"中立"/"负面"；发 relation:added/changed）
 ctx.api.call('character', 'removeRelation', charId, targetId, type) // → void（删除条目=解除关系；发 relation:removed）
 ctx.api.call('character', 'getRelationPanel', charId, targetId, type) // → string（成对名：父子/父女…）
@@ -269,6 +270,43 @@ ctx.api.call('character', 'spawnCharacter', templateId, atLocation, overrides?) 
 ```
 
 - 离线生命周期契约：`character:offline` 是统一清理信号——各"在场活动状态"属主监听它清自己的领域（follow-system 已接入：解除跟随 reason=offline）。只清位置，不动身份持久数据（属性/关系/物品/经验）
+
+#### proposition — 命题与知情（proposition-system）
+
+```typescript
+ctx.api.call('proposition', 'upsert', { id, content, knowers? }) // → Proposition（深拷贝）
+ctx.api.call('proposition', 'get', id)                           // → Proposition | null
+ctx.api.call('proposition', 'setKnower', id, charId, state)      // → boolean
+ctx.api.call('proposition', 'getKnower', id, charId)             // → KnowerState | null
+ctx.api.call('proposition', 'remove', id)                        // → boolean
+ctx.api.call('proposition', 'list')                              // → Proposition[]
+```
+
+- state：`{ level: 'unknown'|'suspect'|'believe'|'certain', basis?: 'witness'|'evidence'|'told'|'inference', acknowledgment?: 'accept'|'deny'|'unresolved' }`
+- 命题不存进关系表；公开程度由知情者集合派生。
+- 完整说明与存档/规范化契约见 `docs/proposition-system.md`。
+
+#### stake — 关系 stake（stake-system）
+
+```typescript
+ctx.api.call('stake', 'get', charId, targetId) // → StakeProfile
+```
+
+- `StakeProfile`：`romantic / sexual / partner / exclusiveExpectation / investment / confidence / evidence / relationTypes`。
+- 由 `character.getRelations` 的好感/情欲与 `stake.toml` 关系类型语义推导；不存储、不写角色卡。
+- 本阶段不接性取向/个体值；phase 2 通过 trait 绑定接入。
+- 完整公式与 `stake.toml` 定义见 `docs/stake-system.md`。
+
+#### ntr — NTR 只读视图（ntr-system 2.0）
+
+```typescript
+ctx.api.call('ntr', 'getView', stakeholderId, bondedId, otherId, propositionId?) // → NtrView
+```
+
+- 返回：`ntrFamily / bss / breach / mutualPartner / objective / subjective / awareness / stakeholderStake / involvement`。
+- 不存 NTR 线、角色位、进度、知情或标签；视图由 `stake` + `proposition` 派生。
+- `propositionId` 缺省时知情按 `unknown` 处理。
+- 完整说明见 `docs/ntr-system.md`。
 
 #### body-shape — 身体特征（2026-11）
 

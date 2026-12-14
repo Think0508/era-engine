@@ -5,6 +5,7 @@ version = "1.0.0"
 description = "从一般关系与好感/情欲推导关系 stake；不存储、不写角色卡"
 dependencies = [
   { plugin = "character-system", version = "^1.0.0" },
+  { plugin = "trait-system", version = "^1.0.0" },
 ]
 
 [data_dependencies]

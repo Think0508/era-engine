@@ -28,6 +28,7 @@
 | 身体特征系统 body-shape-system（2026-11 ACG 双模式 + 数值区间判定） | [body-shape-system.md](body-shape-system.md) |
 | 关系系统（relation-system v2） | [relation-system.md](relation-system.md) |
 | 命题与知情系统（proposition-system） | [proposition-system.md](proposition-system.md) |
+| 特质语义绑定（trait-system） | [trait-system.md](trait-system.md) |
 | 关系 stake 推导（stake-system） | [stake-system.md](stake-system.md) |
 | NTR 只读视图（ntr-system 2.0，stake/第三方卷入） | [ntr-system.md](ntr-system.md) |
 | 跟随系统（follow-system）使用手册 | [follow-system.md](follow-system.md) |

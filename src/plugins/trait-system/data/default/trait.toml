@@ -1,0 +1,45 @@
+# trait-system 默认语义角色（mod 可在 definitions/trait.toml 覆盖/增补）
+# 实际属性由 mods/<mod>/bindings.toml 的 [bindings.trait-system] 绑定
+[roles.same_sex_orientation]
+min = 0
+max = 100
+
+[roles.perversion]
+min = 0
+max = 100
+
+[roles.shame]
+min = -100
+max = 100
+
+[roles.self_esteem]
+min = 0
+max = 100
+
+[roles.resolve]
+min = -100
+max = 100
+
+[roles.morality]
+min = -100
+max = 100
+
+[roles.chastity]
+min = -100
+max = 100
+
+[roles.self_control]
+min = 0
+max = 100
+
+[roles.observation]
+min = 0
+max = 100
+
+[roles.playfulness]
+min = 0
+max = 100
+
+[roles.self_destruction]
+min = 0
+max = 100

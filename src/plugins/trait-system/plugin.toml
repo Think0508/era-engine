@@ -1,0 +1,5 @@
+[meta]
+id = "trait-system"
+name = "特质语义角色与绑定"
+version = "1.0.0"
+description = "把通用语义角色绑定到 mod 角色属性；不存角色数据、不定义玩法"

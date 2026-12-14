@@ -1,10 +1,21 @@
 import type { StakeDefinitions, StakeProfile } from './types'
 
+export interface StakeOptions {
+  orientationFactor?: number
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
 }
 
-export function deriveStake(relations: Record<string, number>, defs: StakeDefinitions): StakeProfile {
+export function deriveStake(
+  relations: Record<string, number>,
+  defs: StakeDefinitions,
+  options: StakeOptions = {},
+): StakeProfile {
+  const rawFactor = options.orientationFactor ?? 100
+  const factor = Number.isFinite(rawFactor) ? clamp(rawFactor, 0, 100) : 100
+
   const readGauge = (key: string): number => {
     const value = relations[key]
     return typeof value === 'number' && Number.isFinite(value) ? clamp(value, 0, 100) : 0
@@ -30,8 +41,10 @@ export function deriveStake(relations: Record<string, number>, defs: StakeDefini
   const P = defs.thresholds.affection
   const D = defs.thresholds.desire
   const bothThresholds = affection >= P && desire >= D
-  const baseRomantic = bothThresholds ? Math.round((affection + desire) / 2) : 0
-  const baseSexual = desire >= D ? desire : 0
+  const baseRomantic = bothThresholds
+    ? Math.round(((affection + desire) / 2) * factor / 100)
+    : 0
+  const baseSexual = desire >= D ? Math.round(desire * factor / 100) : 0
 
   const romantic = clamp(
     romanticType || partnerType ? Math.max(P, baseRomantic) : baseRomantic,
@@ -47,6 +60,7 @@ export function deriveStake(relations: Record<string, number>, defs: StakeDefini
     ...matched.map(typeName => `relation:${typeName}`),
     ...(affection >= P ? [`affection:${affection}`] : []),
     ...(desire >= D ? [`desire:${desire}`] : []),
+    ...(factor < 100 ? [`orientation:${factor}`] : []),
   ]
 
   return {

@@ -88,6 +88,10 @@ export function onEnable(ctx: PluginContext): void {
       const char = entitySystem.get<CharacterEntity>('character', charId)
       return { ...(char?.relations?.[targetId] ?? {}) }
     },
+    getSex: (charId: string): number => {
+      const char = entitySystem.get<CharacterEntity>('character', charId)
+      return char?.base?.[ATTR.SEX] ?? 0
+    },
     // 注释：设置关系——value 接受数值（sentiment 任意数；relation 型 -1/0/1）
     // 或字符串档位（"正面"/"中立"/"负面"，仅 relation 型）。新类型 → relation:added；
     // 已存在类型 → relation:changed。payload 带 panel（成对名）/address（单方称呼）。

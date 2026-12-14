@@ -511,7 +511,7 @@ export const ATTR = {
 
 ### 什么时候需要
 
-只有**插件在 `plugin.toml` 中声明了 `required_attributes`** 时才需要绑写 `bindings.toml`。
+需要写 `bindings.toml` 的两种情况：插件在 `plugin.toml` 中声明了 `required_attributes`，或 mod 要使用 `trait-system` 的语义角色（如 `[bindings.trait-system]`，见 `docs/trait-system.md`）。
 
 大多数引擎插件（h-core 等）直接引用 `ATTR` 常量中的中文属性名，**不走绑定系统**；
 武侠规则集是 mod 插件，自己声明武侠属性名。
@@ -537,6 +537,7 @@ mp = "内力"          # 插件说 mp，mod 叫内力
 | 直接用 erArk 那套中文属性名 | ❌ 不需要 |
 | 改了某个属性名（体力→气血） | ✅ 需要映射到插件 |
 | 新增了一个自定义属性 | ❌ 不需要（自己写的自己读）|
+| 使用 trait-system 语义角色（性取向/羞耻心…） | ✅ 需要 `[bindings.trait-system]`（未绑定返回 `null`）|
 
 ---
 

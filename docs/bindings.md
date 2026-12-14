@@ -6,7 +6,7 @@
 
 ## 什么时候需要
 
-**只有插件在 `plugin.toml` 中声明了 `required_attributes` 时才需要写 `bindings.toml`。**
+**插件在 `plugin.toml` 中声明了 `required_attributes`，或使用 trait-system 的语义角色时，需要写 `bindings.toml`。**
 
 大多数引擎插件（h-core 等）直接引用 `ATTR` 常量中的中文属性名，**不走绑定系统**。
 用这些插件的 mod **默认不需要写 `bindings.toml`**。
@@ -41,6 +41,18 @@ hp = "气血"
 mp = "内力"
 ```
 
+### 场景 3：trait-system 语义角色（无 required_attributes）
+
+`trait-system` 不声明必绑属性，但 mod 要使用语义角色（如性取向、羞耻心）时仍需在 `bindings.toml` 明确绑定：
+
+```toml
+[bindings.trait-system]
+same_sex_orientation = "同性倾向"
+shame = "羞耻心"
+```
+
+未绑定的角色通过 `trait.get` 返回 `null`（不报错、不伪造默认值）。说明见 `docs/trait-system.md`。
+
 ## 不写 bindings.toml 时
 
 插件直接通过 `ATTR` 常量引用中文属性名。属性定义在 `attributes.toml` 中，
@@ -52,7 +64,7 @@ mp = "内力"
 |--|----------|----------|
 | 解决什么问题 | 插件说 A，mod 说 B，翻译 | 同一份数据有多层来源，谁优先 |
 | 文件 | `bindings.toml` | 多层数据源（plugin default → mod plugin → mod definitions）|
-| 范围 | 仅 `required_attributes` | 所有定义数据 |
+| 范围 | `required_attributes` 与 trait 语义角色 | 所有定义数据 |
 | 不改名时需要 | ❌ | ✅ 默认就需要 |
 
 详见 `docs/mod-override.md`。

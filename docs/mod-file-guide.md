@@ -38,11 +38,11 @@
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| `[bindings.插件ID]` | 表 | ✅ | 插件声明的 required_attributes 才有意义 |
-| `通用名 = "属性名"` | string | ✅ | 插件要的 hp → 你的「气血」 |
+| `[bindings.插件ID]` | 表 | ✅ | 插件声明的 required_attributes 或 trait-system 语义角色才有意义 |
+| `通用名 = "属性名"` | string | ✅ | 插件要的 hp → 你的「气血」；trait 角色 `same_sex_orientation` → 「同性倾向」 |
 
-不写会怎样：mod 未启用声明了必绑属性的插件 → 无影响；启用了 → 缺绑定加载报错。
-注意：只能映射**插件声明**的属性；h-core 代码硬编码的属性名不能靠它改名。
+不写会怎样：mod 未启用声明了必绑属性的插件 → 无影响；启用了 → 缺绑定加载报错。trait-system 的语义角色未绑定不报错，`trait.get` 返回 `null`（见 `docs/trait-system.md`）。
+注意：只能映射**插件声明**的属性或语义角色；h-core 代码硬编码的属性名不能靠它改名。
 
 ## 3. theme.toml —— 主题变量（必写最小集 26 个）
 
@@ -166,6 +166,17 @@ desire = 30
 [relation_types."师徒"]   # 须与 relations.toml 的 [types] 同名
 romantic = true
 ```
+
+## 7.2 definitions/trait.toml —— 语义角色与取值范围（trait-system）
+
+可选。覆盖/增补通用插件默认的语义角色（默认层：`src/plugins/trait-system/data/default/trait.toml`）；不写则用默认角色（`same_sex_orientation`、`perversion`、`shame`、`self_esteem`、`resolve`、`morality`、`chastity`、`self_control`、`observation`、`playfulness`、`self_destruction`）。语义角色本身不存数据，取值需在 `bindings.toml` 的 `[bindings.trait-system]` 绑定到实际属性名。
+
+| 段/字段 | 类型 | 必填 | 说明 |
+|---------|------|------|------|
+| `[roles.<角色id>]` | 表 | — | 语义角色定义；`{ min = 0, max = 100 }` 内联写法等价 |
+| `min` / `max` | number | ✅ | 有限数字且 `min <= max`；读值钳制到此范围 |
+
+完整角色语义、API 与绑定规则见 `docs/trait-system.md`。
 
 ## 8. definitions/status-effects.toml —— 状态效果定义（新增）
 

@@ -37,4 +37,11 @@ describe('character-system getRelations', () => {
     snapshot['好感度'] = 0
     expect(api.getRelations('a', 'b')['好感度']).toBe(70)
   })
+
+  it('getSex 读取 base 性别，缺省返回 0', () => {
+    const a = entitySystem.get('character', 'a') as any
+    a.base = { '性别': 2 }
+    expect(api.getSex('a')).toBe(2)
+    expect(api.getSex('missing')).toBe(0)
+  })
 })

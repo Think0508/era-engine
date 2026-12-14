@@ -68,11 +68,53 @@ describe('stake-system', () => {
     expect(p.confidence).toBe(80)
   })
 
+  it('orientationFactor 缩放无类型推断 base；显式夫妻下限不变', () => {
+    const inferred = deriveStake({ '好感度': 70, '情欲度': 60 }, defs, { orientationFactor: 50 })
+    expect(inferred.romantic).toBe(33)
+    expect(inferred.sexual).toBe(30)
+    expect(inferred.evidence).toContain('orientation:50')
+
+    const spouse = deriveStake({ '好感度': 50, '情欲度': 10, '夫妻': 1 }, defs, { orientationFactor: 0 })
+    expect(spouse.partner).toBe(100)
+    expect(spouse.romantic).toBe(40)
+  })
+
+  it('API 读取 character.getRelations 与 orientation 因子', () => {
+    let api: any
+    const enable = (options: { sex: (id: string) => number; orientation: number | null }) => {
+      onEnable({
+        api: {
+          bindSync: (ns: string) => ns === 'character'
+            ? {
+                getRelations: () => ({ '好感度': 70, '情欲度': 60 }),
+                getSex: options.sex,
+              }
+            : { get: () => options.orientation },
+          register: (ns: string, methods: any) => { if (ns === 'stake') api = methods },
+        },
+      } as any)
+    }
+
+    enable({ sex: () => 1, orientation: 20 })
+    expect(api.get('a', 'b').romantic).toBe(13)
+
+    enable({ sex: (id: string) => id === 'a' ? 1 : 2, orientation: 20 })
+    expect(api.get('a', 'b').romantic).toBe(52)
+
+    enable({ sex: () => 1, orientation: null })
+    expect(api.get('a', 'b').romantic).toBe(65)
+
+    enable({ sex: id => id === 'a' ? 1 : 0, orientation: 20 })
+    expect(api.get('a', 'b').romantic).toBe(65)
+  })
+
   it('API 读取 character.getRelations', () => {
     let api: any
     onEnable({
       api: {
-        bindSync: () => ({ getRelations: () => ({ '好感度': 50, '情欲度': 10, '夫妻': 1 }) }),
+        bindSync: (ns: string) => ns === 'character'
+          ? { getRelations: () => ({ '好感度': 50, '情欲度': 10, '夫妻': 1 }), getSex: () => 0 }
+          : { get: () => 20 },
         register: (ns: string, methods: any) => { if (ns === 'stake') api = methods },
       },
     } as any)

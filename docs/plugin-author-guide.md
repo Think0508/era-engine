@@ -253,6 +253,7 @@ ctx.api.call('character', 'setAttribute', charId, attr, value)// → void
 ctx.api.call('character', 'setField', charId, path, value)    // → void（直接设 entity.field）
 ctx.api.call('character', 'getRelation', charId, targetId, type) // → number（-1/0/1 或 sentiment 数值）
 ctx.api.call('character', 'getRelations', charId, targetId)   // → Record<string, number>（该对全部关系深拷贝；无关系返回 {}）
+ctx.api.call('character', 'getSex', charId)                   // → number（base 性别：0 未知 / 1 男 / 2 女；缺省 0）
 ctx.api.call('character', 'setRelation', charId, targetId, type, value) // → void（relation 型收 1/0/-1 或 "正面"/"中立"/"负面"；发 relation:added/changed）
 ctx.api.call('character', 'removeRelation', charId, targetId, type) // → void（删除条目=解除关系；发 relation:removed）
 ctx.api.call('character', 'getRelationPanel', charId, targetId, type) // → string（成对名：父子/父女…）
@@ -270,6 +271,19 @@ ctx.api.call('character', 'spawnCharacter', templateId, atLocation, overrides?) 
 ```
 
 - 离线生命周期契约：`character:offline` 是统一清理信号——各"在场活动状态"属主监听它清自己的领域（follow-system 已接入：解除跟随 reason=offline）。只清位置，不动身份持久数据（属性/关系/物品/经验）
+
+#### trait — 特质语义绑定（trait-system）
+
+```typescript
+ctx.api.call('trait', 'get', charId, role)   // → number | null（绑定属性有效值，钳制到角色 min..max；缺失绑定/属性/角色 → null）
+ctx.api.call('trait', 'listRoles')           // → string[]（已定义语义角色 id）
+ctx.api.call('trait', 'getAll', charId)      // → Record<string, number | null>（全部已定义角色 → 值或 null）
+```
+
+- 语义角色（如 `same_sex_orientation`、`shame`）→ mod 实际属性名，由 mod `bindings.toml` 的 `[bindings.trait-system]` 绑定；插件代码禁止硬编码中文属性名。
+- 未绑定返回 `null`（不伪造 0/50）；未知角色或非法绑定值抛错。`trait-system` 无插件依赖、不存角色数据、不定义玩法。
+- `same_sex_orientation` 约定 0-100（越高同性吸引越强）；`stake-system` 用它计算性取向因子。
+- 完整格式、默认角色列表与语义约定见 `docs/trait-system.md`。
 
 #### proposition — 命题与知情（proposition-system）
 
@@ -294,7 +308,8 @@ ctx.api.call('stake', 'get', charId, targetId) // → StakeProfile
 
 - `StakeProfile`：`romantic / sexual / partner / exclusiveExpectation / investment / confidence / evidence / relationTypes`。
 - 由 `character.getRelations` 的好感/情欲与 `stake.toml` 关系类型语义推导；不存储、不写角色卡。
-- 本阶段不接性取向/个体值；phase 2 通过 trait 绑定接入。
+- 性取向因子：读取 `trait.get(charId, 'same_sex_orientation')` 与双方 `character.getSex`；未绑定/性别未知 → 因子 100，同性 → 取向值，异性 → `100 - 取向值`。因子只缩放好感/情欲推导的 base，显式关系类型下限不受缩放；`evidence` 在因子 < 100 时追加 `orientation:<因子>`。见 `docs/trait-system.md`。
+- Phase 2A 已接入性取向；个体值/事件/评价仍未接入。
 - 完整公式与 `stake.toml` 定义见 `docs/stake-system.md`。
 
 #### ntr — NTR 只读视图（ntr-system 2.0）

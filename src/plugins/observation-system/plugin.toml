@@ -1,0 +1,10 @@
+[meta]
+id = "observation-system"
+name = "观察与知情"
+version = "1.0.0"
+description = "事件可见性观察、告知与线索察觉 → 命题和知情状态；不存自有状态"
+dependencies = [
+  { plugin = "event-fact-system", version = "^1.0.0" },
+  { plugin = "proposition-system", version = "^1.0.0" },
+  { plugin = "trait-system", version = "^1.0.0" },
+]

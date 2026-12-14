@@ -30,6 +30,10 @@
 | 命题与知情系统（proposition-system） | [proposition-system.md](proposition-system.md) |
 | 特质语义绑定（trait-system） | [trait-system.md](trait-system.md) |
 | 关系 stake 推导（stake-system） | [stake-system.md](stake-system.md) |
+| 事件事实系统（event-fact-system） | [event-fact-system.md](event-fact-system.md) |
+| 观察与知情系统（observation-system） | [observation-system.md](observation-system.md) |
+| 事件评价系统（evaluation-system） | [evaluation-system.md](evaluation-system.md) |
+| 行动家族选项系统（response-system） | [response-system.md](response-system.md) |
 | NTR 只读视图（ntr-system 2.0，stake/第三方卷入） | [ntr-system.md](ntr-system.md) |
 | 跟随系统（follow-system）使用手册 | [follow-system.md](follow-system.md) |
 | npc-ai-system — NPC 行为系统使用手册 | [npc-ai-system.md](npc-ai-system.md) |

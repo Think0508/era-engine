@@ -309,8 +309,56 @@ ctx.api.call('stake', 'get', charId, targetId) // → StakeProfile
 - `StakeProfile`：`romantic / sexual / partner / exclusiveExpectation / investment / confidence / evidence / relationTypes`。
 - 由 `character.getRelations` 的好感/情欲与 `stake.toml` 关系类型语义推导；不存储、不写角色卡。
 - 性取向因子：读取 `trait.get(charId, 'same_sex_orientation')` 与双方 `character.getSex`；未绑定/性别未知 → 因子 100，同性 → 取向值，异性 → `100 - 取向值`。因子只缩放好感/情欲推导的 base，显式关系类型下限不受缩放；`evidence` 在因子 < 100 时追加 `orientation:<因子>`。见 `docs/trait-system.md`。
-- Phase 2A 已接入性取向；个体值/事件/评价仍未接入。
+- `stake-system` 仅消费关系（好感/情欲/关系类型）与性别/性取向；事件、观察/知情、评价与行动选项由独立的 `event-fact` / `observation` / `evaluation` / `response` 插件提供（仍不产出 NTR 线/阶段）。
 - 完整公式与 `stake.toml` 定义见 `docs/stake-system.md`。
+
+#### event-fact — 通用事件事实（event-fact-system）
+
+```typescript
+ctx.api.call('event-fact', 'record', input)            // → EventFact（深拷贝）
+ctx.api.call('event-fact', 'get', id)                  // → EventFact | null（深拷贝）
+ctx.api.call('event-fact', 'list', filter?)            // → EventFact[]（深拷贝）
+ctx.api.call('event-fact', 'remove', id)               // → boolean
+ctx.api.call('event-fact', 'canObserve', id, charId)   // → boolean
+```
+
+- `EventFactInput`：`id / kind / summary / participants / visibility` 必填，`intent? / facets? / intensity? / taboo? / agency? / results?` 可选；校验失败或重复 id 抛 `event-fact: ...`。
+- `EventFactFilter`：`{ participantId?, kind?, facet? }`；`canObserve` 按 `private / witnessed / public / secret` 判定。
+- 存档 provider `event-fact-system`：`{ events: EventFact[] }`；test 域 resettable `plugin:event-fact-system`。
+- 完整字段、默认值与可见性矩阵见 `docs/event-fact-system.md`。
+
+#### observation — 观察与知情（observation-system）
+
+```typescript
+ctx.api.call('observation', 'observeEvent', eventId, observerId)   // → ObserveEventResult { observed, propositionId, knower }
+ctx.api.call('observation', 'learnEvent', input)                   // → { propositionId, knower }
+ctx.api.call('observation', 'perceiveCue', input)                  // → PerceiveCueResult { perceived, level, propositionId, knower, observation }
+ctx.api.call('observation', 'getEventKnowledge', eventId, charId)  // → KnowerState | null
+```
+
+- `LearnEventInput`：`{ eventId, knowerId, basis, level?, acknowledgment? }`；`PerceiveCueInput`：`{ observerId, subjectId, propositionId, content, difficulty, basis? }`。
+- 事件命题 id 为 `event:<eventId>`；`perceiveCue` 读取 `trait.get(observerId, 'observation')`：`margin = observation - difficulty`，`<0` 未察觉、`<20` suspect、`>=20` believe；已有同级/更高 level 不降级。
+- 无状态、不发事件；绑定 `event-fact` / `proposition` / `trait`。完整说明见 `docs/observation-system.md`。
+
+#### evaluation — 事件评价（evaluation-system）
+
+```typescript
+ctx.api.call('evaluation', 'evaluate', eventId, characterId, counterpartId?) // → EvaluationProfile
+```
+
+- `EvaluationProfile`：`{ eventId, characterId, counterpartId, dimensions: Record<string, number>, missingTraits: string[], evidence: string[] }`。
+- 从事件事实 + `trait.get(charId, role)` + `stake.get(charId, counterpart)` 按 `data/default/evaluation.toml`（mod 可覆盖 `definitions/evaluation.toml`）推导 `0..100` 维度；只读、无状态。
+- 定义 loader 类型 `evaluation`（owner `evaluation-system`）。完整公式与定义格式见 `docs/evaluation-system.md`。
+
+#### response — 行动家族选项（response-system）
+
+```typescript
+ctx.api.call('response', 'getOptions', characterId, eventId, counterpartId?) // → ResponseOptions
+```
+
+- `ResponseOptions`：`{ characterId, eventId, counterpartId, evaluation: EvaluationProfile, options: ActionOption[] }`；`ActionOption = { family, label, score, threshold, available, evidence }`。
+- 按 `data/default/response.toml`（mod 可覆盖 `definitions/response.toml`）对全部家族打分，按 `score` 降序稳定排序；缺省 `label = 家族 id`、`base = 0`、`threshold = 50`。
+- 定义 loader 类型 `response`（owner `response-system`）。完整公式与定义格式见 `docs/response-system.md`。
 
 #### ntr — NTR 只读视图（ntr-system 2.0）
 

@@ -1,6 +1,6 @@
 # 三层所有权契约（Ownership）
 
-> 最后核对：2026-12-09 · `src/core/`、`src/plugins/`、`src/ui/`、`mods/`
+> 最后核对：2026-12-15 · `src/core/`、`src/plugins/`、`src/ui/`、`mods/`
 >
 > 这份文档回答一个问题：**某个东西归谁所有？** 架构铁律说「三层分离」，但只有把数据、状态、schema、生命周期的所有者写清楚，分层才是可检查的，而不是口号。
 > 边界检查：`npm run check:boundaries`（core 内部 import 环、插件依赖合并图成环）。
@@ -32,7 +32,7 @@
 
 这些是当前事实，不是理想：
 
-1. **模组数据 schema/loader 已按类型迁到 owner 插件**（2026-12-09/10，通过 `definition-registry`）：`body_shape`、`sleep_config`、`counter`、`battle_effect`、`ai_target`、`ai_behavior`/`ai_work_type`/`ai_entertainment_type`、`h_config`、`item`、`equipment_slot`、`gain_rule`、`achievement`、`status_effect`、`set`、`manual`、`move_config`、`ability`、`talent`、`instruction`（含 `effect_blocks`，owner h-core）、`relation`（types/pairs/groups，owner character-system）、`stake`（owner stake-system）、`trait`（语义角色与范围，owner trait-system）、`style` / `narrative_catalog`（owner narrative-system）、`conversation`（owner dialogue-system）、`npc_spawn`（owner npc-ai-system）、`juel`（owner ability-progression）、`quest`（任务/场景，owner quest-system）。core 只提供 TOML 管线与注册表。`calendar` 与 `migrations` 不是待迁项：前者是 core 时间机制的世界配置（`game-context` 消费），后者是 core 存档迁移步骤（`save-system` 消费）。
+1. **模组数据 schema/loader 已按类型迁到 owner 插件**（2026-12-09/10，通过 `definition-registry`）：`body_shape`、`sleep_config`、`counter`、`battle_effect`、`ai_target`、`ai_behavior`/`ai_work_type`/`ai_entertainment_type`、`h_config`、`item`、`equipment_slot`、`gain_rule`、`achievement`、`status_effect`、`set`、`manual`、`move_config`、`ability`、`talent`、`instruction`（含 `effect_blocks`，owner h-core）、`relation`（types/pairs/groups，owner character-system）、`stake`（owner stake-system）、`trait`（语义角色与范围，owner trait-system）、`evaluation`（维度评价规则，owner evaluation-system）、`response`（行动家族规则，owner response-system）、`style` / `narrative_catalog`（owner narrative-system）、`conversation`（owner dialogue-system）、`npc_spawn`（owner npc-ai-system）、`juel`（owner ability-progression）、`quest`（任务/场景，owner quest-system）。core 只提供 TOML 管线与注册表。`calendar` 与 `migrations` 不是待迁项：前者是 core 时间机制的世界配置（`game-context` 消费），后者是 core 存档迁移步骤（`save-system` 消费）。
 2. **`h_state` 的写路径已统一**：h-core 拥有形状与实现；其他插件通过 `h-core/h-state.ts` 的类型化函数（或同名 API）写入，由 `h-state-contract.test.ts` 强制（含别名写入扫描）。剩余：跨插件字段仍集中声明在 h-core 的 `H_STATE` 里，长期应按 owner 拆成声明合并。
 3. **UI 的 core 访问边界**：展示组件可以只读 core / store；**写 core 的逻辑放在 `engine-ui-bridge` 或 `src/ui/services/`**（如角色创建已抽到 `services/character-creation.ts`）。不再用「所有 UI→core import 都算违规」的口径——那会产生大量无行动价值的告警。剩余问题是 `game-store` 的镜像职责（见下一条）。
 4. **`game-store` 存了游戏数据镜像**：与「Pinia 只存 UI 状态」的字面规则冲突；它由 bridge 单向同步，短期保留，长期要么改名/降级为 view model，要么移除镜像。

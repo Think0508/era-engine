@@ -1,0 +1,49 @@
+# evaluation-system 默认维度规则（mod 可在 definitions/evaluation.toml 覆盖/增补）
+[dimensions.threat_loss]
+label = "威胁/损失"
+base = 0
+facets = { exposure = 10, infidelity = 25, betrayal = 25, violation = 20, coercion = 20 }
+stake = { partner = 0.2, exclusiveExpectation = 0.15, investment = 0.15 }
+
+[dimensions.norm_conflict]
+label = "规范冲突"
+base = 0
+facets = { sexual = 15, taboo = 20, infidelity = 20, exposure = 10, coercion = 15 }
+traits = { chastity = 0.3, morality = 0.25, shame = 0.15 }
+
+[dimensions.arousal]
+label = "性唤起"
+base = 0
+facets = { sexual = 25, exposure = 10, taboo = 15, degradation = 15, humiliation = 10, partner_arousal = 15, opportunity = 5 }
+traits = { perversion = 0.5, playfulness = 0.1 }
+
+[dimensions.social_face]
+label = "社交面子"
+base = 0
+facets = { public_exposure = 25, public = 15, humiliation = 20, exposure = 10 }
+traits = { self_esteem = 0.3, shame = 0.2 }
+
+[dimensions.curiosity_opportunity]
+label = "好奇/机会"
+base = 0
+facets = { opportunity = 20, novelty = 15, partner_arousal = 15, exposure = 5, sexual = 5 }
+traits = { playfulness = 0.35, observation = 0.15, perversion = 0.1 }
+
+[dimensions.attachment_love]
+label = "依恋/爱欲"
+base = 0
+facets = { infidelity = 15, partner_arousal = 15, intimacy = 15, exposure = 5 }
+stake = { romantic = 0.2, sexual = 0.1, partner = 0.15, investment = 0.15 }
+
+[dimensions.agency]
+label = "能动性"
+base = 50
+facets = { coercion = -20, forced = -20 }
+traits = { resolve = 0.1, self_control = 0.05 }
+agency = { couldPrevent = 10, couldLeave = 10, attemptedPrevent = 5, knewCouldPrevent = 5, coerced = -30, concealed = -20, restricted = -25 }
+
+[dimensions.self_destruction]
+label = "自毁/贬低"
+base = 0
+facets = { humiliation = 15, degradation = 20, taboo = 10, exposure = 5 }
+traits = { self_destruction = 0.5, perversion = 0.2 }

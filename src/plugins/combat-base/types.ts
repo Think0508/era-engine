@@ -25,6 +25,15 @@ export interface Combatant {
   talentDamageMods: any[]  // 天赋伤害修正（当次攻击按技能过滤求值，wuxia 填充）
   talentChannelMods: any[] // 天赋通道修正（当次攻击按技能过滤求值，wuxia 填充）
   consumedEffects: string[] // 一次性效果已消耗记录（复活重建时跳过，如神照经）
+  /** 战斗内计数器（combo 等动作读写；随战斗结束丢弃） */
+  counters: Record<string, number>
+  /** 博采众长：上一次使用的技能类别与连续不同类别的历史（随战斗结束丢弃） */
+  lastSkillCategory?: string
+  categoryHistory: string[]
+  /** 移花接木：本场复制来的技能（id → 等级） */
+  copiedSkills: Record<string, number>
+  /** 浴火重生：本场是否已经变过蛋 */
+  phoenixUsed?: boolean
   /** modify_attribute 同步签名（效果区 → 实体运行时清单的增量同步守卫；签名未变则完全不碰实体） */
   attrModSig?: string
 }
@@ -52,6 +61,8 @@ export interface CombatScene {
   depthBudget: number       // 递归/反击防护预算（每次行动重置）
   /** 追击（extra_attack）本行动的剩余次数（每次行动开始时重置为条目声明的上限） */
   extraAttacksLeft: number
+  /** 本轮已用掉的额外行动次数（extra_action；每轮开始时归零） */
+  extraActionsUsed: number
   target: string | null
   /** action_pre 相位产生的叠加（统计+通道）：作用于本次行动的后续全部段，行动开始时重置 */
   actionOverlay: StatOverlay

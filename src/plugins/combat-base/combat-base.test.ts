@@ -19,6 +19,7 @@ import { getEntityAttr, readRawAttr, setEntityAttr } from '../../core/entity-uti
 import { configureAttributeEval, registerRuntimeMod, removeRuntimeModsByPrefix } from '../../core/attribute-eval'
 import { restoreFromSave } from '../../core/save-system'
 import { validateBattleEffectDefs } from './effect-validate'
+import { evalBattleCondition } from './battle-conditions'
 
 // ── 测试环境 ────────────────────────────────────────────────────────────
 
@@ -1172,5 +1173,453 @@ describe('combat-base 技能使用事件与战果敌方清单', () => {
     await apiSystem.call('combat', 'end', 'allies', 'win')
     expect(ended).toMatchObject({ outcome: 'win', enemies: ['enemy'] })
     expect(ended.participants).toContain('player')
+  })
+})
+
+// ── 增补：条件词表 / 多目标 / 新动作 ─────────────────────────────────────
+
+describe('combat-base 增补：条件词表 / 多目标 / 新动作', () => {
+  beforeEach(async () => { await boot() })
+
+  const addDef = (id: string, def: any): void => {
+    ;(modLoader.getMod() as any).battleEffects[id] = def
+  }
+  const addAbility = (id: string, def: any): void => {
+    ;(modLoader.getMod() as any).abilities[id] = def
+  }
+  const registerSideChar = (id: string, name: string, base: any): void => {
+    entitySystem.register('character', id, { id, name, base })
+  }
+
+  it('条件词表：血量比例 / 效果存在 / 层数 / 属性有效值', () => {
+    entitySystem.register('character', 'cond-owner', {
+      id: 'cond-owner', name: '条件者', base: { hp: 10, hp_max: 100, mp: 5, mp_max: 50, 力道: 12 },
+    })
+    const owner: any = {
+      entityId: 'cond-owner', hp: 10, maxHp: 100, mp: 5, maxMp: 50,
+      zone: [{ id: '破绽', stack: 3, category: 'debuff' }],
+    }
+    const target: any = {
+      entityId: 'enemy', hp: 60, maxHp: 60, mp: 30, maxMp: 30,
+      zone: [{ id: '护体', stack: 1, category: 'buff' }],
+    }
+    const ctx: any = { combat: { combatants: new Map([['cond-owner', owner], ['enemy', target]]) } }
+    expect(evalBattleCondition('self_hp_below:0.5', ctx, owner, target)).toBe(true)
+    expect(evalBattleCondition('self_hp_above:0.5', ctx, owner, target)).toBe(false)
+    expect(evalBattleCondition('target_has_effect:护体', ctx, owner, target)).toBe(true)
+    expect(evalBattleCondition('target_has_effect:破绽', ctx, owner, target)).toBe(false)
+    expect(evalBattleCondition('target_effect_stack:护体>=1', ctx, owner, target)).toBe(true)
+    expect(evalBattleCondition('self_effect_stack:破绽>=3', ctx, owner, target)).toBe(true)
+    expect(evalBattleCondition('self_attr:力道>=12', ctx, owner, target)).toBe(true)
+    expect(evalBattleCondition('self_attr:力道>12', ctx, owner, target)).toBe(false)
+  })
+
+  it('dispel：默认清自己身上的技能 DEBUFF，不动被动常驻', async () => {
+    await startBattle(() => 0.9)
+    const add = (partial: any): void => {
+      apiSystem.callSync('combat', 'addZoneEffect', 'player', { duration: 'battle', ...partial })
+    }
+    add({ id: '封穴', action: 'modify_channel', channel: '先攻', value: { flat: -10 }, category: 'debuff', origin: 'skill' })
+    add({ id: '内功常驻', action: 'modify_stat', stat: 'damage_in', value: { percent: 0.1 }, category: 'debuff', origin: 'passive' })
+    addDef('净化', { name: '净化', delivery: 'instant', trigger: 'on_use', action: 'dispel', target: 'self', category: 'neutral' })
+    addAbility('净化功', { id: '净化功', name: '净化功', type: 'active', power: 10, cost: 0, hits: 1, battle_effects: [{ effect: '净化' }] })
+    await playerAct('净化功')
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    const ids = st.combatants.player.effects.map((e: any) => e.id)
+    expect(ids).not.toContain('封穴')
+    expect(ids).toContain('内功常驻')
+  })
+
+  it('self_damage：反噬按最大气血比例自损', async () => {
+    getBase('enemy').hp = 1
+    await startBattle(() => 0.9)
+    apiSystem.callSync('combat', 'addZoneEffect', 'player', {
+      id: '反噬', trigger: 'on_use', action: 'self_damage', value: { percent: 0.1 }, duration: 'battle',
+    })
+    await playerAct(null)
+    expect(getBase('player').hp).toBe(90)
+  })
+
+  it('all_enemies：命中后给全部敌人挂状态', async () => {
+    registerSideChar('enemy2', '敌人二', { hp: 60, mp: 30, attack: 10, defense: 0, speed: 5, hp_max: 60, mp_max: 30 })
+    await apiSystem.call('combat', 'start', ['enemy', 'enemy2'], ['player'])
+    await apiSystem.call('combat', 'setRng', () => 0.9)
+    addDef('群恐', {
+      name: '群恐', delivery: 'zone', target: 'all_enemies',
+      action: 'modify_stat', stat: 'hit_bonus', value: { flat: -5 }, duration: 'battle', category: 'debuff',
+    })
+    addAbility('群恐功', { id: '群恐功', name: '群恐功', type: 'active', power: 10, cost: 0, hits: 1, battle_effects: [{ effect: '群恐' }] })
+    await playerAct('群恐功', 'enemy')
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    expect(st.combatants.enemy.effects.some((e: any) => e.id === '群恐')).toBe(true)
+    expect(st.combatants.enemy2.effects.some((e: any) => e.id === '群恐')).toBe(true)
+  })
+
+  it('ally：治疗落到指定队友身上', async () => {
+    registerSideChar('ally1', '队友', { hp: 30, mp: 20, attack: 5, defense: 0, speed: 4, hp_max: 100, mp_max: 20 })
+    getBase('enemy').attack = 0
+    await apiSystem.call('combat', 'start', ['enemy'], ['player', 'ally1'])
+    await apiSystem.call('combat', 'setRng', () => 0.9)
+    addDef('治疗术', {
+      name: '治疗术', delivery: 'instant', trigger: 'on_use',
+      action: 'heal_hp', target: 'ally', value: { percent: 0.4 }, category: 'buff',
+    })
+    addAbility('治疗功', { id: '治疗功', name: '治疗功', type: 'active', attack: false, cost: 0, hits: 1, battle_effects: [{ effect: '治疗术' }] })
+    await apiSystem.call('combat', 'executeAction', 'player', { type: 'skill', skillId: '治疗功', targetId: 'ally1' })
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    expect(st.combatants.ally1.hp).toBeGreaterThan(60)
+  })
+
+  it('shield：护盾先吸收伤害，池在效果区里递减', async () => {
+    await startBattle(() => 0.9)
+    await registerHook('float_mul', () => 1.0)
+    addDef('气墙', {
+      name: '气墙', delivery: 'zone', target: 'self',
+      action: 'shield', value: { percent: 0.5 }, duration: 'battle', category: 'buff',
+    })
+    await apiSystem.call('combat', 'mountEffect', 'player', '气墙', { sourceId: 'player' })
+    await playerAct(null)
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    expect(st.combatants.player.hp).toBe(100)
+    expect(st.combatants.player.effects.find((e: any) => e.id === '气墙').pool).toBe(20)
+  })
+
+  it('trigger_skill：命中后接续另一招（不递归）', async () => {
+    await startBattle(() => 0.9)
+    await registerHook('float_mul', () => 1.0)
+    addDef('接续', { name: '接续', delivery: 'instant', trigger: 'on_hit', action: 'trigger_skill', target: 'enemy', category: 'buff' })
+    addDef('接续二', { name: '接续二', delivery: 'instant', trigger: 'on_hit', action: 'trigger_skill', target: 'enemy', category: 'buff' })
+    addAbility('起手', { id: '起手', name: '起手', type: 'active', power: 10, cost: 0, hits: 1, battle_effects: [{ effect: '接续', skill: '后续' }] })
+    addAbility('后续', { id: '后续', name: '后续', type: 'active', power: 10, cost: 0, hits: 1, battle_effects: [{ effect: '接续二', skill: '起手' }] })
+    await playerAct('起手')
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    expect(st.combatants.enemy.hp).toBe(20)   // 20（起手）+ 20（后续），后续不能再接
+  })
+
+  it('extra_action：本回合后额外行动一次', async () => {
+    await startBattle(() => 0.9)
+    addDef('再动', { name: '再动', delivery: 'instant', trigger: 'action_end', action: 'extra_action', target: 'self', category: 'buff' })
+    addAbility('再动功', { id: '再动功', name: '再动功', type: 'active', attack: false, cost: 0, hits: 1, battle_effects: [{ effect: '再动' }] })
+    await playerAct('再动功')
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    expect(st.order.filter((id: string) => id === 'player').length).toBe(2)
+  })
+
+  it('summon：把角色拉进战斗并插入行动序', async () => {
+    registerSideChar('ally1', '队友', { hp: 50, mp: 20, attack: 5, defense: 0, speed: 4, hp_max: 50, mp_max: 20 })
+    await startBattle(() => 0.9)
+    addDef('召唤', {
+      name: '召唤', delivery: 'instant', trigger: 'on_use', action: 'summon', target: 'self',
+      action_args: { entity: 'ally1', side: 'ally' }, category: 'buff',
+    })
+    addAbility('召唤功', { id: '召唤功', name: '召唤功', type: 'active', attack: false, cost: 0, hits: 1, battle_effects: [{ effect: '召唤' }] })
+    await playerAct('召唤功')
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    expect(st.allies).toContain('ally1')
+    expect(st.order).toContain('ally1')
+  })
+
+  it('grow_effect：成长计数器把目标效果层数 +1', async () => {
+    await startBattle(() => 0.9)
+    await registerHook('float_mul', () => 1.0)
+    apiSystem.callSync('combat', 'addZoneEffect', 'player', {
+      id: '蓄劲', action: 'modify_channel', channel: '武功威力', trigger: 'attack_pre',
+      value: { percent: 0.05 }, growth: 1, maxStack: 10, duration: 'battle', category: 'buff',
+    })
+    addDef('成长', {
+      name: '成长', delivery: 'instant', trigger: 'attack_end', action: 'grow_effect', target: 'self',
+      value: { flat: 1 }, action_args: { effect_id: '蓄劲' }, category: 'buff',
+    })
+    addAbility('成长功', { id: '成长功', name: '成长功', type: 'active', power: 10, cost: 0, hits: 1, battle_effects: [{ effect: '成长' }] })
+    await playerAct('成长功')
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    expect(st.combatants.player.effects.find((e: any) => e.id === '蓄劲').stack).toBe(2)
+  })
+
+  it('when_category：只在对应系别的技能上触发', async () => {
+    ;(entitySystem.get('character', 'enemy') as any).abilities = {}
+    await startBattle(() => 0.9)
+    addAbility('刀剑技', { id: '刀剑技', name: '刀剑技', type: 'active', power: 10, cost: 0, hits: 1, category: '刀剑' })
+    addAbility('拳法技', { id: '拳法技', name: '拳法技', type: 'active', power: 10, cost: 0, hits: 1, category: '拳法' })
+    apiSystem.callSync('combat', 'addZoneEffect', 'player', {
+      id: '吸刀剑', trigger: 'attack_end', action: 'mp_drain', value: { flat: 10 },
+      whenCategory: '刀剑', duration: 'battle',
+    })
+    await playerAct('拳法技')
+    expect(apiSystem.callSync('combat', 'getCombatState').combatants.enemy.mp).toBe(30)
+    await playerAct('刀剑技')
+    expect(apiSystem.callSync('combat', 'getCombatState').combatants.enemy.mp).toBe(20)
+  })
+
+  it('repeat action_args.free：复读不扣内力（uses 限一次）', async () => {
+    await startBattle(() => 0.9)
+    await registerHook('float_mul', () => 1.0)
+    addAbility('复读功', { id: '复读功', name: '复读功', type: 'active', power: 10, cost: 10, hits: 1 })
+    apiSystem.callSync('combat', 'addZoneEffect', 'player', {
+      id: '免费复读', trigger: 'action_end', action: 'repeat',
+      actionArgs: { free: true, chance: 1 }, uses: 1, duration: 'battle',
+    })
+    await playerAct('复读功')
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    expect(st.combatants.player.mp).toBe(40)   // 只扣一次 10
+    expect(st.combatants.enemy.hp).toBe(20)     // 20 + 20 两次伤害
+  })
+
+  it('counter action_args.chance：1 = 每段受击都反击', async () => {
+    getBase('enemy').hp = 1000
+    getBase('enemy').hp_max = 1000
+    await startBattle(() => 0.9)
+    await registerHook('float_mul', () => 1.0)
+    apiSystem.callSync('combat', 'addZoneEffect', 'player', {
+      id: '反击', trigger: 'damage_mitigate', action: 'counter',
+      actionArgs: { chance: 1 }, duration: 'battle',
+    })
+    await playerAct(null)
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    // 玩家 20 + 敌人三连击各触发一次反击 20×3 = 60 → 1000 − 80 = 920
+    expect(st.combatants.enemy.hp).toBe(920)
+  })
+
+  it('blood_pact：燃血换等额增伤，不会致死', async () => {
+    getBase('enemy').hp = 1
+    await startBattle(() => 0.9)
+    await registerHook('float_mul', () => 1.0)
+    const extraChannel = '其他加成'
+    apiSystem.callSync('combat', 'addZoneEffect', 'player', {
+      id: '燃血', trigger: 'attack_pre', action: 'blood_pact', value: { percent: 0.1 },
+      actionArgs: { channel: extraChannel }, duration: 'battle',
+    })
+    await playerAct(null)
+    expect(getBase('player').hp).toBe(90)
+  })
+
+  it('random_channel：把通道设成区间随机值', async () => {
+    getBase('enemy').attack = 0
+    await startBattle(() => 0.5)   // rng 0.5 → 0.1 + 0.5×1.9 = 1.05
+    await registerHook('float_mul', (ctx: any) => ctx.channels?.source?.['浮动系数']?.set ?? 1)
+    apiSystem.callSync('combat', 'addZoneEffect', 'player', {
+      id: '天心', trigger: 'attack_pre', action: 'random_channel',
+      actionArgs: { channel: '浮动系数', min: 0.1, max: 2 }, duration: 'battle',
+    })
+    await playerAct(null)
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    expect(st.combatants.enemy.hp).toBe(39)   // round(20 × 1.05) = 21
+  })
+
+  it('disable_skill：marker 让技能不可施展（不扣内力）', async () => {
+    await startBattle(() => 0.9)
+    ;(entitySystem.get('character', 'player') as any).abilities = { 三连击: { level: 1 } }
+    apiSystem.callSync('combat', 'addZoneEffect', 'player', {
+      id: '封招:三连击', action: 'disable_skill', actionArgs: { skill_id: '三连击' },
+      duration: { turns: 5 }, category: 'debuff',
+    })
+    const r = await playerAct('三连击')
+    expect(r).toBeNull()
+    expect(apiSystem.callSync('combat', 'getCombatState').combatants.player.mp).toBe(50)
+  })
+
+  it('disable_skill 动作：给目标挂上封招 marker', async () => {
+    await startBattle(() => 0.9)
+    apiSystem.callSync('combat', 'addZoneEffect', 'player', {
+      id: '封招', trigger: 'on_hit', action: 'disable_skill', target: 'enemy',
+      actionArgs: { turns: 5 }, duration: 'battle',
+    })
+    await playerAct(null)
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    const markers = st.combatants.enemy.effects.filter((e: any) => e.action === 'disable_skill')
+    expect(markers.length).toBe(1)
+    expect(markers[0].actionArgs.skill_id).toBe('三连击')
+  })
+
+  it('mount_by_id：按库条目 id 挂载另一条目', async () => {
+    await startBattle(() => 0.9)
+    addDef('内层', {
+      name: '内层', delivery: 'zone', target: 'self', action: 'modify_stat',
+      stat: 'damage_in', value: { percent: 0.2 }, duration: 'battle', category: 'buff',
+    })
+    addDef('外层', {
+      name: '外层', delivery: 'instant', trigger: 'on_use', target: 'self',
+      action: 'mount_by_id', action_args: { effect_id: '内层', turns: 2 }, category: 'buff',
+    })
+    addAbility('挂载功', { id: '挂载功', name: '挂载功', type: 'active', attack: false, cost: 0, hits: 1, battle_effects: [{ effect: '外层' }] })
+    await playerAct('挂载功')
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    const inner = st.combatants.player.effects.find((e: any) => e.id === '内层')
+    expect(inner).toBeDefined()
+    // turns=2 含当前回合：下一次 turn_start 已扣到 1
+    expect(inner.remainingTurns).toBe(1)
+  })
+
+  it('seal_attack：静守 marker 禁止攻击，但允许增益技', async () => {
+    await startBattle(() => 0.9)
+    apiSystem.callSync('combat', 'addZoneEffect', 'player', {
+      id: '静守', action: 'seal_attack', duration: { turns: 2 }, category: 'neutral',
+    })
+    const r1 = await playerAct(null)
+    expect(r1).toBeNull()
+    addAbility('静心功', { id: '静心功', name: '静心功', type: 'active', attack: false, cost: 0, hits: 1 })
+    const r2 = await playerAct('静心功')
+    expect(r2).not.toBeNull()
+  })
+
+  it('convert_damage：受击伤害被取消并转化为治疗', async () => {
+    getBase('player').hp = 50
+    await startBattle(() => 0.9)
+    await registerHook('float_mul', () => 1.0)
+    apiSystem.callSync('combat', 'addZoneEffect', 'player', {
+      id: '回光', trigger: 'damage_on_target', action: 'convert_damage',
+      value: { percent: 0.2 }, priority: 20, duration: { turns: 5 }, category: 'buff',
+    })
+    await playerAct(null)   // 敌方三连击 10×3，每次都化为治疗（单次上限 20）
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    expect(st.combatants.player.hp).toBe(80)
+  })
+
+  it('form：一次挂上一组属性形态', async () => {
+    await startBattle(() => 0.9)
+    apiSystem.callSync('combat', 'addZoneEffect', 'player', {
+      id: '形态源', trigger: 'turn_start', action: 'form',
+      actionArgs: { attrs: ['力道', '根骨'], percent: 0.2, turns: 2 }, duration: 'battle',
+    })
+    await playerAct(null)
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    const mods = st.combatants.player.effects.filter((e: any) => e.id.startsWith('形态:'))
+    expect(mods.length).toBe(2)
+    // turns=2 含当前回合：turn_start 创建后立即扣到 1
+    expect(mods[0].remainingTurns).toBe(1)
+  })
+
+  it('combo：每第三次命中叠加一次加成', async () => {
+    getBase('enemy').hp = 1000
+    getBase('enemy').hp_max = 1000
+    getBase('enemy').attack = 0
+    await startBattle(() => 0.9)
+    await registerHook('float_mul', () => 1.0)
+    addDef('三叠', {
+      name: '三叠', delivery: 'instant', trigger: 'on_hit', action: 'combo', target: 'self',
+      action_args: { key: 't', threshold: 3, stat: 'damage_out', value: { percent: 0.2 } }, category: 'buff',
+    })
+    addAbility('叠浪功', { id: '叠浪功', name: '叠浪功', type: 'active', power: 10, cost: 0, hits: 1, battle_effects: [{ effect: '三叠' }] })
+    await playerAct('叠浪功')
+    await playerAct('叠浪功')
+    await playerAct('叠浪功')
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    // 第 1、2 击 20，第 3 击 24 → 64
+    expect(st.combatants.enemy.hp).toBe(1000 - 64)
+  })
+
+  it('random_channel·stat：按权重设置暴击倍率', async () => {
+    await startBattle(() => 0.7)
+    await registerHook('crit_rate', () => 100)
+    await registerHook('float_mul', () => 1.0)
+    addDef('封喉', {
+      name: '封喉', delivery: 'instant', trigger: 'damage_crit', action: 'random_channel', target: 'self',
+      action_args: {
+        stat: 'crit_mul',
+        values: [{ value: 0, weight: 60 }, { value: 0.5, weight: 25 }, { value: 1.5, weight: 10 }, { value: 2.5, weight: 4 }, { value: 4.5, weight: 1 }],
+      },
+      category: 'buff',
+    })
+    addAbility('封喉功', { id: '封喉功', name: '封喉功', type: 'active', power: 10, cost: 0, hits: 1, battle_effects: [{ effect: '封喉' }] })
+    await playerAct('封喉功')
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    // rng 0.7 → 权重 70/100 落在第二档 +0.5 → 暴击倍率 2.0 → 20×2 = 40
+    expect(st.combatants.enemy.hp).toBe(20)
+  })
+
+  it('category_streak：连续不同类别叠伤害，重复清空', async () => {
+    getBase('enemy').hp = 1000
+    getBase('enemy').hp_max = 1000
+    getBase('enemy').attack = 0
+    await startBattle(() => 0.9)
+    await registerHook('float_mul', () => 1.0)
+    addDef('博采', {
+      name: '博采', delivery: 'instant', trigger: 'on_hit', action: 'category_streak', target: 'self',
+      action_args: { max: 6, per_stack: 0.1, stat: 'damage_out' }, category: 'buff',
+    })
+    addAbility('拳技', { id: '拳技', name: '拳技', type: 'active', power: 10, cost: 0, hits: 1, category: '拳法', battle_effects: [{ effect: '博采' }] })
+    addAbility('剑技', { id: '剑技', name: '剑技', type: 'active', power: 10, cost: 0, hits: 1, category: '刀剑', battle_effects: [{ effect: '博采' }] })
+    addAbility('腿技', { id: '腿技', name: '腿技', type: 'active', power: 10, cost: 0, hits: 1, category: '指腿', battle_effects: [{ effect: '博采' }] })
+    await playerAct('拳技')   // 首招：无加成 20
+    await playerAct('剑技')   // 第 1 层：+10% → 22
+    await playerAct('腿技')   // 第 2 层：+20% → 24
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    expect(st.combatants.enemy.hp).toBe(1000 - 66)
+  })
+
+  it('when_categories：只对匹配系别的攻击生效', async () => {
+    getBase('enemy').hp = 1000
+    getBase('enemy').hp_max = 1000
+    getBase('enemy').attack = 0
+    await startBattle(() => 0.9)
+    await registerHook('float_mul', () => 1.0)
+    apiSystem.callSync('combat', 'addZoneEffect', 'enemy', {
+      id: '撕裂', trigger: 'damage_mitigate', action: 'modify_stat', stat: 'damage_in',
+      value: { percent: -0.5 }, whenCategories: ['拳法'], duration: 'battle',
+    })
+    addAbility('拳技', { id: '拳技', name: '拳技', type: 'active', power: 10, cost: 0, hits: 1, category: '拳法' })
+    addAbility('剑技', { id: '剑技', name: '剑技', type: 'active', power: 10, cost: 0, hits: 1, category: '刀剑' })
+    await playerAct('拳技')   // 30
+    await playerAct('剑技')   // 20
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    expect(st.combatants.enemy.hp).toBe(1000 - 50)
+  })
+
+  it('mana_shield：1 点盾抵 2 点伤害', async () => {
+    await startBattle(() => 0.9)
+    await registerHook('float_mul', () => 1.0)
+    addDef('气盾', {
+      name: '气盾', delivery: 'instant', trigger: 'on_use', action: 'mana_shield', target: 'self',
+      action_args: { mp_percent: 1.0, hp_cap: 1.0, turns: 3 }, category: 'buff',
+    })
+    addAbility('气盾功', { id: '气盾功', name: '气盾功', type: 'active', attack: false, cost: 0, hits: 1, battle_effects: [{ effect: '气盾' }] })
+    await playerAct('气盾功')
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    expect(st.combatants.player.hp).toBe(100)
+    expect(st.combatants.player.mp).toBe(0)
+    expect(st.combatants.player.effects.find((e: any) => e.action === 'mana_shield').pool).toBe(35)
+  })
+
+  it('copy_skill：复制目标一个主动技能并可施展', async () => {
+    getBase('enemy').hp = 200
+    getBase('enemy').hp_max = 200
+    await startBattle(() => 0.9)
+    await registerHook('float_mul', () => 1.0)
+    apiSystem.callSync('combat', 'addZoneEffect', 'player', {
+      id: 'copy', trigger: 'on_hit', action: 'copy_skill', target: 'enemy', duration: 'battle',
+    })
+    await playerAct(null)
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    const copied = st.combatants.player.copiedSkills as Record<string, number>
+    const copiedId = '三连击'
+    expect(copied[copiedId]).toBe(1)
+    const r = await playerAct('三连击')
+    expect(r.hits).toBe(3)
+  })
+
+  it('phoenix_egg：首次死亡化为蛋，蛋再死则真死', async () => {
+    await startBattle(() => 0.9)
+    apiSystem.callSync('combat', 'addZoneEffect', 'player', {
+      id: '涅槃', trigger: 'death', action: 'phoenix_egg', duration: 'battle', category: 'buff',
+    })
+    await apiSystem.call('combat', 'applyDamage', 'player', 200)
+    let st = apiSystem.callSync('combat', 'getCombatState')
+    expect(st.combatants.player.dead).toBe(false)
+    expect(st.combatants.player.hp).toBe(15)
+    expect(st.combatants.player.effects.some((e: any) => e.action === 'phoenix_hatch')).toBe(true)
+    await apiSystem.call('combat', 'applyDamage', 'player', 200)
+    st = apiSystem.callSync('combat', 'getCombatState')
+    expect(st.combatants.player.dead).toBe(true)
+    expect(st.combatants.player.effects.some((e: any) => e.action === 'phoenix_hatch')).toBe(false)
+  })
+
+  it('phoenix_hatch：最后一回合孵化并给浴火 BUFF', async () => {
+    await startBattle(() => 0.9)
+    apiSystem.callSync('combat', 'addZoneEffect', 'enemy', {
+      id: '涅槃', trigger: 'turn_start', action: 'phoenix_hatch', duration: { turns: 1 }, category: 'neutral',
+    })
+    await playerAct(null)
+    const st = apiSystem.callSync('combat', 'getCombatState')
+    expect(st.combatants.enemy.effects.some((e: any) => e.id === '浴火')).toBe(true)
   })
 })

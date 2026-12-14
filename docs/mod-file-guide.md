@@ -96,7 +96,7 @@
 | 能力名（key） | — | ✅ | 角色数据 `abilities = { "吐纳术" = 3 }` 前必须定义 |
 | `name` / `description` | string | — | 显示名/说明 |
 | `type` | string | — | `active`（主动）/ `passive`（被动） |
-| `category` | string | — | **主动技能**的系别（七系：拳掌/指腿/刀剑/奇兵/暗毒/气功/异术）——伤害公式读它 |
+| `category` | string | — | **主动技能**的系别（八系：拳法/掌法/指腿/刀剑/奇兵/暗毒/气功/异术）——伤害公式读它 |
 | `passive_kind` | string | — | **被动技能**的类别（四类：内功/护体/轻功/异术）——角色面板四栏与按类别查询读它 |
 | `max_level` | number | — | 0 = 无等级能力；>0 = 升级能力（存 {level, xp}） |
 | `tags` | string[] | — | 自由标签（**横切分类**，如 combat_active/sword；系别与被动类别不走标签） |

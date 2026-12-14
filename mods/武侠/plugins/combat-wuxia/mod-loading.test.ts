@@ -7,7 +7,7 @@ import { entitySystem } from '../../../../src/core/entity-system'
 
 const WUXIA_STATS = {
   力道: 100, 根骨: 50, 定力: 30, 灵敏: 80, 福缘: 20, 悟性: 30,
-  拳掌系数: 50, 轻功系数: 50, 轻灵: 40, 厚重: 40, 巧技: 30, 毒功: 40,
+  拳法系数: 50, 掌法系数: 50, 轻功系数: 50, 轻灵: 40, 厚重: 40, 巧技: 30, 毒功: 40,
 }
 
 function registerFighters(): void {

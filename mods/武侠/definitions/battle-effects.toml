@@ -427,3 +427,638 @@ merge = "stack"
 category = "debuff"
 level_names = ["破绽", "破绽 II", "破绽 III", "破绽 IV", "破绽 V"]
 
+# ════════════════════════════════════════════════════════════════════════
+# 增补（2026-12）：已有动作的条目 + 心神/蓄力/武器/组合技
+# 技能引用写法不变：battle_effects = [{ effect = "名", chance = 0.3, … }]
+# ════════════════════════════════════════════════════════════════════════
+
+# ── E. 已有动作的库条目 ────────────────────────────────────────────────
+
+# 反震：受击时把待结算伤害的一部分反弹给攻击者（护体/斗转星移类）
+[effects."反震"]
+name = "反震"
+description = "受击时把 50% 待结算伤害反弹给攻击者，持续 3 回合"
+delivery = "zone"
+target = "self"
+apply_at = "on_use"
+action = "reflect"
+settle = "damage_mitigate"
+value = { percent = 0.5 }
+duration = { turns = 3 }
+category = "buff"
+
+# 以柔克刚：取消本次伤害；技能行可给 skill = "反击技能" 顺便反击
+[effects."以柔克刚"]
+name = "以柔克刚"
+description = "受击时取消本次伤害（可指定反击技能），持续 3 回合"
+delivery = "zone"
+target = "self"
+apply_at = "on_use"
+action = "cancel"
+settle = "damage_on_target"
+priority = 10
+duration = { turns = 3 }
+category = "buff"
+
+# 吸内力上限：命中后永久吸取敌人内力上限（结束战斗回写实体）
+[effects."吸内力上限"]
+name = "吸内力上限"
+description = "命中后吸取敌人 20 点内力上限（永久）"
+delivery = "instant"
+trigger = "on_hit"
+action = "leech_mp_max"
+value = { flat = 20 }
+target = "enemy"
+category = "buff"
+
+# 属性增益：本场战斗某项属性 +20；技能行可写 attr = "属性名" 覆盖默认力道
+[effects."属性增益"]
+name = "属性增益"
+description = "本场战斗属性 +20（默认力道；技能行可用 attr 覆盖）"
+delivery = "zone"
+target = "self"
+action = "modify_attribute"
+attr = "力道"
+value = { flat = 20 }
+duration = "battle"
+category = "buff"
+
+# ── F. 心神 / 控制 ─────────────────────────────────────────────────────
+
+# 心神不宁：命中后降低敌人命中点数
+[effects."心神不宁"]
+name = "心神不宁"
+description = "命中 -10 点，持续 5 回合"
+delivery = "zone"
+target = "enemy"
+action = "modify_stat"
+stat = "hit_bonus"
+value = { flat = -10 }
+chance = 0.3
+category = "debuff"
+
+# 恐惧：降低敌人伤害输出（倍率制）
+[effects."恐惧"]
+name = "恐惧"
+description = "伤害输出 -20%，持续 5 回合"
+delivery = "zone"
+target = "enemy"
+action = "modify_stat"
+stat = "damage_out"
+value = { percent = -0.2 }
+chance = 0.3
+category = "debuff"
+
+# 摄魂：夺其神志，跳过下一次行动（触发即消）
+[effects."摄魂"]
+name = "摄魂"
+description = "无法行动一次（触发即消）"
+delivery = "zone"
+target = "enemy"
+action = "action_block"
+settle = "action_pre"
+uses = 1
+chance = 0.2
+category = "debuff"
+
+# 加速 / 凝神：与「缓慢」「心神不宁」对称的 BUFF
+[effects."加速"]
+name = "加速"
+description = "先攻 +10，持续 5 回合"
+delivery = "zone"
+target = "self"
+apply_at = "on_use"
+action = "modify_channel"
+channel = "先攻"
+value = { flat = 10 }
+duration = { turns = 5 }
+category = "buff"
+
+[effects."凝神"]
+name = "凝神"
+description = "命中 +10 点，持续 5 回合"
+delivery = "zone"
+target = "self"
+apply_at = "on_use"
+action = "modify_stat"
+stat = "hit_bonus"
+value = { flat = 10 }
+duration = { turns = 5 }
+category = "buff"
+
+# 驱散 / 解穴：清除路径（敌方增益 / 自身控制）
+[effects."驱散"]
+name = "驱散"
+description = "清除敌人身上的增益状态"
+delivery = "instant"
+trigger = "on_hit"
+action = "dispel"
+target = "enemy"
+value = { flat = 0 }
+action_args = { category = "buff" }
+category = "neutral"
+
+[effects."解穴"]
+name = "解穴"
+description = "解除自身的封穴/摄魂类控制"
+delivery = "instant"
+trigger = "on_use"
+action = "dispel"
+target = "self"
+value = { flat = 0 }
+action_args = { category = "debuff", effect_ids = ["封穴", "摄魂"] }
+category = "buff"
+
+# ── G. 蓄力 / 架势 ─────────────────────────────────────────────────────
+
+# 蓄力：本回合内该段武功威力 +50%（覆盖本回合全部段，回合结束到期）
+[effects."蓄力"]
+name = "蓄力"
+description = "本回合武功威力 +50%（用后生效，回合结束到期）"
+delivery = "zone"
+target = "self"
+apply_at = "on_use"
+action = "modify_channel"
+channel = "武功威力"
+settle = "attack_pre"
+value = { percent = 0.5 }
+duration = { turns = 1 }
+category = "buff"
+
+# 聚气：本回合风格系数 +20%
+[effects."聚气"]
+name = "聚气"
+description = "本回合风格系数 +20%（用后生效，回合结束到期）"
+delivery = "zone"
+target = "self"
+apply_at = "on_use"
+action = "modify_channel"
+channel = "风格系数"
+settle = "attack_pre"
+value = { percent = 0.2 }
+duration = { turns = 1 }
+category = "buff"
+
+# 守势：3 回合减伤 20%
+[effects."守势"]
+name = "守势"
+description = "减伤 20%，持续 3 回合"
+delivery = "zone"
+target = "self"
+apply_at = "on_use"
+action = "modify_stat"
+stat = "damage_in"
+value = { percent = 0.2 }
+duration = { turns = 3 }
+category = "buff"
+
+# 攻势：3 回合伤害 +20%
+[effects."攻势"]
+name = "攻势"
+description = "伤害 +20%，持续 3 回合"
+delivery = "zone"
+target = "self"
+apply_at = "on_use"
+action = "modify_stat"
+stat = "damage_out"
+value = { percent = 0.2 }
+duration = { turns = 3 }
+category = "buff"
+
+# 疾行：3 回合先攻 +20
+[effects."疾行"]
+name = "疾行"
+description = "先攻 +20，持续 3 回合"
+delivery = "zone"
+target = "self"
+apply_at = "on_use"
+action = "modify_channel"
+channel = "先攻"
+value = { flat = 20 }
+duration = { turns = 3 }
+category = "buff"
+
+# ── H. 武器 ───────────────────────────────────────────────────────────
+
+# 缴械：临时把敌人武器基础压到 0（modify_attribute → 属性有效值层；战斗结束撤销）
+[effects."缴械"]
+name = "缴械"
+description = "敌人武器基础变为 0，持续 3 回合"
+delivery = "zone"
+target = "enemy"
+action = "modify_attribute"
+attr = "武器基础"
+value = { set = 0 }
+duration = { turns = 3 }
+category = "debuff"
+
+# 武器依赖：条件词表写法示例（库条目本身不挂效果，条件由技能行引用时写）
+# condition = "self_attr:武器基础>=1"
+
+# ── I. 组合技 / 额外行动 / 护盾 / 架势切换 ────────────────────────────
+
+# 组合技·接续：命中后接续施展另一招（技能行必须写 skill = "技能 id"；不递归、照常扣内力）
+[effects."组合技·接续"]
+name = "组合技·接续"
+description = "命中后接续施展技能行指定的另一招（不递归，照常扣内力）"
+delivery = "instant"
+trigger = "on_hit"
+action = "trigger_skill"
+target = "enemy"
+category = "buff"
+
+# 额外行动：本回合结束后再行动一次（每轮上限 2 次）
+[effects."额外行动"]
+name = "额外行动"
+description = "本回合结束后额外行动一次（每轮上限 2 次）"
+delivery = "instant"
+trigger = "action_end"
+action = "extra_action"
+target = "self"
+category = "buff"
+
+# 护体气墙：吸收上限 20% 气血的伤害，持续 3 回合
+[effects."护体气墙"]
+name = "护体气墙"
+description = "吸收 20% 气血上限的伤害，持续 3 回合"
+delivery = "zone"
+target = "self"
+apply_at = "on_use"
+action = "shield"
+value = { percent = 0.2 }
+duration = { turns = 3 }
+category = "buff"
+
+# 架势：两种常驻姿态（本场有效）；切换时先用「清空架势」再挂新的
+[effects."架势·攻"]
+name = "架势·攻"
+description = "伤害 +15%（本场有效）"
+delivery = "zone"
+target = "self"
+apply_at = "on_use"
+action = "modify_stat"
+stat = "damage_out"
+value = { percent = 0.15 }
+duration = "battle"
+category = "buff"
+
+[effects."架势·守"]
+name = "架势·守"
+description = "减伤 15%（本场有效）"
+delivery = "zone"
+target = "self"
+apply_at = "on_use"
+action = "modify_stat"
+stat = "damage_in"
+value = { percent = 0.15 }
+duration = "battle"
+category = "buff"
+
+# 清空架势：技能先引用本条（清掉两种架势），再挂新的架势
+[effects."清空架势"]
+name = "清空架势"
+description = "清除自己身上的架势（攻/守）"
+delivery = "instant"
+trigger = "on_use"
+action = "dispel"
+target = "self"
+value = { flat = 0 }
+action_args = { category = "buff", effect_ids = ["架势·攻", "架势·守"] }
+category = "neutral"
+
+# 蓄劲：常驻威力加成，层数由「越战越强」等成长效果累加（growth 放大）
+[effects."蓄劲"]
+name = "蓄劲"
+description = "武功威力 +5%（每层再 +5%，上限 10 层）"
+delivery = "zone"
+target = "self"
+apply_at = "on_use"
+action = "modify_channel"
+channel = "武功威力"
+settle = "attack_pre"
+value = { percent = 0.05 }
+growth = 1.0
+merge = "stack"
+max_stack = 10
+duration = "battle"
+category = "buff"
+
+# 越战越强：每次攻击结束让「蓄劲」层数 +1（成长类计数器）
+[effects."越战越强"]
+name = "越战越强"
+description = "每次攻击结束让【蓄劲】+1 层（成长类）"
+delivery = "instant"
+trigger = "attack_end"
+action = "grow_effect"
+target = "self"
+value = { flat = 1 }
+action_args = { effect_id = "蓄劲" }
+category = "buff"
+
+# ── J. 天赋库常用条目（talents.toml 引用）──────────────────────────────
+
+# 反击：受击时按概率以普通攻击反击（action_args.chance 缺省 1）
+[effects."反击"]
+name = "反击"
+description = "受击时 25% 几率以普通攻击反击"
+delivery = "zone"
+target = "self"
+action = "counter"
+settle = "damage_mitigate"
+action_args = { chance = 0.25 }
+duration = "battle"
+category = "buff"
+
+# 免费复读：行动结束时有概率不耗内力再施展一次本招（可递归；深度上限兜底）
+[effects."免费复读"]
+name = "免费复读"
+description = "行动结束时有 20% 几率不耗内力再施展一次本招（可递归）"
+delivery = "zone"
+target = "self"
+action = "repeat"
+settle = "action_end"
+chance = 0.2
+action_args = { free = true, chance = 0.2 }
+duration = "battle"
+category = "buff"
+
+# 吸血·刀剑：刀剑类攻击命中后按实际伤害回血（when_category 过滤）
+[effects."吸血·刀剑"]
+name = "吸血·刀剑"
+description = "刀剑类攻击命中后回复本次实际伤害的 20% 气血"
+delivery = "instant"
+trigger = "attack_end"
+action = "leech_hp_from_damage"
+value = { percent = 0.2 }
+target = "self"
+when_category = "刀剑"
+category = "buff"
+
+# 燃血：以 3% 最大气血换取等额基础伤害（至少留 1 点气血）
+[effects."燃血"]
+name = "燃血"
+description = "以 3% 最大气血换取等额基础伤害（不会致死）"
+delivery = "instant"
+trigger = "attack_pre"
+action = "blood_pact"
+target = "self"
+value = { percent = 0.03 }
+action_args = { channel = "其他加成" }
+category = "buff"
+
+# 天心难测：本次攻击的浮动系数在 0.1~2 之间随机
+[effects."天心难测"]
+name = "天心难测"
+description = "本次攻击的浮动系数在 0.1~2 之间随机"
+delivery = "instant"
+trigger = "attack_pre"
+action = "random_channel"
+target = "self"
+action_args = { channel = "浮动系数", min = 0.1, max = 2 }
+category = "neutral"
+
+# 封招：命中后封住目标一个已学主动技能 5 回合
+[effects."封招"]
+name = "封招"
+description = "命中后封住目标一个已学主动技能 5 回合"
+delivery = "instant"
+trigger = "on_hit"
+action = "disable_skill"
+target = "enemy"
+action_args = { turns = 5 }
+category = "debuff"
+
+# ── K. 第二批天赋条目 ─────────────────────────────────────────────────
+
+# 洞若观火：命中后给敌人挂 3 层破绽（整场）
+[effects."洞若观火·印"]
+name = "洞若观火·印"
+description = "受到伤害 +70%（3 层破绽），持续整场"
+delivery = "zone"
+target = "enemy"
+action = "modify_stat"
+stat = "damage_in"
+value = { percent = -0.35 }
+growth = 0.5
+merge = "stack"
+max_stack = 3
+duration = "battle"
+category = "debuff"
+
+[effects."洞若观火"]
+name = "洞若观火"
+description = "命中后给敌人挂上 3 层破绽（整场）"
+delivery = "instant"
+trigger = "on_hit"
+action = "mount_by_id"
+target = "enemy"
+action_args = { effect_id = "洞若观火·印" }
+category = "debuff"
+
+# 万法不侵：气血低于 50% 时获得 1 回合无敌（每场一次）
+[effects."万法不侵·护"]
+name = "万法不侵·护"
+description = "1 回合内免疫伤害"
+delivery = "zone"
+target = "self"
+action = "modify_channel"
+channel = "最终伤害"
+value = { set = 0 }
+duration = { turns = 1 }
+category = "buff"
+
+[effects."万法不侵"]
+name = "万法不侵"
+description = "气血低于 50% 时免疫伤害 1 回合（每场一次）"
+delivery = "zone"
+target = "self"
+action = "mount_by_id"
+settle = "turn_start"
+action_args = { effect_id = "万法不侵·护", turns = 1 }
+condition = "self_hp_below:0.5"
+uses = 1
+duration = "battle"
+category = "buff"
+
+# 回光返照：气血低于 10% 时，5 回合内受伤化为治疗（每场一次）
+[effects."回光返照·护"]
+name = "回光返照·护"
+description = "受到攻击时化为治疗（单次上限 30% 最大气血）"
+delivery = "zone"
+target = "self"
+action = "convert_damage"
+settle = "damage_on_target"
+value = { percent = 0.3 }
+priority = 20
+duration = { turns = 5 }
+category = "buff"
+
+[effects."回光返照"]
+name = "回光返照"
+description = "气血低于 10% 时，5 回合内受伤化为治疗（每场一次）"
+delivery = "zone"
+target = "self"
+action = "mount_by_id"
+settle = "turn_start"
+action_args = { effect_id = "回光返照·护", turns = 5 }
+condition = "self_hp_below:0.1"
+uses = 1
+duration = "battle"
+category = "buff"
+
+# 以静制动：命中后敌人伤害 -50%，自己攻击后 3 回合不能攻击
+[effects."以静制动·敌"]
+name = "以静制动·敌"
+description = "伤害输出 -50%，持续 3 回合"
+delivery = "zone"
+target = "enemy"
+action = "modify_stat"
+stat = "damage_out"
+value = { percent = -0.5 }
+duration = { turns = 3 }
+category = "debuff"
+
+[effects."以静制动·施"]
+name = "以静制动·施"
+description = "命中后使敌人伤害 -50%（3 回合）"
+delivery = "instant"
+trigger = "on_hit"
+action = "mount_by_id"
+target = "enemy"
+action_args = { effect_id = "以静制动·敌", turns = 3 }
+category = "debuff"
+
+# 静守 marker：驻留期间不能进行攻击类行动
+[effects."静守"]
+name = "静守"
+description = "无法进行攻击类行动"
+delivery = "zone"
+target = "self"
+action = "seal_attack"
+duration = { turns = 3 }
+category = "neutral"
+
+[effects."以静制动·静"]
+name = "以静制动·静"
+description = "攻击后静守 3 回合（不能攻击）"
+delivery = "instant"
+trigger = "attack_end"
+action = "mount_by_id"
+target = "self"
+action_args = { effect_id = "静守", turns = 3 }
+category = "neutral"
+
+# 金刚怒目：首次行动时进入 5 回合形态，四项属性 +25%
+[effects."金刚怒目"]
+name = "金刚怒目"
+description = "首次行动时进入 5 回合怒目形态：力道/灵敏/根骨/定力 +25%"
+delivery = "zone"
+target = "self"
+action = "form"
+settle = "turn_start"
+action_args = { attrs = ["力道", "灵敏", "根骨", "定力"], percent = 0.25, turns = 5 }
+uses = 1
+duration = "battle"
+category = "buff"
+
+# 三叠浪：每第三次命中，本次伤害 +20%
+[effects."三叠浪"]
+name = "三叠浪"
+description = "每第三次命中，本次伤害 +20%"
+delivery = "instant"
+trigger = "on_hit"
+action = "combo"
+target = "self"
+action_args = { key = "三叠浪", threshold = 3, stat = "damage_out", value = { percent = 0.2 } }
+category = "buff"
+
+# ── L. 第三批天赋条目 ─────────────────────────────────────────────────
+
+# 一剑封喉：暴击时按权重随机暴击倍率（1.5/2/3/4/6）
+[effects."一剑封喉"]
+name = "一剑封喉"
+description = "暴击时，暴击倍率按权重随机（1.5/2/3/4/6）"
+delivery = "instant"
+trigger = "damage_crit"
+action = "random_channel"
+target = "self"
+action_args = { stat = "crit_mul", values = [
+  { value = 0, weight = 60 },
+  { value = 0.5, weight = 25 },
+  { value = 1.5, weight = 10 },
+  { value = 2.5, weight = 4 },
+  { value = 4.5, weight = 1 },
+] }
+category = "buff"
+
+# 博采众长：连续使用不同类别的武功叠层
+[effects."博采众长"]
+name = "博采众长"
+description = "连续使用不同类别的武功：每类 +10% 伤害（最多 6 层），重复类别清空"
+delivery = "instant"
+trigger = "on_hit"
+action = "category_streak"
+target = "self"
+action_args = { max = 6, per_stack = 0.1, stat = "damage_out" }
+category = "buff"
+
+# 撕裂：受拳法/掌法/指腿攻击时受伤加深（5 层 = +50%）
+[effects."撕裂"]
+name = "撕裂"
+description = "受到拳法/掌法/指腿攻击时伤害加深（每层 +10%，最多 5 层），持续 5 回合"
+delivery = "zone"
+target = "enemy"
+action = "modify_stat"
+settle = "damage_mitigate"
+stat = "damage_in"
+value = { percent = -0.1 }
+growth = 1.0
+merge = "stack"
+max_stack = 5
+when_categories = ["拳法", "掌法", "指腿"]
+duration = { turns = 5 }
+category = "debuff"
+
+[effects."撕天排云·施"]
+name = "撕天排云·施"
+description = "拳法/掌法/指腿命中时给敌人叠一层撕裂"
+delivery = "instant"
+trigger = "on_hit"
+action = "mount_by_id"
+target = "enemy"
+action_args = { effect_id = "撕裂" }
+when_categories = ["拳法", "掌法", "指腿"]
+category = "debuff"
+
+# 化气为盾：消耗 25% 最大内力凝盾（1 点盾抵 2 点伤害，上限 20% 气血）
+[effects."化气为盾"]
+name = "化气为盾"
+description = "消耗 25% 最大内力凝成护盾（1 点盾抵 2 点伤害，吸收上限 20% 气血），持续 3 回合"
+delivery = "instant"
+trigger = "on_use"
+action = "mana_shield"
+target = "self"
+action_args = { mp_percent = 0.25, hp_cap = 0.2, turns = 3 }
+category = "buff"
+
+# 移花接木：命中后复制目标一个主动技能（本场可用）
+[effects."移花接木"]
+name = "移花接木"
+description = "命中后复制目标一个主动技能，本场可用"
+delivery = "instant"
+trigger = "on_hit"
+action = "copy_skill"
+target = "enemy"
+category = "buff"
+
+# 涅槃：死亡时化为蛋，3 回合后重生（蛋破则真死）
+[effects."涅槃"]
+name = "涅槃"
+description = "死亡时化为蛋：3 回合后重生（蛋破则真死）"
+delivery = "zone"
+target = "self"
+action = "phoenix_egg"
+settle = "death"
+duration = "battle"
+category = "buff"
+

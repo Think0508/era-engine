@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   BASE_HIT_RATE, HIT_K, aimValue, applyChannel, computeDefaultAttack, computeHitRate, computePoisonBase,
-  computePoisonDot, computeStandardDamage, defenseBase, masteryCoefficient, powerCurve,
+  computePoisonDot, computeStandardDamage, defenseBase, lostHpInitiative, masteryCoefficient, powerCurve,
   styleCoefficient, styleScores, SKILL_STYLE_KEYS,
 } from './formula'
 import { applyChannel as baseApplyChannel } from '../../../../src/plugins/combat-base/formula-channels'
@@ -235,5 +235,19 @@ describe('formula：与 combat-base 通用通道实现语义一致', () => {
       { base: -3, mod: { flat: 3, percent: 1 } },
     ]
     for (const c of cases) expect(applyChannel(c.base, c.mod)).toBe(baseApplyChannel(c.base, c.mod))
+  })
+})
+
+describe('失血先攻（动态先攻）', () => {
+  it('只换算带 lostHpScale 的「先攻」修正，按失血比例缩放', () => {
+    const mods = [
+      { channel: '先攻', percent: 0.75, lostHpScale: true },
+      { channel: '先攻', percent: 0.5 },
+      { channel: '防御', percent: 1, lostHpScale: true },
+    ]
+    expect(lostHpInitiative(mods, 0)).toEqual({ flat: 0, percent: 0 })
+    expect(lostHpInitiative(mods, 0.5)).toEqual({ flat: 0, percent: 0.375 })
+    expect(lostHpInitiative(mods, 1)).toEqual({ flat: 0, percent: 0.75 })
+    expect(lostHpInitiative(undefined, 1)).toEqual({ flat: 0, percent: 0 })
   })
 })

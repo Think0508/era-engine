@@ -9,7 +9,7 @@ import {
   addOverlays, callHookAsync, channelBagOf, getCharName, getFormulaCount, getFormulasSince,
   recordFormula, resolveSkillCost, runFormulaHook,
 } from './runtime'
-import { getSkillLevel } from './combatant'
+import { getSkillLevel, recalcStats } from './combatant'
 import { zeroOverlay, zeroStats } from './effect-instance'
 import { getCurrentCombat } from './combat-state'
 import { checkBattleEnd, endCombat } from './lifecycle'
@@ -46,6 +46,9 @@ async function performAction(
   const actor = combat.combatants.get(actorId)
   if (!actor || actor.dead) return 'retry'
 
+  // 涅槃之蛋：蛋期间无法行动（回合循环会自动跳过；这里是保险）
+  if (actor.zone.some(z => z.action === 'phoenix_hatch')) return 'retry'
+
   if (choice.type === 'flee') {
     await endCombat('', 'fled')
     return 'fled'
@@ -66,6 +69,19 @@ async function performAction(
       source: 'combat-base', severity: 'warning',
       message: `技能 '${skillId}' 不存在，行动被拒绝`,
     })
+    return 'retry'
+  }
+  // 封招（disable_skill）：该技能被 marker 封住时不可施展（不扣内力）
+  if (skillId && actor.zone.some(z => z.action === 'disable_skill' && z.actionArgs?.skill_id === skillId)) {
+    narrativeLog.write(`${getCharName(actorId)} 的【${skillDef?.name ?? skillId}】被封住，无法施展`, 'combat', 'combat-base')
+    return 'retry'
+  }
+  // 攻击技判定（在静守检查前求值；后续攻击分支复用同一个值，不重复调钩子）
+  const isAttack = (await callHookAsync('is_attack_skill', { skill: skillDef }))
+    ?? (typeof skillDef?.power === 'number')
+  // 静守（seal_attack marker）：攻击类行动不可用（增益/道具不受影响）
+  if ((!skillId || isAttack) && actor.zone.some(z => z.action === 'seal_attack')) {
+    narrativeLog.write(`${getCharName(actorId)} 静守不出，无法攻击`, 'combat', 'combat-base')
     return 'retry'
   }
   // 消耗校验（默认攻击无消耗；技能未写 cost 时由蓝耗提供者按品级给）
@@ -100,13 +116,12 @@ async function performAction(
   const result: any = { damage: 0, hits: 0, crits: 0 }
 
   // on_use 效果（蓄势类：蛤蟆功）
-  await runPhase(combat, 'on_use', actor, makePhaseCtx(combat, null, actor, actor, { skillDef, skillLevel }))
+  // defender 传本次选择的目标：ally 型增益（治疗）要落到队友而不是施术者自己。
+  await runPhase(combat, 'on_use', actor, makePhaseCtx(combat, null, actor, combat.combatants.get(targetId) ?? actor, { skillDef, skillLevel }))
   if (!getCurrentCombat()) return 'retry'
   combat.depthBudget = MAX_JOB_DEPTH
 
   // 有 power（或子插件判定为攻击技）= 攻击技；否则 = 增益/架势技（本回合不攻击）
-  const isAttack = (await callHookAsync('is_attack_skill', { skill: skillDef }))
-    ?? (typeof skillDef?.power === 'number')
   if (skillDef && isAttack) {
     const totals = await battleRunAction(actorId, skillId, targetId, skillLevel)
     result.damage = totals.damage
@@ -117,6 +132,9 @@ async function performAction(
     result.damage = totals.damage
     result.hits = totals.hits
     result.crits = totals.crits
+  } else {
+    // 增益/架势技没有攻击作业，但整招结束相位仍应发生（extra_action 等挂在这里）
+    await runPhase(combat, 'action_end', actor, makePhaseCtx(combat, null, actor, combat.combatants.get(targetId) ?? actor, { skillDef, skillLevel }))
   }
   result.formulas = getFormulasSince(formulaStart)
 
@@ -490,10 +508,41 @@ export async function applyDamageTo(
 ): Promise<number> {
   void opts
   if (damage <= 0 || target.dead) return 0
+  // 护盾先行吸收（zone 型条目 action = shield；pool 由 mountInstance 初始化）
+  let incoming = Math.round(damage)
+  for (let i = target.zone.length - 1; i >= 0 && incoming > 0; i--) {
+    const z = target.zone[i]
+    if (z.action !== 'shield' || !z.pool || z.pool <= 0) continue
+    const absorbed = Math.min(z.pool, incoming)
+    z.pool -= absorbed
+    incoming -= absorbed
+    narrativeLog.write(`【${z.displayName ?? z.id}】吸收了 ${absorbed} 点伤害（剩余 ${z.pool}）`, 'combat', 'combat-base')
+    if (z.pool <= 0) target.zone.splice(i, 1)
+  }
+  // 化气为盾（action = mana_shield）：1 点池抵 2 点伤害
+  if (incoming > 0) {
+    const ms = target.zone.find(z => z.action === 'mana_shield' && (z.pool ?? 0) > 0)
+    if (ms && ms.pool) {
+      const poolCost = Math.ceil(incoming / 2)
+      if (poolCost <= ms.pool) {
+        ms.pool -= poolCost
+        narrativeLog.write(`【化气为盾】以 ${poolCost} 点气盾化去 ${incoming} 点伤害（剩余 ${ms.pool}）`, 'combat', 'combat-base')
+        incoming = 0
+      } else {
+        const absorbed = ms.pool * 2
+        incoming = Math.max(0, incoming - absorbed)
+        narrativeLog.write(`【化气为盾】破碎，化去 ${absorbed} 点伤害`, 'combat', 'combat-base')
+        ms.pool = 0
+      }
+      if (ms.pool <= 0) target.zone.splice(target.zone.indexOf(ms), 1)
+    }
+  }
+  if (incoming !== Math.round(damage)) recalcStats(target)
+  if (incoming <= 0) return 0
   const prev = target.hp
-  target.hp = Math.max(0, target.hp - Math.round(damage))
+  target.hp = Math.max(0, target.hp - incoming)
   const dealt = prev - target.hp
-  narrativeLog.write(`${getCharName(target.entityId)} 受到 ${Math.round(damage)} 点伤害（HP: ${prev}→${target.hp}）`, 'combat', 'combat-base')
+  narrativeLog.write(`${getCharName(target.entityId)} 受到 ${incoming} 点伤害（HP: ${prev}→${target.hp}）`, 'combat', 'combat-base')
   if (target.hp <= 0 && !target.dead) {
     target.dead = true
     // 死亡相位（神照经等复活，优先于一切）

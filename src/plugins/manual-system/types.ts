@@ -48,7 +48,7 @@ export interface ManualTierDef {
 }
 
 export interface ManualTierTable {
-  category_attrs?: Record<string, string>   // 武功类别 → 系数属性名（拳掌 = "拳掌系数"）
+  category_attrs?: Record<string, string>   // 武功类别 → 系数属性名（拳法 = "拳法系数"）
   tiers?: Record<string, ManualTierDef>
 }
 

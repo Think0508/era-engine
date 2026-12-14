@@ -562,7 +562,7 @@ ctx.api.call('combat', 'setRng', rng)                          // → void（注
 
 ```typescript
 ctx.api.call('combat-wuxia', 'getSnapshot', charId)           // → 六维/系数/风格/防御面板
-ctx.api.call('combat-wuxia', 'getUsableSkills', charId)       // → 可用主动技（七系过滤）
+ctx.api.call('combat-wuxia', 'getUsableSkills', charId)       // → 可用主动技（八系过滤）
 ctx.api.call('combat-wuxia', 'getAbilitiesByTag', charId, tag)// → {id, level}[]（只按 tags；类别不走标签）
 ctx.api.call('combat-wuxia', 'getPassivesByKind', charId, kind) // → {id, level}[]（被动类别：内功/护体/轻功/异术）
 ctx.api.call('combat-wuxia', 'getChannels')                   // → 武侠通道清单（先攻/命中率/…）

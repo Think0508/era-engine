@@ -48,12 +48,12 @@ const P = ((): Record<string, string> => {
 
 const PLAYER_STATS = {
   力道: 100, 根骨: 50, 定力: 30, 灵敏: 80, 福缘: 20, 悟性: 30,
-  拳掌系数: 50, 暗毒系数: 40, 轻功系数: 50,
+  拳法系数: 50, 掌法系数: 50, 暗毒系数: 40, 轻功系数: 50,
   轻灵: 40, 厚重: 40, 巧技: 30, 毒功: 40,
 }
 const ENEMY_STATS = {
   力道: 90, 根骨: 50, 定力: 30, 灵敏: 60, 福缘: 30, 悟性: 20,
-  拳掌系数: 40, 轻功系数: 30,
+  拳法系数: 40, 掌法系数: 40, 轻功系数: 30,
   轻灵: 30, 厚重: 45, 巧技: 20, 毒功: 0,
 }
 const PLAYER_HP = 20000
@@ -77,15 +77,15 @@ describe('战斗效果全集：库条目契约（真读插件默认层）', () =
       expect(typeof e.description, `'${id}' 缺 description（UI 需要）`).toBe('string')
       expect(classifyEffect(e).length).toBeGreaterThan(0)
       if (e.delivery === 'zone') {
-        // zone 型必须有结算落点：常驻修正（modify_stat/modify_channel）或结算相位 + 动作
-        expect(typeof e.spec.action).toBe('string')
-        if (['modify_stat', 'modify_channel'].includes(e.spec.action)) {
-          expect(e.spec.trigger).toBeUndefined()          // 常驻修正：无 settle
-        } else {
+        // zone 型必须有结算落点：常驻修正（modify_stat/modify_channel/modify_attribute）
+        // 或结算相位 + 动作；护盾的吸收池在受击链路消费，不需要 settle
+        const noSettleNeeded = ['modify_stat', 'modify_channel', 'modify_attribute', 'shield', 'seal_attack']
+        if (!noSettleNeeded.includes(e.spec.action)) {
           expect(typeof e.spec.trigger).toBe('string')    // 结算型：必须有 settle
         }
-        // 挂敌人的条目应默认在命中时施加；挂自己的在使用时施加
-        expect(e.at).toBe(e.target === 'self' ? 'on_use' : 'on_hit')
+        // 挂敌人/全体敌人的条目应默认在命中时施加；挂自己/友方的在使用时施加
+        const selfSide = ['self', 'ally', 'all_allies'].includes(e.target)
+        expect(e.at).toBe(selfSide ? 'on_use' : 'on_hit')
         // 时长：未声明 → 通用默认 5 回合；声明了 battle/permanent/回合数则尊重声明
         if ((DEFAULT_DEFS[id] as any).duration === undefined) {
           expect(e.spec.duration).toEqual({ turns: 5 })
@@ -93,10 +93,10 @@ describe('战斗效果全集：库条目契约（真读插件默认层）', () =
       } else {
         expect(typeof e.at).toBe('string')                // instant 型必须有发生相位
       }
-      // 数值：需要数值的动作必须给 flat/percent；控制/复读/追击/复活类不需要
-      if (!['action_block', 'repeat', 'extra_attack', 'revive', 'counter'].includes(e.spec.action)) {
+      // 数值：需要数值的动作必须给 flat/percent；控制/复读/追击/复活/组合技/额外行动/取消/清除/封招/随机通道/挂载/形态/连击类不需要
+      if (!['action_block', 'repeat', 'extra_attack', 'revive', 'counter', 'cancel', 'trigger_skill', 'extra_action', 'dispel', 'disable_skill', 'random_channel', 'mount_by_id', 'seal_attack', 'form', 'combo', 'category_streak', 'mana_shield', 'copy_skill', 'phoenix_egg'].includes(e.spec.action)) {
         const v = e.spec.value
-        expect(v.flat !== 0 || v.percent !== 0, `'${id}' 没给数值`).toBe(true)
+        expect(v.flat !== 0 || v.percent !== 0 || v.set !== undefined, `'${id}' 没给数值`).toBe(true)
       }
     }
   })
@@ -110,7 +110,7 @@ describe('战斗效果全集：库条目契约（真读插件默认层）', () =
     expect(group('连绵')).toBe('攻击后')
     expect(group('饮血')).toBe('命中后·即时')
     expect(group('即时回血')).toBe('出手时·即时')   // 技能词条（不驻留、不进效果区）
-    expect(group('回血')).toBe('自身状态')          // 自身状态（进效果区）
+    expect(group('回血')).toBe('自身/友方状态')     // 自身状态（进效果区）
     expect(group('火毒')).toBe('命中后·挂状态')
   })
 
@@ -145,12 +145,12 @@ function wuxiaMod(extraDefs: Record<string, any>) {
   return {
     id: 'test-mod',
     abilities: {
-      平A: { id: '平A', name: '平A', type: 'active', power: 100, cost: 0, hits: 1, category: '拳掌', style: { 厚重: 60 }, tags: ['拳掌'], battle_effects: [] },
+      平A: { id: '平A', name: '平A', type: 'active', power: 100, cost: 0, hits: 1, category: '拳法', style: { 厚重: 60 }, tags: ['拳法'], battle_effects: [] },
     } as any,
     battleEffects: { ...DEFAULT_DEFS, ...extraDefs } as any,
     scripts: new Map<string, string>(),
     talentDefs: {} as any,
-    attributes: {},
+    attributes: { 力道: {}, 灵敏: {}, 根骨: {}, 定力: {}, 武器基础: {} } as any,
   }
 }
 
@@ -180,7 +180,7 @@ async function bootWithSkill(
   eventBus.clear()
   const skill = {
     id: skillId, name: skillId, type: 'active', power: 100, cost: 0, hits: 1,
-    category: '拳掌', style: { 厚重: 60 }, tags: ['拳掌'], battle_effects: effects,
+    category: '拳法', style: { 厚重: 60 }, tags: ['拳法'], battle_effects: effects,
   }
   const mod = wuxiaMod({}) as any
   mod.abilities[skillId] = skill

@@ -1,0 +1,201 @@
+# 战斗天赋库（武侠 mod）
+#
+# 位置约定：天赋定义在本文件（talent-system 的数据层），
+# 天赋引用的“战斗效果”仍在 definitions/battle-effects.toml（combat-base 的数据层）。
+# 不在效果库里另开“天赋表”：天赋还有 gain/等级/关系/非战斗数值，属于 talent-system。
+#
+# 完整设计（含尚未落地的原型）见 era武侠资料/（设计）战斗天赋兼容性与平衡审计.md
+# 与（设计）效果品级与数值.md。
+# 命名：原型名只作来源记录；本文件用武侠风味名（对照表见审计文档第 10 节）。
+
+[talents]
+
+# ── 可直接落地（现有战斗原语）────────────────────────────────────────────
+
+# 心眼：通用暴击率 +20 点（combat_crit 的单位 = 点数）
+[talents."心眼"]
+name = "心眼"
+description = "看破敌招破绽，暴击率 +20 点。"
+max = 1
+tags = ["combat"]
+[[talents."心眼".modifiers]]
+formula = "combat_crit"
+plus = 20
+
+# 铜筋铁骨：受到的伤害 -60%（combat_in 的单位 = 比例）
+[talents."铜筋铁骨"]
+name = "铜筋铁骨"
+description = "筋骨如铁，受到的伤害降低 60%。"
+max = 1
+tags = ["combat"]
+[[talents."铜筋铁骨".modifiers]]
+formula = "combat_in"
+plus = 0.6
+
+# 刚柔并济：战斗中减伤 30%、力道 +20%（天赋常驻 = 整场）
+[talents."刚柔并济"]
+name = "刚柔并济"
+description = "刚柔相济，战斗中减伤 30%，力道 +20%。"
+max = 1
+tags = ["combat"]
+battle_effects = [
+  { effect = "护体", value = { percent = 0.3 } },
+  { effect = "属性增益", attr = "力道", value = { percent = 0.2 } },
+]
+
+# 后发制人：受击时 25% 几率以普通攻击反击
+[talents."后发制人"]
+name = "后发制人"
+description = "后发先至，受击时 25% 几率以普通攻击反击。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "反击" }]
+
+# 一气呵成：行动结束时有 20% 几率不耗内力再施展一次本招（可递归）
+[talents."一气呵成"]
+name = "一气呵成"
+description = "劲力不断，行动结束时有 20% 几率不耗内力再施展一次本招（可递归）。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "免费复读" }]
+
+# 血刀：刀剑类攻击命中后回复实际伤害的 20%
+[talents."血刀"]
+name = "血刀"
+description = "以血养刀，刀剑类攻击命中后回复实际伤害 20% 的气血。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "吸血·刀剑" }]
+
+# 破釜沉舟：每次攻击燃 3% 气血换等额伤害
+[talents."破釜沉舟"]
+name = "破釜沉舟"
+description = "每次攻击以 3% 最大气血换取等额基础伤害（不会致死）。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "燃血" }]
+
+# 天心难测：每次攻击的浮动系数在 0.1~2 之间随机
+[talents."天心难测"]
+name = "天心难测"
+description = "每次攻击的伤害浮动在 0.1~2 倍之间随机。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "天心难测" }]
+
+# 封招：命中后封住目标一个主动技能 5 回合（每场一次）
+[talents."封招"]
+name = "封招"
+description = "命中后封住目标一个主动技能 5 回合（每场一次）。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "封招", uses = 1 }]
+
+# 洞若观火：命中后给敌人挂 3 层破绽（整场）
+[talents."洞若观火"]
+name = "洞若观火"
+description = "命中后看破敌人破绽，使其受到伤害 +70%（整场）。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "洞若观火" }]
+
+# 万法不侵：气血低于 50% 时，获得 1 回合无敌（每场一次）
+[talents."万法不侵"]
+name = "万法不侵"
+description = "气血低于一半时，1 回合内免疫伤害（每场一次）。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "万法不侵" }]
+
+# 回光返照：气血低于 10% 时，5 回合内受伤化为治疗（每场一次）
+[talents."回光返照"]
+name = "回光返照"
+description = "气血低于一成时，5 回合内受到的攻击化为治疗（每场一次）。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "回光返照" }]
+
+# 以静制动：敌人伤害 -50%，自己攻击后 3 回合不能攻击
+[talents."以静制动"]
+name = "以静制动"
+description = "命中后敌人伤害 -50%（3 回合），但自己攻击后 3 回合不能攻击。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "以静制动·施" }, { effect = "以静制动·静" }]
+
+# 金刚怒目：首次行动时进入 5 回合形态，力道/灵敏/根骨/定力 +25%
+[talents."金刚怒目"]
+name = "金刚怒目"
+description = "首次行动时进入 5 回合怒目形态：力道、灵敏、根骨、定力 +25%。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "金刚怒目" }]
+
+# 三叠浪：每第三次命中，本次伤害 +20%
+[talents."三叠浪"]
+name = "三叠浪"
+description = "每第三次命中，本次伤害 +20%。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "三叠浪" }]
+
+# 一剑封喉：暴击 +15 点；暴击倍率按权重随机（1.5/2/3/4/6）
+[talents."一剑封喉"]
+name = "一剑封喉"
+description = "暴击率 +15 点；暴击时倍率按权重随机（1.5/2/3/4/6）。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "一剑封喉" }]
+[[talents."一剑封喉".modifiers]]
+formula = "combat_crit"
+plus = 15
+
+# 博采众长：连续使用不同类别武功，每类 +10% 伤害（最多 6 层）
+[talents."博采众长"]
+name = "博采众长"
+description = "连续使用不同类别的武功，每类 +10% 伤害（最多 6 层）；重复类别清空。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "博采众长" }]
+
+# 撕天排云：拳法/掌法/指腿命中时叠撕裂（每层 +10% 受这三系伤害，最多 5 层）
+[talents."撕天排云"]
+name = "撕天排云"
+description = "拳法/掌法/指腿命中时给敌人叠一层撕裂：受到这三系伤害 +10%/层（最多 5 层，5 回合）。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "撕天排云·施" }]
+
+# 困兽犹斗：失血越多先攻越高（满损耗时 +75%）
+[talents."困兽犹斗"]
+name = "困兽犹斗"
+description = "气血越低，先攻越高（按失血比例，最多 +75%）。"
+max = 1
+tags = ["combat"]
+[[talents."困兽犹斗".modifiers]]
+formula = "combat_initiative"
+multiply = 0.75
+
+# 化气为盾：消耗 25% 最大内力凝盾（1 点盾抵 2 点伤害，上限 20% 气血）
+[talents."化气为盾"]
+name = "化气为盾"
+description = "消耗 25% 最大内力凝成护盾：1 点盾抵 2 点伤害，吸收上限 20% 气血，持续 3 回合（每场一次）。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "化气为盾", uses = 1 }]
+
+# 移花接木：命中后复制目标一个主动技能（本场可用，每场一次）
+[talents."移花接木"]
+name = "移花接木"
+description = "命中后复制目标一个主动技能，本场可用（每场一次）。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "移花接木", uses = 1 }]
+
+# 浴火重生：死亡时化为蛋，3 回合后重生（蛋破则真死）
+[talents."浴火重生"]
+name = "浴火重生"
+description = "首次死亡时化为蛋：3 回合后以半血重生并获得 3 回合伤害 +30%；蛋破则真死。"
+max = 1
+tags = ["combat"]
+battle_effects = [{ effect = "涅槃" }]

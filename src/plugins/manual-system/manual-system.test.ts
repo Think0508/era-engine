@@ -80,7 +80,7 @@ beforeEach(() => {
     id: 'player_01',
     name: '主角',
     template: 'hero',
-    base: { 经验: 0, 内功位: 1, 悟性: 10, 拳掌系数: 0, 武学常识: 0, 气血上限: 100, 轻灵: 0, hp: 100, hp_max: 100, mp: 50, mp_max: 50 },
+    base: { 经验: 0, 内功位: 1, 悟性: 10, 拳法系数: 0, 掌法系数: 0, 武学常识: 0, 气血上限: 100, 轻灵: 0, hp: 100, hp_max: 100, mp: 50, mp_max: 50 },
     talents: {},
     abilities: {},
     inventory: [],
@@ -180,7 +180,7 @@ describe('修炼：成本、成长与日志', () => {
     const r = practice('player_01', '初级拳法', 1)
     expect(r).toMatchObject({ ok: true, gained: 1 })
     expect(readRawAttr(player(), '经验')).toBe(750)              // 250
-    expect(readRawAttr(player(), '拳掌系数')).toBe(1)             // 品级表 coeff_bands（1-3 层 min=max=1）
+    expect(readRawAttr(player(), '拳法系数')).toBe(1)             // 品级表 coeff_bands（1-3 层 min=max=1）
     expect(readRawAttr(player(), '武学常识')).toBe(1)             // 品级表 auto_growth
     expect(player().abilities['基础掌法']).toMatchObject({ level: 1, xp: 0 })
     expect(narrativeLog.getEntries().some(e => e.text.includes('初级拳法练至第 1 层'))).toBe(true)
@@ -190,7 +190,7 @@ describe('修炼：成本、成长与日志', () => {
     give('初级拳法秘籍')
     setExp(1000)
     practice('player_01', '初级拳法', 2)
-    expect(readRawAttr(player(), '拳掌系数')).toBe(2)
+    expect(readRawAttr(player(), '拳法系数')).toBe(2)
     expect(readRawAttr(player(), '武学常识')).toBe(2)
     // 三流：第 1 层 250，第 2 层 250×1.15 = 287.5
     expect(readRawAttr(player(), '经验')).toBe(1000 - 250 - 287.5)

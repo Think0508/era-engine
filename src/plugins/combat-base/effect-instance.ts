@@ -14,6 +14,7 @@ import {
   POINT_STATS,
   RATIO_STATS,
   type EffectOrigin,
+  type EffectTarget,
   type EffectValue,
   type ResolvedEffect,
 } from './effect-entry'
@@ -48,7 +49,7 @@ export interface EffectParams {
   trigger?: BattleTrigger
   action: string
   /** 作用对象（zone = 挂给谁；skill = 作用谁） */
-  target: 'self' | 'enemy'
+  target: EffectTarget
   value: EffectValue
   growth: number
   /** 当前层数（zone = 驻留层数；skill = 本词条声明层数） */
@@ -61,9 +62,14 @@ export interface EffectParams {
   channel?: string
   attr?: string
   whenSkill?: string
+  whenTag?: string
+  whenCategory?: string
+  whenCategories?: string[]
   skill?: string
   levelNames?: string[]
   maxPerAction?: number
+  /** 动作专用参数（不透明；由动作自己解释，如 dispel 的 effect_ids） */
+  actionArgs?: Record<string, any>
   origin: EffectOrigin
   originId?: string
   sourceId: string
@@ -76,6 +82,8 @@ export interface ZoneEffect extends EffectParams {
   remainingTurns: number
   usesLeft: number | null
   displayName: string
+  /** 护盾剩余吸收量（action = shield 时由 mountInstance 初始化，applyDamageTo 消耗） */
+  pool?: number
 }
 
 /** 词条态：相位里现造现弃的一次性执行参数 */
@@ -124,9 +132,13 @@ function baseParams(entry: ResolvedEffect, o: InstantiateOverrides): EffectParam
     channel: s.channel,
     attr: s.attr,
     whenSkill: s.whenSkill,
+    whenTag: s.whenTag,
+    whenCategory: s.whenCategory,
+    whenCategories: s.whenCategories,
     skill: s.skill,
     levelNames: s.levelNames,
     maxPerAction: s.maxPerAction,
+    actionArgs: s.actionArgs,
     origin: o.origin ?? 'system',
     originId: o.originId,
     sourceId: o.sourceId ?? '',
@@ -200,9 +212,13 @@ export function makeZoneEffect(raw: any): ZoneEffect {
     channel: raw.channel,
     attr: typeof raw.attr === 'string' && raw.attr.length > 0 ? raw.attr : undefined,
     whenSkill: raw.when_skill,
+    whenTag: raw.whenTag,
+    whenCategory: raw.whenCategory,
+    whenCategories: raw.whenCategories,
     skill: raw.skill,
     levelNames: raw.levelNames,
     maxPerAction: typeof raw.maxPerAction === 'number' ? raw.maxPerAction : 1,
+    actionArgs: raw.actionArgs,
     origin: (raw.origin ?? 'system') as EffectOrigin,
     originId: raw.originId,
     sourceId: raw.sourceId ?? '',
@@ -235,10 +251,14 @@ export interface CombatEffectSnapshot {
   usesLeft: number | null
   origin: EffectOrigin
   originId?: string
+  /** 动作专用参数（如封招的 skill_id；UI/规则集读取） */
+  actionArgs?: Record<string, any>
+  /** 护盾剩余吸收量（UI 显示） */
+  pool?: number
 }
 
 export function toSnapshot(zone: ZoneEffect): CombatEffectSnapshot {
-  return {
+  const snap: CombatEffectSnapshot = {
     id: zone.id,
     name: zone.displayName ?? zone.name ?? zone.id,
     stack: zone.stack,
@@ -255,6 +275,9 @@ export function toSnapshot(zone: ZoneEffect): CombatEffectSnapshot {
     origin: zone.origin,
     originId: zone.originId,
   }
+  if (zone.pool !== undefined) snap.pool = zone.pool
+  if (zone.actionArgs !== undefined) snap.actionArgs = { ...zone.actionArgs }
+  return snap
 }
 
 // ── 实例落点：统计/通道聚合 ──────────────────────────────────────────────

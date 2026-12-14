@@ -112,6 +112,36 @@ panel = { big_male = "X", big_female = "X", small_male = "x", small_female = "x"
 关系有向，端对×端；groups 引用未定义 pair/类型 → 校验报错；mod 可覆盖/新增`,
   },
 
+  // ═══ 关系 stake 语义 stake（stake.toml 的 relation_types） ═══
+  {
+    id: 'stake',
+    title: '关系 stake 语义 stake',
+    match: (f) => path.basename(f) === 'stake.toml',
+    containerKey: 'relation_types',
+    isArray: false,
+    groupBy: () => '语义规则',
+    keyFields: (e) => {
+      const bits = ['partner', 'exclusive', 'romantic', 'sexual'].filter((k) => e[k] === true)
+      return bits.length ? bits.join(' · ') : '—'
+    },
+    container: (d) => d.relation_types,
+    template: `[relation_types."新关系类型"]   # 类型名与 relations.toml 的 [types] 一致
+partner = true          # 命中 → partner=100，romantic 下限抬到 thresholds.affection
+exclusive = true        # 命中 → exclusiveExpectation=100
+romantic = true         # 命中 → romantic 下限为 thresholds.affection
+sexual = true           # 命中 → sexual 下限为 thresholds.desire
+
+# stake.toml 还可覆盖数值名与阈值（见 docs/stake-system.md）：
+# [values]
+# affection = "好感度"
+# desire = "情欲度"
+# [thresholds]
+# affection = 40
+# desire = 40`,
+    note: `stake-system/data/default/stake.toml ·
+关系类型语义（仅 partner/exclusive/romantic/sexual 布尔）；mod 在 definitions/stake.toml 覆盖；公式见 docs/stake-system.md`,
+  },
+
   // ═══ 能力 abilities ═══
   {
     id: 'abilities',
@@ -367,6 +397,7 @@ needs 的 ability→能力 / talent→天赋 / juel→实绩 都会被校验`,
 const parseErrors = []
 const collections = {} // id -> Map<entryId, {entry, src:Set<file>}>
 const relationData = { types: new Map(), pairs: new Map(), groups: new Map() }
+let relationSource = ''
 
 function collectObject(cat, data, file) {
   const container = cat.container(data)
@@ -404,6 +435,7 @@ for (const file of allFiles) {
   for (const cat of CATEGORIES) {
     if (cat.isRelation) {
       if (cat.match(file)) {
+        relationSource = file
         for (const k of ['types', 'pairs', 'groups']) {
           const container = data[k]
           if (container && typeof container === 'object') {
@@ -632,7 +664,7 @@ for (const cat of CATEGORIES) {
         id,
         group: '—',
         kf: kf(e, id),
-        src: 'h-core/relations.toml',
+        src: relationSource ? shortPath(relationSource) : '—',
       }))
       md.push(mdTable(rows))
       md.push('')

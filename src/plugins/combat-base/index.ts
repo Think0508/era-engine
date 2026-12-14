@@ -37,7 +37,7 @@ import { getAbilities } from '../ability-progression/load'
 import { getChannelDefs, registerChannel } from './formula-channels'
 import {
   PARAM_VOCAB, displayNameOf,
-  resolveEffectRef, toCatalogEntry,
+  resolveEffectRef, toCatalogEntry, valueAmount,
 } from './effect-entry'
 import { validateBattleEffectDefs } from './effect-validate'
 import type { EffectOrigin, EffectValue, ResolvedEffect } from './effect-entry'
@@ -123,7 +123,15 @@ export function onLoad(_ctx: PluginContext): void {
     return true
   })
 
-  registerCombatActions({ applyDamageTo, recalcStats, mountApply: defaultMountApply })
+  registerCombatActions({
+    applyDamageTo, recalcStats, mountApply: defaultMountApply,
+    mountEntry: (combat, owner, entry, opts) => mountInstance(combat, owner, entry, {
+      sourceId: opts.sourceId,
+      origin: opts.origin,
+      originId: opts.originId,
+      turnsOverride: opts.turns,
+    }),
+  })
 }
 
 // ── onEnable ─────────────────────────────────────────────────────────────
@@ -179,6 +187,7 @@ export function onEnable(ctx: PluginContext): void {
           stats: { ...c.stats },
           channels: { ...c.channels },
           effects: c.zone.map(toSnapshot),
+          copiedSkills: { ...c.copiedSkills },
         }
       }
       return state
@@ -417,6 +426,7 @@ async function startCombat(enemies: string[], allies: string[], _sourceId: strin
     pendingJobs: [],
     depthBudget: MAX_JOB_DEPTH,
     extraAttacksLeft: 0,
+    extraActionsUsed: 0,
     target: enemies[0] ?? null,
     actionOverlay: zeroOverlay(),
     actionOverlayOwner: null,
@@ -476,6 +486,9 @@ export async function mountInstance(
 
   const existing = owner.zone.find(z => z.id === entry.id)
   if (existing) {
+    if (existing.action === 'shield') {
+      existing.pool = (existing.pool ?? 0) + Math.max(0, Math.round(valueAmount(value, owner.maxHp)))
+    }
     if (typeof duration === 'object') {
       existing.remainingTurns = duration.turns
       existing.duration = duration
@@ -512,6 +525,9 @@ export async function mountInstance(
     originId,
     sourceId: opts.sourceId,
   })
+  if (inst.action === 'shield' && inst.pool === undefined) {
+    inst.pool = Math.max(0, Math.round(valueAmount(inst.value, owner.maxHp)))
+  }
   owner.zone.push(inst)
   recalcStats(owner)
   reportMount(owner, inst)

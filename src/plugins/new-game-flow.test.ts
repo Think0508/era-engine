@@ -1,7 +1,7 @@
 // 注释：新游戏完整链路集成测试（2026-08-14 第九轮审计）——
-// 镜像"退出到标题→新的冒险"路径：resetWorld（干净世界）→ relationGroups 恢复 →
+// 镜像"退出到标题→新的冒险"路径：resetWorld（干净世界）→ 关系初始数据重放 →
 // initLocations（NPC 落位）→ 存档 → 读档 → 世界状态正确。
-// 覆盖第五轮修复的链路缺陷（NPC 消失/关系组失效/旧会话污染）回归防线
+// 覆盖链路缺陷（NPC 消失/旧会话关系污染）回归防线
 
 import { describe, it, expect, beforeAll } from 'vitest'
 import { modLoader } from '../core/mod-loader'
@@ -12,7 +12,6 @@ import { gameContext } from '../core/game-context'
 import { commandRegistry } from '../core/command-registry'
 import { errorReporter } from '../core/error-reporter'
 import { loadAllTestPlugins } from '../utils/test-helpers'
-import { getRelationGroups } from './character-system/relation-load'
 
 async function bootPlugins() {
   await loadAllTestPlugins()
@@ -30,7 +29,11 @@ async function initNewGameWorld(): Promise<void> {
   const loc = startLoc ?? mod?.locations.values().next().value ?? null
   if (loc) gameContext.setLocation(loc as any)
   gameContext.setTime({ minute: 0, hour: 8, day: 1, month: 1, year: 1 })
-  gameContext.setRelationGroups(getRelationGroups())
+  try {
+    apiSystem.callSync('relationship', 'resetToInitial')
+  } catch {
+    // 插件未就绪
+  }
   try {
     await apiSystem.call('character', 'initLocations')
   } catch {
@@ -49,11 +52,13 @@ describe('新游戏完整链路（世界初始化→存档→读档）', () => {
     await bootPlugins()
   })
 
-  it('世界初始化：NPC 落位 + 玩家干净 + 关系组恢复 + 时间 day1', async () => {
+  it('世界初始化：NPC 落位 + 玩家干净 + 初始关系重放 + 时间 day1', async () => {
     // 先制造"旧会话污染"（模拟上次游戏留下的运行时数据）
     const dirty = entitySystem.get('character', 'player') as any
     dirty.current_location = 'tavern'
     dirty.base.hp = 1
+    const rel = (await import('../plugins/relationship-system/store')).adjustValue
+    rel('innkeeper', 'player', 'affection', 100, { origin: 'old-session' })
 
     await initNewGameWorld()
 
@@ -70,10 +75,9 @@ describe('新游戏完整链路（世界初始化→存档→读档）', () => {
     expect(innkeeper.current_location).toBeTruthy()
   })
 
-  it('关系组恢复：聚合条件 any(group:xxx) 可用（reset 清空后补回）', async () => {
-    const ctx = gameContext.getContext()
-    // relationGroups 非空（mod 数据注入）
-    expect(Object.keys(ctx.relationGroups ?? {})).toBeInstanceOf(Array)
+  it('新游戏重放初始关系：旧会话的增量被清掉，种子值恢复', async () => {
+    const { getValue } = await import('./relationship-system/store')
+    expect(getValue('innkeeper', 'player', 'affection')).toBe(50)
   })
 
   it('存档→读档：世界状态往返一致', async () => {

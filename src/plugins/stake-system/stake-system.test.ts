@@ -16,8 +16,8 @@ function loadDefaults(): StakeDefinitions {
 
 const BASE_TOML = `
 [values]
-affection = "好感度"
-desire = "情欲度"
+affection = "affection"
+desire = "desire"
 
 [thresholds]
 affection = 40
@@ -38,59 +38,66 @@ describe('stake-system', () => {
     putDefinition('stake', defs)
   })
 
-  it('夫妻：低好感/低情欲仍有 partner 与排他期待', () => {
-    const p = deriveStake({ '好感度': 50, '情欲度': 10, '夫妻': 1 }, defs)
+  it('配偶角色：低好感/低情欲仍有 partner 与排他期待', () => {
+    const p = deriveStake({ values: { affection: 50, desire: 10 }, roles: ['spouse'] }, defs)
     expect(p.partner).toBe(100)
     expect(p.exclusiveExpectation).toBe(100)
     expect(p.romantic).toBe(40)
     expect(p.sexual).toBe(0)
     expect(p.confidence).toBe(100)
+    expect(p.roles).toEqual(['spouse'])
   })
 
-  it('炮友：sexual stake, no partner/exclusive', () => {
-    const p = deriveStake({ '好感度': 60, '情欲度': 70, '炮友': 1 }, defs)
+  it('炮友角色：sexual stake, no partner/exclusive', () => {
+    const p = deriveStake({ values: { affection: 60, desire: 70 }, roles: ['fwb'] }, defs)
     expect(p.partner).toBe(0)
     expect(p.exclusiveExpectation).toBe(0)
     expect(p.sexual).toBe(70)
   })
 
-  it('高好感低情欲且无关系类型：不产生浪漫/性 stake', () => {
-    const p = deriveStake({ '好感度': 80, '情欲度': 10 }, defs)
+  it('高好感低情欲且无显式角色：不产生浪漫/性 stake', () => {
+    const p = deriveStake({ values: { affection: 80, desire: 10 }, roles: [] }, defs)
     expect(p.romantic).toBe(0)
     expect(p.sexual).toBe(0)
     expect(p.partner).toBe(0)
     expect(p.confidence).toBe(60)
   })
 
-  it('好感与情欲都到位、无关系类型：产生浪漫/性 stake', () => {
-    const p = deriveStake({ '好感度': 70, '情欲度': 60 }, defs)
+  it('好感与情欲都到位、无显式角色：产生浪漫/性 stake', () => {
+    const p = deriveStake({ values: { affection: 70, desire: 60 }, roles: [] }, defs)
     expect(p.romantic).toBe(65)
     expect(p.sexual).toBe(60)
     expect(p.confidence).toBe(80)
   })
 
-  it('orientationFactor 缩放无类型推断 base；显式夫妻下限不变', () => {
-    const inferred = deriveStake({ '好感度': 70, '情欲度': 60 }, defs, { orientationFactor: 50 })
+  it('orientationFactor 缩放无角色推断 base；显式配偶下限不变', () => {
+    const inferred = deriveStake({ values: { affection: 70, desire: 60 }, roles: [] }, defs, { orientationFactor: 50 })
     expect(inferred.romantic).toBe(33)
     expect(inferred.sexual).toBe(30)
     expect(inferred.evidence).toContain('orientation:50')
 
-    const spouse = deriveStake({ '好感度': 50, '情欲度': 10, '夫妻': 1 }, defs, { orientationFactor: 0 })
+    const spouse = deriveStake({ values: { affection: 50, desire: 10 }, roles: ['spouse'] }, defs, { orientationFactor: 0 })
     expect(spouse.partner).toBe(100)
     expect(spouse.romantic).toBe(40)
   })
 
-  it('API 读取 character.getRelations 与 orientation 因子', () => {
+  it('API 读取 relationship.get 与 orientation 因子', () => {
     let api: any
     const enable = (options: { sex: (id: string) => number; orientation: number | null }) => {
       onEnable({
         api: {
-          bindSync: (ns: string) => ns === 'character'
-            ? {
-                getRelations: () => ({ '好感度': 70, '情欲度': 60 }),
-                getSex: options.sex,
+          bindSync: (ns: string) => {
+            if (ns === 'character') return { getSex: options.sex }
+            if (ns === 'relationship') {
+              return {
+                get: () => ({
+                  values: { affection: 70, desire: 60 },
+                  roles: [],
+                }),
               }
-            : { get: () => options.orientation },
+            }
+            return { get: () => options.orientation }
+          },
           register: (ns: string, methods: any) => { if (ns === 'stake') api = methods },
         },
       } as any)
@@ -109,13 +116,22 @@ describe('stake-system', () => {
     expect(api.get('a', 'b').romantic).toBe(65)
   })
 
-  it('API 读取 character.getRelations', () => {
+  it('API 读取 relationship.get 的显式角色', () => {
     let api: any
     onEnable({
       api: {
-        bindSync: (ns: string) => ns === 'character'
-          ? { getRelations: () => ({ '好感度': 50, '情欲度': 10, '夫妻': 1 }), getSex: () => 0 }
-          : { get: () => 20 },
+        bindSync: (ns: string) => {
+          if (ns === 'character') return { getSex: () => 0 }
+          if (ns === 'relationship') {
+            return {
+              get: () => ({
+                values: { affection: 50, desire: 10 },
+                roles: [{ role: 'spouse' }],
+              }),
+            }
+          }
+          return { get: () => 20 }
+        },
         register: (ns: string, methods: any) => { if (ns === 'stake') api = methods },
       },
     } as any)
@@ -125,9 +141,18 @@ describe('stake-system', () => {
   it('onEnable 向 core context-registry 注册 stake 上下文提供者（无 counterpart 返回 null）', () => {
     onEnable({
       api: {
-        bindSync: (ns: string) => ns === 'character'
-          ? { getRelations: () => ({ '好感度': 50, '情欲度': 10, '夫妻': 1 }), getSex: () => 0 }
-          : { get: () => 20 },
+        bindSync: (ns: string) => {
+          if (ns === 'character') return { getSex: () => 0 }
+          if (ns === 'relationship') {
+            return {
+              get: () => ({
+                values: { affection: 50, desire: 10 },
+                roles: [{ role: 'spouse' }],
+              }),
+            }
+          }
+          return { get: () => 20 }
+        },
         register: () => {},
       },
     } as any)
@@ -142,22 +167,22 @@ describe('stake-system', () => {
     expect(resolveContextProvider('stake', { subjectId: 'a', otherId: null })).toBeNull()
   })
 
-  it('拒绝非对象的 relation_types（标量或数组）', () => {
-    expect(() => loadRaw(`relation_types = "bad"\n${BASE_TOML}`)).toThrow('relation_types 必须是表')
-    expect(() => loadRaw(`relation_types = ["夫妻"]\n${BASE_TOML}`)).toThrow('relation_types 必须是表')
+  it('拒绝非对象的 roles（标量或数组）', () => {
+    expect(() => loadRaw(`roles = "bad"\n${BASE_TOML}`)).toThrow('roles 必须是表')
+    expect(() => loadRaw(`roles = ["spouse"]\n${BASE_TOML}`)).toThrow('roles 必须是表')
   })
 
   it('拒绝非对象的规则条目', () => {
-    expect(() => loadRaw(`${BASE_TOML}\n[relation_types]\n"夫妻" = "partner"\n`)).toThrow(
-      'relation_types."夫妻" 必须是表',
+    expect(() => loadRaw(`${BASE_TOML}\n[roles]\n"spouse" = "partner"\n`)).toThrow(
+      'roles."spouse" 必须是表',
     )
-    expect(() => loadRaw(`${BASE_TOML}\n[relation_types]\n"炮友" = ["sexual"]\n`)).toThrow(
-      'relation_types."炮友" 必须是表',
+    expect(() => loadRaw(`${BASE_TOML}\n[roles]\n"fwb" = ["sexual"]\n`)).toThrow(
+      'roles."fwb" 必须是表',
     )
   })
 
   it('拒绝未知规则字段', () => {
-    expect(() => loadRaw(`${BASE_TOML}\n[relation_types."夫妻"]\npartner = true\nlover = true\n`)).toThrow(
+    expect(() => loadRaw(`${BASE_TOML}\n[roles."spouse"]\npartner = true\nlover = true\n`)).toThrow(
       "未知字段 'lover'",
     )
   })

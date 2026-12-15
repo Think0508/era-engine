@@ -188,7 +188,7 @@ function validateAdjustmentConditions(): void {
           source: 'instruction-loader',
           severity: 'error',
           message: `判定族 '${judgeClass}' 的修正条件引用了未注册字段：${unknown.join(', ')}（条件：${entry.condition}）`,
-          suggestion: '检查 h-config.toml [judge.adjustments]，字段路径须存在于条件手册（含结构路径：talents./first_times./relations. 等）',
+          suggestion: '检查 h-config.toml [judge.adjustments]，字段路径须存在于条件手册（含结构路径：talents./first_times. 等）',
         })
       }
     }

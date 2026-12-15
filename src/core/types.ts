@@ -81,7 +81,6 @@ export interface CharacterEntity {
   talents?: Record<string, number>
   experience?: Record<string, number>
   juel?: Record<string, number>
-  relations?: Record<string, Record<string, number>>
   inventory?: { itemId: string; count: number }[]
   equipment?: Record<string, string>
   first_times?: Record<string, any>
@@ -107,8 +106,6 @@ export interface GameContext {
   sourceId?: string | null
   // 注释：实体字段别名（插件注册，如 status → status_effects）——core 不认知具体别名
   fieldAliases?: Record<string, string>
-  // 注释：关系组（关系系统 v2）——组名 → 展开后的类型名列表（mod 加载后注入）
-  relationGroups?: Record<string, string[]>
   // 注释：事件 payload 快照（event 根域条件路径取值源）——gain-rule-system 事件触发规则注入
   eventPayload?: any
 }

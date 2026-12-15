@@ -225,47 +225,6 @@ export function validateSceneSteps(scene: Quest, file?: string): number {
 // checkUpgrade 遍历 char.abilities 做条件升级（经验/宝珠门槛），无条目 = 永不升级（静默）。
 // 经验→能力升级链路依赖此保证；xp 模式按需（获得/解锁时才建条目）。
 // per-char 版本（运行时生成角色也走同一逻辑，见 finalizeCharacterData）
-// 注释：关系三档转换（关系系统 v2，2026-08-10）——
-// kind=relation 类型：角色数据写 "正面"/"中立"/"负面"（推荐）或 1/0/-1（脚本用），
-// 统一存 -1/0/1。非法值 → errorReporter error（禁止静默失败），值原样保留。
-// 关系定义由 character-system 拥有（getDefinition('relation')）；本函数只做通用转换。
-const SENTIMENT_MAP: Record<string, number> = { '正面': 1, '中立': 0, '负面': -1 }
-
-export function normalizeRelations(char: any, relationTypes: Record<string, { kind?: string }>, file?: string): void {
-  if (!char.relations || typeof char.relations !== 'object') return
-  const reportFile = file ?? ''
-  for (const rels of Object.values(char.relations) as Record<string, any>[]) {
-    if (!rels || typeof rels !== 'object') continue
-    for (const [type, value] of Object.entries(rels)) {
-      const def = relationTypes[type]
-      // kind 未声明 = 默认 sentiment（数值型，兼容现有好感度）——不转换
-      if (!def || (def.kind ?? 'sentiment') === 'sentiment') continue
-      if (typeof value === 'string') {
-        const num = SENTIMENT_MAP[value]
-        if (num !== undefined) {
-          rels[type] = num
-        } else {
-          errorReporter.report({
-            source: 'mod-loader',
-            severity: 'error',
-            file: reportFile,
-            message: `关系 '${type}' 的档位值 '${value}' 非法（kind=relation 类型只接受 正面/中立/负面 或 1/0/-1）`,
-            suggestion: '修正角色数据中的关系档位值',
-          })
-        }
-      } else if (typeof value === 'number' && value !== -1 && value !== 0 && value !== 1) {
-        errorReporter.report({
-          source: 'mod-loader',
-          severity: 'error',
-          file: reportFile,
-          message: `关系 '${type}' 的档位值 ${value} 非法（kind=relation 类型只接受 正面/中立/负面 或 1/0/-1）`,
-          suggestion: '修正角色数据中的关系档位值',
-        })
-      }
-    }
-  }
-}
-
 // 注释：校验 location parent 和 graph edge 引用存在
 export function validateLocations(mod: LoadedMod, modName: string): void {
   // Validate parent exists

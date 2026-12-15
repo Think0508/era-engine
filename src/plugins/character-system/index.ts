@@ -14,28 +14,11 @@ import { modLoader } from '../../core/mod-loader'
 import { finalizeCharacterData } from '../../core/mod-parse'
 import { errorReporter } from '../../core/error-reporter'
 import { deepMerge } from '../../core/template'
-import { registerDefinitionLoader, registerPostDefinitionValidator } from '../../core/definition-registry'
 import { registerContextProvider } from '../../core/context-registry'
-import { applyRelationRuntime, getRelationPairs, getRelationTypes, getRelationGroups, loadRelationDefinitions, validateCharacterRelations } from './relation-load'
-import { resolveRelationPanel, resolveRelationAddress } from './relation-display'
 
-// 注释：关系三档字符串映射（关系系统 v2）——与 mod-loader 的转换一致
-const RELATION_SENTIMENT_MAP: Record<string, number> = { '正面': 1, '中立': 0, '负面': -1 }
-
-// 注释：onLoad——注册关系定义 loader 与定义就绪后的运行时注入/校验
+// 注释：onLoad——角色系统不拥有关系数据（关系归 relationship-system）
 export function onLoad(_ctx: PluginContext): void {
-  registerDefinitionLoader({
-    type: 'relation',
-    owner: 'character-system',
-    load: (raw, _mod, modName) => loadRelationDefinitions(raw, modName),
-  })
-  registerPostDefinitionValidator({
-    owner: 'character-system',
-    run: (mod) => {
-      applyRelationRuntime(mod)
-      validateCharacterRelations(mod)
-    },
-  })
+  // 保留空 onLoad：插件生命周期要求导出（无定义 loader / 初始化钩子）
 }
 
 // 注释：onEnable——初始化角色位置 + 注册 API + 监听事件
@@ -44,9 +27,8 @@ export function onEnable(ctx: PluginContext): void {
   initCharacterLocations()
 
   // 注释：2. 注册 character API
-  ctx.api.register('character', {    // 注释：获取某地点的角色列表
-    // 注释：关系组展开表（UI/条件聚合 any(group:xxx) 用）——UI 不再直接 import 插件内部模块
-    getRelationGroups: () => getRelationGroups(),
+  ctx.api.register('character', {
+    // 注释：获取某地点的角色列表
     getCharactersAt: (locationId: string): CharacterEntity[] => {
       const result: CharacterEntity[] = []
       for (const char of entitySystem.getAll<CharacterEntity>('character')) {
@@ -80,91 +62,9 @@ export function onEnable(ctx: PluginContext): void {
       setEntityPath(char, path, value)
       eventBus.emit('character:changed', { id: charId })
     },
-    // 注释：角色关系（关系系统 v2）——有向、多关系；kind=relation 三档（-1/0/1 或 字符串）
-    getRelation: (charId: string, targetId: string, relationType: string): number => {
-      const char = entitySystem.get<CharacterEntity>('character', charId)
-      return char?.relations?.[targetId]?.[relationType] ?? 0
-    },
-    getRelations: (charId: string, targetId: string): Record<string, number> => {
-      const char = entitySystem.get<CharacterEntity>('character', charId)
-      return { ...(char?.relations?.[targetId] ?? {}) }
-    },
     getSex: (charId: string): number => {
       const char = entitySystem.get<CharacterEntity>('character', charId)
       return char?.base?.[ATTR.SEX] ?? 0
-    },
-    // 注释：设置关系——value 接受数值（sentiment 任意数；relation 型 -1/0/1）
-    // 或字符串档位（"正面"/"中立"/"负面"，仅 relation 型）。新类型 → relation:added；
-    // 已存在类型 → relation:changed。payload 带 panel（成对名）/address（单方称呼）。
-    setRelation: (charId: string, targetId: string, relationType: string, value: number | string): void => {
-      const char = entitySystem.get<CharacterEntity>('character', charId)
-      if (!char) return
-      const def = getRelationTypes()[relationType]
-      let numValue: number
-      if (typeof value === 'string') {
-        // 字符串档位：三档 map 转换（kind=relation）；sentiment 型明确报错；
-        // def 未知（测试/未定义类型）时按三档宽松处理
-        const mapped = RELATION_SENTIMENT_MAP[value]
-        if (mapped === undefined) {
-          errorReporter.report({
-            source: 'character-system',
-            severity: 'error',
-            message: `关系 '${relationType}' 的档位值 '${value}' 非法（只接受 正面/中立/负面 或 1/0/-1）`,
-          })
-          return
-        }
-        if (def?.kind === 'sentiment') {
-          errorReporter.report({
-            source: 'character-system',
-            severity: 'error',
-            message: `关系 '${relationType}' 是数值型（kind=sentiment），不接受字符串档位`,
-          })
-          return
-        }
-        numValue = mapped
-      } else {
-        numValue = value
-      }
-      if (!char.relations) char.relations = {}
-      if (!char.relations[targetId]) char.relations[targetId] = {}
-      const existed = char.relations[targetId][relationType] !== undefined
-      char.relations[targetId][relationType] = numValue
-      const display = relationDisplayOf(charId, targetId, relationType)
-      eventBus.emit(existed ? 'relation:changed' : 'relation:added', {
-        character: charId,
-        target: targetId,
-        type: relationType,
-        sentiment: numValue,
-        panel: display.panel,
-        address: display.address,
-      })
-      eventBus.emit('character:changed', { id: charId })
-    },
-    // 注释：删除关系条目（解除关系——与设 0=中立 区分）。发 relation:removed。
-    removeRelation: (charId: string, targetId: string, relationType: string): void => {
-      const char = entitySystem.get<CharacterEntity>('character', charId)
-      if (!char?.relations?.[targetId]) return
-      if (char.relations[targetId][relationType] === undefined) return
-      delete char.relations[targetId][relationType]
-      if (Object.keys(char.relations[targetId]).length === 0) {
-        delete char.relations[targetId]
-      }
-      const display = relationDisplayOf(charId, targetId, relationType)
-      eventBus.emit('relation:removed', {
-        character: charId,
-        target: targetId,
-        type: relationType,
-        panel: display.panel,
-        address: display.address,
-      })
-      eventBus.emit('character:changed', { id: charId })
-    },
-    // 注释：关系称呼（关系系统 v2）——panel 成对名（关系面板显示）/ address 单方称呼
-    getRelationPanel: (charId: string, targetId: string, relationType: string): string => {
-      return relationDisplayOf(charId, targetId, relationType).panel
-    },
-    getRelationAddress: (charId: string, targetId: string, relationType: string): string => {
-      return relationDisplayOf(charId, targetId, relationType).address
     },
     // 注释：强制移动角色（AI 或脚本用）
     moveTo: (charId: string, locationId: string): void => {
@@ -236,7 +136,7 @@ export function onEnable(ctx: PluginContext): void {
       if (data.template === undefined) data.template = templateId
       // 注释：C-1（audit-b Critical-1）——merge 后必须过 finalizeCharacterData——
       // 任何进入 entity-system 的角色都须契约最终化（attributes 默认值落位 /
-      // abilities 简写展开 / talents 初始化 / relations 归一化），与 pendingSpawns
+      // abilities 简写展开 / talents 初始化），与 pendingSpawns
       // 激活路径同构。原实现直接注册：模板写 `abilities = { 华山剑法 = 3 }` 展开
       // 失败 → 实体裸数字入库，gain_ability_xp/checkUpgrade/UI 读到 xp/level
       // undefined 被静默丢弃（数字加属性不报错不生效）
@@ -246,27 +146,7 @@ export function onEnable(ctx: PluginContext): void {
     },
   })
 
-  // 注释：关系与经验只读上下文目录（relation.<type> / experience.<id>），
-  // 字段合法性按当前 mod 关系定义/数值经验 id 校验；供条件/考虑项引用。
-  registerContextProvider('relation', () => null, {
-    validateField: field => Object.prototype.hasOwnProperty.call(getRelationTypes(), field),
-    describeField: field => {
-      const def = getRelationTypes()[field]
-      if (!def) return null
-      if (def.kind === 'relation') return { label: def.name ?? field, min: -1, max: 1 }
-      return { label: def.name ?? field, min: def.min ?? 0, max: def.max ?? 100 }
-    },
-    resolveField: (request, field) => {
-      const def = getRelationTypes()[field]
-      if (!def) return null
-      if (!request.otherId) return null
-      const char = entitySystem.get<CharacterEntity>('character', request.subjectId) as any
-      const stored = char?.relations?.[request.otherId]?.[field]
-      if (typeof stored === 'number' && Number.isFinite(stored)) return stored
-      return typeof def.default === 'number' ? def.default : 0
-    },
-  })
-
+  // 注释：经验只读上下文目录（experience.<id>），供条件/考虑项引用。
   registerContextProvider('experience', () => null, {
     validateField: field => /^\d+$/.test(field),
     describeField: field => (/^\d+$/.test(field) ? { label: `经验 ${field}`, min: 0 } : null),
@@ -304,38 +184,5 @@ function pickBestHomeLocation(c: any): string | null {
     }
   }
   return bestLocation
-}
-
-// 注释：关系称呼生成（关系系统 v2）——按 类型 → pair 词表 + 端 + 双方性别 生成
-// panel 成对名（关系面板显示，big 词+small 词组合）+ address 单方称呼（口上 {relation_display}）
-// 纯类型（无 pair）：panel/address = 类型显示名
-function relationDisplayOf(charId: string, targetId: string, relationType: string): { panel: string; address: string } {
-  const def = getRelationTypes()[relationType]
-  const pair = def?.pair ? getRelationPairs()[def.pair] : undefined
-  const genderOf = (id: string): number => {
-    const c = entitySystem.get<CharacterEntity>('character', id)
-    return c?.base?.[ATTR.SEX] ?? 0
-  }
-  if (!pair) {
-    // 纯类型（无端对词表）：panel/address 都用类型显示名
-    const name = def?.name ?? relationType
-    return { panel: name, address: name }
-  }
-  if (!def?.side) {
-    // 对称类型（夫妻/恋人）：panel 固定；address 按 charId 性别（丈夫/妻子）
-    return {
-      panel: typeof pair.panel === 'string' ? pair.panel : relationType,
-      address: resolveRelationAddress(pair, null, genderOf(charId)),
-    }
-  }
-  // 端对型：charId 是 side 端（big/small）
-  const charGender = genderOf(charId)
-  const targetGender = genderOf(targetId)
-  const bigGender = def.side === 'big' ? charGender : targetGender
-  const smallGender = def.side === 'big' ? targetGender : charGender
-  return {
-    panel: resolveRelationPanel(pair, { bigGender, smallGender }),
-    address: resolveRelationAddress(pair, def.side, charGender),
-  }
 }
 

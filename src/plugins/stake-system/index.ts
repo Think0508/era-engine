@@ -3,15 +3,19 @@ import { registerContextProvider } from '../../core/context-registry'
 import { registerDefinitionLoader } from '../../core/definition-registry'
 import { deriveStake } from './derive'
 import { getStakeDefinitions, loadStakeDefinitions } from './load'
-import type { StakeProfile } from './types'
+import type { StakeProfile, StakeRelationInput } from './types'
+import type { StanceSnapshot } from '../relationship-system/types'
 
 interface TraitApi {
   get: (charId: string, role: string) => number | null
 }
 
 interface CharacterApi {
-  getRelations: (charId: string, targetId: string) => Record<string, number>
   getSex: (charId: string) => number
+}
+
+interface RelationshipApi {
+  get: (actorId: string, targetId: string) => StanceSnapshot
 }
 
 const NUMERIC_STAKE_FIELDS = [
@@ -34,6 +38,7 @@ export function onLoad(_ctx: PluginContext): void {
 export function onEnable(ctx: PluginContext): void {
   const character = ctx.api.bindSync<CharacterApi>('character')
   const trait = ctx.api.bindSync<TraitApi>('trait')
+  const relationship = ctx.api.bindSync<RelationshipApi>('relationship')
 
   const orientationFactor = (charId: string, targetId: string): number => {
     const orientation = trait.get(charId, 'same_sex_orientation')
@@ -44,8 +49,16 @@ export function onEnable(ctx: PluginContext): void {
     return fromSex === toSex ? orientation : 100 - orientation
   }
 
+  const relationInput = (charId: string, targetId: string): StakeRelationInput => {
+    const stance = relationship.get(charId, targetId)
+    return {
+      values: stance.values,
+      roles: stance.roles.map(grant => grant.role),
+    }
+  }
+
   const getStake = (charId: string, targetId: string): StakeProfile =>
-    deriveStake(character.getRelations(charId, targetId), getStakeDefinitions(), {
+    deriveStake(relationInput(charId, targetId), getStakeDefinitions(), {
       orientationFactor: orientationFactor(charId, targetId),
     })
 

@@ -146,7 +146,6 @@ name = "甲"
 base = { "体力" = 100 }
 experience = { 80 = 5 }
 status_effects = [{ id = "醉意", remaining_duration = 60 }]
-relations = { player = { "好感度" = 30 } }
 behavior = { activity = 0.5, home_locations = { town = 1.0 } }
 equipment = { upper = "布衣" }
 current_location = "town"

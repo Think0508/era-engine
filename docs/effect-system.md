@@ -13,7 +13,6 @@
 | `set_field` | 直接改实体字段（abilities/talents 等） | ❌ |
 | `add_item` | 加物品到背包 | ❌ |
 | `remove_item` | 从背包移除物品 | ❌ |
-| `modify_relation` | 修改角色关系值 | ❌ |
 | `advance_time` | 推进游戏时间（分钟） | ❌ |
 | `narrative_output` | 输出到叙事日志 | ❌ |
 | `enter_mode` | push 模式到栈 | ❌ |
@@ -29,7 +28,7 @@ effects = [
   { type = "narrative_output", params = { text = "你受到 10 点伤害。" } }
 ]
 ```
-省略 `target` 时默认 `"selected"`。`selected = null` 时静默跳过 + warning。
+省略 `target` 时默认 `"selected"`。`selected = null` 时静默跳过 + warning。关系读写用 `relationship_*` 效果（见 `docs/relationship-system.md`），不使用旧 `modify_relation`。
 
 ## API（见 `docs/plugin-author-guide.md`）
 

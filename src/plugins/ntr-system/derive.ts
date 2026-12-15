@@ -11,8 +11,8 @@ export function deriveNtrView(input: NtrViewInput): NtrView {
   }
   const hasInvolvement = involvement.romantic > 0 || involvement.sexual > 0 || involvement.partner > 0
   const hasStake = a.romantic > 0 || a.sexual > 0 || a.partner > 0 || a.exclusiveExpectation > 0
-  // 双方都声明了关系类型才算「已确认关系」；单边声明视为未确认 → BSS。
-  const recognizedBond = a.relationTypes.length > 0 && b.relationTypes.length > 0
+  // 双方都持有显式角色才算「已确认关系」；单边声明视为未确认 → BSS。
+  const recognizedBond = a.roles.length > 0 && b.roles.length > 0
   const ntrFamily = hasStake && hasInvolvement
   const mutualPartner = a.partner > 0 && b.partner > 0
   const exclusive = a.exclusiveExpectation > 0 && b.exclusiveExpectation > 0

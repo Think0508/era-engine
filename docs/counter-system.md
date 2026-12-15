@@ -66,14 +66,13 @@ id = "semen_total"
 label = "部位精液总量"
 aggregate = { counter = "male_stats", field = "semen", keep_dims = ["part"], op = "sum" }
 
-[[views]]                       # 4. 关系查询——读关系系统（恋人/妻子/奴隶等）
+[[views]]                       # 4. 关系视图——读 relationship 系统显式角色（lover/spouse 等）
 id = "lovers"
 label = "恋人"
-relation = { type = "恋人" }
+relation = { role = "lover" }
 ```
 
-**source/aggregate/relation/map 四选一**（校验报错）。`relation` 视图统计 `type` 匹配且
-正面（值 > 0）的对象数量；名单走 API `relationList(charId, type)`。
+**source/aggregate/relation/map 四选一**（校验报错）。`relation` 视图统计 actor 持有指定显式角色（`role`）的目标数量（经 `relationship.listTargets`）；名单走 API `relationList(charId, role)`。
 
 条件路径：
 - `counters.李秋水.semen_total.6 > 500`（阴道精液总量，含初始）
@@ -249,7 +248,7 @@ initial_fields = { semen = "base.初始体内精液量" }
 | `real(charId, key, ...rest)` | 真实值读数 |
 | `list(charId, counterId)` | 名单 `{ initial, list }` |
 | `listGroup(charId, counterId, dim1?)` | 分组表节点（条目键+字段），UI 渲染用 |
-| `relationList(charId, type)` | 关系视图名单（对象 id 列表） |
+| `relationList(charId, role)` | 关系视图名单（持有该显式角色的目标 id 列表） |
 | `resolvePath(segments, ctx)` | 代理域转发入口（条件引擎用） |
 
 效果：`counter_add`（`params: { counterId, value?, dims?, field?, item? }`）——事件表达不了的特殊语义显式计数。计数目标 = effect 的 `_targetIds`。
@@ -272,7 +271,7 @@ initial_fields = { semen = "base.初始体内精液量" }
 | 新计数器类型 | 对旧存档的行为 | 说明 |
 |---|---|---|
 | **事件驱动存储型**（number/list/group_table） | **从 0/空 惰性起**（未触发过 = 缺省） | 新统计从"启用时刻"起算——事件不会重放，历史无法自动回填 |
-| **只读视图**（source/map/relation） | **实时映射数据源 → 立即反映历史值** | 读 experience/relations/body_semen 等机制字段，数据源有内容即有值，**不是 0**（最常见用法：新设计 = 包装已有数据的视图，天然零迁移） |
+| **只读视图**（source/map/relation） | **实时映射数据源 → 立即反映历史值** | 读 experience/relationship/body_semen 等机制数据，数据源有内容即有值，**不是 0**（最常见用法：新设计 = 包装已有数据的视图，天然零迁移） |
 | **aggregate 视图** | 跟随其读的存储型计数器的历史 | 读 male_stats 等 → 该计数器有历史即聚合出历史 |
 
 **需要"按逻辑算出起始值"的存储型计数器**（事件驱动但希望含历史）：两条路——② 用视图包装数据源（推荐，零迁移）；或迁移脚本设起始值：`rename` 搬旧字段 / `default = { field = "counters.xxx", value = N }` 设常量起始（`applyDefault` 支持任意字段路径含 `counters.`）。**`transform`（脚本按逻辑计算回填）未实现**（沙箱 phase-12.1），依赖它的迁移需等沙箱落地或改用视图。
@@ -288,7 +287,7 @@ initial_fields = { semen = "base.初始体内精液量" }
 | `initial_from` / `initial_named_from` / `initial_fields` | `initial_from = "base.武功"` | 不校验，运行时快照 |
 | 视图 `source.path` | `source = { path = "experience.20" }` | 不校验，运行时读 |
 | 视图 `map.table` | `map = { path = "experience", ... }` | 不校验，运行时读 |
-| 视图 `relation.type` | `relation = { type = "恋人" }` | 不校验，运行时查关系 |
+| 视图 `relation.role` | `relation = { role = "lover" }` | 不校验，运行时查 relationship.listTargets |
 
 mod 定义了该字段 → 正常运行取值；**mod 没定义 → 缺省（0/空/无），绝不报错卡加载**。
 这正是"mod 引入原生态没有的新内容（如'武功'），计数器即可引用"的保证——你不需要等原生

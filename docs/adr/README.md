@@ -49,6 +49,7 @@
 | [0041-interaction-rule-model-v2-scoring-ir.md](0041-interaction-rule-model-v2-scoring-ir.md) | ADR-0041：交互规则模型 v2 —— 统一评分 IR、纯作用域条件与类型化输入目录 | accepted |
 | [0042-interaction-model-v3-situations-multi-target-outcome.md](0042-interaction-model-v3-situations-multi-target-outcome.md) | ADR-0042：交互模型 v3 —— 五类情境、多目标 targeting/outcome、行动回环与 response 收敛 | accepted |
 | [0043-evidence-leverage-model.md](0043-evidence-leverage-model.md) | ADR-0043：证据/把柄/leverage 模型 —— 把柄只由持有证据 + 谁相信什么 + 能证明什么派生 | accepted |
+| [0044-relationship-model.md](0044-relationship-model.md) | ADR-0044：关系系统 v1 —— stance/pair/agreement 三层记录与作者层编译 | accepted |
 
 ## 说明
 

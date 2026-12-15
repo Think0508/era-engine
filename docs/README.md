@@ -27,7 +27,8 @@
 | 通用个体值（19 项，trait-system 默认属性） | [individual-value-system.md](individual-value-system.md) |
 | 天赋系统 — talent-system | [talent-system.md](talent-system.md) |
 | 身体特征系统 body-shape-system（2026-11 ACG 双模式 + 数值区间判定） | [body-shape-system.md](body-shape-system.md) |
-| 关系系统（relation-system v2） | [relation-system.md](relation-system.md) |
+| 关系系统（relationship-system v1：stance/pair/agreement） | [relationship-system.md](relationship-system.md) |
+| 初始关系数据作者指南（含 AI 提示词） | [relationship-authoring.md](relationship-authoring.md) |
 | 命题与知情系统（proposition-system v2：真值/来源/证据/信念修正/按角色反查） | [proposition-system.md](proposition-system.md) |
 | 证据与把柄系统（evidence-system：证据记录 + leverage 派生 + providers） | [evidence-system.md](evidence-system.md) |
 | 个体值与特质语义角色（trait-system） | [trait-system.md](trait-system.md) |
@@ -37,7 +38,7 @@
 | 事件评价系统（evaluation-system v4；EvaluationSubject 多对象 + 上下文提供者化） | [evaluation-system.md](evaluation-system.md) |
 | 响应状态系统（response-system 2.0：状态存储 + 状态规则服务 + response provider） | [response-system.md](response-system.md) |
 | 通用交互解析框架（时间驱动后台模拟/感知信念/内部行动；可调用 `evaluate`/`decide`/`execute`/`attempt`/`ingest` + schema v3 多默认层规则包） | [interaction-framework.md](interaction-framework.md) |
-| NTR 只读视图（ntr-system 2.0，stake/第三方卷入） | [ntr-system.md](ntr-system.md) |
+| NTR 只读视图（ntr-system 4.0，stake/第三方卷入） | [ntr-system.md](ntr-system.md) |
 | 跟随系统（follow-system）使用手册 | [follow-system.md](follow-system.md) |
 | npc-ai-system — NPC 行为系统使用手册 | [npc-ai-system.md](npc-ai-system.md) |
 | **世界与玩法系统** | |

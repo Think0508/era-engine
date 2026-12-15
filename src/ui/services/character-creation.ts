@@ -5,6 +5,7 @@ import { gameContext } from '../../core/game-context'
 import { entitySystem } from '../../core/entity-system'
 import { modLoader } from '../../core/mod-loader'
 import { apiSystem } from '../../core/api'
+import { errorReporter } from '../../core/error-reporter'
 import type { useGameStore } from '../stores/game-store'
 
 type GameStore = ReturnType<typeof useGameStore>
@@ -34,12 +35,16 @@ export async function initWorldAndEnter(
   const loc = startLoc ?? mod?.locations.values().next().value ?? null
   if (loc) gameContext.setLocation(loc as any)
   gameContext.setTime({ minute: 0, hour: 8, day: 1, month: 1, year: 1 })
-  // reset 清掉了关系组，而聚合条件 any(group:xxx) 需要它；resetWorld 不重设，补回。
-  // 经插件 API 读取（UI 不直接 import 插件内部模块）；插件未加载 → 关系组为空。
+  // 新游戏重放初始关系（清掉旧会话关系；经插件 API 调用，插件未加载时跳过）
   try {
-    gameContext.setRelationGroups(apiSystem.callSync('character', 'getRelationGroups'))
-  } catch {
-    gameContext.setRelationGroups({})
+    apiSystem.callSync('relationship', 'resetToInitial')
+  } catch (err) {
+    errorReporter.report({
+      source: 'character-creation',
+      severity: 'warning',
+      message: `新游戏重放初始关系失败：${err instanceof Error ? err.message : String(err)}`,
+      suggestion: '确认 relationship-system 插件已启用且 relationship 定义加载成功',
+    })
   }
   // 世界重建后重跑 NPC 位置分配（onEnable 只跑一次；插件未就绪时跳过）
   try {

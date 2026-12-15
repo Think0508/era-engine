@@ -10,9 +10,6 @@ interface ConditionField {
 
 class ConditionRegistry {
   private fields: ConditionField[] = []
-  // 注释：关系系统 v2 数据（setRelationData 注入）——聚合路径参数校验用
-  private relationTypes: Record<string, any> = {}
-  private relationGroups: Record<string, string[]> = {}
   // 注释：内置基础字段（AGENTS §21）——固定存在
   private builtinFields: ConditionField[] = [
     { path: 'location.id', type: 'string', description: 'Current location ID', operators: '== !=', source: 'engine' },
@@ -31,7 +28,7 @@ class ConditionRegistry {
     // 注释：C2——场景变量（任务自定义 key，比较用 == !=；值可为任意 JSON 类型）
     { path: 'quest.{id}.var.{name}', type: 'any', description: 'Quest scene variable (custom key)', operators: '== !=', source: 'engine' }
   ]
-  // 注释：结构路径惯例（AGENTS §8 路径结构）——数据化字段（talents/abilities/relations 等）按结构校验
+  // 注释：结构路径惯例（AGENTS §8 路径结构）——数据化字段（talents/abilities 等）按结构校验
   private structuralFields: ConditionField[] = [
     { path: 'location.tags.{tag}', type: 'boolean', description: 'Location has tag (array includes)', operators: '== !=', source: 'engine' },
     // 注释：实体 id 路径（selected.id == '角色名' 是 trigger/条件文档惯用法——
@@ -55,13 +52,6 @@ class ConditionRegistry {
     { path: 'character.{id}.status.{status}', type: 'boolean', description: 'Character has status effect', operators: '== !=', source: 'engine' },
     { path: 'character.{id}.status.{status}.stack', type: 'number', description: 'Status effect stack count', operators: '> < >= <= == !=', source: 'engine' },
     { path: 'character.{id}.status.{status}.remaining', type: 'number', description: 'Status effect remaining minutes', operators: '> < >= <= == !=', source: 'engine' },
-    { path: 'character.{id}.relations.{other}.{type}', type: 'number', description: 'Character relation value', operators: '> < >= <= == !=', source: 'engine' },
-    // 注释：关系聚合路径（关系系统 v2，2026-08-10）——跨种类查询，括号参数 = 类型列表
-    // 或 group:组名（组在 relations.toml [groups] 段集中定义）；无括号 = 全部类型
-    // 模板 {list} 通配带括号与不带括号两种写法（pathMatch 对含 { 段跳过比较）
-    { path: 'character.{id}.relations.{other}.any({list})', type: 'boolean', description: 'Any relation of listed types exists (any sentiment)', operators: '== !=', source: 'engine' },
-    { path: 'character.{id}.relations.{other}.any_positive({list})', type: 'boolean', description: 'Any relation of listed types is positive', operators: '== !=', source: 'engine' },
-    { path: 'character.{id}.relations.{other}.any_negative({list})', type: 'boolean', description: 'Any relation of listed types is negative', operators: '== !=', source: 'engine' },
     { path: 'character.{id}.experience.{exp}', type: 'number', description: 'Character experience counter', operators: '> < >= <= == !=', source: 'engine' },
     { path: 'player.experience.{exp}', type: 'number', description: 'Player experience counter', operators: '> < >= <= == !=', source: 'engine' },
     { path: 'character.{id}.first_times.{key}', type: 'boolean', description: 'Character first-time flag', operators: '== !=', source: 'engine' },
@@ -128,13 +118,6 @@ class ConditionRegistry {
     }
   }
 
-  // 注释：注入关系数据（关系系统 v2）——mod 加载后调用，聚合路径参数校验用
-  // （类型名存在性 / group:组名存在性；数据未注入时聚合路径只查结构、不查参数）
-  setRelationData(types: Record<string, any>, groups: Record<string, string[]>): void {
-    this.relationTypes = types ?? {}
-    this.relationGroups = groups ?? {}
-  }
-
   getAllFields(): ConditionField[] {
     return [...this.builtinFields, ...this.structuralFields, ...this.fields]
   }
@@ -142,22 +125,7 @@ class ConditionRegistry {
   validateField(path: string): boolean {
     const allFields = this.getAllFields()
     if (allFields.some(f => f.path === path)) return true
-    const matched = allFields.some(f => f.path.includes('{') && pathMatch(f.path, path))
-    if (!matched) return false
-    // 注释：聚合路径参数校验（关系系统 v2）——any(类型列表/group:组名) 的参数必须存在
-    // 数据未注入（relationTypes 为空）时只查结构，避免测试/早期环境误报
-    const agg = extractAggregateArgs(path)
-    if (agg && Object.keys(this.relationTypes).length > 0) {
-      for (const item of agg.args) {
-        if (item.startsWith('group:')) {
-          const groupName = item.slice('group:'.length)
-          if (!this.relationGroups[groupName]) return false
-        } else if (!this.relationTypes[item]) {
-          return false
-        }
-      }
-    }
-    return true
+    return allFields.some(f => f.path.includes('{') && pathMatch(f.path, path))
   }
 
   // 注释：校验一个条件表达式——提取所有字段路径并逐个 validateField；
@@ -221,36 +189,18 @@ const STRING_RE = /"[^"]*"|'[^']*'/g
 // 注释：单 & 也切分（2026-08-13 迁移审计：talk-common 历史数据用单 & 连接表达式段——
 // 迁移已全量转换；此处防御未来数据误入——单 & 不切会静默漏检非法表达式）
 const TOKEN_SPLIT_RE = /&&|\|\||[()!<>=&]+|\s+/
-// 聚合路径段（关系系统 v2）：any(恩人,有恩) / any_positive(group:亲属)——括号与参数需保护，
-// 否则被 TOKEN_SPLIT_RE 的括号切分切碎
-const AGG_SEG_RE = /(any|any_positive|any_negative)\([^)]*\)/g
 // count(path) 聚合计数段——参数是完整根路径（player.records.h_partners 等），
-// 整体保护避免括号切分；参数路径单独提取进字段校验（count 参数必须先于 AGG_SEG_RE 保护，
-// 避免参数内残留结构被二次处理）
+// 整体保护避免括号切分；参数路径单独提取进字段校验
 const COUNT_RE = /count\(([^)]*)\)/g
-
-/** 提取聚合路径段的参数列表（如 any(恩人,有恩) → ['恩人','有恩']）；非聚合段 → null */
-function extractAggregateArgs(path: string): { args: string[] } | null {
-  const m = path.match(/(?:^|\.)(any|any_positive|any_negative)\(([^)]*)\)/)
-  if (!m) return null
-  const raw = m[2].trim()
-  if (!raw) return { args: [] }
-  return { args: raw.split(',').map(s => s.trim()).filter(Boolean) }
-}
 
 function extractFieldPaths(expr: string): string[] {
   const stripped = expr.replace(STRING_RE, '')
   const placeholders: string[] = []
   const countPaths: string[] = []
   // count() 段先保护（参数原样入占位符）——整体避免括号切分
-  let protectedStr = stripped.replace(COUNT_RE, (m, arg: string) => {
+  const protectedStr = stripped.replace(COUNT_RE, (m, arg: string) => {
     const p = arg.trim()
     if (p && p.includes('.')) countPaths.push(p)
-    placeholders.push(m)
-    return `\u0001${placeholders.length - 1}\u0001`
-  })
-  // 再保护聚合参数段（any(恩人,有恩)）
-  protectedStr = protectedStr.replace(AGG_SEG_RE, (m) => {
     placeholders.push(m)
     return `\u0001${placeholders.length - 1}\u0001`
   })

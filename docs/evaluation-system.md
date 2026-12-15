@@ -74,7 +74,7 @@ interface EvaluationResult { situation: SituationRef; characterId: string; profi
 
 - 注册表 `src/core/context-registry.ts`：`registerContextProvider(id, resolve, options?)`，`options` 支持 `fields`（静态/惰性元数据 label/description/min/max）、`validateField`、`describeField`、`resolveField`（按字段惰性解析，优先于整表 resolve）。
 - 评价只为定义中实际引用到的字段解析 provider（`createInputScope` 统一内置字段与 `<providerId>.<field>`）；同一画像内按字段缓存；未注册/未产出字段贡献 0 并记入 `missingContexts`。
-- `stake-system` 注册 `stake` 提供者；`trait-system` 注册 `trait.*`；`character-system` 注册 `relation.*/experience.*`；`ability-progression` 注册 `skill.*/talent.*`；`status-system` 注册 `status.*`；`event-fact-system` 提供内置 `situation.*`（按快照 + subject/other 解析）；`evidence-system` 注册 `evidence.*/leverage.*`；`response-system` 注册 `response.*`。
+- `stake-system` 注册 `stake` 提供者；`trait-system` 注册 `trait.*`；`character-system` 注册 `experience.*`、`relationship-system` 注册 `relation.*`；`ability-progression` 注册 `skill.*/talent.*`；`status-system` 注册 `status.*`；`event-fact-system` 提供内置 `situation.*`（按快照 + subject/other 解析）；`evidence-system` 注册 `evidence.*/leverage.*`；`response-system` 注册 `response.*`。
 - 提供者为查询时纯计算；不得写状态或发事件。
 
 ## 与谁交互

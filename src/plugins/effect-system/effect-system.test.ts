@@ -134,7 +134,7 @@ describe('effect-system', () => {
     expect(types).toContain('set_field')
     expect(types).toContain('add_item')
     expect(types).toContain('remove_item')
-    expect(types).toContain('modify_relation')
+    expect(types).toContain('recover_permil')
     expect(types).toContain('advance_time')
     expect(types).toContain('narrative_output')
     expect(types).toContain('enter_mode')

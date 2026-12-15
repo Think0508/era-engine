@@ -27,7 +27,7 @@ trait-system 的 `data/default/` 提供 19 项通用个体值默认属性），
   abilities.toml     ← 感觉/ABL/刻印/性技术
   equipment.toml     ← 9 个基础装备槽
   status-effects.toml ← 中毒/醉意等通用状态
-  relations.toml     ← 好感度关系类型
+  relationship.toml  ← 关系轴/角色/指标/行为/约定类型定义
 ```
 
 完成 0 步意味着游戏能启动、能看到玩家角色。

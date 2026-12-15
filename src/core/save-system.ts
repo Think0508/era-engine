@@ -14,7 +14,6 @@ import { narrativeLog } from './narrative-log'
 import { errorReporter } from './error-reporter'
 import { eventBus } from './event-bus'
 import { getCurrentMod } from './mod-state'
-import { getDefinition } from './definition-registry'
 import { fillMissingAttributes } from './mod-parse/characters'
 import type { CharacterEntity, MigrationStep } from './types'
 export type { MigrationStep }
@@ -302,9 +301,6 @@ export async function restoreFromSave(data: SaveData): Promise<void> {
   // 的 spread 副本，存档时间从未恢复：读档后恒回 8:00/day1。改用 setTime 写真实状态）
   gameContext.reset()
   gameContext.setTime(data.gameTime)
-  // 注释：关系组恢复（reset 清空了 relationGroups——聚合条件 any(group:xxx) 需要）
-  // 关系定义 owner 是 character-system，core 经 definition-registry 读取。
-  gameContext.setRelationGroups(getDefinition<{ groups?: Record<string, string[]> }>('relation')?.groups ?? {})
   // 注释：恢复玩家（audit-f 修复——原 restoreFromSave 不调 setPlayer → 读档后
   // gameContext.player 恒 null：player.* 条件路径/玩家结算/UI 玩家数据全部失效）
   const playerId = mod?.playerCharacter

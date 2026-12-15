@@ -22,11 +22,12 @@ mods/武侠/
 │   ├── abilities.toml        # 技能（带 tags）
 │   ├── items.toml            # 物品（可拆为 items/ 目录按类别分文件）
 │   ├── factions.toml         # 势力/门派（⚠️ 暂未实现，写了不会被加载）
-│   ├── relations.toml        # 关系类型
+│   ├── relationship.toml     # 关系轴/角色/指标/行为/约定类型
 │   ├── status-effects.toml   # 状态效果
 │   ├── equipment.toml        # 装备槽部位
 │   ├── calendar.toml         # 日历显示（月名/星期/时辰）
 │   ├── narrative/            # 叙事文本（narrative-events.toml / blocks/ / phrases/ / styles.toml）
+├── relationships/            # 初始关系数据（stances/<角色ID>.toml + shared.toml）
 ├── templates/character/      # 角色模板（多级继承）
 ├── characters/
 │   ├── roster.toml           # 次要角色批量清单
@@ -691,7 +692,7 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
   - 其余（疲劳度/饥饿值/感度组/扩张/话术/隐蔽/性技/排卵周期/精神…）缺失 = 对应功能静默关闭
 - **默认值**：全部在 `docs/character-schema.md` §2 属性表（mod 不写 → 用 default；读档缺字段自动补齐 + warning）
 - **字段分层（ADR-0007，schema §11）——写角色数据前先对号入座**：
-  - ✅ **L1 能写**：`base`（气力/好感度/自定义属性）、`abilities`（含刻印：`快乐刻印 = 2`）、`talents`、`experience`、`first_times`（`virgin_V = true` = 非处女）、`status_effects`（初始）、`relations`、`inventory`、`equipment`、`assets`、`behavior`、`current_location`（初始）、`dead`、`pregnancy`（孕妇初始设定）
+  - ✅ **L1 能写**：`base`（气力/好感度/自定义属性）、`abilities`（含刻印：`快乐刻印 = 2`）、`talents`、`experience`、`first_times`（`virgin_V = true` = 非处女）、`status_effects`（初始）、`inventory`、`equipment`、`assets`、`behavior`、`current_location`（初始）、`dead`、`pregnancy`（孕妇初始设定）
   - ⚠️ **L2 罕见**：`params`（daily_reset 每日清零，写了仅首日意义）、`sp_flag`（需插件声明）——写了有 warning，正常不写
   - 🚫 **L3 别碰**：`h_state` / `body_items` / `first_records` / `dirty` / `hypnosis` / `action_info` / `achievement` / `equipment_off` / `equipment_visible` / `equipment_blood`——系统运行时管理，写了无效
 - **经验**：`experience = { 数值id = 次数 }`（erArk 数值直通，禁改键名）
@@ -709,7 +710,7 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 | 装备槽 | `definitions/equipment.toml` | ✅ h-core 提供 9 槽 |
 | 物品 | `definitions/items.toml`（可拆 `definitions/items/`） | ✅ h-core 提供 H 物品默认（药物/玩具/避孕套） |
 | 状态效果 | `definitions/status-effects.toml` | ✅ h-core 提供通用 |
-| 关系类型 | `definitions/relations.toml` | ✅ h-core 提供好感度 |
+| 关系类型 | `definitions/relationship.toml` + `relationships/` | ✅ relationship-system 默认提供四轴与基础角色 |
 | 角色叙事 | `characters/named/{ID}/narrative/**`（blocks/phrases） | — |
 | 角色对话 | `characters/named/{ID}/conversations/{name}.toml`（或任务内嵌 `[[dialogues]]`） | — |
 | 地点 | `maps/locations/*.toml`（平铺+parent） | — |

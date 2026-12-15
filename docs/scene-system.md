@@ -542,7 +542,7 @@ id = "reward_step"
 type = "reward"
 effects = [
     { type = "modify_attribute", params = { attr = "声望", value = 10 } },
-    { type = "modify_relation", params = { target = "令狐冲", relation = "好感度", value = 20 } },
+    { type = "relationship_adjust_value", params = { axis = "affection", delta = 20 }, target = "令狐冲" },
 ]
 next = "start_side"
 
@@ -593,7 +593,7 @@ conversation = "drink"
 id = "end"
 type = "reward"
 effects = [
-    { type = "modify_relation", params = { target = "令狐冲", relation = "好感度", value = 5 } },
+    { type = "relationship_adjust_value", params = { axis = "affection", delta = 5 }, target = "令狐冲" },
 ]
 ```
 

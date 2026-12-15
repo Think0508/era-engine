@@ -117,55 +117,46 @@
 
 角色数据写未定义天赋 → **加载报错**（error，阻止加载）。
 
-## 7. definitions/relations.toml —— 关系定义（关系系统 v2）
+## 7. definitions/relationship.toml —— 关系定义（relationship-system v1）
 
-三段：`[types]`（关系类型）/ `[pairs]`（称呼词表）/ `[groups]`（关系组）。
+可选。覆盖/扩展通用插件默认定义（默认层：`src/plugins/relationship-system/data/default/relationship.toml`）。默认已有四轴 `affection/desire/grudge/favor`、情爱显式角色 `spouse/lover/paramour/fwb`、共享指标、合意行为、约定类型与作者预设。按对象深合并（`= null` 删除）。完整语义见 [relationship-system.md](relationship-system.md)。
 
-**types 字段**：
+| 段 | 说明 |
+|----|------|
+| `[axes.<id>]` | 关系轴（`name/kind: gauge\|ledger/min/max/default`）；核心四轴必须存在且 kind 不可改（gauge 0-100 / favor ledger） |
+| `[roles.<id>]` | 显式关系角色（`name/category?/address?`）；A 认定 B 是自己的某角色 |
+| `[metrics.<id>]` | 共享成对指标（`name/kind: count\|amount`） |
+| `[acts.<id>]` | 明示持续合意行为词汇（`name`） |
+| `[agreement_types.<id>]` | 共享约定类型（`name`）；`terms` 由创建方/领域规则解释 |
+| `[presets.<id>]` | 作者层预设（`axes`/`roles`/`description`），只用于初始关系数据展开 |
 
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| 关系名（key） | — | 角色数据 `relations = { 对方 = { "师徒值" = 50 } }` 前必须定义；中文加引号 |
-| `kind` | string | `sentiment`（数值型，默认——好感度 0-100）/ `relation`（三档：正面/中立/负面） |
-| `min` / `max` / `default` | number | sentiment 型的数值区间/默认（现有写法） |
-| `pair` | string | relation 型：端对（称呼词表，`[pairs]` 段定义——h-core 已内置 parent_child/sibling/spouse 等） |
-| `side` | string | relation 型：`big`（为大）/ `small`（为小）；对称类型（夫妻）省略 |
-| `reverse` | string | 反向类型；默认"同名换端"自动推导（"父母子女（为大）"↔"父母子女（为小）"），可显式覆盖 |
-
-**pairs 词表**（mod 可覆盖/新增）：`panel`（成对名：面板显示，big词+small词按性别组合 →
-父子/父女/母子/母女；对称类型固定名"夫妻"）+ `address`（单方称呼：口上 `{relation_display}` → 父亲/儿子…）。
-
-**groups 组**（集中定义）：元素 = 类型名 或 `{ pair = "xxx" }`（展开为引用该 pair 的全部已定义类型）；
-内置 血亲 组（h-core）；乱伦判定等用 `any(group:血亲)`。
-
-**角色数据**：`relations = { 段延庆 = { "父母子女（为小）" = "正面" } }`（字符串或 1/0/-1 都收）。
-关系有向、可多关系多对象（段誉两个父亲）。完整语义见 docs/relation-system.md / character-schema §3.5。
+**初始关系数据**不写在角色卡里，放在 `mods/<模组>/relationships/`：`stances/<角色ID>.toml`（该角色对别人的有向立场：轴数值/显式角色/明示合意）与 `shared.toml`（成对指标/约定/`mutual` 简写）。格式、预设与 AI 提示词模板见 [relationship-authoring.md](relationship-authoring.md)。
 
 ## 7.1 definitions/stake.toml —— 关系 stake 语义（stake-system）
 
-可选。覆盖通用插件默认的 stake 语义（默认层：`src/plugins/stake-system/data/default/stake.toml`）；不写则用默认（好感度/情欲度、阈值 40/40、夫妻/恋人/情人/炮友）。与默认层按对象深合并，只写差分即可（`= null` 删除）。公式与完整语义见 `docs/stake-system.md`。
+可选。覆盖默认 stake 语义（默认层：`src/plugins/stake-system/data/default/stake.toml`）；不写则用默认（轴 `affection`/`desire`，阈值 40/40，角色 `spouse/lover/paramour/fwb`）。按对象深合并，只写差分即可。公式见 `docs/stake-system.md`。
 
 | 段/字段 | 类型 | 必填 | 默认 | 说明 |
 |---------|------|------|------|------|
-| `[values].affection` | string | ✅ | `"好感度"` | 作为好感数值读取的角色关系键名（sentiment 类型名） |
-| `[values].desire` | string | ✅ | `"情欲度"` | 作为情欲数值读取的角色关系键名 |
+| `[values].affection` | string | ✅ | `"affection"` | 作为好感读取的关系轴 ID |
+| `[values].desire` | string | ✅ | `"desire"` | 作为情欲读取的关系轴 ID |
 | `[thresholds].affection` | number | ✅ | `40` | 好感阈值（0-100）；参与浪漫/性推导 |
 | `[thresholds].desire` | number | ✅ | `40` | 情欲阈值（0-100）；达到后产生性 stake |
-| `[relation_types.<关系类型名>]` | 表 | — | — | 关系类型语义；类型名应与 `definitions/relations.toml` 的 `[types]` 一致 |
+| `[roles.<角色ID>]` | 表 | — | — | 显式关系角色语义；角色 ID 应与 `definitions/relationship.toml` 的 `[roles]` 一致 |
 | `partner` | boolean | — | `false` | 命中 → `partner=100`，并把 `romantic` 下限抬到 `thresholds.affection` |
 | `exclusive` | boolean | — | `false` | 命中 → `exclusiveExpectation=100` |
 | `romantic` | boolean | — | `false` | 命中 → `romantic` 下限为 `thresholds.affection` |
 | `sexual` | boolean | — | `false` | 命中 → `sexual` 下限为 `thresholds.desire` |
 
-规则表只允许 `partner`/`exclusive`/`romantic`/`sexual` 四个布尔键；`relation_types` 或规则条目不是表、出现未知键、值非布尔 → 加载报错。
+规则表只允许 `partner`/`exclusive`/`romantic`/`sexual` 四个布尔键；`roles` 或规则条目不是表、出现未知键、值非布尔 → 加载报错。
 
 ```toml
-# mods/<模组>/definitions/stake.toml（示例：调低阈值，并给已定义的关系类型「师徒」加浪漫语义）
+# mods/<模组>/definitions/stake.toml（示例：调低阈值，并给已定义角色「master」加浪漫语义）
 [thresholds]
 affection = 30
 desire = 30
 
-[relation_types."师徒"]   # 须与 relations.toml 的 [types] 同名
+[roles.master]
 romantic = true
 ```
 
@@ -238,7 +229,7 @@ romantic = true
 | `id` | string | ✅ | 模板 ID（roster 的 template 引用它） |
 | `name` | string | — | 显示名 |
 | `extends` | string | — | 父模板 ID（最多一层；循环继承检测报错） |
-| 其余实体字段 | — | — | 同 roster 条目（base/abilities/talents/relations/equipment/behavior…） |
+| 其余实体字段 | — | — | 同 roster 条目（base/abilities/talents/equipment/behavior…） |
 
 **差分规则**（文件头注释已写）：子模板只写与父模板的差异；对象深合并；**数组整表替换**；`= null` 删除。
 模板相对属性默认值也是差分：没写的属性自动用 attributes.toml 的 default。
@@ -256,7 +247,6 @@ romantic = true
 | `talents` | 内联表 | — | 0 | 天赋（未定义 → 报错） |
 | `experience` | 内联表 | — | — | erArk 数值 id 直通（键名禁改） |
 | `status_effects` | 数组 | — | — | 初始状态 `{ id, remaining_duration, stack }` |
-| `relations` | 内联表 | — | — | `{ 对方ID = { 类型 = 档位 } }`——三档写 "正面"/"中立"/"负面"（或 1/0/-1）；数值型（好感度）写数字；有向/多关系/多对象 |
 | `inventory` | 数组 | — | — | `[{ itemId = "回气丹", count = 3 }]`（对象写法 `{ 物品ID = 数量 }` 加载时自动转换） |
 | `equipment` | 内联表 | — | — | `{ 槽位 = 物品ID }` |
 | `assets` | 内联表 | — | — | `{ portrait = "路径" }`（立绘，文件不存在不报错） |

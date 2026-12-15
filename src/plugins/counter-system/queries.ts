@@ -4,6 +4,7 @@
 // 带初始规则的读数一律经视图（声明式，作者显式选择语义）。
 
 import { entitySystem } from '../../core/entity-system'
+import { apiSystem } from '../../core/api'
 import type { CounterDef, CounterViewDef } from './types'
 import { getByPath } from './store'
 import { getViews, getDefForChar } from './register'
@@ -76,7 +77,7 @@ export function resolvePath(segments: string[], _ctx: any): any {
 // ============ 视图求值 ============
 
 function evalView(view: CounterViewDef, char: any, rest: string[], real: boolean): any {
-  if (view.relation) return relationCount(char, view.relation.type)
+  if (view.relation) return relationCount(char, view.relation.role)
   if (view.map) {
     // 枚举映射：rest[0] 是维度值（如部位 cid）→ table 映射到实体字段段（如 experience.14）
     const key = rest[0]
@@ -225,30 +226,18 @@ function sumGroupField(
 
 // ============ 关系查询视图 ============
 
-/** 关系数量：读角色关系系统，统计 type 匹配且正向（值 > 0，三档正面=1）的对象数 */
-function relationCount(char: any, type: string): number {
-  const relations = char.relations
-  if (!relations || typeof relations !== 'object') return 0
-  let count = 0
-  for (const value of Object.values(relations)) {
-    if (!value || typeof value !== 'object') continue
-    const v = (value as Record<string, unknown>)[type]
-    if (typeof v === 'number' && v > 0) count++
-    else if (typeof v === 'string' && v !== '中立' && v !== '负面') count++
-  }
-  return count
+/** 关系数量：读 relationship 系统，统计 actor 持有指定显式角色的目标数。 */
+function relationCount(char: any, role: string): number {
+  return relationList(char.id, role).length
 }
 
-/** 关系名单（API/UI 用）：type 匹配且正向的对象 id 列表 */
-export function relationList(charId: string, type: string): string[] {
-  const char = entitySystem.get('character', charId) as any
-  if (!char?.relations || typeof char.relations !== 'object') return []
-  const result: string[] = []
-  for (const [other, value] of Object.entries(char.relations)) {
-    if (!value || typeof value !== 'object') continue
-    const v = (value as Record<string, unknown>)[type]
-    const positive = typeof v === 'number' ? v > 0 : (typeof v === 'string' && v !== '中立' && v !== '负面')
-    if (positive) result.push(other)
+/** 关系名单（API/UI 用）：actor 持有指定显式角色的目标 id 列表。 */
+export function relationList(charId: string, role: string): string[] {
+  try {
+    const targets = apiSystem.callSync('relationship', 'listTargets', charId, role)
+    return Array.isArray(targets) ? targets : []
+  } catch {
+    // relationship 插件未启用：无关系数据可读
+    return []
   }
-  return result
 }

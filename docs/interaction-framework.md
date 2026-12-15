@@ -96,7 +96,7 @@
     - `data/samples/shame.toml` 保留为 v3 样例（不随默认加载）。
 - **输入目录（core `context-registry` + `query-scope`）**：
   - provider 注册字段元数据（`fields`/`describeField`）、动态校验（`validateField`）与按字段惰性解析（`resolveField`）；一次查询/画像构造只读作用域并缓存字段值。
-  - 目录：`trait.<role>`、`relation.<type>` / `experience.<id>`、`skill.<id>` / `talent.<id>`、`status.<id>`、`stake.*`（含 incoming? 否，stake 为 subject→other）、`evidence.*`（含动态 `kind.*`/`proposition.*`）、`leverage.*`（含 `incoming*` 反向字段）、`response.*`（数值编码）、`situation.*`（event-fact 快照，subject/other 作用域）、`dim.*`（查询内置画像）。
+  - 目录：`trait.<role>`、`relation.<axis|role.<id>|consent.<act>|agreement.<type>>` / `experience.<id>`、`skill.<id>` / `talent.<id>`、`status.<id>`、`stake.*`（含 incoming? 否，stake 为 subject→other）、`evidence.*`（含动态 `kind.*`/`proposition.*`）、`leverage.*`（含 `incoming*` 反向字段）、`response.*`（数值编码）、`situation.*`（event-fact 快照，subject/other 作用域）、`dim.*`（查询内置画像）。
 - **行动回环与循环防护**：
   - 结果事实记录：`actors` = actor + targets（`intent:'intentional'`）、`perception` 由 outcome 派生、`payload` = outcome.payload 合并执行器 payload、`results` = `{ actionId, executor, sourceEventId, targetIds, resultKeys?, ...outcome.results, ...执行器 results }`、`relatedEventIds:[sourceEventId]`、`causality` 从源事件派生（root/parent/depth/chain）、`occurredAt` 游戏分钟。
   - outcome 可感知时对同地点/可见候选调用 `perceiveEvent`，为实际感知者处理结构化 claim/deception 信念并调度后续待办（延迟 = 当前待办延迟 >0 ? 其值 : 30 分钟）。
@@ -113,5 +113,5 @@
 
 - 不默认做真实时间无暂停模拟；不做全图全员全细节 tick。
 - 不在通用 interaction 层固化 `/comfort/arousal/acceptance` 等响应 schema（响应状态模式归领域/响应系统）。
-- 不做完整关系字段（仇怨/恩义/consent/agreement/pair 共享事实/完整 NTR 视图枚举/UI）——由后续关系设计承接。
+- 完整关系字段已由 `relationship-system` v1 承接（四轴/显式角色/pair/agreement/明示持续合意）；血缘家系图谱与完整 NTR 视图枚举仍留待后续。
 - 不保留旧 `response.getOptions/choose` 兼容层；不重写 `judge_check` 即时接受判定；不改角色卡 NTR 字段语义。

@@ -245,19 +245,12 @@ ctx.api.call('random-event', 'clearPending')                                // �
 #### character — 角色服务
 
 ```typescript
-ctx.api.call('character', 'getRelationGroups')                // → Record<string, string[]>（关系组展开表；UI/聚合条件用）
 ctx.api.call('character', 'getCharactersAt', locationId)      // → EntityData[]
 ctx.api.call('character', 'getLocation', charId)              // → string | null
 ctx.api.call('character', 'getAttribute', charId, attr)       // → any（走命名空间搜索）
 ctx.api.call('character', 'setAttribute', charId, attr, value)// → void
 ctx.api.call('character', 'setField', charId, path, value)    // → void（直接设 entity.field）
-ctx.api.call('character', 'getRelation', charId, targetId, type) // → number（-1/0/1 或 sentiment 数值）
-ctx.api.call('character', 'getRelations', charId, targetId)   // → Record<string, number>（该对全部关系深拷贝；无关系返回 {}）
 ctx.api.call('character', 'getSex', charId)                   // → number（base 性别：0 未知 / 1 男 / 2 女；缺省 0）
-ctx.api.call('character', 'setRelation', charId, targetId, type, value) // → void（relation 型收 1/0/-1 或 "正面"/"中立"/"负面"；发 relation:added/changed）
-ctx.api.call('character', 'removeRelation', charId, targetId, type) // → void（删除条目=解除关系；发 relation:removed）
-ctx.api.call('character', 'getRelationPanel', charId, targetId, type) // → string（成对名：父子/父女…）
-ctx.api.call('character', 'getRelationAddress', charId, targetId, type) // → string（单方称呼：父亲/儿子…）
 ctx.api.call('character', 'moveTo', charId, locationId)       // → void（角色瞬移，无事件）
 // 离线生命周期（2026-08-10）——角色从活动世界消失（装袋搬走/外勤等指令的落点）
 ctx.api.call('character', 'setOffline', charId, reason?)      // → void（置 sp_flag.offline + 清位置 + 发 character:offline {id, reason}，幂等）
@@ -270,7 +263,7 @@ ctx.api.call('character', 'initLocations')                    // → void（重�
 ctx.api.call('character', 'spawnCharacter', templateId, atLocation, overrides?) // → string | null（id 规则 {templateId}_{timestamp}_{随机后缀}）
 ```
 
-- 离线生命周期契约：`character:offline` 是统一清理信号——各"在场活动状态"属主监听它清自己的领域（follow-system 已接入：解除跟随 reason=offline）。只清位置，不动身份持久数据（属性/关系/物品/经验）
+- 离线生命周期契约：`character:offline` 是统一清理信号——各"在场活动状态"属主监听它清自己的领域（follow-system 已接入：解除跟随 reason=offline）。只清位置，不动身份持久数据（属性/物品/经验；关系归 relationship-system）
 
 #### trait — 个体值与语义角色读取（trait-system）
 
@@ -287,16 +280,49 @@ ctx.api.call('trait', 'getAll', charId)      // → Record<string, number | null
 - 绑定是可选的：只用于重命名 canonical 属性（如观察力叫「洞察力」）或没有 canonical `attr` 的角色（`same_sex_orientation` 默认无属性，未接入时返回 `null`）。`same_sex_orientation` 约定 0-100（越高同性吸引越强）；`stake-system` 用它计算性取向因子。
 - 全部同步、只读：不存角色数据、不发事件、不写存档、不定义玩法；`trait-system` 无插件依赖。完整角色表、`attr` 校验与错误语义见 `docs/trait-system.md`；19 项字段语义与负值约定见 `docs/individual-value-system.md`。
 
+#### relationship — 关系记录（relationship-system）
+
+```typescript
+ctx.api.call('relationship', 'get', actorId, targetId)                    // → StanceSnapshot { actorId, targetId, values, roles, consents }
+ctx.api.call('relationship', 'getValue', actorId, targetId, axis)         // → number（缺失取轴默认值）
+ctx.api.call('relationship', 'setValue', actorId, targetId, axis, value, options?)
+ctx.api.call('relationship', 'adjustValue', actorId, targetId, axis, delta, options?)
+ctx.api.call('relationship', 'getRoles', actorId, targetId, options?)     // → RoleGrant[]（默认仅 active）
+ctx.api.call('relationship', 'hasRole', actorId, targetId, role)          // → boolean
+ctx.api.call('relationship', 'listTargets', actorId, role?, options?)     // → string[]（actor 持有该角色的目标 id）
+ctx.api.call('relationship', 'addRole', actorId, targetId, role, options?)// → RoleGrant（重复 active 幂等）
+ctx.api.call('relationship', 'endRole', actorId, targetId, role, options?)// → RoleGrant | null（保留历史）
+ctx.api.call('relationship', 'getConsent', actorId, targetId, act)        // → ConsentRecord | null
+ctx.api.call('relationship', 'setConsent', actorId, targetId, act, policy, options?) // policy: allow|deny
+ctx.api.call('relationship', 'clearConsent', actorId, targetId, act)      // → boolean
+ctx.api.call('relationship', 'getPair', actorId, targetId)                // → PairSnapshot（无序对共享）
+ctx.api.call('relationship', 'getPairFact', actorId, targetId, metric)    // → number
+ctx.api.call('relationship', 'recordPairFact', actorId, targetId, metric, delta, options?)
+ctx.api.call('relationship', 'setPairFact', actorId, targetId, metric, value, options?)
+ctx.api.call('relationship', 'createAgreement', input)                    // → Agreement
+ctx.api.call('relationship', 'endAgreement', id, options?)                // → Agreement | null
+ctx.api.call('relationship', 'getAgreement', id)                          // → Agreement | null
+ctx.api.call('relationship', 'listAgreements', filter?)                    // → Agreement[]
+ctx.api.call('relationship', 'getDefinitions')                            // → 当前定义快照
+ctx.api.call('relationship', 'resetToInitial')                            // → void（清空并重放初始种子）
+```
+
+- 数据模型：stance（有向四轴 values + 显式 roles + 明示持续 consents）/ pair（无序对称 metrics）/ agreement（共享约定）；不存派生标签/NTR 视图/stake/知情/事件历史。因果与边界见 `docs/relationship-system.md`。
+- 条件路径：`relationship.<actor>.<target>.<axis|role.<id>|consent.<act>|agreement.<type>>`（代理域 `relationship`）。
+- 上下文 provider `relation`：字段 `affection/desire/grudge/favor/...`（轴）、`role.<id>`、`consent.<act>`（1/-1/0）、`agreement.<type>`（0/1）。
+- 效果：`relationship_set_value / relationship_adjust_value / relationship_add_role / relationship_end_role / relationship_set_consent / relationship_record_pair_fact / relationship_create_agreement / relationship_end_agreement`。
+- 初始数据格式与 AI 提示词见 `docs/relationship-authoring.md`。
+
 #### stake — 关系 stake（stake-system）
 
 ```typescript
 ctx.api.call('stake', 'get', charId, targetId) // → StakeProfile
 ```
 
-- `StakeProfile`：`romantic / sexual / partner / exclusiveExpectation / investment / confidence / evidence / relationTypes`。
-- 由 `character.getRelations` 的好感/情欲与 `stake.toml` 关系类型语义推导；不存储、不写角色卡。
-- 性取向因子：读取 `trait.get(charId, 'same_sex_orientation')` 与双方 `character.getSex`；`trait.get` 返回 `null`（无 canonical 属性且未绑定）或性别未知 → 因子 100，同性 → 取向值，异性 → `100 - 取向值`。因子只缩放好感/情欲推导的 base，显式关系类型下限不受缩放；`evidence` 在因子 < 100 时追加 `orientation:<因子>`。见 `docs/trait-system.md`。
-- `stake-system` 仅消费关系（好感/情欲/关系类型）与性别/性取向；同时在 `onEnable` 向 core `context-registry` 注册 `stake` 上下文提供者（数值字段 `romantic/sexual/partner/exclusiveExpectation/investment/confidence`），供评价规则的 `context = { "stake.partner" = ... }` 使用；评价系统不硬依赖 stake。
+- `StakeProfile`：`romantic / sexual / partner / exclusiveExpectation / investment / confidence / evidence / roles`。
+- 由 `relationship.get` 的四轴与 active 显式角色、以及 `stake.toml` 的角色语义推导；不存储、不写关系。
+- 性取向因子：读取 `trait.get(charId, 'same_sex_orientation')` 与双方 `character.getSex`；`trait.get` 返回 `null`（无 canonical 属性且未绑定）或性别未知 → 因子 100，同性 → 取向值，异性 → `100 - 取向值`。因子只缩放好感/情欲推导的 base，显式角色下限不受缩放；`evidence` 在因子 < 100 时追加 `orientation:<因子>`。见 `docs/trait-system.md`。
+- `stake-system` 仅消费关系系统的四轴/显式角色与性别/性取向；同时在 `onEnable` 向 core `context-registry` 注册 `stake` 上下文提供者（数值字段 `romantic/sexual/partner/exclusiveExpectation/investment/confidence`），供评价规则的 `context = { "stake.partner" = ... }` 使用；评价系统不硬依赖 stake。
 - 事件、观察/知情、命题、证据/把柄、评价、响应状态与交互行动由独立的 `event-fact` / `observation` / `proposition` / `evidence` / `evaluation` / `response` / `interaction` 插件提供（仍不产出 NTR 线/阶段）。
 - 完整公式与 `stake.toml` 定义见 `docs/stake-system.md`。
 
@@ -543,7 +569,7 @@ ctx.api.call('counter-system', 'get', charId, key, ...rest)           // → 计
 ctx.api.call('counter-system', 'real', charId, key, ...rest)          // → 真实值（减初始）
 ctx.api.call('counter-system', 'list', charId, counterId)             // → { initial, named, list } | null
 ctx.api.call('counter-system', 'listGroup', charId, counterId, dim1?) // → 分组表节点（UI 渲染用）
-ctx.api.call('counter-system', 'relationList', charId, type)          // → 关系视图名单
+ctx.api.call('counter-system', 'relationList', charId, roleId)        // → 具有该显式角色的目标 id 列表（读 relationship）
 ctx.api.call('counter-system', 'defs')                                 // → 当前作用域计数器定义
 ctx.api.call('counter-system', 'views')                                // → 当前作用域视图定义
 ```

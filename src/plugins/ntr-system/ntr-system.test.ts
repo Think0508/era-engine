@@ -13,7 +13,7 @@ function profile(patch: Partial<StakeProfile> = {}): StakeProfile {
     investment: 0,
     confidence: 80,
     evidence: [],
-    relationTypes: [],
+    roles: [],
     ...patch,
   }
 }
@@ -47,9 +47,9 @@ describe('ntr-system 只读视图', () => {
 
   it('夫妻 + 第三方 + 不知情：NTR 家族、违约、非主观', () => {
     const view = deriveNtrView({
-      stakeholderStake: profile({ partner: 100, exclusiveExpectation: 100, romantic: 40, relationTypes: ['夫妻'] }),
-      bondedStake: profile({ partner: 100, exclusiveExpectation: 100, romantic: 40, relationTypes: ['夫妻'] }),
-      bondedToOther: profile({ romantic: 40, sexual: 40, relationTypes: ['情人'] }),
+      stakeholderStake: profile({ partner: 100, exclusiveExpectation: 100, romantic: 40, roles: ['spouse'] }),
+      bondedStake: profile({ partner: 100, exclusiveExpectation: 100, romantic: 40, roles: ['spouse'] }),
+      bondedToOther: profile({ romantic: 40, sexual: 40, roles: ['paramour'] }),
       awareness: 'unknown',
     })
     expect(view.ntrFamily).toBe(true)
@@ -62,7 +62,7 @@ describe('ntr-system 只读视图', () => {
     const view = deriveNtrView({
       stakeholderStake: profile({ romantic: 65, sexual: 60 }),
       bondedStake: profile(),
-      bondedToOther: profile({ romantic: 40, sexual: 40, relationTypes: ['情人'] }),
+      bondedToOther: profile({ romantic: 40, sexual: 40, roles: ['paramour'] }),
       awareness: 'certain',
     })
     expect(view.ntrFamily).toBe(true)
@@ -73,9 +73,9 @@ describe('ntr-system 只读视图', () => {
 
   it('单边声明关系（a→b 有、b→a 无）：视为未确认关系 → BSS', () => {
     const view = deriveNtrView({
-      stakeholderStake: profile({ romantic: 40, relationTypes: ['情人'] }),
+      stakeholderStake: profile({ romantic: 40, roles: ['paramour'] }),
       bondedStake: profile({ romantic: 40 }),
-      bondedToOther: profile({ romantic: 40, relationTypes: ['情人'] }),
+      bondedToOther: profile({ romantic: 40, roles: ['paramour'] }),
       awareness: 'certain',
     })
     expect(view.ntrFamily).toBe(true)
@@ -97,8 +97,8 @@ describe('ntr-system 只读视图', () => {
     const ntrApi = enableWith({
       'a>b': profile({ romantic: 65, sexual: 60 }),
       'b>a': profile(),
-      'b>c': profile({ romantic: 40, sexual: 40, relationTypes: ['情人'] }),
-      'c>b': profile({ romantic: 40, sexual: 40, relationTypes: ['情人'] }),
+      'b>c': profile({ romantic: 40, sexual: 40, roles: ['paramour'] }),
+      'c>b': profile({ romantic: 40, sexual: 40, roles: ['paramour'] }),
     })
 
     const view = await apiSystem.call('ntr', 'getView', 'a', 'b', 'c', 'p1')
@@ -110,10 +110,10 @@ describe('ntr-system 只读视图', () => {
 
   it('API 忽略 c→b 的单向欲望：第三者的单相思不构成 NTR 家族/违约', async () => {
     enableWith({
-      'a>b': profile({ partner: 100, exclusiveExpectation: 100, relationTypes: ['夫妻'] }),
-      'b>a': profile({ partner: 100, exclusiveExpectation: 100, relationTypes: ['夫妻'] }),
+      'a>b': profile({ partner: 100, exclusiveExpectation: 100, roles: ['spouse'] }),
+      'b>a': profile({ partner: 100, exclusiveExpectation: 100, roles: ['spouse'] }),
       'b>c': profile(),
-      'c>b': profile({ romantic: 90, sexual: 90, partner: 90, relationTypes: ['情人'] }),
+      'c>b': profile({ romantic: 90, sexual: 90, partner: 90, roles: ['paramour'] }),
     })
 
     const view = await apiSystem.call('ntr', 'getView', 'a', 'b', 'c', 'p1')

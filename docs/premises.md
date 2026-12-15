@@ -46,7 +46,7 @@ condition = "premise(high_1) && selected.body_semen.阴道.1 > 0"
 - 数组包含用点路径：`location.tags.has_gather`（在数组中找元素）；对象数组按 `id` 匹配：
   `character.{id}.status.中毒`、`character.{id}.status.中毒.stack`。
 - 解析不到值时**永不抛错**：数值 → `0`，字符串 → `""`，boolean → `false`，数组包含 → `false`；
-  关系不存在用该关系类型的 `default`。
+  关系轴未写入时由 `relationship` 代理域返回轴定义的 `default`（`relationship.<A>.<B>.<axis>`）。
 - `selected = null` 时同样返回默认值。
 - 复杂判断（算术/函数/正则）→ JS 钩子 `condition_script`，不写进 TOML。
 - 条件表达式只支持 `> < >= <= == != && || !` 和括号。

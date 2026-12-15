@@ -1,0 +1,137 @@
+# 关系系统默认定义（relationship-system 默认层；mod 可在 definitions/relationship.toml 覆盖/扩展）
+# 稳定 ID 用英文，显示名用中文；默认层是通用词汇，不绑定具体世界观。
+schema_version = 1
+
+# ── 关系轴：A→B 的四个独立数值 ──
+[axes.affection]
+name = "好感"
+kind = "gauge"
+min = 0
+max = 100
+default = 0
+
+[axes.desire]
+name = "情欲"
+kind = "gauge"
+min = 0
+max = 100
+default = 0
+
+[axes.grudge]
+name = "仇怨"
+kind = "gauge"
+min = 0
+max = 100
+default = 0
+
+[axes.favor]
+name = "恩义"
+kind = "ledger"
+default = 0
+description = "有符号余额：正=我欠对方；负=对方欠我"
+
+# ── 显式关系角色：A 认定 B 是自己的某角色（不自动从数值派生） ──
+[roles.spouse]
+name = "配偶"
+category = "intimate"
+address = { male = "丈夫", female = "妻子" }
+
+[roles.lover]
+name = "恋人"
+category = "intimate"
+address = { male = "恋人", female = "恋人" }
+
+[roles.paramour]
+name = "情人"
+category = "intimate"
+address = { male = "情人", female = "情人" }
+
+[roles.fwb]
+name = "炮友"
+category = "intimate"
+address = { male = "炮友", female = "炮友" }
+
+# ── 共享成对事实指标（无序对，只记对称统计；身体状态/经验归原系统） ──
+[metrics.met]
+name = "见面"
+kind = "count"
+
+[metrics.talk]
+name = "交谈"
+kind = "count"
+
+[metrics.fight]
+name = "交手"
+kind = "count"
+
+[metrics.sex]
+name = "行房"
+kind = "count"
+
+# ── 明示持续合意的行为词汇 ──
+[acts.kiss]
+name = "亲吻"
+
+[acts.caress]
+name = "爱抚"
+
+[acts.intercourse]
+name = "行房"
+
+[acts.oral]
+name = "口交"
+
+[acts.anal]
+name = "肛交"
+
+[acts.bondage]
+name = "束缚"
+
+[acts.group]
+name = "群交"
+
+[acts.public]
+name = "公开"
+
+[acts.pregnancy]
+name = "妊娠"
+
+# ── 共享约定类型（terms 由创建方/领域规则解释，核心只存结构） ──
+[agreement_types.exclusive]
+name = "排他约定"
+
+[agreement_types.open]
+name = "开放约定"
+
+[agreement_types.permission]
+name = "许可"
+
+# ── 作者预设：初始关系数据的缩写，加载时展开为轴/角色，运行时不存 ──
+[presets.friendly]
+axes = { affection = 50 }
+
+[presets.close]
+axes = { affection = 70 }
+
+[presets.crush]
+axes = { affection = 80, desire = 40 }
+
+[presets.deep_love]
+axes = { affection = 90, desire = 60 }
+
+[presets.lover]
+axes = { affection = 75, desire = 60 }
+roles = ["lover"]
+
+[presets.spouse]
+axes = { affection = 60, desire = 50 }
+roles = ["spouse"]
+
+[presets.hostile]
+axes = { grudge = 60 }
+
+[presets.enmity]
+axes = { grudge = 80 }
+
+[presets.indebted]
+axes = { favor = 30 }

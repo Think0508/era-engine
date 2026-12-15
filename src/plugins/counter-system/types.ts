@@ -68,7 +68,7 @@ export interface CounterViewDef {
                           // 当前求值按声明 dims 顺序 + 条件路径 rest（如下钻部位）确定维度，未消费此字段
     op: 'sum' | 'count'
   }
-  relation?: { type: string }  // 关系查询视图：读角色关系系统，返回 type 匹配且正面的对象数量
+  relation?: { role: string }  // 关系视图：actor 持有该显式角色的目标数量（读 relationship 系统）
 }
 
 

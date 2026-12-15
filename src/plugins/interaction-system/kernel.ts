@@ -527,6 +527,7 @@ export function createInteractionKernel(deps: InteractionKernelDeps): Interactio
       rootEventId,
       causalDepth,
       createdAt: input.createdAt,
+      ...(input.contextValues ? { contextValues: input.contextValues } : {}),
     })
   }
 
@@ -911,6 +912,7 @@ export function createInteractionKernel(deps: InteractionKernelDeps): Interactio
       situation: { type: pending.situationType, eventId: pending.sourceEventId },
       characterId: pending.characterId,
       counterpartIds: [...pending.targetIds],
+      ...(pending.contextValues ? { contextValues: pending.contextValues } : {}),
     }
     const decision = query.decideSituation(queryInput, { detail: 'summary' })
     const definitions = getInteractionDefinitions()
@@ -950,6 +952,7 @@ export function createInteractionKernel(deps: InteractionKernelDeps): Interactio
       situation: parsed.situation,
       characterId: parsed.characterId,
       actionId: inputRecord.actionId.trim(),
+      ...(parsed.contextValues ? { contextValues: parsed.contextValues } : {}),
     }
     if (inputRecord.targetIds !== undefined) {
       if (!Array.isArray(inputRecord.targetIds)) {
@@ -988,6 +991,7 @@ export function createInteractionKernel(deps: InteractionKernelDeps): Interactio
       situation: input.situation,
       characterId: input.characterId,
       ...(input.targetIds !== undefined ? { counterpartIds: [...input.targetIds] } : {}),
+      ...(input.contextValues ? { contextValues: input.contextValues } : {}),
     }
     const decision = query.decideSituation(queryInput, { detail: 'summary' })
     const option = decision.options.find(item => item.actionId === input.actionId)
@@ -1030,7 +1034,13 @@ export function createInteractionKernel(deps: InteractionKernelDeps): Interactio
     const rootEventId = sourceEvent.causality?.rootEventId ?? sourceEvent.id
     const causalDepth = sourceEvent.causality?.depth ?? 0
     const basePending: PendingReaction = existing
-      ? { ...existing, targetIds, actionId: input.actionId, situationType: input.situation.type }
+      ? {
+          ...existing,
+          targetIds,
+          actionId: input.actionId,
+          situationType: input.situation.type,
+          ...(input.contextValues ? { contextValues: input.contextValues } : {}),
+        }
       : {
           id: nextPendingId(),
           characterId: input.characterId,
@@ -1043,6 +1053,7 @@ export function createInteractionKernel(deps: InteractionKernelDeps): Interactio
           rootEventId,
           causalDepth,
           createdAt: now,
+          ...(input.contextValues ? { contextValues: input.contextValues } : {}),
         }
     const targetProfiles: Record<string, EvaluationProfile> = {}
     for (const counterpart of decision.appraisal.counterparts) {

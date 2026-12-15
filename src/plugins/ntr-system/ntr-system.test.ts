@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { apiSystem } from '../../core/api'
 import { deriveNtrView } from './derive'
 import { onEnable } from './index'
+import { onEnable as enableIntimacy } from '../intimacy-situation'
 import type { StakeProfile } from '../stake-system/types'
 
 function profile(patch: Partial<StakeProfile> = {}): StakeProfile {
@@ -22,8 +23,25 @@ function enableWith(profiles: Record<string, StakeProfile>, awareness: 'unknown'
   apiSystem.register('stake', {
     get: (a: string, b: string) => profiles[`${a}>${b}`] ?? profile(),
   } as any)
-  apiSystem.register('proposition', {
-    getKnower: () => ({ level: awareness }),
+  apiSystem.register('intimacy', {
+    compose: (input: any) => ({
+      roles: input.roles,
+      occurrences: input.occurrences ?? [],
+    }),
+    getPerspective: (frame: any, characterId: string) => ({
+      characterId,
+      events: [],
+      states: [],
+      propositions: awareness === 'unknown'
+        ? []
+        : frame.occurrences
+          .filter((item: any) => item.kind === 'proposition')
+          .map((item: any) => ({
+            kind: 'proposition',
+            propositionId: item.propositionId,
+            knowledge: { level: awareness },
+          })),
+    }),
   } as any)
   let ntrApi: any
   onEnable({
@@ -121,5 +139,46 @@ describe('ntr-system 只读视图', () => {
     expect(view.breach).toBe(false)
     expect(view.subjective).toBe(false)
     expect(view.involvement).toEqual({ romantic: 0, sexual: 0, partner: 0 })
+  })
+
+  it('与 intimacy-situation 真实接线：焦点视角决定 awareness，缺失命题报错', () => {
+    apiSystem.register('stake', {
+      get: (a: string, b: string) => ({
+        'a>b': profile({ partner: 100, exclusiveExpectation: 100, roles: ['spouse'] }),
+        'b>a': profile({ partner: 100, exclusiveExpectation: 100, roles: ['spouse'] }),
+        'b>c': profile({ sexual: 40, roles: ['paramour'] }),
+      } as Record<string, StakeProfile>)[`${a}>${b}`] ?? profile(),
+    } as any)
+    apiSystem.register('event-fact', { get: () => null } as any)
+    apiSystem.register('proposition', {
+      get: (id: string) => (id === 'p1' ? { id } : null),
+      getKnower: (id: string, charId: string) =>
+        id === 'p1' && charId === 'a' ? { level: 'believe', basis: 'told' } : null,
+    } as any)
+    apiSystem.register('observation', { getEventKnowledge: () => null } as any)
+
+    enableIntimacy({
+      api: {
+        register: (ns: string, methods: any) => apiSystem.register(ns, methods),
+        bindSync: (ns: string) => apiSystem.bindSync<any>(ns),
+      },
+    } as any)
+
+    let ntrApi: any
+    onEnable({
+      api: {
+        register: (ns: string, methods: any) => {
+          ntrApi = methods
+          apiSystem.register(ns, methods)
+        },
+        bindSync: (ns: string) => apiSystem.bindSync<any>(ns),
+      },
+    } as any)
+
+    const view = ntrApi.getView('a', 'b', 'c', 'p1')
+    expect(view.ntrFamily).toBe(true)
+    expect(view.awareness).toBe('believe')
+    expect(view.subjective).toBe(true)
+    expect(() => ntrApi.getView('a', 'b', 'c', 'missing')).toThrow("命题 'missing' 不存在")
   })
 })

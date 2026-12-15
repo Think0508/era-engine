@@ -1,6 +1,10 @@
 import type { PluginContext } from '../../core/types'
 import { deriveNtrView } from './derive'
-import type { AwarenessLevel } from '../proposition-system/types'
+import type {
+  SituationFrame,
+  SituationFrameInput,
+  SituationPerspective,
+} from '../intimacy-situation/types'
 import type { StakeProfile } from '../stake-system/types'
 import type { NtrView } from './types'
 
@@ -8,13 +12,14 @@ interface StakeApi {
   get: (charId: string, targetId: string) => StakeProfile
 }
 
-interface PropositionApi {
-  getKnower: (id: string, charId: string) => { level: AwarenessLevel } | null
+interface IntimacyApi {
+  compose(input: SituationFrameInput): SituationFrame
+  getPerspective(frame: SituationFrame, characterId: string): SituationPerspective
 }
 
 export function onEnable(ctx: PluginContext): void {
   const stake = ctx.api.bindSync<StakeApi>('stake')
-  const proposition = ctx.api.bindSync<PropositionApi>('proposition')
+  const intimacy = ctx.api.bindSync<IntimacyApi>('intimacy')
 
   ctx.api.register('ntr', {
     getView: (stakeholderId: string, bondedId: string, otherId: string, propositionId?: string): NtrView => {
@@ -26,9 +31,18 @@ export function onEnable(ctx: PluginContext): void {
         throw new Error('ntr.getView: stakeholder/bonded/other 必须是三个不同角色')
       }
 
-      const awareness = (propositionId
-        ? proposition.getKnower(propositionId, stakeholder)?.level
-        : undefined) ?? 'unknown'
+      const claimId = typeof propositionId === 'string' ? propositionId.trim() : ''
+      const frame = intimacy.compose({
+        roles: {
+          stakeholder: [stakeholder],
+          bonded: [bonded],
+          other: [other],
+        },
+        occurrences: claimId ? [{ kind: 'proposition', propositionId: claimId }] : [],
+      })
+      const perspective = intimacy.getPerspective(frame, stakeholder)
+      const awareness = perspective.propositions
+        .find(entry => entry.propositionId === claimId)?.knowledge.level ?? 'unknown'
 
       return deriveNtrView({
         stakeholderStake: stake.get(stakeholder, bonded),

@@ -50,6 +50,7 @@
 | [0042-interaction-model-v3-situations-multi-target-outcome.md](0042-interaction-model-v3-situations-multi-target-outcome.md) | ADR-0042：交互模型 v3 —— 五类情境、多目标 targeting/outcome、行动回环与 response 收敛 | accepted |
 | [0043-evidence-leverage-model.md](0043-evidence-leverage-model.md) | ADR-0043：证据/把柄/leverage 模型 —— 把柄只由持有证据 + 谁相信什么 + 能证明什么派生 | accepted |
 | [0044-relationship-model.md](0044-relationship-model.md) | ADR-0044：关系系统 v1 —— stance/pair/agreement 三层记录与作者层编译 | accepted |
+| [0045-intimacy-situation-layer.md](0045-intimacy-situation-layer.md) | ADR-0045：亲密情境层 —— 与人数无关的角色化情境、焦点视角与只读视图 | accepted |
 
 ## 说明
 

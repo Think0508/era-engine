@@ -2,8 +2,9 @@
 id = "ntr-system"
 name = "NTR 关系视角"
 version = "4.0.0"
-description = "只读 NTR 家族视角：由一般关系、stake、命题派生；不存 NTR 线；另提供 NTR 域默认交互规则包（data/default/interaction.toml）"
+description = "只读 NTR 家族视角：由一般关系、stake 与共享情境视角派生；不存 NTR 线；另提供 NTR 域默认交互规则包（data/default/interaction.toml）"
 dependencies = [
+  { plugin = "intimacy-situation", version = "^1.0.0" },
   { plugin = "proposition-system", version = "^2.0.0" },
   { plugin = "stake-system", version = "^2.0.0" },
 ]

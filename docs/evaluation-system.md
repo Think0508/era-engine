@@ -38,6 +38,7 @@ interface EvaluationSubject {
   situation: SituationRef              // { type: 'event'|'claim'|'offer'|'threat'|'deception', eventId }
   characterId: string
   counterpartIds?: string[]            // 省略 = 由快照 actors 推导全部其他角色；[] = 仅主体
+  contextValues?: Record<string, number> // 额外 provider 字段值（非内置路径；优先于 provider 解析）
 }
 interface EvaluationProfile {
   situationId: string
@@ -54,9 +55,9 @@ interface EvaluationResult { situation: SituationRef; characterId: string; profi
 
 `ctx.api.call('evaluation', 'evaluate', subject)` → `EvaluationResult`：
 
-- 校验 subject 对象、situation 类型/eventId、characterId 非空、事件存在；`counterpartIds` 若提供必须是字符串数组、去重、非空且不含 characterId 自身。
+- 校验 subject 对象、situation 类型/eventId、characterId 非空、事件存在；`counterpartIds` 若提供必须是字符串数组、去重、非空且不含 characterId 自身；`contextValues` 若提供必须是有限数字的 `<providerId>.<field>` 映射。
 - 省略 `counterpartIds` 时取快照 actors 中除 characterId 外的全部去重角色（按 actor 顺序）；无其他角色时返回一份 `counterpartId: null` 画像；显式 `[]` 也返回唯一 null 画像；显式列表为每个 counterpart 返回独立画像。
-- 每个 counterpart 使用独立的 `InputScope` / context provider request：`{ subjectId: characterId, otherId: counterpartId, situation: SituationSnapshot }`；provider 按字段惰性解析并在该画像内缓存。
+- 每个 counterpart 使用独立的 `InputScope` / context provider request：`{ subjectId: characterId, otherId: counterpartId, situation: SituationSnapshot }`；provider 按字段惰性解析并在该画像内缓存；`contextValues` 在非内置路径上优先于 provider。
 - 只读、无状态、不写事件/实体；每次返回新对象。
 
 ## 公式
@@ -74,7 +75,7 @@ interface EvaluationResult { situation: SituationRef; characterId: string; profi
 
 - 注册表 `src/core/context-registry.ts`：`registerContextProvider(id, resolve, options?)`，`options` 支持 `fields`（静态/惰性元数据 label/description/min/max）、`validateField`、`describeField`、`resolveField`（按字段惰性解析，优先于整表 resolve）。
 - 评价只为定义中实际引用到的字段解析 provider（`createInputScope` 统一内置字段与 `<providerId>.<field>`）；同一画像内按字段缓存；未注册/未产出字段贡献 0 并记入 `missingContexts`。
-- `stake-system` 注册 `stake` 提供者；`trait-system` 注册 `trait.*`；`character-system` 注册 `experience.*`、`relationship-system` 注册 `relation.*`；`ability-progression` 注册 `skill.*/talent.*`；`status-system` 注册 `status.*`；`event-fact-system` 提供内置 `situation.*`（按快照 + subject/other 解析）；`evidence-system` 注册 `evidence.*/leverage.*`；`response-system` 注册 `response.*`。
+- `stake-system` 注册 `stake` 提供者；`trait-system` 注册 `trait.*`；`character-system` 注册 `experience.*`、`relationship-system` 注册 `relation.*`；`ability-progression` 注册 `skill.*/talent.*`；`status-system` 注册 `status.*`；`event-fact-system` 提供内置 `situation.*`（按快照 + subject/other 解析）；`evidence-system` 注册 `evidence.*/leverage.*`；`response-system` 注册 `response.*`；`intimacy-situation` 注册 `intimacy.*` 字段校验（角色相对关系/同意/约定/stake 由 `contextValues` 注入）。
 - 提供者为查询时纯计算；不得写状态或发事件。
 
 ## 与谁交互

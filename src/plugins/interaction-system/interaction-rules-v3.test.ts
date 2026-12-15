@@ -326,6 +326,19 @@ describe('interaction-system pending 状态（多目标 + 因果链）', () => {
     expect(() => restorePending([{ ...serialized[0], counterpartId: 'player' }])).toThrow('旧字段 counterpartId')
   })
 
+  it('pending 保留 contextValues 并随存档恢复', () => {
+    const stored = putPending(pending({ contextValues: { 'intimacy.stake.bonded.other.sexual': 60 } }))
+    expect(stored.contextValues).toEqual({ 'intimacy.stake.bonded.other.sexual': 60 })
+    const serialized = serializePending()
+    clearPending()
+    restorePending(serialized)
+    expect(getPending('reaction:1')?.contextValues).toEqual({ 'intimacy.stake.bonded.other.sexual': 60 })
+    expect(() => putPending(pending({
+      id: 'reaction:2',
+      contextValues: { 'x.y': 'bad' as never },
+    }))).toThrow("contextValues['x.y'] 必须是有限数字")
+  })
+
   it('normalizePending 校验与默认值', () => {
     expect(() => putPending({ ...pending(), id: '' })).toThrow('pending.id')
     expect(() => putPending({ ...pending(), targetIds: 'x' as never })).toThrow('targetIds 必须是字符串数组')

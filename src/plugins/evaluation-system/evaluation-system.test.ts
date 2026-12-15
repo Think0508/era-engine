@@ -201,6 +201,34 @@ describe('evaluation-system v4', () => {
     expect((requests[1] as any).otherId).toBe('guard')
   })
 
+  it('contextValues 可补充并覆盖 provider 字段', () => {
+    enableWith({ dimensions: { d: { context: { 'extra.score': 1 } } } })
+    registerContextProvider('extra', () => ({ score: 10 }))
+    recordEventFact(eventInput())
+
+    const provided = evaluate({
+      situation: { type: 'event', eventId: 'ev1' },
+      characterId: 'girl',
+      counterpartIds: ['player'],
+      contextValues: { 'extra.score': 80 },
+    })
+    expect(provided.profiles[0].dimensions.d).toBe(80)
+    expect(provided.profiles[0].evidence).toContain('d:context:extra.score=80')
+
+    const defaulted = evaluate({
+      situation: { type: 'event', eventId: 'ev1' },
+      characterId: 'girl',
+      counterpartIds: ['player'],
+    })
+    expect(defaulted.profiles[0].dimensions.d).toBe(10)
+
+    expect(() => evaluate({
+      situation: { type: 'event', eventId: 'ev1' },
+      characterId: 'girl',
+      contextValues: { 'extra.score': 'x' },
+    })).toThrow("contextValues['extra.score'] 必须是有限数字")
+  })
+
   it('上下文提供者异常包装为 evaluation 错误；trait 非法值明确报错', () => {
     enableWith({
       dimensions: { d: { context: { 'boom.x': 1 } } },

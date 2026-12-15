@@ -14,6 +14,8 @@ export interface InputScopeOptions {
   builtin: (path: string) => ScopedConditionResolution | undefined
   /** provider 错误包装前缀（如 'interaction' / 'evaluation'） */
   errorPrefix?: string
+  /** 调用方提供的额外 provider 字段值（仅覆盖非内置路径；用于角色化情境等派生上下文） */
+  contextValues?: Record<string, number>
 }
 
 export interface InputScope {
@@ -35,6 +37,8 @@ export function createInputScope(options: InputScopeOptions): InputScope {
   function resolveValue(path: string): ScopedConditionResolution {
     const builtin = options.builtin(path)
     if (builtin !== undefined) return builtin
+    const extra = options.contextValues?.[path]
+    if (typeof extra === 'number' && Number.isFinite(extra)) return { found: true, value: extra }
     const split = splitProviderKey(path)
     if (!split) return { found: false }
     let resolved: { found: boolean; value?: number }

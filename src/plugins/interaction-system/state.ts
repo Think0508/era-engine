@@ -46,6 +46,24 @@ function normalizeSituationType(raw: unknown, label: string): SituationType {
   return raw as SituationType
 }
 
+function normalizeContextValues(raw: unknown, label: string): Record<string, number> | undefined {
+  if (raw === undefined) return undefined
+  if (!isPlainObject(raw)) {
+    throw new Error(`interaction: ${label} 必须是对象`)
+  }
+  const values: Record<string, number> = {}
+  for (const [key, value] of Object.entries(raw)) {
+    if (key.trim() === '') {
+      throw new Error(`interaction: ${label} 含空字段名`)
+    }
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      throw new Error(`interaction: ${label}['${key}'] 必须是有限数字`)
+    }
+    values[key] = value
+  }
+  return values
+}
+
 function normalizePending(raw: unknown): PendingReaction {
   if (!isPlainObject(raw)) {
     throw new Error('interaction: pending 条目必须是对象')
@@ -81,6 +99,7 @@ function normalizePending(raw: unknown): PendingReaction {
     causalDepth = raw.causalDepth
   }
   const createdAt = requireFiniteNumber(raw.createdAt, `pending '${id}'.createdAt`)
+  const contextValues = normalizeContextValues(raw.contextValues, `pending '${id}'.contextValues`)
 
   return {
     id,
@@ -94,6 +113,7 @@ function normalizePending(raw: unknown): PendingReaction {
     rootEventId,
     causalDepth,
     createdAt,
+    ...(contextValues ? { contextValues } : {}),
   }
 }
 

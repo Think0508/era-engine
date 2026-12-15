@@ -133,6 +133,8 @@ export interface InteractionQueryInput {
   characterId: string
   /** 显式指定参与评价/行动目标的 counterpart；省略 = 由情境参与者推导全部其他角色 */
   counterpartIds?: string[]
+  /** 调用方提供的额外 provider 字段值（仅非内置路径；按 `<providerId>.<field>` 键） */
+  contextValues?: Record<string, number>
 }
 
 export interface InteractionNarrativeContract {
@@ -224,6 +226,8 @@ export interface InteractionExecuteInput {
   actionId: string
   /** 可选显式目标；省略时采用决策选项的 targetIds */
   targetIds?: string[]
+  /** 调用方提供的额外 provider 字段值；执行时重算决策必须与查询时一致 */
+  contextValues?: Record<string, number>
 }
 
 export type InteractionExecuteResult =
@@ -294,6 +298,8 @@ export interface PendingReaction {
   rootEventId: string
   causalDepth: number
   createdAt: number
+  /** 调用方提供的额外 provider 字段值；延迟处理时需与创建时保持一致 */
+  contextValues?: Record<string, number>
 }
 
 export interface PendingReactionFilter {
@@ -311,6 +317,7 @@ export interface ScheduleReactionInput {
   rootEventId?: string
   causalDepth?: number
   createdAt: number
+  contextValues?: Record<string, number>
 }
 
 /**

@@ -13,6 +13,15 @@
 - **后台**：游戏时间推进时，事实、感知/信念、逐角色评价、内部行动/反应意图与叙事结果持续运行；玩家指令只是一个输入源。
 - 覆盖暴露（有意/无意/看到/擦边未被注意）、乱交/群交/多目标、NTL、欺骗、威胁、把柄胁迫、道德绑架、偷换概念、趁人之危等；NTR/NTL/暴露状态/说服局面只是视图或领域规则，不是核心专属字段或独立系统。
 
+## 与亲密情境层的关系
+
+通用 interaction 是事实、信念、评价与行动的基础层；[亲密情境层](intimacy-situation.md) 是领域适配契约（ADR-0045），不是第二套评价或行动模型。它把事件与领域状态投影为角色位和焦点视角，再调用本框架的评价与行动；首个只读实现由 `intimacy-situation` 提供。
+
+- 通用层不依赖亲密情境层：普通社交与关系变化无需构造情境帧。
+- 性/亲密内容只有一条入口：一对一、单人与多人共用同一流程，单对象便捷接口只能是门面。
+- NTR/露出/群交是只读视图；完整 NTR 视图枚举待该契约的后续实现按需派生，不作为前置架构。
+- 当前只读实现提供情境帧与焦点视角，尚未接入评价/行动的作用域；评价与行动仍以事件快照和 subject/other 作用域运行。
+
 ## 五个边界
 
 > **意图在行动，可见性在事实，知情在信念，评价在个人，后果在响应。**
@@ -32,7 +41,7 @@
 
 ### 3. 评价（Appraisal）——`evaluation-system` v4
 
-- `evaluation.evaluate(EvaluationSubject)` 接受 `{ situation: SituationRef, characterId, counterpartIds? }`，对每个 counterpart 输出独立 `EvaluationProfile`（维度/缺失特质/缺失上下文/依据）。
+- `evaluation.evaluate(EvaluationSubject)` 接受 `{ situation: SituationRef, characterId, counterpartIds?, contextValues? }`，对每个 counterpart 输出独立 `EvaluationProfile`（维度/缺失特质/缺失上下文/依据）；`contextValues` 为调用方提供的额外 provider 字段值，优先于 provider。
 - 输入：统一情境快照、个体值语义角色、可选上下文（`stake.*`、`evidence.*`、`leverage.*`、`response.*` 等经 context-registry）。
 - 输出：命名的多维评价（默认为威胁/损失、规范冲突、性唤起、社交面子、好奇/机会、依恋/爱欲、能动性、自毁/贬低）+ trace；查询时计算，不存固定 schema。
 - 保留维度 `modifiers`（条件 add/mul）与 `evaluation.<dim>` 天赋公式点；provider 按 counterpart 独立请求与缓存。
@@ -72,7 +81,7 @@
 - **写路径**：
   - `interaction.attempt(input)`：`{ actorId?, kind, summary, observers?, targetIds?, difficulty?, reactionDelayMinutes?, intent?, facets?, intensity?, taboo?, constraints?, payload?, results?, relatedEventIds?, situationType?, claim?, offer?, threat?, deception? }`。记录 EventFact v2（actors[].intent、perception、payload 结构化段、occurredAt）、对候选观察者调用 `observation.perceiveEvent` → 实际感知者写事件信念与 claim/deception 的 `told` 信念并获得待办反应；返回 `{ event, perceivedBy, scheduledReactionIds }`。
   - `interaction.ingest({ eventId, observers?, reactionDelayMinutes?, situationType? })`：把外部写入的 EventFact 接入同一感知/信念/排期链（默认观察者：显式 observers；witnessed → witnessIds；否则 actors 中除首要 actor 外）；返回同形结果。
-  - `interaction.execute({ situation, characterId, actionId, targetIds? })`：校验角色知晓情境、行动属于通过门控的行动空间且 `available`；`targetIds` 可选（须与选项目标集合一致；`self` 模式不允许指定目标）。执行器立即完成 → 记录结果事实（`outcome` 配置）并在玩家可观察时输出叙事，消费同源待办；要求等待 → 以既定 `actionId/targetIds` 落 pending（`dueAt=now`）；取消 → `{ status:'cancelled', actionId, targetIds }`。结果：`{ status:'done', actionId, targetIds, actionEvent }` / `{ status:'waiting', actionId, targetIds, pending }`。
+  - `interaction.execute({ situation, characterId, actionId, targetIds?, contextValues? })`：校验角色知晓情境、行动属于通过门控的行动空间且 `available`；`targetIds` 可选（须与选项目标集合一致；`self` 模式不允许指定目标）；`contextValues` 与决策时一致并随延迟待办保存。执行器立即完成 → 记录结果事实（`outcome` 配置）并在玩家可观察时输出叙事，消费同源待办；要求等待 → 以既定 `actionId/targetIds` 落 pending（`dueAt=now`）；取消 → `{ status:'cancelled', actionId, targetIds }`。结果：`{ status:'done', actionId, targetIds, actionEvent }` / `{ status:'waiting', actionId, targetIds, pending }`。
   - 绝不直接写目标关系/知识/服从。
 - **评分模型（统一 ScoreSpec，见 ADR-0041）**：
   - `term = { source, weight, range?, when? }`；有 range → `clamp01((v-from)/(to-from)) × weight`，无 range → 原始值×weight；when 不满足跳过；缺失贡献 0 并记 `missingSources`。
@@ -102,7 +111,7 @@
   - outcome 可感知时对同地点/可见候选调用 `perceiveEvent`，为实际感知者处理结构化 claim/deception 信念并调度后续待办（延迟 = 当前待办延迟 >0 ? 其值 : 30 分钟）。
   - 默认防护常量（`types.ts`）：`MAX_CAUSAL_DEPTH = 3`（事件因果 depth 超过不再排期）、`MAX_CAUSAL_CHAIN = 8`（chain 长度达到不再排期）、`REACTION_COOLDOWN_MINUTES = 10`（同一 root 链内角色在该窗口内有 action 事实则跳过）；同角色同源事件或同 root 链已有待办时去重。
 - **执行器契约**：`InteractionActionExecutor = (context) => { status: 'wait' } | { status: 'cancel' } | { status: 'done', targetIds?, summary?, results?, payload?, narrate?, narrativeParams? }`。`context = { actionId, rule, pending, actorId, targetIds, primaryTargetId, sourceEvent, situation: SituationSnapshot, profile（主体基础画像）, targetProfiles, now, services }`；`services` 提供 `now/getPlayerId/getCharacter/getLocation/charactersAt/playerCanObserve/hasBelief/learnEvent/hasPending/scheduleReaction（经循环防护，可返回 null）`。内置 `wait_for_target`（等待全部目标同地点后完成/无目标取消）与 `share_information`（告知同地点一位不知情 NPC 并排期其反应）。领域插件经 `registerExecutor(id, fn)` 注册（重复 id 报错）。
-- **驱动**：监听 `game:time_advanced`（priority 100）与 `location:enter`；到期处理按 `dueAt + id` 排序；kernel 到期复用同一纯决策（`pending.actionId` 为 null 时采用 `recommended` 的 `{actionId,targetIds}`，否则用既定 actionId/targetIds）；单条异常隔离上报。待办存档 provider `interaction-system` `{ pending: PendingReaction[] }`（`PendingReaction = { id, characterId, sourceEventId, targetIds, situationType, dueAt, reactionDelayMinutes, actionId, rootEventId, causalDepth, createdAt }`）；resettable `plugin:interaction-system`。
+- **驱动**：监听 `game:time_advanced`（priority 100）与 `location:enter`；到期处理按 `dueAt + id` 排序；kernel 到期复用同一纯决策（`pending.actionId` 为 null 时采用 `recommended` 的 `{actionId,targetIds}`，否则用既定 actionId/targetIds）；单条异常隔离上报。待办存档 provider `interaction-system` `{ pending: PendingReaction[] }`（`PendingReaction = { id, characterId, sourceEventId, targetIds, situationType, dueAt, reactionDelayMinutes, actionId, rootEventId, causalDepth, createdAt, contextValues? }`）；resettable `plugin:interaction-system`。
 - **真实入口**：
   - `interaction_attempt` 效果委托 `attempt`，支持 `target: "selected"` 把选中角色纳入 `targetIds` 与感知候选、以及结构化 claim/offer/threat/deception 参数；
   - h-core 代表性触摸/亲吻指令（`touch_head/touch_breast/touch_buttocks/kiss`）经 `interaction_attempt` 记录事实/信念/待办/叙事，不直接写目标关系/知识/服从；
@@ -113,5 +122,5 @@
 
 - 不默认做真实时间无暂停模拟；不做全图全员全细节 tick。
 - 不在通用 interaction 层固化 `/comfort/arousal/acceptance` 等响应 schema（响应状态模式归领域/响应系统）。
-- 完整关系字段已由 `relationship-system` v1 承接（四轴/显式角色/pair/agreement/明示持续合意）；血缘家系图谱与完整 NTR 视图枚举仍留待后续。
+- 完整关系字段已由 `relationship-system` v1 承接（四轴/显式角色/pair/agreement/明示持续合意）；血缘家系图谱与完整 NTR 视图枚举仍留待后续。NTR 视图枚举将在[亲密情境层](intimacy-situation.md) 的后续实现落地后按界面/内容需要派生，不先于共享模型。
 - 不保留旧 `response.getOptions/choose` 兼容层；不重写 `judge_check` 即时接受判定；不改角色卡 NTR 字段语义。

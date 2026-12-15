@@ -1,0 +1,14 @@
+[meta]
+id = "intimacy-situation"
+name = "亲密情境层"
+version = "1.0.0"
+description = "查询时投影情境帧与焦点视角（角色位/事件/命题/状态）；不存储、不存档；NTR 等只读视图的共享输入"
+dependencies = [
+  { plugin = "event-fact-system", version = "^2.0.0" },
+  { plugin = "observation-system", version = "^2.0.0" },
+  { plugin = "proposition-system", version = "^2.0.0" },
+  { plugin = "evaluation-system", version = "^4.0.0" },
+  { plugin = "interaction-system", version = "^4.0.0" },
+  { plugin = "relationship-system", version = "^1.0.0" },
+  { plugin = "stake-system", version = "^2.0.0" },
+]

@@ -98,15 +98,35 @@ function parseCounterpartIds(raw: unknown, characterId: string): string[] | unde
   return result
 }
 
+function parseContextValues(raw: unknown): Record<string, number> | undefined {
+  if (raw === undefined) return undefined
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    throw new Error('evaluation.evaluate: contextValues 必须是对象')
+  }
+  const values: Record<string, number> = {}
+  for (const [key, value] of Object.entries(raw)) {
+    if (key.trim() === '') {
+      throw new Error('evaluation.evaluate: contextValues 含空字段名')
+    }
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      throw new Error(`evaluation.evaluate: contextValues['${key}'] 必须是有限数字`)
+    }
+    values[key] = value
+  }
+  return values
+}
+
 function createEvaluationScope(
   snapshot: SituationSnapshot,
   characterId: string,
   counterpartId: string | null,
   trait: TraitApi,
+  contextValues?: Record<string, number>,
 ): InputScope {
   return createInputScope({
     request: { subjectId: characterId, otherId: counterpartId, situation: snapshot },
     errorPrefix: 'evaluation',
+    ...(contextValues ? { contextValues } : {}),
     builtin: path => {
       if (path.startsWith('situation.')) {
         const resolved = resolveSituationField(snapshot, path.slice('situation.'.length), {
@@ -152,6 +172,7 @@ export function onEnable(ctx: PluginContext): void {
       const situation = parseSituation(subjectRecord.situation)
       const characterId = requireId(subjectRecord.characterId, 'characterId')
       const providedCounterparts = parseCounterpartIds(subjectRecord.counterpartIds, characterId)
+      const extraContext = parseContextValues(subjectRecord.contextValues)
 
       const event = eventFact.get(situation.eventId)
       if (!event) {
@@ -176,7 +197,7 @@ export function onEnable(ctx: PluginContext): void {
       const profiles: EvaluationProfile[] = []
 
       for (const counterpartId of counterparts) {
-        const scope = createEvaluationScope(snapshot, characterId, counterpartId, trait)
+        const scope = createEvaluationScope(snapshot, characterId, counterpartId, trait, extraContext)
         const contextValues: Record<string, number> = {}
         for (const key of contextKeys) {
           const resolved = scope.resolveNumber(key)

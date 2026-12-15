@@ -86,6 +86,25 @@ export interface ParsedInteractionQueryInput {
   situation: SituationRef
   characterId: string
   counterpartIds?: string[]
+  contextValues?: Record<string, number>
+}
+
+function parseContextValues(raw: unknown, prefix: string): Record<string, number> | undefined {
+  if (raw === undefined) return undefined
+  if (!isPlainObject(raw)) {
+    throw new Error(`${prefix}: contextValues 必须是对象`)
+  }
+  const values: Record<string, number> = {}
+  for (const [key, value] of Object.entries(raw)) {
+    if (key.trim() === '') {
+      throw new Error(`${prefix}: contextValues 含空字段名`)
+    }
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      throw new Error(`${prefix}: contextValues['${key}'] 必须是有限数字`)
+    }
+    values[key] = value
+  }
+  return values
 }
 
 export function parseInteractionQueryInput(raw: unknown, prefix: string): ParsedInteractionQueryInput {
@@ -95,9 +114,13 @@ export function parseInteractionQueryInput(raw: unknown, prefix: string): Parsed
   const situation = parseSituation(raw.situation, prefix)
   const characterId = requireNonEmptyString(raw.characterId, prefix, 'characterId')
   const counterpartIds = parseCounterpartIds(raw.counterpartIds, characterId, prefix)
-  return counterpartIds === undefined
-    ? { situation, characterId }
-    : { situation, characterId, counterpartIds }
+  const contextValues = parseContextValues(raw.contextValues, prefix)
+  return {
+    situation,
+    characterId,
+    ...(counterpartIds !== undefined ? { counterpartIds } : {}),
+    ...(contextValues !== undefined ? { contextValues } : {}),
+  }
 }
 
 function parseDetail(options: InteractionQueryOptions | undefined, prefix: string): InteractionDecisionDetail {
@@ -116,11 +139,13 @@ export function createInteractionScope(input: {
   characterId: string
   counterpartId: string | null
   trait: { get(charId: string, role: string): number | null }
+  contextValues?: Record<string, number>
 }): InputScope {
-  const { snapshot, profile, characterId, counterpartId, trait } = input
+  const { snapshot, profile, characterId, counterpartId, trait, contextValues } = input
   return createInputScope({
     request: { subjectId: characterId, otherId: counterpartId, situation: snapshot },
     errorPrefix: 'interaction',
+    ...(contextValues ? { contextValues } : {}),
     builtin: (path: string): ScopedConditionResolution | undefined => {
       if (path.startsWith('situation.')) {
         const resolved = resolveSituationField(snapshot, path.slice('situation.'.length), {
@@ -176,6 +201,7 @@ export function createInteractionQuery(deps: InteractionQueryDeps): InteractionQ
       situation,
       characterId: input.characterId,
       counterpartIds: [],
+      ...(input.contextValues ? { contextValues: input.contextValues } : {}),
     })
     const baseProfile = baseResult.profiles[0]
     if (!baseProfile) {
@@ -199,6 +225,7 @@ export function createInteractionQuery(deps: InteractionQueryDeps): InteractionQ
         situation,
         characterId: input.characterId,
         counterpartIds: targetIds,
+        ...(input.contextValues ? { contextValues: input.contextValues } : {}),
       })
       const profileMap = new Map(result.profiles.map(profile => [profile.counterpartId, profile]))
       for (const targetId of targetIds) {
@@ -243,6 +270,7 @@ export function createInteractionQuery(deps: InteractionQueryDeps): InteractionQ
       characterId: appraisal.characterId,
       counterpartId: null,
       trait: deps.trait,
+      contextValues: parsed.input.contextValues,
     })
     const targetScopes = new Map<string, InputScope>()
     for (const [targetId, profile] of targetProfiles) {
@@ -252,6 +280,7 @@ export function createInteractionQuery(deps: InteractionQueryDeps): InteractionQ
         characterId: appraisal.characterId,
         counterpartId: targetId,
         trait: deps.trait,
+        contextValues: parsed.input.contextValues,
       }))
     }
     const derived = deriveInteractionOptions({

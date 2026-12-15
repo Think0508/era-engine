@@ -27,6 +27,8 @@ export interface EvaluationSubject {
   situation: SituationRef
   characterId: string
   counterpartIds?: string[]
+  /** 调用方提供的额外 provider 字段值（仅非内置路径；按 `<providerId>.<field>` 键） */
+  contextValues?: Record<string, number>
 }
 
 export interface EvaluationProfile {

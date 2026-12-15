@@ -283,6 +283,44 @@ describe('interaction query 服务（v3 evaluate / decide）', () => {
     expect(byAction.get('guard')).toBe(1)
   })
 
+  it('contextValues 透传给 evaluation 与交互作用域，并覆盖 provider 字段', () => {
+    putDefinition('interaction', {
+      schemaVersion: 3,
+      rulePacks: {
+        demo: {
+          situations: ['event'],
+          actions: {
+            a: {
+              executor: 'wait_for_target',
+              base: 0,
+              threshold: 0,
+              context: { 'demo.alpha': 1 },
+            },
+          },
+        },
+      },
+    })
+    registerContextProvider('demo', () => ({ alpha: 10 }))
+    const h = createHarness()
+    const decision = h.query.decideSituation({
+      situation: { type: 'event', eventId: EVENT_ID },
+      characterId: 'girl',
+      counterpartIds: ['player'],
+      contextValues: { 'demo.alpha': 80 },
+    })
+
+    expect(decision.options[0].score).toBe(80)
+    expect(decision.options[0].targetIds).toEqual(['player'])
+    expect(h.evaluationCalls[0].contextValues).toEqual({ 'demo.alpha': 80 })
+    expect(h.evaluationCalls[1].contextValues).toEqual({ 'demo.alpha': 80 })
+
+    expect(() => h.query.decideSituation({
+      situation: { type: 'event', eventId: EVENT_ID },
+      characterId: 'girl',
+      contextValues: { 'demo.alpha': 'x' },
+    })).toThrow("contextValues['demo.alpha'] 必须是有限数字")
+  })
+
   it('上下文提供者异常包装为 interaction 显式错误', () => {
     putDefinition('interaction', {
       schemaVersion: 3,

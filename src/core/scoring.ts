@@ -114,12 +114,10 @@ export function evaluateScoreSpec(
   let rawTotal = spec.base
 
   for (const term of spec.terms) {
-    let skipped: ScoreTermTrace['skipped'] = null
-    let conditionMissing: string[] | undefined
     if (term.when) {
       const condition = evaluateCondition(term.when)
       if (!condition.pass) {
-        skipped = 'when'
+        let conditionMissing: string[] | undefined
         if (condition.missing.length > 0) {
           conditionMissing = [...condition.missing]
           for (const ref of condition.missing) {
@@ -133,7 +131,7 @@ export function evaluateScoreSpec(
           value: null,
           normalized: null,
           contribution: 0,
-          skipped,
+          skipped: 'when',
           ...(conditionMissing ? { conditionMissing } : {}),
         })
         continue
@@ -142,7 +140,6 @@ export function evaluateScoreSpec(
 
     const resolved = resolveSource(term.source)
     if (!resolved.found || typeof resolved.value !== 'number' || !Number.isFinite(resolved.value)) {
-      skipped = 'missing'
       if (!missingSources.includes(term.source)) missingSources.push(term.source)
       terms.push({
         source: term.source,
@@ -151,7 +148,7 @@ export function evaluateScoreSpec(
         value: null,
         normalized: null,
         contribution: 0,
-        skipped,
+        skipped: 'missing',
       })
       continue
     }

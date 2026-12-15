@@ -462,12 +462,12 @@ export function onEnable(ctx: PluginContext): void {
         throw new Error(`${evidencePrefix}: content 必须是字符串`)
       }
 
-      let current = proposition.get(propositionId)
+      const current = proposition.get(propositionId)
       if (!current) {
         if (typeof raw.content !== 'string') {
           throw new Error(`${evidencePrefix}: 命题 '${propositionId}' 不存在时必须提供 content`)
         }
-        current = proposition.upsert({
+        proposition.upsert({
           id: propositionId,
           content: raw.content,
           ...(category !== undefined ? { category } : {}),
@@ -486,7 +486,6 @@ export function onEnable(ctx: PluginContext): void {
         if (!revised) {
           throw new Error(`${evidencePrefix}: 修正命题 '${propositionId}' 失败`)
         }
-        current = revised
       }
 
       const existing = proposition.getKnower(propositionId, characterId)

@@ -915,15 +915,19 @@ export function createInteractionKernel(deps: InteractionKernelDeps): Interactio
     const decision = query.decideSituation(queryInput, { detail: 'summary' })
     const definitions = getInteractionDefinitions()
     let actionId = pending.actionId
-    let targetIds = pending.targetIds
     if (actionId === null) {
       if (decision.recommended === null) {
         removePending(pending.id)
         return
       }
-      actionId = decision.recommended.actionId
-      targetIds = [...decision.recommended.targetIds]
-      pending = putPending({ ...pending, actionId, targetIds })
+      const recommendedActionId = decision.recommended.actionId
+      const recommendedTargetIds = [...decision.recommended.targetIds]
+      pending = putPending({
+        ...pending,
+        actionId: recommendedActionId,
+        targetIds: recommendedTargetIds,
+      })
+      actionId = recommendedActionId
     }
     const found = findAction(definitions, actionId)
     if (!found) {

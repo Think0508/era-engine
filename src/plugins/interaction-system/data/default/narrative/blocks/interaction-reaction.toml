@@ -1,0 +1,17 @@
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'confront'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "……刚才的事，我想当面问清楚。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'gossip'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "（压低声音）你听说了吗……" },
+]

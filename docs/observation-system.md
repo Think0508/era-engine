@@ -33,3 +33,4 @@
 
 - 读取 `event-fact.get` / `canObserve`、`proposition.get` / `upsert` / `setKnower` / `getKnower`、`trait.get(observerId, 'observation')`。
 - 事件链：`event-fact` → `observation` → `evaluation` → `response`；`ntr.getView` 仍可读取 `proposition.getKnower`。
+- `interaction-system` 通过 `perceiveCue` 实际注意到者写信念、通过 `learnEvent` 传播告知；可见性/知情分离的目标设计见 `docs/interaction-framework.md`。

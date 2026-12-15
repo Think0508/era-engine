@@ -79,6 +79,7 @@ function profile(overrides: Partial<EvaluationProfile> = {}): EvaluationProfile 
     counterpartId: 'husband',
     dimensions: { ...DIMS },
     missingTraits: [],
+    missingContexts: [],
     evidence: [],
     ...overrides,
   }

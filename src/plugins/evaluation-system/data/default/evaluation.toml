@@ -3,7 +3,7 @@
 label = "威胁/损失"
 base = 0
 facets = { exposure = 10, infidelity = 25, betrayal = 25, violation = 20, coercion = 20 }
-stake = { partner = 0.2, exclusiveExpectation = 0.15, investment = 0.15 }
+context = { "stake.partner" = 0.2, "stake.exclusiveExpectation" = 0.15, "stake.investment" = 0.15 }
 
 [dimensions.norm_conflict]
 label = "规范冲突"
@@ -33,7 +33,7 @@ traits = { playfulness = 0.35, observation = 0.15, perversion = 0.1 }
 label = "依恋/爱欲"
 base = 0
 facets = { infidelity = 15, partner_arousal = 15, intimacy = 15, exposure = 5 }
-stake = { romantic = 0.2, sexual = 0.1, partner = 0.15, investment = 0.15 }
+context = { "stake.romantic" = 0.2, "stake.sexual" = 0.1, "stake.partner" = 0.15, "stake.investment" = 0.15 }
 
 [dimensions.agency]
 label = "能动性"

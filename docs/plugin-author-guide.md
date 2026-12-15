@@ -311,7 +311,8 @@ ctx.api.call('stake', 'get', charId, targetId) // → StakeProfile
 - `StakeProfile`：`romantic / sexual / partner / exclusiveExpectation / investment / confidence / evidence / relationTypes`。
 - 由 `character.getRelations` 的好感/情欲与 `stake.toml` 关系类型语义推导；不存储、不写角色卡。
 - 性取向因子：读取 `trait.get(charId, 'same_sex_orientation')` 与双方 `character.getSex`；`trait.get` 返回 `null`（无 canonical 属性且未绑定）或性别未知 → 因子 100，同性 → 取向值，异性 → `100 - 取向值`。因子只缩放好感/情欲推导的 base，显式关系类型下限不受缩放；`evidence` 在因子 < 100 时追加 `orientation:<因子>`。见 `docs/trait-system.md`。
-- `stake-system` 仅消费关系（好感/情欲/关系类型）与性别/性取向；事件、观察/知情、评价与行动选项由独立的 `event-fact` / `observation` / `evaluation` / `response` 插件提供（仍不产出 NTR 线/阶段）。
+- `stake-system` 仅消费关系（好感/情欲/关系类型）与性别/性取向；同时在 `onEnable` 向 core `context-registry` 注册 `stake` 上下文提供者（数值字段 `romantic/sexual/partner/exclusiveExpectation/investment/confidence`），供评价规则的 `context = { "stake.partner" = ... }` 使用；评价系统不硬依赖 stake。
+- 事件、观察/知情、评价与行动选项由独立的 `event-fact` / `observation` / `evaluation` / `response` / `interaction` 插件提供（仍不产出 NTR 线/阶段）。
 - 完整公式与 `stake.toml` 定义见 `docs/stake-system.md`。
 
 #### event-fact — 通用事件事实（event-fact-system）
@@ -350,9 +351,10 @@ ctx.api.call('observation', 'getEventKnowledge', eventId, charId)  // → Knower
 ctx.api.call('evaluation', 'evaluate', eventId, characterId, counterpartId?) // → EvaluationProfile
 ```
 
-- `EvaluationProfile`：`{ eventId, characterId, counterpartId, dimensions: Record<string, number>, missingTraits: string[], evidence: string[] }`。
-- 从事件事实 + `trait.get(charId, role)` + `stake.get(charId, counterpart)` 按 `data/default/evaluation.toml`（mod 可覆盖 `definitions/evaluation.toml`）推导 `0..100` 维度；只读、无状态。
-- 定义 loader 类型 `evaluation`（owner `evaluation-system`）。完整公式与定义格式见 `docs/evaluation-system.md`。
+- `EvaluationProfile`：`{ eventId, characterId, counterpartId, dimensions: Record<string, number>, missingTraits: string[], missingContexts: string[], evidence: string[] }`。
+- 从事件事实 + `trait.get(charId, role)` + 定义中引用的上下文提供者按 `data/default/evaluation.toml`（mod 可覆盖 `definitions/evaluation.toml`）推导 `0..100` 维度；只读、无状态，不硬依赖 stake。
+- 评价定义用 `context = { "<providerId>.<field>" = weight }` 引用上下文（如 `"stake.partner"`）；提供者通过 core `src/core/context-registry.ts` 的 `registerContextProvider(id, request => Record<string, number> | null)` 注册。一次评价内同一提供者只解析一次；未注册/未返回的键贡献 0 并去重收入 `missingContexts`；提供者异常包装为 `evaluation: 上下文提供者 '<id>' 执行失败：...`。
+- 定义 loader 类型 `evaluation`（owner `evaluation-system`）；依赖仅 `event-fact-system` / `trait-system`。完整公式、上下文契约与定义格式见 `docs/evaluation-system.md`。
 
 #### response — 行动家族选项与响应状态（response-system）
 
@@ -372,6 +374,32 @@ ctx.api.call('response', 'listStates', characterId?)                         // 
 - `setState` / `getState` / `listStates`：读写运行时状态；`setState` 校验并覆盖同键（错误前缀 `response:`），`getState` 未找到返回 `null`（`targetId` 省略/null 表示无目标；错误前缀 `response.getState:`），`listStates` 省略 `characterId` 返回全部（错误前缀 `response.listStates:`）。
 - 存档 provider `response-system`：`serialize() → { states: ResponseState[] }`；`restore` 缺失/缺 `states` 清空，非法条目/重复键抛错且保留旧状态；`onLoad` 注册 test 域 resettable `plugin:response-system`。
 - 定义 loader 类型 `response`（owner `response-system`）；依赖 `evaluation-system` / `event-fact-system` / `trait-system`，绑定 `evaluation` / `event-fact` / `trait`。完整公式与定义格式见 `docs/response-system.md`。
+
+#### interaction — 通用交互解析最小闭环（interaction-system）
+
+```typescript
+ctx.api.call('interaction', 'attempt', input)          // → InteractionAttemptResult（立即记录事实/感知并调度待办反应）
+ctx.api.call('interaction', 'listPending', filter?)     // → PendingReaction[]（深拷贝）
+ctx.api.call('interaction', 'registerExecutor', id, executor) // → void（注册自定义内部行动执行器）
+```
+
+- `InteractionAttemptInput`：`{ actorId?, kind, summary, observers?, difficulty?, reactionDelayMinutes?, intent?, facets?, intensity?, taboo?, results?, claim? }`。
+  - `actorId` 省略取当前玩家；`observers` 省略取行动者同地点其他角色；`difficulty` 默认 50（0..100）；`reactionDelayMinutes` 默认 30。
+  - `claim`：`{ id?, content, truth?: 'true'|'false'|'unknown', evidenceRefs?: string[] }`；主张与证据引用随事件 `results.claim` 保存；`truth` 默认 `unknown`。第一阶段只做数据承载，不做完整真值/修正系统。
+  - 行为：记录 `event-fact`（`witnessed` 候选观察者或 `private`）→ 对观察者调用 `observation.perceiveCue`（依据 `observation` 语义角色与难度）→ **只有实际注意到者**形成事件信念（有 `claim` 时另写 `claim:<eventId>` 的 `told` 信念）并获得一个到期的待办反应机会；未注意到者无信念、无待办。
+- `InteractionAttemptResult`：`{ event: EventFact, perceivedBy: string[], scheduledReactionIds: string[] }`；返回值深拷贝。
+- `PendingReaction`：`{ id, characterId, sourceEventId, counterpartId, dueAt, reactionDelayMinutes, actionId: string | null, createdAt }`；`dueAt` 为游戏总分钟数；`actionId` 在到期选定行动后写入。
+- `listPending(filter?)`：`filter = { characterId?, sourceEventId? }`；省略返回全部（深拷贝）。
+- 效果类型 `interaction_attempt`：参数同 `attempt` input（`actorId` 缺省取执行上下文 `sourceId`）；实际处理委托 `interaction.attempt`。指令样例见 `mods/test-mod/definitions/instructions/interaction-test.toml`。
+- 内部反应定义：`src/plugins/interaction-system/data/default/interaction.toml`，mod 覆盖 `definitions/interaction.toml`；loader 类型 `interaction`（owner `interaction-system`）。`[actions.<id>]` 支持 `label / executor / base / threshold / dimensions / traits`；`executor` 为非空执行器 id（见下），`score = base + Σ(dimensions × evaluation.dimensions) + Σ(traits × trait.get)`，取 score 最高且 ≥ threshold 的行动。
+  - 默认行动 `confront` 使用内置 `wait_for_target`：等待与目标（源事件 actor）同地点，可在玩家可见时完成；否则保留待办。
+  - 默认行动 `gossip` 使用内置 `share_information`：告知同地点一位尚不知情的其他 NPC（`observation.learnEvent`，basis `told`），并调度其后续反应；玩家不在场时静默。
+- **执行器契约**：`InteractionActionExecutor = (context) => InteractionExecutorResult | Promise<...>`。
+  - `context`：`{ actionId, rule, pending, actorId, targetId, sourceEvent, profile, now, services }`；`services` 提供 `getPlayerId / getCharacter / getLocation / charactersAt / playerCanObserve / hasBelief / learnEvent / hasPending / scheduleReaction / now`。
+  - 返回 `{ status: 'wait' }`（保留待办等待机会）、`{ status: 'cancel' }`（丢弃待办）或 `{ status: 'done', targetId?, summary?, results?, narrate?, narrativeParams? }`；`done` 时由内核统一记录 `action` 事实（`results` 含 `actionId / executor / sourceEventId`），默认仅在玩家可感知时输出 `interaction:reaction` 叙事（`narrate:false` 可只记事实）。先移除待办再输出叙事，叙事失败不会重复记录行动事实。
+  - 插件通过 `registerExecutor(id, handler)` 注册领域执行器（重复 id 抛错，例如 `interaction.registerExecutor: 执行器 'x' 已存在`）；未注册执行器在到期执行时显式抛错并上报。当前内置执行器为 `wait_for_target` / `share_information`。
+- 驱动：插件监听 `game:time_advanced`（priority 100，排在 NPC AI 结算后）与 `location:enter`；按 `dueAt + id` 确定性排序；不调用 `advanceTime`；单条异常上报并隔离。待办/信念随存档：provider `interaction-system` 保存 `{ pending: PendingReaction[] }`，缺失清空、非法/重复抛错且保留旧状态；test 域 resettable `plugin:interaction-system`。
+- 依赖：`event-fact-system` / `observation-system` / `proposition-system` / `evaluation-system` / `trait-system`；`narrative` 为软依赖（缺失时只记事实不输出文本）。完整目标架构与迁移边界见 `docs/interaction-framework.md`。
 
 #### ntr — NTR 只读视图（ntr-system 2.0）
 

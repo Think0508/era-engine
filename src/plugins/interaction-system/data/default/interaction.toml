@@ -1,0 +1,19 @@
+# interaction-system 默认内部反应规则（mod 可在 definitions/interaction.toml 覆盖/增补）
+# score = base + Σ(dimensions[dim] × evaluation.dimensions[dim]) + Σ(traits[role] × trait 原始值)
+# 取 score 最高且 >= threshold 的行动；全部未达门槛则本次不产生反应。
+
+[actions.confront]
+label = "找当事人问清楚"
+executor = "wait_for_target"
+base = 0
+threshold = 30
+dimensions = { social_face = 0.35, threat_loss = 0.25, norm_conflict = 0.2, attachment_love = 0.1 }
+traits = { resolve = 0.4, self_esteem = 0.2 }
+
+[actions.gossip]
+label = "找人说说"
+executor = "share_information"
+base = 0
+threshold = 25
+dimensions = { curiosity_opportunity = 0.35, social_face = 0.15, threat_loss = -0.1 }
+traits = { playfulness = 0.5, shame = -0.1 }

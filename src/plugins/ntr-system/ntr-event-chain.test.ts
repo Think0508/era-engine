@@ -317,7 +317,7 @@ describe('最小事件链端到端', () => {
     expect(husbandEval.dimensions.norm_conflict).toBeGreaterThan(0)
     expect(husbandEval.evidence).toContain('threat_loss:facet:exposure')
     expect(husbandEval.evidence).toContain('threat_loss:facet:violation')
-    expect(husbandEval.evidence).toContain('threat_loss:stake:partner=100')
+    expect(husbandEval.evidence).toContain('threat_loss:context:stake.partner=100')
     expect(husbandEval.evidence).toContain('norm_conflict:facet:sexual')
     expect(husbandEval.evidence).toContain('norm_conflict:trait:chastity=80')
     expect(husbandEval.evidence).toContain('arousal:facet:sexual')
@@ -392,7 +392,7 @@ describe('最小事件链端到端', () => {
     expect(wifeEval.evidence).toContain('curiosity_opportunity:facet:opportunity')
     expect(wifeEval.evidence).toContain('curiosity_opportunity:facet:partner_arousal')
     expect(wifeEval.evidence).toContain('curiosity_opportunity:trait:playfulness=80')
-    expect(wifeEval.evidence).toContain('threat_loss:stake:partner=100')
+    expect(wifeEval.evidence).toContain('threat_loss:context:stake.partner=100')
 
     // 6. 行动家族：observe_probe / tease / arrange_encourage 可用
     const options = apis.response.getOptions('wife', 'ev_discovery', 'husband')

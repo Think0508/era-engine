@@ -223,6 +223,7 @@ mods/武侠/
 | 状态效果 | `docs/status-system.md` |
 | 天赋/能力/势力 | `docs/talent-system.md`、`docs/mod-file-guide.md` |
 | 效果系统 | `docs/effect-system.md` |
+| 通用交互解析框架（事实/信念/评价/内部行动/时间驱动后台） | `docs/interaction-framework.md` |
 | 能力升级/标签 | `docs/ability-progression.md`、`docs/combat-system.md` |
 | 战斗 | `docs/combat-system.md` |
 | H 系统 | `docs/h-core.md` 及 `docs/README.md` 的 H 系统分组 |

@@ -1,0 +1,12 @@
+[meta]
+id = "interaction-system"
+name = "通用交互解析"
+version = "1.0.0"
+description = "时间驱动的后台交互最小闭环：感知/信念、内部反应与告知、待办意图持久化；只读视图与领域状态留给消费方"
+dependencies = [
+  { plugin = "event-fact-system", version = "^1.0.0" },
+  { plugin = "observation-system", version = "^1.0.0" },
+  { plugin = "proposition-system", version = "^1.0.0" },
+  { plugin = "evaluation-system", version = "^2.0.0" },
+  { plugin = "trait-system", version = "^1.0.0" },
+]

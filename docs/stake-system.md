@@ -133,13 +133,14 @@ ctx.api.call('stake', 'get', charId, targetId) // → StakeProfile
 - 内部以 `{ orientationFactor }` 调用纯函数 `deriveStake(relations, defs, options)`；`orientationFactor` 缺省 `100`，非有限按 `100` 并钳制 `0..100`。
 - 角色不存在、性取向读取为 `null`（无 canonical 属性且未绑定）或性别未知时：`getRelations` 返回 `{}`，所有数值字段 `0`、`confidence=0`、`evidence=[]`、`relationTypes=[]`；关系不存在但性取向因子 `< 100` 时，数值仍为 0，但 `evidence` 可含 `orientation:<factor>`。
 - 不发出事件；依赖 `character` 与 `trait` API 在启用时已注册（`bindSync`，由 `plugin.toml` 的硬依赖保证顺序）。
+- `onEnable` 同时向 core `context-registry` 注册 `stake` 上下文提供者：`request.otherId` 非空时返回 `{ romantic, sexual, partner, exclusiveExpectation, investment, confidence }`，否则 `null`。评价系统通过 `evaluation.toml` 的 `context = { "stake.partner" = ... }` 按需消费，不再硬依赖 stake-system（ADR-0039）。
 
 ## 与谁交互
 
 - 读：`character-system` 的 `character.getRelations`、`character.getSex`（只读）。
 - 读：`trait-system` 的 `trait.get(charId, 'same_sex_orientation')`（只读；无 canonical `attr` 且未绑定为 `null`，按中性因子处理）。
 - 写：无（不修改关系、实体或存档）。
-- 消费方：`ntr-system` 调用 `stake.get` 获取 stakeholder/bonded/卷入方画像（见 `docs/ntr-system.md`）。
+- 消费方：`ntr-system` 调用 `stake.get` 获取 stakeholder/bonded/卷入方画像（见 `docs/ntr-system.md`）；`evaluation-system` 经 core `context-registry` 的 `stake` 提供者读取数值上下文。
 - 定义来源：`relations.toml`（关系类型/数值名） + `stake.toml`（stake 语义与阈值）+ `trait.toml`/`bindings.toml`（性取向语义角色；无 canonical `attr` 时可由 `attr` 或绑定提供，见 `docs/trait-system.md`）。
 
 ## Phase 2A 范围与限制

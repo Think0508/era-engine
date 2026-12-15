@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { hasContextProvider, resolveContextProvider } from '../../core/context-registry'
 import { putDefinition } from '../../core/definition-registry'
 import { deriveStake } from './derive'
 import { loadStakeDefinitions } from './load'
@@ -119,6 +120,26 @@ describe('stake-system', () => {
       },
     } as any)
     expect(api.get('a', 'b').partner).toBe(100)
+  })
+
+  it('onEnable 向 core context-registry 注册 stake 上下文提供者（无 counterpart 返回 null）', () => {
+    onEnable({
+      api: {
+        bindSync: (ns: string) => ns === 'character'
+          ? { getRelations: () => ({ '好感度': 50, '情欲度': 10, '夫妻': 1 }), getSex: () => 0 }
+          : { get: () => 20 },
+        register: () => {},
+      },
+    } as any)
+    expect(hasContextProvider('stake')).toBe(true)
+    expect(resolveContextProvider('stake', { subjectId: 'a', otherId: 'b' })).toMatchObject({
+      partner: 100,
+      exclusiveExpectation: 100,
+      romantic: 40,
+      sexual: 0,
+      confidence: 100,
+    })
+    expect(resolveContextProvider('stake', { subjectId: 'a', otherId: null })).toBeNull()
   })
 
   it('拒绝非对象的 relation_types（标量或数组）', () => {

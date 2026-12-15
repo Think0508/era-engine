@@ -36,4 +36,5 @@ API：`record` / `get` / `list` / `remove` / `canObserve` / `nextId`（签名见
 
 - 无依赖；不调用其他插件 API、不发事件；不写角色实体/关系。
 - `observation-system` 读取 `get` / `canObserve` 生成命题与知情；`evaluation-system` 读取 `get` 推导评价维度；`response-system` 经 `nextId` / `record` 写入行动事件。
+- `interaction-system` 用 `nextId` / `record` 记录行动尝试与反应行动；其 `visibility.witnessIds` 当前作为潜在目击候选，实际知情由观察力/难度判定；目标架构的可见性/知情分离见 `docs/interaction-framework.md`。
 - `h-exposure` / `h-hidden` 通过软依赖守卫（`apiSystem.has`）可选调用 `nextId` / `record` 记录暴露/发现事件，缺失时跳过、失败只上报 warning。

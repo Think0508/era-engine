@@ -3,7 +3,8 @@ export interface DimensionRule {
   base?: number
   facets?: Record<string, number>
   traits?: Record<string, number>
-  stake?: Record<string, number>
+  /** 上下文权重：key 形如 `<providerId>.<field>`（如 stake.partner） */
+  context?: Record<string, number>
   agency?: Record<string, number>
 }
 
@@ -17,5 +18,6 @@ export interface EvaluationProfile {
   counterpartId: string | null
   dimensions: Record<string, number>
   missingTraits: string[]
+  missingContexts: string[]
   evidence: string[]
 }

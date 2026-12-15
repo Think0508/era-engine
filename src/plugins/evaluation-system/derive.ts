@@ -1,5 +1,4 @@
 import type { EventFact } from '../event-fact-system/types'
-import type { StakeProfile } from '../stake-system/types'
 import type { EvaluationDefinitions, EvaluationProfile } from './types'
 
 export type TraitReader = (charId: string, role: string) => number | null
@@ -14,11 +13,13 @@ export function deriveEvaluation(
   counterpartId: string | null,
   definitions: EvaluationDefinitions,
   readTrait: TraitReader,
-  stakeProfile: StakeProfile | null,
+  contextValues: Record<string, number>,
 ): EvaluationProfile {
   const dimensions: Record<string, number> = {}
   const missingTraits: string[] = []
-  const missingSet = new Set<string>()
+  const missingTraitSet = new Set<string>()
+  const missingContexts: string[] = []
+  const missingContextSet = new Set<string>()
   const evidence: string[] = []
 
   for (const [dimId, rule] of Object.entries(definitions.dimensions)) {
@@ -36,8 +37,8 @@ export function deriveEvaluation(
       for (const [role, weight] of Object.entries(rule.traits)) {
         const value = readTrait(charId, role)
         if (value === null) {
-          if (!missingSet.has(role)) {
-            missingSet.add(role)
+          if (!missingTraitSet.has(role)) {
+            missingTraitSet.add(role)
             missingTraits.push(role)
           }
           continue
@@ -50,14 +51,21 @@ export function deriveEvaluation(
       }
     }
 
-    if (rule.stake && counterpartId !== null && stakeProfile !== null) {
-      for (const [key, weight] of Object.entries(rule.stake)) {
-        const raw = (stakeProfile as unknown as Record<string, unknown>)[key]
-        if (typeof raw !== 'number' || !Number.isFinite(raw)) {
-          throw new Error(`evaluation: stakeProfile.${key} 不是有限数字`)
+    if (rule.context) {
+      for (const [key, weight] of Object.entries(rule.context)) {
+        if (!Object.prototype.hasOwnProperty.call(contextValues, key)) {
+          if (!missingContextSet.has(key)) {
+            missingContextSet.add(key)
+            missingContexts.push(key)
+          }
+          continue
         }
-        score += weight * raw
-        evidence.push(`${dimId}:stake:${key}=${raw}`)
+        const value = contextValues[key]
+        if (typeof value !== 'number' || !Number.isFinite(value)) {
+          throw new Error(`evaluation: 上下文键 '${key}' 的值不是有限数字`)
+        }
+        score += weight * value
+        evidence.push(`${dimId}:context:${key}=${value}`)
       }
     }
 
@@ -80,6 +88,7 @@ export function deriveEvaluation(
     counterpartId,
     dimensions,
     missingTraits,
+    missingContexts,
     evidence,
   }
 }

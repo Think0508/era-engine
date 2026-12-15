@@ -1,5 +1,10 @@
 import { readFileSync } from 'node:fs'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import {
+  clearContextProviders,
+  registerContextProvider,
+  type ContextProviderRequest,
+} from '../../core/context-registry'
 import {
   clearDefinitionData,
   getDefinition,
@@ -11,7 +16,6 @@ import { getGameStateProviders } from '../../core/save-system'
 import type { LoadedMod } from '../../core/mod-types'
 import type { PluginContext } from '../../core/types'
 import type { EventFact } from '../event-fact-system/types'
-import type { StakeProfile } from '../stake-system/types'
 import { deriveEvaluation } from './derive'
 import { getEvaluationDefinitions, loadEvaluationDefinitions } from './load'
 import { onEnable, onLoad } from './index'
@@ -55,7 +59,7 @@ const DEFAULT_DIMENSIONS: EvaluationDefinitions = {
       label: '威胁/损失',
       base: 0,
       facets: { exposure: 10, infidelity: 25, betrayal: 25, violation: 20, coercion: 20 },
-      stake: { partner: 0.2, exclusiveExpectation: 0.15, investment: 0.15 },
+      context: { 'stake.partner': 0.2, 'stake.exclusiveExpectation': 0.15, 'stake.investment': 0.15 },
     },
     norm_conflict: {
       label: '规范冲突',
@@ -85,7 +89,7 @@ const DEFAULT_DIMENSIONS: EvaluationDefinitions = {
       label: '依恋/爱欲',
       base: 0,
       facets: { infidelity: 15, partner_arousal: 15, intimacy: 15, exposure: 5 },
-      stake: { romantic: 0.2, sexual: 0.1, partner: 0.15, investment: 0.15 },
+      context: { 'stake.romantic': 0.2, 'stake.sexual': 0.1, 'stake.partner': 0.15, 'stake.investment': 0.15 },
     },
     agency: {
       label: '能动性',
@@ -125,20 +129,6 @@ function event(overrides: Partial<EventFact> = {}): EventFact {
   }
 }
 
-function stakeProfile(patch: Partial<StakeProfile> = {}): StakeProfile {
-  return {
-    romantic: 0,
-    sexual: 0,
-    partner: 0,
-    exclusiveExpectation: 0,
-    investment: 0,
-    confidence: 0,
-    evidence: [],
-    relationTypes: [],
-    ...patch,
-  }
-}
-
 interface EvaluationApi {
   evaluate: (eventId: string, characterId: string, counterpartId?: string) => EvaluationProfile
 }
@@ -149,20 +139,17 @@ interface EnabledApi {
     namespaces: string[]
     eventGet: string[]
     traitGet: Array<[string, string]>
-    stakeGet: Array<[string, string]>
   }
 }
 
 function enablePlugin(options: {
   events?: Record<string, EventFact>
   traitGet?: (charId: string, role: string) => number | null
-  stakeGet?: (charId: string, targetId: string) => StakeProfile
 } = {}): EnabledApi {
   const calls: EnabledApi['calls'] = {
     namespaces: [],
     eventGet: [],
     traitGet: [],
-    stakeGet: [],
   }
   let registered: Record<string, unknown> = {}
   const ctx = {
@@ -185,14 +172,6 @@ function enablePlugin(options: {
             },
           }
         }
-        if (namespace === 'stake') {
-          return {
-            get: (charId: string, targetId: string) => {
-              calls.stakeGet.push([charId, targetId])
-              return options.stakeGet ? options.stakeGet(charId, targetId) : stakeProfile()
-            },
-          }
-        }
         throw new Error(`测试未预期的 namespace '${namespace}'`)
       },
       register: (namespace: string, methods: Record<string, unknown>) => {
@@ -207,11 +186,16 @@ function enablePlugin(options: {
 describe('evaluation-system', () => {
   beforeEach(() => {
     clearDefinitionData()
+    clearContextProviders()
     putDefinition('evaluation', loadDefaults())
   })
 
+  afterEach(() => {
+    clearContextProviders()
+  })
+
   describe('load', () => {
-    it('默认 evaluation.toml 加载全部 8 个维度且数值与默认规则一致', () => {
+    it('默认 evaluation.toml 加载全部 8 个维度并引用名为 stake.* 的上下文键', () => {
       const loaded = loadDefaults()
       expect(loaded).toEqual(DEFAULT_DIMENSIONS)
       expect(Object.keys(loaded.dimensions)).toEqual([
@@ -233,7 +217,7 @@ label = "D"
 base = 10
 facets = { exposure = 5 }
 traits = { shame = 0.5 }
-stake = { partner = 0.2 }
+context = { "stake.partner" = 0.2 }
 agency = { coerced = -10 }
 `)
       expect(loaded).toEqual({
@@ -243,20 +227,23 @@ agency = { coerced = -10 }
             base: 10,
             facets: { exposure: 5 },
             traits: { shame: 0.5 },
-            stake: { partner: 0.2 },
+            context: { 'stake.partner': 0.2 },
             agency: { coerced: -10 },
           },
         },
       })
     })
 
-    it('mod 定义层按维度与子表深合并覆盖默认值', () => {
+    it('mod 定义层按维度与子表深合并覆盖默认值（context 子表同样深合并）', () => {
       const modRaw = `
 [dimensions.threat_loss]
 base = 5
 
 [dimensions.threat_loss.facets]
 exposure = 30
+
+[dimensions.threat_loss.context]
+"stake.partner" = 0.5
 
 [dimensions.custom]
 label = "自定义"
@@ -285,10 +272,10 @@ base = 12
         violation: 20,
         coercion: 20,
       })
-      expect(loaded.dimensions.threat_loss.stake).toEqual({
-        partner: 0.2,
-        exclusiveExpectation: 0.15,
-        investment: 0.15,
+      expect(loaded.dimensions.threat_loss.context).toEqual({
+        'stake.partner': 0.5,
+        'stake.exclusiveExpectation': 0.15,
+        'stake.investment': 0.15,
       })
       expect(loaded.dimensions.custom).toEqual({ label: '自定义', base: 12 })
     })
@@ -321,7 +308,11 @@ base = 12
       expectLoadError(
         '[dimensions.d]\nbase = 1\nunknown = 2\n',
         "dimensions.\"d\" 含未知字段 'unknown'",
-        'label/base/facets/traits/stake/agency',
+        'label/base/facets/traits/context/agency',
+      )
+      expectLoadError(
+        '[dimensions.d]\nstake = { partner = 0.2 }\n',
+        "dimensions.\"d\" 含未知字段 'stake'",
       )
     })
 
@@ -354,21 +345,22 @@ base = 12
       )
     })
 
-    it('加载校验：stake 键受 allow-list 限制且值为有限数字', () => {
-      expectLoadError('[dimensions.d]\nstake = 1\n', 'dimensions."d" 的 stake 必须是表')
+    it('加载校验：context 键必须为 <providerId>.<field> 且值为有限数字', () => {
+      expectLoadError('[dimensions.d]\ncontext = 1\n', 'dimensions."d" 的 context 必须是表')
+      expectLoadError('[dimensions.d]\ncontext = { partner = 0.2 }\n', '不是合法的 context 键')
+      expectLoadError('[dimensions.d]\ncontext = { ".partner" = 0.2 }\n', '不是合法的 context 键')
+      expectLoadError('[dimensions.d]\ncontext = { "stake." = 0.2 }\n', '不是合法的 context 键')
       expectLoadError(
-        '[dimensions.d]\nstake = { trust = 0.2 }\n',
-        "dimensions.\"d\".stake 含未知键 'trust'",
-        'romantic/sexual/partner/exclusiveExpectation/investment',
+        '[dimensions.d]\ncontext = { "stake.partner" = "0.2" }\n',
+        'dimensions."d".context."stake.partner" 必须是有限数字',
       )
       expectLoadError(
-        '[dimensions.d]\nstake = { partner = "0.2" }\n',
-        'dimensions."d".stake."partner" 必须是有限数字',
+        '[dimensions.d]\ncontext = { "stake.partner" = inf }\n',
+        'dimensions."d".context."stake.partner" 必须是有限数字',
       )
-      expectLoadError(
-        '[dimensions.d]\nstake = { partner = inf }\n',
-        'dimensions."d".stake."partner" 必须是有限数字',
-      )
+      expect(loadRaw('[dimensions.d]\ncontext = { "custom.anyField" = 0.2 }\n').dimensions.d.context).toEqual({
+        'custom.anyField': 0.2,
+      })
     })
 
     it('加载校验：agency 键受 EventAgency 7 个布尔字段限制且值为有限数字', () => {
@@ -394,13 +386,13 @@ base = 12
   })
 
   describe('deriveEvaluation', () => {
-    it('按公式求和：base + facets + traits×原始值 + stake×值 + agency(true)，并 clamp/四舍五入', () => {
+    it('按公式求和：base + facets + traits×原始值 + context×值 + agency(true)，并 clamp/四舍五入', () => {
       const definitions = defs({
         combo: {
           base: 10,
           facets: { exposure: 20, sexual: 5 },
           traits: { shame: 0.5, resolve: 0.1 },
-          stake: { partner: 0.2 },
+          context: { 'stake.partner': 0.2 },
           agency: { couldPrevent: 10, coerced: -30 },
         },
         high: { base: 90, facets: { exposure: 25 } },
@@ -425,7 +417,7 @@ base = 12
         'b',
         definitions,
         (_charId, role) => traits[role] ?? null,
-        stakeProfile({ partner: 100 }),
+        { 'stake.partner': 100 },
       )
       expect(profile).toEqual({
         eventId: 'ev1',
@@ -440,12 +432,13 @@ base = 12
           negative: 0,
         },
         missingTraits: [],
+        missingContexts: [],
         evidence: [
           'combo:facet:exposure',
           'combo:facet:sexual',
           'combo:trait:shame=100',
           'combo:trait:resolve=-50',
-          'combo:stake:partner=100',
+          'combo:context:stake.partner=100',
           'combo:agency:couldPrevent',
           'combo:agency:coerced',
           'high:facet:exposure',
@@ -460,13 +453,13 @@ base = 12
       }
     })
 
-    it('evidence 精确格式与顺序：facet / trait / stake / agency', () => {
+    it('evidence 精确格式与顺序：facet / trait / context / agency', () => {
       const definitions = defs({
         combo: {
           base: 5,
           facets: { exposure: 10, sexual: 20 },
           traits: { shame: 0.5, resolve: 0.1 },
-          stake: { partner: 0.2, romantic: 0.5 },
+          context: { 'stake.partner': 0.2, 'stake.romantic': 0.5 },
           agency: { couldPrevent: 10, coerced: -30 },
         },
       })
@@ -481,7 +474,7 @@ base = 12
         'b',
         definitions,
         (_charId, role) => traits[role] ?? null,
-        stakeProfile({ partner: 100, romantic: 40 }),
+        { 'stake.partner': 100, 'stake.romantic': 40 },
       )
       expect(profile.dimensions.combo).toBe(100)
       expect(profile.evidence).toEqual([
@@ -489,11 +482,12 @@ base = 12
         'combo:facet:exposure',
         'combo:trait:shame=80',
         'combo:trait:resolve=-50',
-        'combo:stake:partner=100',
-        'combo:stake:romantic=40',
+        'combo:context:stake.partner=100',
+        'combo:context:stake.romantic=40',
         'combo:agency:couldPrevent',
       ])
       expect(profile.missingTraits).toEqual([])
+      expect(profile.missingContexts).toEqual([])
     })
 
     it('缺失 trait 贡献 0、不写 evidence，并去重收集到 missingTraits', () => {
@@ -507,56 +501,49 @@ base = 12
         null,
         definitions,
         (_charId, role) => (role === 'present' ? 100 : null),
-        null,
+        {},
       )
       expect(profile.dimensions).toEqual({ a: 60, b: 5 })
       expect(profile.missingTraits).toEqual(['missing_one', 'missing_two'])
+      expect(profile.missingContexts).toEqual([])
       expect(profile.evidence).toEqual(['a:trait:present=100'])
       expect(profile.counterpartId).toBeNull()
     })
 
-    it('stake 贡献使用传入 profile；counterpart 为 null 或 profile 为 null 时跳过', () => {
+    it('context 贡献使用传入值；缺失上下文键贡献 0 并去重收入 missingContexts', () => {
       const definitions = defs({
-        d: { base: 0, stake: { partner: 0.2, investment: 0.1 } },
+        d: { base: 0, context: { 'stake.partner': 0.2, 'stake.investment': 0.1 } },
+        e: { base: 3, context: { 'stake.partner': 1 } },
       })
-      const withCounterpart = deriveEvaluation(
+      const withValue = deriveEvaluation(
         event(),
         'a',
         'b',
         definitions,
         () => null,
-        stakeProfile({ partner: 50, investment: 10 }),
+        { 'stake.partner': 50, 'stake.investment': 10 },
       )
-      expect(withCounterpart.dimensions.d).toBe(11)
-      expect(withCounterpart.counterpartId).toBe('b')
-      expect(withCounterpart.evidence).toEqual([
-        'd:stake:partner=50',
-        'd:stake:investment=10',
+      expect(withValue.dimensions).toEqual({ d: 11, e: 53 })
+      expect(withValue.counterpartId).toBe('b')
+      expect(withValue.evidence).toEqual([
+        'd:context:stake.partner=50',
+        'd:context:stake.investment=10',
+        'e:context:stake.partner=50',
       ])
+      expect(withValue.missingContexts).toEqual([])
 
-      const withoutCounterpart = deriveEvaluation(
+      const withoutContext = deriveEvaluation(
         event(),
         'a',
         null,
         definitions,
         () => null,
-        stakeProfile({ partner: 100, investment: 100 }),
+        {},
       )
-      expect(withoutCounterpart.dimensions.d).toBe(0)
-      expect(withoutCounterpart.counterpartId).toBeNull()
-      expect(withoutCounterpart.evidence).toEqual([])
-
-      const withoutProfile = deriveEvaluation(
-        event(),
-        'a',
-        'b',
-        definitions,
-        () => null,
-        null,
-      )
-      expect(withoutProfile.dimensions.d).toBe(0)
-      expect(withoutProfile.counterpartId).toBe('b')
-      expect(withoutProfile.evidence).toEqual([])
+      expect(withoutContext.dimensions).toEqual({ d: 0, e: 3 })
+      expect(withoutContext.counterpartId).toBeNull()
+      expect(withoutContext.evidence).toEqual([])
+      expect(withoutContext.missingContexts).toEqual(['stake.partner', 'stake.investment'])
     })
 
     it('默认定义 agency 维度：base 50 + facets + traits + 仅 true 的 agency 键', () => {
@@ -580,7 +567,7 @@ base = 12
         null,
         loadDefaults(),
         (_charId, role) => traits[role] ?? 0,
-        null,
+        {},
       )
       expect(profile.dimensions.agency).toBe(63)
       expect(profile.evidence.filter(item => item.startsWith('agency:'))).toEqual([
@@ -593,26 +580,19 @@ base = 12
       ])
     })
 
-    it('对非有限 trait 读取值与非有限 stakeProfile 值明确抛错', () => {
+    it('对非有限 trait 读取值与上下文值明确抛错', () => {
       const traitDefs = defs({ d: { traits: { shame: 1 } } })
       expect(() =>
-        deriveEvaluation(event(), 'a', null, traitDefs, () => Number.NaN, null),
+        deriveEvaluation(event(), 'a', null, traitDefs, () => Number.NaN, {}),
       ).toThrow("语义角色 'shame' 的读取值不是有限数字")
       expect(() =>
-        deriveEvaluation(event(), 'a', null, traitDefs, () => 'bad' as unknown as number, null),
+        deriveEvaluation(event(), 'a', null, traitDefs, () => 'bad' as unknown as number, {}),
       ).toThrow("语义角色 'shame' 的读取值不是有限数字")
 
-      const stakeDefs = defs({ d: { stake: { partner: 1 } } })
+      const contextDefs = defs({ d: { context: { 'custom.value': 1 } } })
       expect(() =>
-        deriveEvaluation(
-          event(),
-          'a',
-          'b',
-          stakeDefs,
-          () => null,
-          stakeProfile({ partner: Number.POSITIVE_INFINITY }),
-        ),
-      ).toThrow('stakeProfile.partner 不是有限数字')
+        deriveEvaluation(event(), 'a', 'b', contextDefs, () => null, { 'custom.value': Number.POSITIVE_INFINITY }),
+      ).toThrow("上下文键 'custom.value' 的值不是有限数字")
     })
 
     it('不修改输入且每次返回独立对象', () => {
@@ -621,39 +601,41 @@ base = 12
       })
       const ev = event({ facets: ['exposure'] })
       const snapshot = JSON.parse(JSON.stringify({ definitions, ev }))
-      const first = deriveEvaluation(ev, 'a', null, definitions, () => 10, null)
-      const second = deriveEvaluation(ev, 'a', null, definitions, () => 10, null)
+      const first = deriveEvaluation(ev, 'a', null, definitions, () => 10, {})
+      const second = deriveEvaluation(ev, 'a', null, definitions, () => 10, {})
       expect(JSON.parse(JSON.stringify({ definitions, ev }))).toEqual(snapshot)
       expect(first).not.toBe(second)
       first.dimensions.d = 999
       first.evidence.push('mutated')
       first.missingTraits.push('mutated')
+      first.missingContexts.push('mutated')
       expect(second).toEqual({
         eventId: 'ev1',
         characterId: 'a',
         counterpartId: null,
         dimensions: { d: 8 },
         missingTraits: [],
+        missingContexts: [],
         evidence: ['d:facet:exposure', 'd:trait:shame=10'],
       })
     })
   })
 
   describe('API', () => {
-    it('onEnable 注册 evaluation API（仅 evaluate）并绑定 event-fact/trait/stake', () => {
+    it('onEnable 只绑定 event-fact/trait（不再依赖 stake），API 仅 evaluate', () => {
       const { api, calls } = enablePlugin()
       expect(Object.keys(api)).toEqual(['evaluate'])
       expect(typeof api.evaluate).toBe('function')
-      expect([...calls.namespaces].sort()).toEqual(['event-fact', 'stake', 'trait'])
+      expect([...calls.namespaces].sort()).toEqual(['event-fact', 'trait'])
     })
 
-    it('evaluate 读取三方 API、缺省推导 counterpart 并返回完整 profile', () => {
+    it('evaluate 读取事件/特质并解析已注册上下文提供者；缺省推导 counterpart', () => {
       putDefinition('evaluation', defs({
         d: {
           base: 10,
           facets: { exposure: 10 },
           traits: { shame: 0.5 },
-          stake: { partner: 0.2 },
+          context: { 'stake.partner': 0.2 },
           agency: { couldPrevent: 5 },
         },
       }))
@@ -669,10 +651,17 @@ base = 12
           agency: { couldPrevent: true },
         }),
       }
+      const providerRequests: ContextProviderRequest[] = []
+      registerContextProvider('stake', request => {
+        providerRequests.push(request)
+        expect(request.subjectId).toBe('a')
+        expect(request.otherId).toBe('b')
+        expect((request.situation as EventFact).id).toBe('ev1')
+        return { partner: 100 }
+      })
       const { api, calls } = enablePlugin({
         events,
         traitGet: (charId, role) => (charId === 'a' && role === 'shame' ? 40 : null),
-        stakeGet: () => stakeProfile({ partner: 100 }),
       })
       const profile = api.evaluate('ev1', 'a')
       expect(profile).toEqual({
@@ -681,23 +670,68 @@ base = 12
         counterpartId: 'b',
         dimensions: { d: 65 },
         missingTraits: [],
+        missingContexts: [],
         evidence: [
           'd:facet:exposure',
           'd:trait:shame=40',
-          'd:stake:partner=100',
+          'd:context:stake.partner=100',
           'd:agency:couldPrevent',
         ],
       })
       expect(calls.eventGet).toEqual(['ev1'])
       expect(calls.traitGet).toEqual([['a', 'shame']])
-      expect(calls.stakeGet).toEqual([['a', 'b']])
+      expect(providerRequests).toHaveLength(1)
     })
 
-    it('显式 counterpartId 直接使用该角色', () => {
-      putDefinition('evaluation', defs({ d: { base: 0, stake: { partner: 1 } } }))
+    it('同一提供者在一次评价内只解析一次，即使多个键/维度引用它', () => {
+      putDefinition('evaluation', defs({
+        d1: { context: { 'stake.partner': 0.1, 'stake.investment': 0.1 } },
+        d2: { context: { 'stake.partner': 0.2 } },
+      }))
+      const events = { ev1: event() }
+      let calls = 0
+      registerContextProvider('stake', () => {
+        calls++
+        return { partner: 50, investment: 20 }
+      })
+      const { api } = enablePlugin({ events })
+      const profile = api.evaluate('ev1', 'a', 'b')
+      expect(calls).toBe(1)
+      expect(profile.dimensions).toEqual({ d1: 7, d2: 10 })
+    })
+
+    it('未注册提供者或提供者不返回字段时记入 missingContexts 且不计分', () => {
+      putDefinition('evaluation', defs({
+        d: { base: 10, context: { 'stake.partner': 0.5, 'custom.value': 1 } },
+      }))
+      const { api } = enablePlugin({ events: { ev1: event() } })
+      const noProvider = api.evaluate('ev1', 'a')
+      expect(noProvider.dimensions.d).toBe(10)
+      expect(noProvider.missingContexts).toEqual(['stake.partner', 'custom.value'])
+
+      registerContextProvider('stake', () => null)
+      registerContextProvider('custom', () => ({ other: 1 }))
+      const nullProvider = api.evaluate('ev1', 'a')
+      expect(nullProvider.dimensions.d).toBe(10)
+      expect(nullProvider.missingContexts).toEqual(['stake.partner', 'custom.value'])
+    })
+
+    it('提供者抛错或返回非法值时错误带 evaluation 前缀且不静默', () => {
+      putDefinition('evaluation', defs({ d: { context: { 'bad.value': 1 } } }))
+      const { api } = enablePlugin({ events: { ev1: event() } })
+      registerContextProvider('bad', () => { throw new Error('boom') })
+      expect(() => api.evaluate('ev1', 'a')).toThrow("evaluation: 上下文提供者 'bad' 执行失败：boom")
+
+      registerContextProvider('bad', () => ({ value: Number.NaN }))
+      expect(() => api.evaluate('ev1', 'a')).toThrow(
+        "evaluation: 上下文提供者 'bad' 执行失败：context-registry: 上下文提供者 'bad' 的字段 'value' 必须是有限数字",
+      )
+    })
+
+    it('显式 counterpartId 直接使用该角色并传给提供者', () => {
+      putDefinition('evaluation', defs({ d: { base: 0, context: { 'stake.partner': 1 } } }))
       const events = {
         ev1: event({
-          facets: [],
           participants: [
             { characterId: 'a', role: 'actor' },
             { characterId: 'b', role: 'x' },
@@ -705,27 +739,16 @@ base = 12
           ],
         }),
       }
-      const { api, calls } = enablePlugin({
-        events,
-        stakeGet: (_charId, targetId) => stakeProfile({ partner: targetId === 'c' ? 80 : 10 }),
+      const seen: Array<string | null> = []
+      registerContextProvider('stake', request => {
+        seen.push(request.otherId)
+        return { partner: request.otherId === 'c' ? 80 : 10 }
       })
+      const { api } = enablePlugin({ events })
       const profile = api.evaluate('ev1', 'a', 'c')
       expect(profile.counterpartId).toBe('c')
       expect(profile.dimensions.d).toBe(80)
-      expect(calls.stakeGet).toEqual([['a', 'c']])
-    })
-
-    it('无其他参与者时 counterpartId 为 null 且跳过 stake', () => {
-      putDefinition('evaluation', defs({ d: { base: 10, stake: { partner: 0.5 } } }))
-      const events = {
-        ev1: event({ participants: [{ characterId: 'a', role: 'actor' }] }),
-      }
-      const { api, calls } = enablePlugin({ events })
-      const profile = api.evaluate('ev1', 'a')
-      expect(profile.counterpartId).toBeNull()
-      expect(profile.dimensions.d).toBe(10)
-      expect(profile.evidence).toEqual([])
-      expect(calls.stakeGet).toEqual([])
+      expect(seen).toEqual(['c'])
     })
 
     it('参数校验：空 id、非字符串、self counterpart 均明确抛错且不触发下游', () => {
@@ -750,15 +773,19 @@ base = 12
       expect(() => api.evaluate('ev1', 'a', ' a ')).toThrow('evaluation.evaluate: counterpartId 不能与 characterId 相同')
       expect(calls.eventGet).toEqual([])
       expect(calls.traitGet).toEqual([])
-      expect(calls.stakeGet).toEqual([])
     })
 
-    it('缺失事件抛精确错误且不读 trait/stake', () => {
+    it('缺失事件抛精确错误且不读特质/提供者', () => {
+      let providerCalled = false
+      registerContextProvider('stake', () => {
+        providerCalled = true
+        return { partner: 100 }
+      })
       const { api, calls } = enablePlugin({ events: {} })
       expect(() => api.evaluate('missing', 'a')).toThrow("evaluation.evaluate: 事件 'missing' 不存在")
       expect(calls.eventGet).toEqual(['missing'])
       expect(calls.traitGet).toEqual([])
-      expect(calls.stakeGet).toEqual([])
+      expect(providerCalled).toBe(false)
     })
 
     it('定义未加载时抛精确错误', () => {
@@ -768,7 +795,7 @@ base = 12
       expect(() => api.evaluate('ev1', 'a')).toThrow('evaluation 定义尚未加载（缺少 evaluation.toml）')
     })
 
-    it('默认定义下缺失 trait 去重收集、仅用 base、无 stake 时 evidence 为空', () => {
+    it('默认定义无提供者时缺失上下文全部记录、维度按 base 计算', () => {
       clearDefinitionData()
       putDefinition('evaluation', loadDefaults())
       const events = {
@@ -780,7 +807,6 @@ base = 12
       const { api } = enablePlugin({
         events,
         traitGet: () => null,
-        stakeGet: () => stakeProfile(),
       })
       const profile = api.evaluate('ev1', 'a')
       expect(profile.counterpartId).toBeNull()
@@ -806,6 +832,13 @@ base = 12
         'self_control',
         'self_destruction',
       ])
+      expect(profile.missingContexts).toEqual([
+        'stake.partner',
+        'stake.exclusiveExpectation',
+        'stake.investment',
+        'stake.romantic',
+        'stake.sexual',
+      ])
       expect(profile.evidence).toEqual([])
     })
 
@@ -828,7 +861,7 @@ base = 12
       const profile = api.evaluate('  ev1  ', '  a  ', '  b  ')
       expect(profile).toMatchObject({ eventId: 'ev1', characterId: 'a', counterpartId: 'b' })
       expect(calls.eventGet).toEqual(['ev1'])
-      expect(calls.stakeGet).toEqual([['a', 'b']])
+      expect(calls.traitGet).toEqual([])
     })
 
     it('无状态：重复调用结果一致且互不共享；不注册 provider/resettable', () => {
@@ -839,6 +872,7 @@ base = 12
       const first = api.evaluate('ev1', 'a', 'b')
       first.dimensions.d = 99
       first.evidence.push('mutated')
+      first.missingContexts.push('mutated')
       const second = api.evaluate('ev1', 'a', 'b')
       expect(second).toEqual({
         eventId: 'ev1',
@@ -846,6 +880,7 @@ base = 12
         counterpartId: 'b',
         dimensions: { d: 1 },
         missingTraits: [],
+        missingContexts: [],
         evidence: [],
       })
       expect(getGameStateProviders().some(p => p.id === 'evaluation-system')).toBe(false)

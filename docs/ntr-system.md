@@ -4,6 +4,7 @@
 > API 速查见 `docs/plugin-author-guide.md` 的 `ntr` 命名空间。
 
 NTR 不是一个关系类型或角色卡字段，而是「某类 stake 被第三方卷入威胁/压倒」的只读视角。
+通用的时间驱动交互解析（事实/信念/评价/内部行动/后台模拟，含非 NTR 的暴露、欺骗、胁迫等）见 [interaction-framework.md](interaction-framework.md)；NTR 是它的消费方之一。
 
 ## 边界
 
@@ -49,7 +50,7 @@ event-fact-system → observation-system → evaluation-system → response-syst
 
 - `event-fact-system`：只追加事件事实与可见性（`private` / `witnessed` / `public` / `secret`），可由 `observation-system`、`evaluation-system` 读取；无角色卡写入。见 `docs/event-fact-system.md`。
 - `observation-system`：目击/告知/察觉线索 → `proposition-system` 的 `event:<eventId>` 或自定义命题与 `KnowerState`；无自有状态。见 `docs/observation-system.md`。
-- `evaluation-system`：事件 + `trait` 语义角色 + `stake` 画像 → 通用评价维度（`threat_loss` / `norm_conflict` / `arousal` / `social_face` / `curiosity_opportunity` / `attachment_love` / `agency` / `self_destruction`）；只派生，不存线/阶段/进度。见 `docs/evaluation-system.md`。
+- `evaluation-system`：事件 + `trait` 语义角色 + 可选上下文提供者（关系/NTR 场景由 `stake` 提供者提供 `stake.*`）→ 通用评价维度（`threat_loss` / `norm_conflict` / `arousal` / `social_face` / `curiosity_opportunity` / `attachment_love` / `agency` / `self_destruction`）；只派生，不存线/阶段/进度。见 `docs/evaluation-system.md`。
 - `response-system`：评价 + 特质 → 少量通用行动家族选项（`hide_deny` / `observe_probe` / `tease` / `confront` / `arrange_encourage` / `leave`），`available = score >= threshold`；`choose` 记录 `action` 事件事实并持久化响应状态。见 `docs/response-system.md`。
 
 `ntr-system` 不调用这四个插件，也不新增 NTR 专属枚举；它仍只读取 `stake.get` 与 `proposition.getKnower`（例如读取 `observation` 写入的 `event:<id>` 命题）。事件、评价、行动选项与响应状态全部是运行时通用数据：不存 NTR 线、阶段、进度、知情或协议，不写角色实体字段。

@@ -33,8 +33,9 @@
 | 关系 stake 推导（stake-system） | [stake-system.md](stake-system.md) |
 | 事件事实系统（event-fact-system） | [event-fact-system.md](event-fact-system.md) |
 | 观察与知情系统（observation-system） | [observation-system.md](observation-system.md) |
-| 事件评价系统（evaluation-system） | [evaluation-system.md](evaluation-system.md) |
+| 事件评价系统（evaluation-system；上下文提供者化） | [evaluation-system.md](evaluation-system.md) |
 | 行动家族选项与响应状态系统（response-system） | [response-system.md](response-system.md) |
+| 通用交互解析框架（时间驱动后台模拟/感知信念/内部行动；目标架构 + 竖切片） | [interaction-framework.md](interaction-framework.md) |
 | NTR 只读视图（ntr-system 2.0，stake/第三方卷入） | [ntr-system.md](ntr-system.md) |
 | 跟随系统（follow-system）使用手册 | [follow-system.md](follow-system.md) |
 | npc-ai-system — NPC 行为系统使用手册 | [npc-ai-system.md](npc-ai-system.md) |

@@ -42,6 +42,7 @@ function cloneEvaluation(profile: EvaluationProfile): EvaluationProfile {
     counterpartId: profile.counterpartId,
     dimensions: { ...profile.dimensions },
     missingTraits: [...profile.missingTraits],
+    missingContexts: [...profile.missingContexts],
     evidence: [...profile.evidence],
   }
 }

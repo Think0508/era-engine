@@ -3,8 +3,7 @@ import { getDefinition } from '../../core/definition-registry'
 import type { RawTomlMap } from '../../core/mod-types'
 import type { DimensionRule, EvaluationDefinitions } from './types'
 
-const RULE_KEYS = ['label', 'base', 'facets', 'traits', 'stake', 'agency'] as const
-const STAKE_KEYS = ['romantic', 'sexual', 'partner', 'exclusiveExpectation', 'investment'] as const
+const RULE_KEYS = ['label', 'base', 'facets', 'traits', 'context', 'agency'] as const
 const AGENCY_BOOLEAN_KEYS = [
   'couldPrevent',
   'couldLeave',
@@ -67,6 +66,31 @@ function parseNumberTable(
   return result
 }
 
+function parseContextTable(
+  value: unknown,
+  fieldPath: string,
+  ownerPath: string,
+): Record<string, number> | undefined {
+  if (value === undefined) return undefined
+  if (!isPlainObject(value)) {
+    throw new Error(`evaluation.toml: ${ownerPath} 的 context 必须是表（对象）`)
+  }
+  const result: Record<string, number> = {}
+  for (const [key, item] of Object.entries(value)) {
+    const dot = key.indexOf('.')
+    if (dot <= 0 || dot === key.length - 1) {
+      throw new Error(
+        `evaluation.toml: ${fieldPath}."${key}" 不是合法的 context 键（应为 <providerId>.<field>）`,
+      )
+    }
+    if (!isFiniteNumber(item)) {
+      throw new Error(`evaluation.toml: ${fieldPath}."${key}" 必须是有限数字`)
+    }
+    result[key] = item
+  }
+  return result
+}
+
 export function loadEvaluationDefinitions(rawTomlMap: RawTomlMap, modName: string): EvaluationDefinitions {
   validateRawDimensions(rawTomlMap, modName)
   const loadMerged = createLoadMerged(rawTomlMap, modName)
@@ -87,7 +111,7 @@ export function loadEvaluationDefinitions(rawTomlMap: RawTomlMap, modName: strin
     for (const key of Object.keys(rawRule)) {
       if (!(RULE_KEYS as readonly string[]).includes(key)) {
         throw new Error(
-          `evaluation.toml: ${ownerPath} 含未知字段 '${key}'（仅支持 label/base/facets/traits/stake/agency）`,
+          `evaluation.toml: ${ownerPath} 含未知字段 '${key}'（仅支持 ${RULE_KEYS.join('/')}）`,
         )
       }
     }
@@ -110,8 +134,8 @@ export function loadEvaluationDefinitions(rawTomlMap: RawTomlMap, modName: strin
     if (facets) rule.facets = facets
     const traits = parseNumberTable(rawRule.traits, `${ownerPath}.traits`, ownerPath, 'traits')
     if (traits) rule.traits = traits
-    const stake = parseNumberTable(rawRule.stake, `${ownerPath}.stake`, ownerPath, 'stake', STAKE_KEYS)
-    if (stake) rule.stake = stake
+    const context = parseContextTable(rawRule.context, `${ownerPath}.context`, ownerPath)
+    if (context) rule.context = context
     const agency = parseNumberTable(
       rawRule.agency,
       `${ownerPath}.agency`,

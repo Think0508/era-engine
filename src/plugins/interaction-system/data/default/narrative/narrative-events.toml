@@ -1,0 +1,10 @@
+# interaction-system 后台反应在玩家可见/可感知时输出的叙事事件。
+# 约定：叙事事件声明文件名用 narrative-events.toml。
+
+[[events]]
+id = "interaction:reaction"
+owner = "interaction-system"
+description = "后台交互反应在玩家面前显现"
+roles = ["actor", "target"]
+params = ["actionId", "actionLabel", "sourceEventId", "outcomeEventId"]
+source = "interaction-system/index.ts#finishPending"

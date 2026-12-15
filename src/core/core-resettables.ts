@@ -8,6 +8,7 @@ import { clearAllCommandHooks, clearBehaviorHistory } from './command-executor'
 import { commandRegistry } from './command-registry'
 import { conditionEngine } from './condition-engine'
 import { conditionRegistry } from './condition-registry'
+import { clearContextProviders } from './context-registry'
 import { clearDefinitionData } from './definition-registry'
 import { effectTypeRegistry } from './effect-type-registry'
 import { entitySystem } from './entity-system'
@@ -38,6 +39,7 @@ export function registerCoreResettables(): void {
 
   // ── test：完整隔离（插件会在下一次 boot 重新注册）──
   registerResettable({ id: 'condition-registry', scopes: ['test', 'mod-switch'], reset: () => conditionRegistry.clear() })
+  registerResettable({ id: 'context-providers', scopes: ['test', 'mod-switch'], reset: clearContextProviders })
   registerResettable({ id: 'api-system', scopes: ['test'], reset: () => apiSystem.clear() })
   registerResettable({ id: 'event-bus', scopes: ['test'], reset: () => eventBus.clear() })
   registerResettable({ id: 'definition-data', scopes: ['test', 'mod-switch'], reset: () => clearDefinitionData() })

@@ -42,6 +42,8 @@
 | [0035-body-shape-canonical-anchor-growth-policy.md](0035-body-shape-canonical-anchor-growth-policy.md) | ADR-0035：身材定型态锚定与成长策略（三模式 + 可信上限 + 只读成年投影） | accepted |
 | [0036-body-shape-shape-classification-and-sexual-traits.md](0036-body-shape-shape-classification-and-sexual-traits.md) | ADR-0036：形状分类与性功能特征（胸型/八字奶/阴唇形状、阴茎持久度/恢复力；生成即定、无成长、写实/ACG 相同） | accepted |
 | [0037-universal-individual-values.md](0037-universal-individual-values.md) | ADR-0037：通用个体值（19 项）底层化 —— trait-system 默认属性 + canonical 角色属性 | accepted |
+| [0038-time-driven-interaction-framework.md](0038-time-driven-interaction-framework.md) | ADR-0038：时间驱动的通用交互解析 —— 事实/信念/评价/行动/视图分层与后台模拟（先竖切片再迁移） | accepted |
+| [0039-evaluation-context-providers.md](0039-evaluation-context-providers.md) | ADR-0039：评价上下文提供者化 —— 解除 evaluation 对 stake 的硬依赖，NTR 经 stake provider 继续工作 | accepted |
 
 ## 说明
 

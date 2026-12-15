@@ -1,0 +1,44 @@
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'exposure_confront'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "你刚才……是不是故意的？" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'exposure_spread'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "你看见了吗？刚才那一下……" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'exposure_probe'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "（目光悄悄扫了过去）" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'exposure_tease'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "哟，胆子不小嘛。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'exposure_join'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "算我一个。" },
+]

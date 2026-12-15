@@ -1,3 +1,4 @@
+import { SITUATION_TYPES, type SituationType } from '../event-fact-system/situation'
 import type { PendingReaction, PendingReactionFilter } from './types'
 
 let pending = new Map<string, PendingReaction>()
@@ -24,6 +25,27 @@ function requireFiniteNumber(value: unknown, label: string): number {
   return value
 }
 
+function normalizeTargetIds(raw: unknown, label: string): string[] {
+  if (raw === undefined) return []
+  if (!Array.isArray(raw)) {
+    throw new Error(`interaction: ${label} 必须是字符串数组`)
+  }
+  const result: string[] = []
+  for (let i = 0; i < raw.length; i++) {
+    const id = requireNonEmptyString(raw[i], `${label}[${i}]`)
+    if (!result.includes(id)) result.push(id)
+  }
+  return result
+}
+
+function normalizeSituationType(raw: unknown, label: string): SituationType {
+  if (raw === undefined) return 'event'
+  if (typeof raw !== 'string' || !(SITUATION_TYPES as readonly string[]).includes(raw)) {
+    throw new Error(`interaction: ${label} '${String(raw)}' 非法`)
+  }
+  return raw as SituationType
+}
+
 function normalizePending(raw: unknown): PendingReaction {
   if (!isPlainObject(raw)) {
     throw new Error('interaction: pending 条目必须是对象')
@@ -31,10 +53,11 @@ function normalizePending(raw: unknown): PendingReaction {
   const id = requireNonEmptyString(raw.id, 'pending.id')
   const characterId = requireNonEmptyString(raw.characterId, `pending '${id}'.characterId`)
   const sourceEventId = requireNonEmptyString(raw.sourceEventId, `pending '${id}'.sourceEventId`)
-  let counterpartId: string | null = null
-  if (raw.counterpartId !== null && raw.counterpartId !== undefined) {
-    counterpartId = requireNonEmptyString(raw.counterpartId, `pending '${id}'.counterpartId`)
+  if (raw.counterpartId !== undefined) {
+    throw new Error(`interaction: pending '${id}' 含旧字段 counterpartId（请迁移为 targetIds 数组）`)
   }
+  const targetIds = normalizeTargetIds(raw.targetIds, `pending '${id}'.targetIds`)
+  const situationType = normalizeSituationType(raw.situationType, `pending '${id}'.situationType`)
   const dueAt = requireFiniteNumber(raw.dueAt, `pending '${id}'.dueAt`)
   const reactionDelayMinutes = requireFiniteNumber(
     raw.reactionDelayMinutes,
@@ -47,9 +70,31 @@ function normalizePending(raw: unknown): PendingReaction {
   if (raw.actionId !== null && raw.actionId !== undefined) {
     actionId = requireNonEmptyString(raw.actionId, `pending '${id}'.actionId`)
   }
+  const rootEventId = raw.rootEventId === undefined
+    ? sourceEventId
+    : requireNonEmptyString(raw.rootEventId, `pending '${id}'.rootEventId`)
+  let causalDepth = 0
+  if (raw.causalDepth !== undefined) {
+    if (typeof raw.causalDepth !== 'number' || !Number.isInteger(raw.causalDepth) || raw.causalDepth < 0) {
+      throw new Error(`interaction: pending '${id}'.causalDepth 必须是非负整数`)
+    }
+    causalDepth = raw.causalDepth
+  }
   const createdAt = requireFiniteNumber(raw.createdAt, `pending '${id}'.createdAt`)
 
-  return { id, characterId, sourceEventId, counterpartId, dueAt, reactionDelayMinutes, actionId, createdAt }
+  return {
+    id,
+    characterId,
+    sourceEventId,
+    targetIds,
+    situationType,
+    dueAt,
+    reactionDelayMinutes,
+    actionId,
+    rootEventId,
+    causalDepth,
+    createdAt,
+  }
 }
 
 export function nextPendingId(): string {
@@ -87,7 +132,9 @@ export function listPending(filter?: PendingReactionFilter): PendingReaction[] {
 }
 
 export function removePending(id: string): boolean {
-  return pending.delete(id)
+  const key = typeof id === 'string' ? id.trim() : ''
+  if (!key) return false
+  return pending.delete(key)
 }
 
 export function clearPending(): void {

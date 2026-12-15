@@ -43,6 +43,8 @@ effects = [
   { type = "settle_state", params = { state = "羞耻", baseValue = 30 } },
   # 62 TARGET_ADD_SMALL_DISGUST：反感 +（time+5）
   { type = "settle_state", params = { state = "反感", baseValue = 5 } },
+  # 交互框架事实入口（只记录事实/信念/待办，不写目标关系/知识/服从）
+  { type = "interaction_attempt", params = { kind = "touch", summary = "玩家摸了摸目标的头。", facets = ["touch", "obscenity"], difficulty = 50, reactionDelayMinutes = 30, intent = "intentional", target = "selected" } },
   # 口上触发
   { type = "narrative_emit", target = "selected", params = { event = "instruction:touch_head" } },
 ]
@@ -83,6 +85,8 @@ effects = [
   { type = "h_experience", target = "selected", params = { expId = "1", value = 1 } },
   # CVE_A1_E|41_G_1：自己经验 41 +1
   { type = "h_experience", target = "self", params = { expId = "41", value = 1 } },
+  # 交互框架事实入口（只记录事实/信念/待办，不写目标关系/知识/服从）
+  { type = "interaction_attempt", params = { kind = "touch", summary = "玩家抚摸目标的胸部。", facets = ["touch", "sexual", "obscenity"], difficulty = 50, reactionDelayMinutes = 30, intent = "intentional", target = "selected" } },
   # 口上触发
   { type = "narrative_emit", target = "selected", params = { event = "instruction:touch_breast" } },
 ]
@@ -125,6 +129,8 @@ effects = [
   { type = "settle_state", params = { state = "反感", baseValue = 5 } },
   # CVE_A2_E|0_G_1：对方经验 0 +1
   { type = "h_experience", target = "selected", params = { expId = "0", value = 1 } },
+  # 交互框架事实入口（只记录事实/信念/待办，不写目标关系/知识/服从）
+  { type = "interaction_attempt", params = { kind = "touch", summary = "玩家抚摸目标的臀部。", facets = ["touch", "sexual", "obscenity"], difficulty = 50, reactionDelayMinutes = 30, intent = "intentional", target = "selected" } },
   # 口上触发
   { type = "narrative_emit", target = "selected", params = { event = "instruction:touch_buttocks" } },
 ]
@@ -252,6 +258,8 @@ effects = [
   { type = "h_experience", target = "self", params = { expId = "40", value = 1 } },
   { type = "h_experience", target = "selected", params = { expId = "153", value = 1 } },
   { type = "h_experience", target = "self", params = { expId = "153", value = 1 } },
+  # 交互框架事实入口（只记录事实/信念/待办，不写目标关系/知识/服从）
+  { type = "interaction_attempt", params = { kind = "kiss", summary = "玩家亲吻了目标。", facets = ["kiss", "sexual", "obscenity"], difficulty = 50, reactionDelayMinutes = 30, intent = "intentional", target = "selected" } },
   { type = "narrative_emit", target = "selected", params = { event = "instruction:kiss" } },
 ]
 

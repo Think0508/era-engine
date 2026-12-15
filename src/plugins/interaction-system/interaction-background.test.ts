@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { apiSystem } from '../../core/api'
 import { commandExecutor } from '../../core/command-executor'
-import { getDefinition, putDefinition } from '../../core/definition-registry'
+import { putDefinition } from '../../core/definition-registry'
 import { entitySystem } from '../../core/entity-system'
 import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
 import { narrativeLog } from '../../core/narrative-log'
@@ -10,6 +11,7 @@ import { bootTestPlugins, makeTestExecCtx } from '../../utils/test-helpers'
 import { clearEventFacts } from '../event-fact-system/store'
 import type { EventFact } from '../event-fact-system/types'
 import { clearPropositions } from '../proposition-system/store'
+import { loadInteractionDefinitions } from './load'
 import { clearPending, listPending } from './state'
 import type { InteractionAttemptResult, InteractionDefinitions, PendingReaction } from './types'
 
@@ -43,6 +45,15 @@ const INN_TRAITS = {
   坚定度: 90,
   自尊心: 80,
   倒错度: 30,
+}
+
+let baseDefinitions: InteractionDefinitions
+
+function defaultDefinitions(): InteractionDefinitions {
+  return loadInteractionDefinitions({
+    '/src/plugins/interaction-system/data/default/interaction.toml':
+      readFileSync('src/plugins/interaction-system/data/default/interaction.toml', 'utf8'),
+  }, 'test-mod')
 }
 
 function sceneLocation(id: string): any {
@@ -85,6 +96,7 @@ function resetScene(): void {
   for (const id of [GIRL, GUARD, INN]) {
     pinChar(id, 'town_square')
   }
+  putDefinition('interaction', baseDefinitions)
 }
 
 async function attemptExposure(observers: string[], difficulty = 50): Promise<InteractionAttemptResult> {
@@ -137,6 +149,7 @@ function restoreProviders(snapshot: Record<string, unknown>): void {
 describe('interaction-system 时间驱动后台交互（集成）', () => {
   beforeAll(async () => {
     await bootTestPlugins('test-mod')
+    baseDefinitions = defaultDefinitions()
   })
 
   beforeEach(() => {
@@ -154,6 +167,7 @@ describe('interaction-system 时间驱动后台交互（集成）', () => {
 
     const result = await attemptExposure([GIRL, GUARD, INN], 60)
     expect(result.event.kind).toBe('exposure')
+    expect(result.event.perception.visibility.type).toBe('witnessed')
     expect(result.perceivedBy).toEqual([])
     expect(result.scheduledReactionIds).toEqual([])
     expect(listPending()).toEqual([])
@@ -161,7 +175,6 @@ describe('interaction-system 时间驱动后台交互（集成）', () => {
     expect(apiSystem.callSync('observation', 'getEventKnowledge', result.event.id, GUARD)).toBeNull()
     expect(apiSystem.callSync('observation', 'getEventKnowledge', result.event.id, INN)).toBeNull()
 
-    // 擦边没让人看到：时间推进再久也不会凭空产生反应
     await gameContext.advanceTime(90)
     expect(actionFacts()).toEqual([])
     expect(reactionNarrations()).toEqual([])
@@ -179,44 +192,36 @@ describe('interaction-system 时间驱动后台交互（集成）', () => {
     expect(apiSystem.callSync('observation', 'getEventKnowledge', result.event.id, GIRL)?.level).toBe('believe')
     expect(apiSystem.callSync('observation', 'getEventKnowledge', result.event.id, GUARD)?.basis).toBe('witness')
 
-    // 玩家离开现场，之后推进时间；不点任何交互指令
     await movePlayer('tavern')
     narrativeLog.clear()
-    await gameContext.advanceTime(25) // 8:05 → 8:30，到达原反应的 30 分钟机会点
+    await gameContext.advanceTime(25)
 
-    // 小师妹（玩乐心/羞耻心组合）选择 gossip：告诉同场景的酒馆老板；玩家不在场所以静默
     const girlAction = actionFacts().find(f => f.results?.actionId === 'gossip')
     expect(girlAction).toBeDefined()
     expect(girlAction?.results?.recipientId).toBe(INN)
-    expect(girlAction?.participants.map(p => p.characterId)).toContain(INN)
+    expect(girlAction?.actors.map(a => a.characterId)).toContain(INN)
     expect(apiSystem.callSync('observation', 'getEventKnowledge', result.event.id, INN)).toMatchObject({
       level: 'believe',
       basis: 'told',
     })
     expect(reactionNarrations()).toEqual([])
 
-    // 卫兵选择 confront，但玩家不在场 → 保留待办意图等待机会；
-    // 酒馆老板刚被告诉，他的反应机会在之后才到期
     const waiting = listPending()
     expect(waiting.find(p => p.characterId === GUARD)?.actionId).toBe('confront')
     expect(waiting.find(p => p.characterId === INN)?.actionId).toBeNull()
     expect(waiting.map(p => p.characterId).sort()).toEqual([GUARD, INN].sort())
 
-    // 再推进时间，被告诉的酒馆老板也形成自己的 confront 意图（仍等玩家出现）
     await gameContext.advanceTime(30)
     expect(reactionNarrations()).toEqual([])
     expect(listPending().map(p => p.characterId).sort()).toEqual([GUARD, INN].sort())
     expect(listPending().every(p => p.actionId === 'confront')).toBe(true)
 
-    // 玩家回到广场：两个 NPC 的待办反应在相遇机会出现时自然落地为叙事
     await movePlayer('town_square')
     const texts = narrativeLog.getEntries().map(e => e.text)
     expect(texts.some(t => t.includes('卫兵') && t.includes('刚才的事'))).toBe(true)
     expect(texts.some(t => t.includes('酒馆老板') && t.includes('刚才的事'))).toBe(true)
     expect(listPending()).toEqual([])
     expect(actionFacts().filter(f => f.results?.actionId === 'confront')).toHaveLength(2)
-
-    // 玩家没有直接触发任何一个后台反应；每个行动都只记录尝试/结果，不写目标关系或服从
     expect(apiSystem.callSync('event-fact', 'list', { kind: 'action' }).length).toBe(3)
   })
 
@@ -252,7 +257,6 @@ describe('interaction-system 时间驱动后台交互（集成）', () => {
   })
 
   it('真实指令样例：test_exposure_attempt 通过 interaction_attempt 效果进入通用层', async () => {
-    // 只留小师妹在广场，避免其他测试角色干扰自动观察者
     pinChar(GIRL, 'town_square', GIRL_TRAITS)
     pinChar(GUARD, 'prison_cell_1', GUARD_TRAITS)
     pinChar(INN, 'prison_cell_1', INN_TRAITS)
@@ -272,15 +276,22 @@ describe('interaction-system 时间驱动后台交互（集成）', () => {
     pinChar(GUARD, 'prison_cell_1', GUARD_TRAITS)
     pinChar(INN, 'prison_cell_1', INN_TRAITS)
 
-    const original = getDefinition<InteractionDefinitions>('interaction')!
+    const original = baseDefinitions
     const customDefinitions: InteractionDefinitions = {
-      actions: {
-        ...original.actions,
-        custom_outcome: {
-          label: '自定义结果',
-          executor: 'test_custom_executor',
-          base: 100,
-          threshold: 0,
+      ...original,
+      rulePacks: {
+        ...original.rulePacks,
+        default: {
+          ...original.rulePacks.default,
+          actions: {
+            ...original.rulePacks.default.actions,
+            custom_outcome: {
+              label: '自定义结果',
+              executor: 'test_custom_executor',
+              base: 100,
+              threshold: 0,
+            },
+          },
         },
       },
     }
@@ -291,8 +302,10 @@ describe('interaction-system 时间驱动后台交互（集成）', () => {
       seen = {
         actionId: context.actionId,
         actorId: context.actorId,
-        targetId: context.targetId,
+        targetIds: context.targetIds,
+        primaryTargetId: context.primaryTargetId,
         sourceEventId: context.sourceEvent.id,
+        situationType: context.situation.type,
       }
       return {
         status: 'done',
@@ -309,8 +322,10 @@ describe('interaction-system 时间驱动后台交互（集成）', () => {
       expect(seen).toMatchObject({
         actionId: 'custom_outcome',
         actorId: GIRL,
-        targetId: PLAYER,
+        targetIds: [PLAYER],
+        primaryTargetId: PLAYER,
         sourceEventId: result.event.id,
+        situationType: 'event',
       })
       const action = actionFacts().find(f => f.results?.sourceEventId === result.event.id)
       expect(action?.summary).toBe('custom action done')
@@ -319,8 +334,8 @@ describe('interaction-system 时间驱动后台交互（集成）', () => {
         executor: 'test_custom_executor',
         custom: true,
       })
-      expect(action?.participants).toEqual([
-        { characterId: GIRL, role: 'actor' },
+      expect(action?.actors).toEqual([
+        { characterId: GIRL, role: 'actor', intent: 'intentional' },
         { characterId: PLAYER, role: 'target' },
       ])
     } finally {
@@ -328,7 +343,7 @@ describe('interaction-system 时间驱动后台交互（集成）', () => {
     }
   })
 
-  it('威胁/欺骗薄切片：主张与证据引用随事实保存，只有注意到者形成信念并由自己的行动回应', async () => {
+  it('威胁/欺骗薄切片：主张写入结构化 payload 与命题真值/证据，仅注意到者形成信念并由自己的行动回应', async () => {
     pinChar(GIRL, 'town_square', GUARD_TRAITS)
     pinChar(INN, 'town_square', INN_TRAITS)
     pinChar(GUARD, 'prison_cell_1', GUARD_TRAITS)
@@ -350,26 +365,33 @@ describe('interaction-system 时间驱动后台交互（集成）', () => {
     }) as InteractionAttemptResult
 
     expect(result.perceivedBy).toEqual([GIRL])
-    expect(result.event.results?.claim).toMatchObject({
-      id: `claim:${result.event.id}`,
-      truth: 'false',
-      evidenceRefs: ['evidence:note-1'],
+    expect(result.event.payload).toMatchObject({
+      claim: {
+        id: `claim:${result.event.id}`,
+        truth: 'false',
+        evidenceRefs: ['evidence:note-1'],
+      },
     })
     expect(result.event.results?.demand).toBe('答应一件事')
+    expect(apiSystem.callSync('proposition', 'get', `claim:${result.event.id}`)).toMatchObject({
+      truth: 'false',
+      category: 'claim',
+      source: result.event.id,
+      evidenceRefs: ['evidence:note-1'],
+    })
     expect(apiSystem.callSync('proposition', 'getKnower', `claim:${result.event.id}`, GIRL)).toMatchObject({
       level: 'believe',
       basis: 'told',
+      evidenceRefs: ['evidence:note-1'],
     })
-    // 没注意到的人既不知道威胁事件，也不知道主张
     expect(apiSystem.callSync('observation', 'getEventKnowledge', result.event.id, INN)).toBeNull()
     expect(apiSystem.callSync('proposition', 'getKnower', `claim:${result.event.id}`, INN)).toBeNull()
 
     await gameContext.advanceTime(10)
-    // 目标按自己的评价选择 confront；行动由目标自己产生，不是发起者直接写服从
     const response = actionFacts().find(f => f.results?.sourceEventId === result.event.id)
     expect(response?.results?.actionId).toBe('confront')
-    expect(response?.participants).toEqual([
-      { characterId: GIRL, role: 'actor' },
+    expect(response?.actors).toEqual([
+      { characterId: GIRL, role: 'actor', intent: 'intentional' },
       { characterId: PLAYER, role: 'target' },
     ])
     expect(listPending({ sourceEventId: result.event.id })).toEqual([])
@@ -385,10 +407,8 @@ describe('interaction-system 时间驱动后台交互（集成）', () => {
     expect(result.scheduledReactionIds).toHaveLength(1)
     await movePlayer('tavern')
     await gameContext.advanceTime(30)
-    // 只有小师妹一个待办；她告知酒馆老板后，只有被告诉者新增一个后续待办
     expect(actionFacts()).toHaveLength(1)
     expect(listPending().map(p => p.characterId)).toEqual([INN])
-    // 远处/无关 NPC 不会产生 action 或 pending
     for (const id of [GUARD]) {
       expect(listPending({ characterId: id })).toEqual([])
     }

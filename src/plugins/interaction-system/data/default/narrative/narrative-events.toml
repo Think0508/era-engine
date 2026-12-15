@@ -7,4 +7,4 @@ owner = "interaction-system"
 description = "后台交互反应在玩家面前显现"
 roles = ["actor", "target"]
 params = ["actionId", "actionLabel", "sourceEventId", "outcomeEventId"]
-source = "interaction-system/index.ts#finishPending"
+source = "interaction-system/index.ts#emitReactionNarrative"

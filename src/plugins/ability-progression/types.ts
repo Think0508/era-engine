@@ -67,6 +67,10 @@ export interface TalentModifier {
   multiply?: number        // 每级乘法系数（如 0.05 = +5%/级）
   /** formula = "combat_channel" 用：战斗公式中间量通道名（语义由战斗插件注册的通道解释） */
   channel?: string
+  /** 评价公式点（evaluation.<dim>）用：仅当事件含该 facet 时生效 */
+  when_facet?: string
+  /** 评价公式点用：事件含任一 facet 时生效 */
+  when_facets_any?: string[]
 }
 
 // 注释：天赋自动习得条件

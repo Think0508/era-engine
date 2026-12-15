@@ -1,16 +1,18 @@
 import type {
-  EventAgency,
+  EventActor,
+  EventCausality,
+  EventConstraints,
   EventFact,
   EventFactFilter,
   EventFactInput,
   EventIntent,
-  EventParticipant,
+  EventPerception,
   EventVisibility,
 } from './types'
 
 const VISIBILITY_TYPES = new Set(['private', 'witnessed', 'public', 'secret'])
 const INTENTS = new Set(['intentional', 'accidental', 'induced', 'coerced', 'unconscious'])
-const AGENCY_BOOLEAN_KEYS = [
+const CONSTRAINT_BOOLEAN_KEYS = [
   'couldPrevent',
   'couldLeave',
   'attemptedPrevent',
@@ -19,7 +21,7 @@ const AGENCY_BOOLEAN_KEYS = [
   'concealed',
   'restricted',
 ] as const
-const AGENCY_KEYS = new Set<string>([...AGENCY_BOOLEAN_KEYS, 'preventionCost'])
+const CONSTRAINT_KEYS = new Set<string>([...CONSTRAINT_BOOLEAN_KEYS, 'preventionCost'])
 
 let events = new Map<string, EventFact>()
 
@@ -40,32 +42,50 @@ function requireNonEmptyString(value: unknown, label: string): string {
   return value.trim()
 }
 
+function requireScore(value: unknown, label: string): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100) {
+    throw new Error(`event-fact: ${label} 必须是 0..100 的有限数字`)
+  }
+  return value
+}
+
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-function normalizeParticipants(raw: unknown): EventParticipant[] {
+function normalizeIntent(raw: unknown, label: string): EventIntent | undefined {
+  if (raw === undefined) return undefined
+  if (typeof raw !== 'string' || !INTENTS.has(raw.trim())) {
+    throw new Error(`event-fact: ${label} '${String(raw)}' 非法`)
+  }
+  return raw.trim() as EventIntent
+}
+
+function normalizeActors(raw: unknown): EventActor[] {
   if (!Array.isArray(raw) || raw.length === 0) {
-    throw new Error('event-fact: participants 必须是非空数组')
+    throw new Error('event-fact: actors 必须是非空数组')
   }
   return raw.map((item, index) => {
     if (!isPlainObject(item)) {
-      throw new Error(`event-fact: participants[${index}] 必须是对象`)
+      throw new Error(`event-fact: actors[${index}] 必须是对象`)
     }
-    return {
-      characterId: requireNonEmptyString(item.characterId, `participants[${index}].characterId`),
-      role: requireNonEmptyString(item.role, `participants[${index}].role`),
+    const actor: EventActor = {
+      characterId: requireNonEmptyString(item.characterId, `actors[${index}].characterId`),
+      role: requireNonEmptyString(item.role, `actors[${index}].role`),
     }
+    const intent = normalizeIntent(item.intent, `actors[${index}].intent`)
+    if (intent !== undefined) actor.intent = intent
+    return actor
   })
 }
 
 function normalizeVisibility(raw: unknown): EventVisibility {
   if (!isPlainObject(raw)) {
-    throw new Error('event-fact: visibility 必须是对象')
+    throw new Error('event-fact: perception.visibility 必须是对象')
   }
   const type = raw.type
   if (typeof type !== 'string' || !VISIBILITY_TYPES.has(type)) {
-    throw new Error(`event-fact: visibility.type '${String(type)}' 非法`)
+    throw new Error(`event-fact: perception.visibility.type '${String(type)}' 非法`)
   }
   if (type === 'witnessed') {
     if (!Array.isArray(raw.witnessIds)) {
@@ -73,7 +93,10 @@ function normalizeVisibility(raw: unknown): EventVisibility {
     }
     const witnessIds: string[] = []
     for (let index = 0; index < raw.witnessIds.length; index++) {
-      const witnessId = requireNonEmptyString(raw.witnessIds[index], `visibility.witnessIds[${index}]`)
+      const witnessId = requireNonEmptyString(
+        raw.witnessIds[index],
+        `perception.visibility.witnessIds[${index}]`,
+      )
       if (!witnessIds.includes(witnessId)) witnessIds.push(witnessId)
     }
     return { type: 'witnessed', witnessIds }
@@ -81,12 +104,64 @@ function normalizeVisibility(raw: unknown): EventVisibility {
   return { type: type as 'private' | 'public' | 'secret' }
 }
 
-function normalizeIntent(raw: unknown): EventIntent | undefined {
-  if (raw === undefined) return undefined
-  if (typeof raw !== 'string' || !INTENTS.has(raw)) {
-    throw new Error(`event-fact: intent '${String(raw)}' 非法`)
+function normalizePerception(raw: unknown): EventPerception {
+  if (!isPlainObject(raw)) {
+    throw new Error('event-fact: perception 必须是对象')
   }
-  return raw as EventIntent
+  for (const key of Object.keys(raw)) {
+    if (key !== 'visibility' && key !== 'difficulty') {
+      throw new Error(`event-fact: perception 含未知字段 '${key}'`)
+    }
+  }
+  const visibility = normalizeVisibility(raw.visibility)
+  const difficulty = raw.difficulty === undefined
+    ? 50
+    : requireScore(raw.difficulty, 'perception.difficulty')
+  return { visibility, difficulty }
+}
+
+function normalizeConstraintsEntry(
+  charId: string,
+  raw: unknown,
+): EventConstraints {
+  if (!isPlainObject(raw)) {
+    throw new Error(`event-fact: constraints.'${charId}' 必须是对象`)
+  }
+  for (const key of Object.keys(raw)) {
+    if (!CONSTRAINT_KEYS.has(key)) {
+      throw new Error(`event-fact: constraints.'${charId}' 含未知字段 '${key}'`)
+    }
+  }
+  const constraints: EventConstraints = {}
+  for (const key of CONSTRAINT_BOOLEAN_KEYS) {
+    const value = raw[key]
+    if (value === undefined) continue
+    if (typeof value !== 'boolean') {
+      throw new Error(`event-fact: constraints.'${charId}'.${key} 必须是布尔值`)
+    }
+    constraints[key] = value
+  }
+  const preventionCost = raw.preventionCost
+  if (preventionCost !== undefined) {
+    constraints.preventionCost = requireScore(
+      preventionCost,
+      `constraints.'${charId}'.preventionCost`,
+    )
+  }
+  return constraints
+}
+
+function normalizeConstraints(raw: unknown): Record<string, EventConstraints> {
+  if (raw === undefined) return {}
+  if (!isPlainObject(raw)) {
+    throw new Error('event-fact: constraints 必须是对象（角色 id → 约束）')
+  }
+  const result: Record<string, EventConstraints> = {}
+  for (const [key, value] of Object.entries(raw)) {
+    const charId = requireNonEmptyString(key, 'constraints 角色 id')
+    result[charId] = normalizeConstraintsEntry(charId, value)
+  }
+  return result
 }
 
 function normalizeFacets(raw: unknown): string[] {
@@ -104,52 +179,64 @@ function normalizeFacets(raw: unknown): string[] {
 
 function normalizeScore(raw: unknown, label: string): number {
   if (raw === undefined) return 0
-  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0 || raw > 100) {
-    throw new Error(`event-fact: ${label} 必须是 0..100 的有限数字`)
-  }
-  return raw
+  return requireScore(raw, label)
 }
 
-function normalizeAgency(raw: unknown): EventAgency {
-  if (raw === undefined) return {}
-  if (!isPlainObject(raw)) {
-    throw new Error('event-fact: agency 必须是对象')
-  }
-  for (const key of Object.keys(raw)) {
-    if (!AGENCY_KEYS.has(key)) {
-      throw new Error(`event-fact: agency 含未知字段 '${key}'`)
-    }
-  }
-  const agency: EventAgency = {}
-  for (const key of AGENCY_BOOLEAN_KEYS) {
-    const value = raw[key]
-    if (value === undefined) continue
-    if (typeof value !== 'boolean') {
-      throw new Error(`event-fact: agency.${key} 必须是布尔值`)
-    }
-    agency[key] = value
-  }
-  const preventionCost = raw.preventionCost
-  if (preventionCost !== undefined) {
-    if (
-      typeof preventionCost !== 'number' ||
-      !Number.isFinite(preventionCost) ||
-      preventionCost < 0 ||
-      preventionCost > 100
-    ) {
-      throw new Error('event-fact: agency.preventionCost 必须是 0..100 的有限数字')
-    }
-    agency.preventionCost = preventionCost
-  }
-  return agency
-}
-
-function normalizeResults(raw: unknown): Record<string, unknown> | undefined {
+function normalizePlainObject(raw: unknown, label: string): Record<string, unknown> | undefined {
   if (raw === undefined) return undefined
   if (!isPlainObject(raw)) {
-    throw new Error('event-fact: results 必须是 plain object')
+    throw new Error(`event-fact: ${label} 必须是 plain object`)
   }
   return clone(raw)
+}
+
+function normalizeRelatedEventIds(raw: unknown): string[] {
+  if (raw === undefined) return []
+  if (!Array.isArray(raw)) {
+    throw new Error('event-fact: relatedEventIds 必须是字符串数组')
+  }
+  const result: string[] = []
+  for (let index = 0; index < raw.length; index++) {
+    const id = requireNonEmptyString(raw[index], `relatedEventIds[${index}]`)
+    if (!result.includes(id)) result.push(id)
+  }
+  return result
+}
+
+function normalizeCausality(raw: unknown): EventCausality | undefined {
+  if (raw === undefined) return undefined
+  if (!isPlainObject(raw)) {
+    throw new Error('event-fact: causality 必须是对象')
+  }
+  for (const key of Object.keys(raw)) {
+    if (!['rootEventId', 'parentEventId', 'depth', 'chain'].includes(key)) {
+      throw new Error(`event-fact: causality 含未知字段 '${key}'`)
+    }
+  }
+  const rootEventId = requireNonEmptyString(raw.rootEventId, 'causality.rootEventId')
+  const parentEventId = requireNonEmptyString(raw.parentEventId, 'causality.parentEventId')
+  if (typeof raw.depth !== 'number' || !Number.isInteger(raw.depth) || raw.depth < 0) {
+    throw new Error('event-fact: causality.depth 必须是非负整数')
+  }
+  if (!Array.isArray(raw.chain) || raw.chain.length === 0) {
+    throw new Error('event-fact: causality.chain 必须是非空字符串数组')
+  }
+  const chain: string[] = []
+  for (let index = 0; index < raw.chain.length; index++) {
+    chain.push(requireNonEmptyString(raw.chain[index], `causality.chain[${index}]`))
+  }
+  if (chain[chain.length - 1] !== parentEventId) {
+    throw new Error('event-fact: causality.chain 末项必须等于 causality.parentEventId')
+  }
+  return { rootEventId, parentEventId, depth: raw.depth, chain }
+}
+
+function normalizeOccurredAt(raw: unknown): number | undefined {
+  if (raw === undefined) return undefined
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    throw new Error('event-fact: occurredAt 必须是有限数字')
+  }
+  return raw
 }
 
 function normalizeEventFact(input: unknown): EventFact {
@@ -160,28 +247,34 @@ function normalizeEventFact(input: unknown): EventFact {
   const id = requireNonEmptyString(raw.id, 'id')
   const kind = requireNonEmptyString(raw.kind, 'kind')
   const summary = requireNonEmptyString(raw.summary, 'summary')
-  const participants = normalizeParticipants(raw.participants)
-  const visibility = normalizeVisibility(raw.visibility)
-  const intent = normalizeIntent(raw.intent)
+  const actors = normalizeActors(raw.actors)
+  const perception = normalizePerception(raw.perception)
+  const constraints = normalizeConstraints(raw.constraints)
   const facets = normalizeFacets(raw.facets)
   const intensity = normalizeScore(raw.intensity, 'intensity')
   const taboo = normalizeScore(raw.taboo, 'taboo')
-  const agency = normalizeAgency(raw.agency)
-  const results = normalizeResults(raw.results)
+  const payload = normalizePlainObject(raw.payload, 'payload')
+  const results = normalizePlainObject(raw.results, 'results')
+  const relatedEventIds = normalizeRelatedEventIds(raw.relatedEventIds)
+  const causality = normalizeCausality(raw.causality)
+  const occurredAt = normalizeOccurredAt(raw.occurredAt)
 
   const fact: EventFact = {
     id,
     kind,
     summary,
-    participants,
-    visibility,
+    actors,
+    perception,
+    constraints,
     facets,
     intensity,
     taboo,
-    agency,
+    relatedEventIds,
   }
-  if (intent !== undefined) fact.intent = intent
+  if (payload !== undefined) fact.payload = payload
   if (results !== undefined) fact.results = results
+  if (causality !== undefined) fact.causality = causality
+  if (occurredAt !== undefined) fact.occurredAt = occurredAt
   return fact
 }
 
@@ -204,11 +297,13 @@ export function getEventFact(id: string): EventFact | null {
 export function listEventFacts(filter?: EventFactFilter): EventFact[] {
   let result = [...events.values()]
   if (filter) {
-    if (filter.participantId !== undefined) {
-      const participantId = typeof filter.participantId === 'string' ? filter.participantId.trim() : ''
-      result = result.filter(fact =>
-        fact.participants.some(participant => participant.characterId === participantId),
-      )
+    if (filter.actorId !== undefined) {
+      const actorId = typeof filter.actorId === 'string' ? filter.actorId.trim() : ''
+      result = result.filter(fact => fact.actors.some(actor => actor.characterId === actorId))
+    }
+    if (filter.role !== undefined) {
+      const role = typeof filter.role === 'string' ? filter.role.trim() : ''
+      result = result.filter(fact => fact.actors.some(actor => actor.role === role))
     }
     if (filter.kind !== undefined) {
       const kind = typeof filter.kind === 'string' ? filter.kind.trim() : ''
@@ -217,6 +312,10 @@ export function listEventFacts(filter?: EventFactFilter): EventFact[] {
     if (filter.facet !== undefined) {
       const facet = typeof filter.facet === 'string' ? filter.facet.trim() : ''
       result = result.filter(fact => fact.facets.includes(facet))
+    }
+    if (filter.relatedEventId !== undefined) {
+      const related = typeof filter.relatedEventId === 'string' ? filter.relatedEventId.trim() : ''
+      result = result.filter(fact => fact.relatedEventIds.includes(related))
     }
   }
   return result.map(clone)
@@ -250,15 +349,11 @@ export function canObserveEventFact(id: string, charId: string): boolean {
   if (!eventId || !observerId) return false
   const fact = events.get(eventId)
   if (!fact) return false
-  const visibility = fact.visibility
-  if (visibility.type === 'private') {
-    return fact.participants.some(participant => participant.characterId === observerId)
-  }
+  const visibility = fact.perception.visibility
+  const isActor = fact.actors.some(actor => actor.characterId === observerId)
+  if (visibility.type === 'private') return isActor
   if (visibility.type === 'witnessed') {
-    return (
-      fact.participants.some(participant => participant.characterId === observerId) ||
-      visibility.witnessIds.includes(observerId)
-    )
+    return isActor || visibility.witnessIds.includes(observerId)
   }
   if (visibility.type === 'public') return true
   return false

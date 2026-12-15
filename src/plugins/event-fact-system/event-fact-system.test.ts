@@ -1,8 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { listResettables, resetRuntime } from '../../core/runtime-registry'
-import { clearGameStateProviders, getGameStateProviders } from '../../core/save-system'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { apiSystem } from '../../core/api'
+import { eventBus } from '../../core/event-bus'
+import { commandRegistry } from '../../core/command-registry'
 import type { PluginContext } from '../../core/types'
-import { onEnable, onLoad } from './index'
+import { clearGameStateProviders, getGameStateProviders } from '../../core/save-system'
+import * as eventFactSystem from './index'
 import {
   canObserveEventFact,
   clearEventFacts,
@@ -14,6 +16,16 @@ import {
   restoreEventFacts,
   serializeEventFacts,
 } from './store'
+import {
+  createSituationSnapshot,
+  inferSituationType,
+  type SituationSnapshot,
+} from './situation'
+import {
+  getSituationFieldRange,
+  isKnownSituationField,
+  resolveSituationField,
+} from './situation-fields'
 import type { EventFact, EventFactFilter, EventFactInput } from './types'
 
 interface EventFactApi {
@@ -29,565 +41,378 @@ function baseInput(overrides: Partial<EventFactInput> = {}): EventFactInput {
   return {
     id: 'ev1',
     kind: 'exposure',
-    summary: '甲在乙面前暴露',
-    participants: [
-      { characterId: 'a', role: 'actor' },
-      { characterId: 'b', role: 'observer' },
+    summary: '事件摘要',
+    actors: [
+      { characterId: 'a', role: 'actor', intent: 'intentional' },
+      { characterId: 'b', role: 'present' },
     ],
-    visibility: { type: 'private' },
+    perception: {
+      visibility: { type: 'witnessed', witnessIds: ['w1'] },
+      difficulty: 40,
+    },
     ...overrides,
   }
 }
 
-function enablePlugin(): EventFactApi {
-  let registered: Record<string, unknown> = {}
-  const ctx = {
-    api: {
-      register: (namespace: string, methods: Record<string, unknown>) => {
-        if (namespace === 'event-fact') registered = methods
-      },
-    },
-  } as unknown as PluginContext
-  onLoad(ctx)
-  onEnable(ctx)
-  return registered as unknown as EventFactApi
+function makeContext(): PluginContext {
+  const api: PluginContext['api'] = {
+    register: (namespace, methods) =>
+      apiSystem.register(namespace, methods as unknown as Parameters<typeof apiSystem.register>[1]),
+    call: (namespace, method, ...args) => apiSystem.call(namespace, method, ...args),
+    bind: <T extends object>(namespace: string) => apiSystem.bind<T>(namespace),
+    bindSync: <T extends object>(namespace: string) => apiSystem.bindSync<T>(namespace),
+  }
+  return {
+    api,
+    commands: commandRegistry as unknown as PluginContext['commands'],
+    parent: null,
+    events: eventBus as unknown as PluginContext['events'],
+  }
 }
 
-function getProvider() {
-  const found = getGameStateProviders().find(p => p.id === 'event-fact-system')
-  if (!found) throw new Error('测试前置失败：缺少 event-fact-system provider')
-  return found
-}
-
-describe('event-fact-system', () => {
+describe('event-fact-system v2', () => {
   beforeEach(() => {
+    clearEventFacts()
+    clearGameStateProviders()
+    apiSystem.clear()
+  })
+  afterEach(() => {
     clearEventFacts()
     clearGameStateProviders()
   })
 
-  it('record 省略可选字段时填充默认值并规范化 id/facets/visibility', () => {
+  it('记录并归一化 EventFact v2：actors[].intent / perception / constraints / payload / relatedEventIds / causality / occurredAt', () => {
     const created = recordEventFact(baseInput({
-      id: '  ev1  ',
-      kind: '  exposure  ',
-      summary: '  摘要  ',
-      participants: [
-        { characterId: ' a ', role: ' actor ' },
-        { characterId: 'b', role: 'observer' },
+      id: ' ev2 ',
+      kind: ' threat ',
+      summary: ' 威胁 ',
+      actors: [
+        { characterId: ' a ', role: ' actor ', intent: ' intentional' as never },
+        { characterId: ' b ', role: ' present ' },
       ],
-      visibility: { type: 'witnessed', witnessIds: [' w1 ', 'w1', 'w2'] },
-      facets: ['exposure', 'sexual', 'exposure', ' sexual '],
+      perception: {
+        visibility: { type: 'witnessed', witnessIds: [' w1 ', 'w2', 'w1'] },
+        difficulty: 60,
+      },
+      constraints: { a: { couldPrevent: true, preventionCost: 30 } },
+      facets: [' threat ', 'coercion', 'threat'],
+      intensity: 50,
+      taboo: 40,
+      payload: { claim: { content: 'x' } },
+      results: { demand: 'y' },
+      relatedEventIds: [' ev1 ', 'ev1', 'ev0'],
+      causality: {
+        rootEventId: 'root',
+        parentEventId: 'parent',
+        depth: 2,
+        chain: ['root', 'parent'],
+      },
+      occurredAt: 120,
     }))
+
     expect(created).toEqual({
+      id: 'ev2',
+      kind: 'threat',
+      summary: '威胁',
+      actors: [
+        { characterId: 'a', role: 'actor', intent: 'intentional' },
+        { characterId: 'b', role: 'present' },
+      ],
+      perception: { visibility: { type: 'witnessed', witnessIds: ['w1', 'w2'] }, difficulty: 60 },
+      constraints: { a: { couldPrevent: true, preventionCost: 30 } },
+      facets: ['threat', 'coercion'],
+      intensity: 50,
+      taboo: 40,
+      payload: { claim: { content: 'x' } },
+      results: { demand: 'y' },
+      relatedEventIds: ['ev1', 'ev0'],
+      causality: { rootEventId: 'root', parentEventId: 'parent', depth: 2, chain: ['root', 'parent'] },
+      occurredAt: 120,
+    })
+    expect(getEventFact('  ev2  ')).toEqual(created)
+    expect(getEventFact('  ev2  ')).not.toBe(created)
+    expect(getEventFact('')).toBeNull()
+    expect(() => recordEventFact(baseInput({ id: 'ev2' }))).toThrow("event-fact: 事件 'ev2' 已存在")
+  })
+
+  it('默认值：perception.difficulty=50、constraints={}、relatedEventIds=[]、facets=[]、intensity/taboo=0', () => {
+    const created = recordEventFact(baseInput({
+      id: 'ev3',
+      perception: { visibility: { type: 'private' } } as unknown as EventFactInput['perception'],
+    }))
+    expect(created.perception).toEqual({ visibility: { type: 'private' }, difficulty: 50 })
+    expect(created.constraints).toEqual({})
+    expect(created.relatedEventIds).toEqual([])
+    expect(created.facets).toEqual([])
+    expect(created.intensity).toBe(0)
+    expect(created.taboo).toBe(0)
+    expect(created.payload).toBeUndefined()
+    expect(created.results).toBeUndefined()
+  })
+
+  it('校验失败明确报错：字段缺失/类型/未知字段/枚举/range/因果链', () => {
+    expect(() => recordEventFact(null as unknown as EventFactInput)).toThrow('事件必须是对象')
+    expect(() => recordEventFact(baseInput({ id: '' }))).toThrow('缺少非空 id')
+    expect(() => recordEventFact(baseInput({ kind: ' ' }))).toThrow('缺少非空 kind')
+    expect(() => recordEventFact(baseInput({ summary: '' }))).toThrow('缺少非空 summary')
+    expect(() => recordEventFact(baseInput({ actors: [] }))).toThrow('actors 必须是非空数组')
+    expect(() => recordEventFact(baseInput({ actors: [{ characterId: 'a', role: '' }] }))).toThrow('缺少非空 actors[0].role')
+    expect(() => recordEventFact(baseInput({ actors: [{ characterId: 'a', role: 'actor', intent: 'bad' as never }] }))).toThrow("intent 'bad' 非法")
+    expect(() => recordEventFact(baseInput({ perception: undefined as never }))).toThrow('perception 必须是对象')
+    expect(() => recordEventFact(baseInput({ perception: { visibility: { type: 'bad' as never }, difficulty: 50 } }))).toThrow("perception.visibility.type 'bad' 非法")
+    expect(() => recordEventFact(baseInput({ perception: { visibility: { type: 'witnessed', witnessIds: 'x' as never }, difficulty: 50 } }))).toThrow('witnessIds 数组')
+    expect(() => recordEventFact(baseInput({ perception: { visibility: { type: 'private' }, difficulty: 120 } }))).toThrow('perception.difficulty 必须是 0..100')
+    expect(() => recordEventFact(baseInput({ perception: { visibility: { type: 'private' }, difficulty: 50, foo: 1 } as never }))).toThrow("perception 含未知字段 'foo'")
+    expect(() => recordEventFact(baseInput({ constraints: { a: { bogus: true } as never } }))).toThrow("constraints.'a' 含未知字段 'bogus'")
+    expect(() => recordEventFact(baseInput({ constraints: { a: { couldPrevent: 'yes' as never } } }))).toThrow('必须是布尔值')
+    expect(() => recordEventFact(baseInput({ constraints: { a: { preventionCost: -1 } } }))).toThrow('preventionCost 必须是 0..100')
+    expect(() => recordEventFact(baseInput({ facets: ['a', ' '] }))).toThrow('缺少非空 facets[1]')
+    expect(() => recordEventFact(baseInput({ intensity: 101 }))).toThrow('intensity 必须是 0..100')
+    expect(() => recordEventFact(baseInput({ payload: [] as never }))).toThrow('payload 必须是 plain object')
+    expect(() => recordEventFact(baseInput({ results: 'x' as never }))).toThrow('results 必须是 plain object')
+    expect(() => recordEventFact(baseInput({ relatedEventIds: [' '] }))).toThrow('relatedEventIds[0]')
+    expect(() => recordEventFact(baseInput({
+      causality: { rootEventId: 'r', parentEventId: 'p', depth: -1, chain: ['p'] },
+    }))).toThrow('causality.depth 必须是非负整数')
+    expect(() => recordEventFact(baseInput({
+      causality: { rootEventId: 'r', parentEventId: 'p', depth: 1, chain: ['r'] },
+    }))).toThrow('causality.chain 末项必须等于 causality.parentEventId')
+    expect(() => recordEventFact(baseInput({ occurredAt: Number.NaN }))).toThrow('occurredAt 必须是有限数字')
+  })
+
+  it('payload/results 深拷贝隔离；caller 修改不影响 store', () => {
+    const payload = { claim: { content: 'x' } }
+    const results = { demand: 'y' }
+    const created = recordEventFact(baseInput({ payload, results }))
+    payload.claim.content = 'changed'
+    results.demand = 'changed'
+    created.payload!.claim = {}
+    expect(getEventFact('ev1')!.payload).toEqual({ claim: { content: 'x' } })
+    expect(getEventFact('ev1')!.results).toEqual({ demand: 'y' })
+  })
+
+  it('list 过滤：actorId/role/kind/facet/relatedEventId 组合；返回值深拷贝', () => {
+    recordEventFact(baseInput({ id: 'e1', kind: 'k1', facets: ['f1'], relatedEventIds: ['r1'] }))
+    recordEventFact(baseInput({ id: 'e2', kind: 'k2', facets: ['f2'], actors: [{ characterId: 'c', role: 'target' }] }))
+    expect(listEventFacts({ actorId: 'a' }).map(e => e.id)).toEqual(['e1'])
+    expect(listEventFacts({ role: 'target' }).map(e => e.id)).toEqual(['e2'])
+    expect(listEventFacts({ kind: 'k1' }).map(e => e.id)).toEqual(['e1'])
+    expect(listEventFacts({ facet: 'f2' }).map(e => e.id)).toEqual(['e2'])
+    expect(listEventFacts({ relatedEventId: 'r1' }).map(e => e.id)).toEqual(['e1'])
+    expect(listEventFacts({ kind: 'k1', facet: 'f2' })).toEqual([])
+    const list = listEventFacts()
+    list[0].summary = 'mutated'
+    expect(getEventFact('e1')!.summary).toBe('事件摘要')
+  })
+
+  it('canObserve 可见性矩阵（perception.visibility + actors）', () => {
+    recordEventFact(baseInput({ id: 'priv', perception: { visibility: { type: 'private' }, difficulty: 50 } }))
+    recordEventFact(baseInput({ id: 'wit', perception: { visibility: { type: 'witnessed', witnessIds: ['w1'] }, difficulty: 50 } }))
+    recordEventFact(baseInput({ id: 'pub', perception: { visibility: { type: 'public' }, difficulty: 50 } }))
+    recordEventFact(baseInput({ id: 'sec', perception: { visibility: { type: 'secret' }, difficulty: 50 } }))
+
+    expect(canObserveEventFact('priv', 'a')).toBe(true)
+    expect(canObserveEventFact('priv', 'b')).toBe(true)
+    expect(canObserveEventFact('priv', 'w1')).toBe(false)
+    expect(canObserveEventFact('wit', 'a')).toBe(true)
+    expect(canObserveEventFact('wit', 'w1')).toBe(true)
+    expect(canObserveEventFact('wit', 'stranger')).toBe(false)
+    expect(canObserveEventFact('pub', 'stranger')).toBe(true)
+    expect(canObserveEventFact('pub', '')).toBe(false)
+    expect(canObserveEventFact('sec', 'a')).toBe(false)
+    expect(canObserveEventFact('missing', 'a')).toBe(false)
+  })
+
+  it('remove / nextId / serialize / restore（含重复与非法数据原子失败）', () => {
+    recordEventFact(baseInput({ id: 'ev:2' }))
+    recordEventFact(baseInput({ id: 'ev:10' }))
+    expect(nextEventFactId('ev')).toBe('ev:11')
+    expect(nextEventFactId('a+b')).toBe('a+b:1')
+    expect(() => nextEventFactId('  ')).toThrow('nextId 需要非空 prefix')
+    expect(removeEventFact(' ev:2 ')).toBe(true)
+    expect(removeEventFact('ev:2')).toBe(false)
+
+    const serialized = serializeEventFacts()
+    expect(serialized).toHaveLength(1)
+    clearEventFacts()
+    expect(serializeEventFacts()).toEqual([])
+    expect(() => restoreEventFacts('x')).toThrow('restore 数据必须是数组')
+    restoreEventFacts(serialized)
+    expect(getEventFact('ev:10')).toEqual(serialized[0])
+    expect(() => restoreEventFacts([serialized[0], serialized[0]])).toThrow('restore 数据包含重复事件')
+    const malformed = [{ ...serialized[0], id: 'bad', actors: [] }]
+    expect(() => restoreEventFacts(malformed)).toThrow('actors')
+    expect(getEventFact('ev:10')).not.toBeNull()
+  })
+
+  it('onLoad/onEnable 注册 API、save provider 与 test resettable', () => {
+    apiSystem.clear()
+    clearGameStateProviders()
+    const ctx = makeContext()
+    eventFactSystem.onLoad(ctx)
+    eventFactSystem.onEnable(ctx)
+    const api = apiSystem.bindSync<EventFactApi>('event-fact')
+    const created = api.record(baseInput())
+    expect(api.get('ev1')).toEqual(created)
+    expect(api.list()[0].id).toBe('ev1')
+    expect(api.canObserve('ev1', 'w1')).toBe(true)
+    expect(api.nextId('ev1')).toBe('ev1:1')
+    expect(api.remove('ev1')).toBe(true)
+
+    api.record(baseInput({ id: 'saved' }))
+    const provider = getGameStateProviders().find(p => p.id === 'event-fact-system')!
+    const payload = provider.serialize()
+    expect((payload.events as EventFact[]).map(e => e.id)).toEqual(['saved'])
+    clearEventFacts()
+    provider.restore(payload)
+    expect(getEventFact('saved')).not.toBeNull()
+    provider.restore(null as never)
+    expect(listEventFacts()).toEqual([])
+  })
+})
+
+describe('SituationSnapshot 与 situation.* 字段', () => {
+  function fact(overrides: Partial<EventFact> = {}): EventFact {
+    return {
       id: 'ev1',
       kind: 'exposure',
       summary: '摘要',
-      participants: [
-        { characterId: 'a', role: 'actor' },
-        { characterId: 'b', role: 'observer' },
+      actors: [
+        { characterId: 'player', role: 'actor', intent: 'intentional' },
+        { characterId: 'girl', role: 'target', intent: 'accidental' },
+        { characterId: 'guard', role: 'present' },
       ],
-      visibility: { type: 'witnessed', witnessIds: ['w1', 'w2'] },
-      facets: ['exposure', 'sexual'],
-      intensity: 0,
-      taboo: 0,
-      agency: {},
-    })
-    expect('intent' in created).toBe(false)
-    expect('results' in created).toBe(false)
-    expect(getEventFact('  ev1  ')).toEqual(created)
-  })
-
-  it('接受 0..100 边界与全部 agency 布尔字段', () => {
-    const created = recordEventFact(baseInput({
-      intent: 'coerced',
-      intensity: 100,
-      taboo: 0,
-      agency: {
-        couldPrevent: true,
-        couldLeave: false,
-        attemptedPrevent: true,
-        knewCouldPrevent: false,
-        coerced: true,
-        concealed: false,
-        restricted: true,
-        preventionCost: 100,
+      perception: { visibility: { type: 'witnessed', witnessIds: ['guard'] }, difficulty: 55 },
+      constraints: {
+        player: { couldLeave: true, preventionCost: 20 },
+        girl: { coerced: true },
       },
-      results: { outcome: 'caught', count: 2 },
-    }))
-    expect(created.intent).toBe('coerced')
-    expect(created.intensity).toBe(100)
-    expect(created.taboo).toBe(0)
-    expect(created.agency).toEqual({
-      couldPrevent: true,
-      couldLeave: false,
-      attemptedPrevent: true,
-      knewCouldPrevent: false,
-      coerced: true,
-      concealed: false,
-      restricted: true,
-      preventionCost: 100,
-    })
-    expect(created.results).toEqual({ outcome: 'caught', count: 2 })
-  })
-
-  it('record/get/list 返回深拷贝，输入与返回值修改互不影响', () => {
-    const payload = baseInput({
-      visibility: { type: 'witnessed', witnessIds: ['w1'] },
-      facets: ['exposure'],
-      agency: { couldPrevent: true, preventionCost: 50 },
-      results: { nested: { ok: true } },
-    })
-    const created = recordEventFact(payload)
-
-    created.participants[0].characterId = 'hacked'
-    created.facets.push('hacked')
-    created.visibility = { type: 'public' }
-    created.agency.couldPrevent = false
-    ;(created.results!.nested as { ok: boolean }).ok = false
-    payload.participants[0].characterId = 'payload-hacked'
-    payload.facets!.push('payload-hacked')
-    payload.visibility = { type: 'public' }
-    payload.agency!.couldPrevent = false
-    ;(payload.results!.nested as { ok: boolean }).ok = false
-
-    const fetched = getEventFact('ev1')!
-    expect(fetched).toEqual({
-      id: 'ev1',
-      kind: 'exposure',
-      summary: '甲在乙面前暴露',
-      participants: [
-        { characterId: 'a', role: 'actor' },
-        { characterId: 'b', role: 'observer' },
-      ],
-      visibility: { type: 'witnessed', witnessIds: ['w1'] },
-      facets: ['exposure'],
-      intensity: 0,
-      taboo: 0,
-      agency: { couldPrevent: true, preventionCost: 50 },
-      results: { nested: { ok: true } },
-    })
-
-    fetched.participants[0].characterId = 'fetched-hacked'
-    fetched.agency.couldPrevent = false
-    ;(fetched.results!.nested as { ok: boolean }).ok = false
-    const listed = listEventFacts()
-    listed[0].summary = 'listed-hacked'
-
-    expect(getEventFact('ev1')!.participants[0].characterId).toBe('a')
-    expect(getEventFact('ev1')!.agency.couldPrevent).toBe(true)
-    expect((getEventFact('ev1')!.results!.nested as { ok: boolean }).ok).toBe(true)
-    expect(getEventFact('ev1')!.summary).toBe('甲在乙面前暴露')
-    expect(getEventFact('missing')).toBeNull()
-  })
-
-  it('重复 id（含 trim 后重复）抛错且不覆盖原事件', () => {
-    recordEventFact(baseInput({ summary: '原事件' }))
-    expect(() => recordEventFact(baseInput({ id: ' ev1 ', summary: '新事件' }))).toThrow("event-fact: 事件 'ev1' 已存在")
-    expect(listEventFacts()).toHaveLength(1)
-    expect(getEventFact('ev1')!.summary).toBe('原事件')
-  })
-
-  it('拒绝空白 id/kind/summary 与非对象输入', () => {
-    expect(() => recordEventFact(baseInput({ id: '' }))).toThrow('非空 id')
-    expect(() => recordEventFact(baseInput({ id: '   ' }))).toThrow('非空 id')
-    expect(() => recordEventFact(baseInput({ kind: '' }))).toThrow('非空 kind')
-    expect(() => recordEventFact(baseInput({ kind: '  ' }))).toThrow('非空 kind')
-    expect(() => recordEventFact(baseInput({ summary: '' }))).toThrow('非空 summary')
-    expect(() => recordEventFact(baseInput({ summary: '   ' }))).toThrow('非空 summary')
-    expect(() => recordEventFact(null as unknown as EventFactInput)).toThrow('事件必须是对象')
-    expect(listEventFacts()).toEqual([])
-  })
-
-  it('participants 非空数组且每条 characterId/role 非空', () => {
-    expect(() => recordEventFact(baseInput({ participants: [] }))).toThrow('participants')
-    expect(() => recordEventFact(baseInput({
-      participants: undefined as unknown as EventFactInput['participants'],
-    }))).toThrow('participants')
-    expect(() => recordEventFact(baseInput({
-      participants: [{ characterId: ' ', role: 'actor' }],
-    }))).toThrow('characterId')
-    expect(() => recordEventFact(baseInput({
-      participants: [{ characterId: 'a', role: '' }],
-    }))).toThrow('role')
-    expect(() => recordEventFact(baseInput({
-      participants: [null as unknown as { characterId: string; role: string }],
-    }))).toThrow('participants[0]')
-  })
-
-  it('visibility 必填并校验四种形态', () => {
-    expect(() => recordEventFact(baseInput({
-      visibility: undefined as unknown as EventFactInput['visibility'],
-    }))).toThrow('visibility')
-    expect(() => recordEventFact(baseInput({
-      visibility: { type: 'friends' } as unknown as EventFactInput['visibility'],
-    }))).toThrow("visibility.type 'friends' 非法")
-    expect(() => recordEventFact(baseInput({
-      visibility: { type: 'witnessed' } as unknown as EventFactInput['visibility'],
-    }))).toThrow('witnessIds')
-    expect(() => recordEventFact(baseInput({
-      visibility: { type: 'witnessed', witnessIds: [''] },
-    }))).toThrow('witnessIds[0]')
-    expect(() => recordEventFact(baseInput({
-      visibility: { type: 'witnessed', witnessIds: [' '] },
-    }))).toThrow('witnessIds[0]')
-    expect(() => recordEventFact(baseInput({
-      visibility: { type: 'witnessed', witnessIds: 'w1' as unknown as string[] },
-    }))).toThrow('witnessIds')
-
-    const privateWithExtras = recordEventFact(baseInput({
-      id: 'ev_private_extra',
-      visibility: { type: 'private', witnessIds: ['x'] } as unknown as EventFactInput['visibility'],
-    }))
-    expect(privateWithExtras.visibility).toEqual({ type: 'private' })
-  })
-
-  it('intent 接受枚举值并拒绝非法值', () => {
-    for (const intent of ['intentional', 'accidental', 'induced', 'coerced', 'unconscious'] as const) {
-      const created = recordEventFact(baseInput({ id: `ev_${intent}`, intent }))
-      expect(created.intent).toBe(intent)
-    }
-    expect(() => recordEventFact(baseInput({
-      id: 'ev_bad',
-      intent: 'unknown' as unknown as EventFactInput['intent'],
-    }))).toThrow("intent 'unknown' 非法")
-    expect(() => recordEventFact(baseInput({
-      id: 'ev_bad2',
-      intent: 1 as unknown as EventFactInput['intent'],
-    }))).toThrow("intent '1' 非法")
-  })
-
-  it('facets 必须是字符串数组并去重保序', () => {
-    const created = recordEventFact(baseInput({
-      facets: ['exposure', 'sexual', 'exposure', 'violation', 'sexual'],
-    }))
-    expect(created.facets).toEqual(['exposure', 'sexual', 'violation'])
-    expect(() => recordEventFact(baseInput({
-      id: 'f1',
-      facets: 'exposure' as unknown as string[],
-    }))).toThrow('facets')
-    expect(() => recordEventFact(baseInput({
-      id: 'f2',
-      facets: [1 as unknown as string],
-    }))).toThrow('facets[0]')
-    expect(() => recordEventFact(baseInput({
-      id: 'f3',
-      facets: ['  '],
-    }))).toThrow('facets[0]')
-  })
-
-  it('intensity/taboo 必须为 0..100 有限数', () => {
-    const badValues: unknown[] = [-1, 101, Number.NaN, Number.POSITIVE_INFINITY, '50']
-    for (const bad of badValues) {
-      expect(() => recordEventFact(baseInput({
-        id: 'i',
-        intensity: bad as number,
-      }))).toThrow('intensity')
-      expect(() => recordEventFact(baseInput({
-        id: 't',
-        taboo: bad as number,
-      }))).toThrow('taboo')
-    }
-    expect(listEventFacts()).toEqual([])
-  })
-
-  it('agency 仅允许规定字段并校验布尔/preventionCost', () => {
-    expect(() => recordEventFact(baseInput({
-      agency: { unknown: true } as unknown as EventFactInput['agency'],
-    }))).toThrow("agency 含未知字段 'unknown'")
-    expect(() => recordEventFact(baseInput({
-      agency: { couldPrevent: 'yes' } as unknown as EventFactInput['agency'],
-    }))).toThrow('agency.couldPrevent')
-    expect(() => recordEventFact(baseInput({
-      agency: { restricted: 1 } as unknown as EventFactInput['agency'],
-    }))).toThrow('agency.restricted')
-    expect(() => recordEventFact(baseInput({
-      agency: { preventionCost: -1 },
-    }))).toThrow('agency.preventionCost')
-    expect(() => recordEventFact(baseInput({
-      agency: { preventionCost: 101 },
-    }))).toThrow('agency.preventionCost')
-    expect(() => recordEventFact(baseInput({
-      agency: { preventionCost: Number.NaN },
-    }))).toThrow('agency.preventionCost')
-    expect(() => recordEventFact(baseInput({
-      agency: { preventionCost: '10' } as unknown as EventFactInput['agency'],
-    }))).toThrow('agency.preventionCost')
-    expect(() => recordEventFact(baseInput({
-      agency: [] as unknown as EventFactInput['agency'],
-    }))).toThrow('agency')
-    expect(() => recordEventFact(baseInput({
-      agency: null as unknown as EventFactInput['agency'],
-    }))).toThrow('agency')
-  })
-
-  it('results 必须是 plain object 并深拷贝', () => {
-    const results = { nested: { flag: true }, items: [1, { x: 2 }] }
-    const created = recordEventFact(baseInput({ results }))
-    results.nested.flag = false
-    results.items.push(3)
-    expect(created.results).toEqual({ nested: { flag: true }, items: [1, { x: 2 }] })
-    expect(() => recordEventFact(baseInput({
-      id: 'r1',
-      results: [] as unknown as Record<string, unknown>,
-    }))).toThrow('results')
-    expect(() => recordEventFact(baseInput({
-      id: 'r2',
-      results: null as unknown as Record<string, unknown>,
-    }))).toThrow('results')
-    expect(() => recordEventFact(baseInput({
-      id: 'r3',
-      results: 'x' as unknown as Record<string, unknown>,
-    }))).toThrow('results')
-  })
-
-  it('list 按 participantId/kind/facet 过滤且可组合', () => {
-    recordEventFact(baseInput({
-      id: 'ev1',
-      kind: 'exposure',
-      participants: [
-        { characterId: 'a', role: 'actor' },
-        { characterId: 'b', role: 'observer' },
-      ],
       facets: ['exposure', 'sexual'],
-    }))
-    recordEventFact(baseInput({
-      id: 'ev2',
-      kind: 'kiss',
-      participants: [
-        { characterId: 'b', role: 'actor' },
-        { characterId: 'c', role: 'observer' },
-      ],
-      facets: ['sexual'],
-    }))
-    recordEventFact(baseInput({
-      id: 'ev3',
-      kind: 'threat',
-      participants: [{ characterId: 'c', role: 'actor' }],
-      facets: ['exposure'],
-    }))
-
-    expect(listEventFacts().map(e => e.id)).toEqual(['ev1', 'ev2', 'ev3'])
-    expect(listEventFacts({ participantId: 'b' }).map(e => e.id)).toEqual(['ev1', 'ev2'])
-    expect(listEventFacts({ kind: 'exposure' }).map(e => e.id)).toEqual(['ev1'])
-    expect(listEventFacts({ facet: 'sexual' }).map(e => e.id)).toEqual(['ev1', 'ev2'])
-    expect(listEventFacts({ facet: 'exposure' }).map(e => e.id)).toEqual(['ev1', 'ev3'])
-    expect(listEventFacts({ participantId: 'a', kind: 'exposure', facet: 'sexual' }).map(e => e.id))
-      .toEqual(['ev1'])
-    expect(listEventFacts({ participantId: 'none' })).toEqual([])
-    expect(listEventFacts({})).toHaveLength(3)
-  })
-
-  it('canObserve 实现 private/witnessed/public/secret 可见性矩阵', () => {
-    recordEventFact(baseInput({
-      id: 'ev_private',
-      visibility: { type: 'private' },
-    }))
-    recordEventFact(baseInput({
-      id: 'ev_witnessed',
-      visibility: { type: 'witnessed', witnessIds: ['w1', 'w2'] },
-    }))
-    recordEventFact(baseInput({
-      id: 'ev_public',
-      visibility: { type: 'public' },
-    }))
-    recordEventFact(baseInput({
-      id: 'ev_secret',
-      visibility: { type: 'secret' },
-    }))
-
-    expect(canObserveEventFact('ev_private', 'a')).toBe(true)
-    expect(canObserveEventFact('ev_private', 'b')).toBe(true)
-    expect(canObserveEventFact('ev_private', 'w1')).toBe(false)
-    expect(canObserveEventFact('ev_private', 'stranger')).toBe(false)
-
-    expect(canObserveEventFact('ev_witnessed', 'a')).toBe(true)
-    expect(canObserveEventFact('ev_witnessed', 'w1')).toBe(true)
-    expect(canObserveEventFact('ev_witnessed', 'w2')).toBe(true)
-    expect(canObserveEventFact('ev_witnessed', 'stranger')).toBe(false)
-
-    expect(canObserveEventFact('ev_public', 'a')).toBe(true)
-    expect(canObserveEventFact('ev_public', 'stranger')).toBe(true)
-    expect(canObserveEventFact('ev_public', '')).toBe(false)
-    expect(canObserveEventFact('ev_public', '   ')).toBe(false)
-
-    expect(canObserveEventFact('ev_secret', 'a')).toBe(false)
-    expect(canObserveEventFact('ev_secret', 'w1')).toBe(false)
-    expect(canObserveEventFact('ev_secret', 'stranger')).toBe(false)
-
-    expect(canObserveEventFact('missing', 'a')).toBe(false)
-    expect(canObserveEventFact('', 'a')).toBe(false)
-    expect(canObserveEventFact('   ', 'a')).toBe(false)
-    expect(canObserveEventFact('ev_private', '')).toBe(false)
-    expect(canObserveEventFact('ev_private', '   ')).toBe(false)
-  })
-
-  it('remove 删除后不再可见，可重新 record 同 id', () => {
-    recordEventFact(baseInput())
-    expect(removeEventFact('ev1')).toBe(true)
-    expect(getEventFact('ev1')).toBeNull()
-    expect(canObserveEventFact('ev1', 'a')).toBe(false)
-    expect(removeEventFact('ev1')).toBe(false)
-    expect(removeEventFact('missing')).toBe(false)
-    expect(removeEventFact('')).toBe(false)
-
-    const recreated = recordEventFact(baseInput({ summary: '重新记录' }))
-    expect(recreated.id).toBe('ev1')
-    expect(getEventFact('ev1')!.summary).toBe('重新记录')
-  })
-
-  it('serialize/restore 往返并保持可选字段', () => {
-    recordEventFact(baseInput({
-      id: 'ev1',
-      facets: ['exposure'],
       intensity: 40,
-      taboo: 60,
-      intent: 'induced',
-      agency: { concealed: true, preventionCost: 25 },
-      results: { x: 1 },
-    }))
-    recordEventFact(baseInput({
-      id: 'ev2',
-      kind: 'kiss',
-      summary: '甲亲吻乙',
-      visibility: { type: 'witnessed', witnessIds: ['w9'] },
-    }))
-    const before = listEventFacts()
-    const snapshot = serializeEventFacts()
-    expect(snapshot).toEqual(before)
-
-    clearEventFacts()
-    expect(listEventFacts()).toEqual([])
-    restoreEventFacts(snapshot)
-    expect(listEventFacts()).toEqual(before)
-
-    snapshot[0].facets.push('mutated')
-    expect(getEventFact('ev1')!.facets).toEqual(['exposure'])
-  })
-
-  it('restore 校验数组类型与条目合法性，失败时保持原状态（原子）', () => {
-    recordEventFact(baseInput({ id: 'keep' }))
-    expect(() => restoreEventFacts({ events: [] })).toThrow('event-fact: restore 数据必须是数组')
-    expect(() => restoreEventFacts('bad')).toThrow('event-fact: restore 数据必须是数组')
-    expect(getEventFact('keep')).not.toBeNull()
-
-    const replacement = serializeEventFacts()[0]
-    const invalid = { ...replacement, id: 'ev_bad', kind: '  ' } as unknown as EventFact
-    expect(() => restoreEventFacts([{ ...replacement, id: 'ev_new' }, invalid])).toThrow('非空 kind')
-    expect(getEventFact('keep')).not.toBeNull()
-    expect(getEventFact('ev_new')).toBeNull()
-    expect(listEventFacts().map(e => e.id)).toEqual(['keep'])
-
-    const duplicate = { ...replacement, id: 'dup' } as EventFact
-    expect(() => restoreEventFacts([duplicate, { ...duplicate }])).toThrow('重复事件')
-    expect(listEventFacts().map(e => e.id)).toEqual(['keep'])
-  })
-
-  it('onEnable 注册 event-fact API 与 event-fact-system 存档提供器', () => {
-    const api = enablePlugin()
-    expect(Object.keys(api).sort()).toEqual(['canObserve', 'get', 'list', 'nextId', 'record', 'remove'])
-    for (const method of Object.values(api)) {
-      expect(typeof method).toBe('function')
+      taboo: 30,
+      payload: {
+        claim: { id: 'claim:1', content: '他有把柄', truth: 'false', evidenceRefs: ['ev-x'] },
+        threat: { demand: '答应我', credibility: 70, evidenceIds: ['ev-x'] },
+        flag: true,
+        nested: { value: 7 },
+      },
+      relatedEventIds: ['ev0'],
+      ...overrides,
     }
-    expect(getGameStateProviders().some(p => p.id === 'event-fact-system')).toBe(true)
-  })
+  }
 
-  it('API 方法接线：record/get/list/canObserve/remove', () => {
-    const api = enablePlugin()
-    const created = api.record(baseInput({ facets: ['exposure'] }))
-    expect(created.id).toBe('ev1')
-    expect(api.get('ev1')).toEqual(created)
-    expect(api.list({ facet: 'exposure' })).toHaveLength(1)
-    expect(api.list({ facet: 'other' })).toEqual([])
-    expect(api.canObserve('ev1', 'a')).toBe(true)
-    expect(api.canObserve('ev1', 'stranger')).toBe(false)
-    expect(api.remove('ev1')).toBe(true)
-    expect(api.get('ev1')).toBeNull()
-    expect(api.list()).toEqual([])
-  })
-
-  it('provider serialize 返回 { events }，restore 缺失/缺 events 清空，非数组抛错', () => {
-    enablePlugin()
-    const provider = getProvider()
-    recordEventFact(baseInput({
+  it('createSituationSnapshot 提取五类情境结构化段与基础字段', () => {
+    const snapshot = createSituationSnapshot(fact(), 'threat')
+    expect(snapshot).toMatchObject({
+      type: 'threat',
       id: 'ev1',
-      facets: ['exposure'],
-      results: { ok: true },
-    }))
-    const serialized = provider.serialize()
-    expect(serialized).toEqual({ events: listEventFacts() })
+      kind: 'exposure',
+      facets: ['exposure', 'sexual'],
+      intensity: 40,
+      taboo: 30,
+      perception: { visibility: { type: 'witnessed', witnessIds: ['guard'] }, difficulty: 55 },
+      claim: {
+        id: 'claim:1',
+        content: '他有把柄',
+        truth: 'false',
+        evidenceRefs: ['ev-x'],
+      },
+      threat: { demand: '答应我', credibility: 70, evidenceIds: ['ev-x'] },
+    })
+    expect(snapshot.offer).toBeUndefined()
+    expect(snapshot.deception).toBeUndefined()
+    expect(snapshot.constraints.player).toEqual({ couldLeave: true, preventionCost: 20 })
+    expect(snapshot.payload.flag).toBe(true)
+    // 深拷贝隔离
+    snapshot.facets.push('mutated')
+    expect(fact().facets).toEqual(['exposure', 'sexual'])
 
-    provider.restore(undefined as never)
-    expect(listEventFacts()).toEqual([])
-    recordEventFact(baseInput({ id: 'ev1' }))
-    provider.restore({})
-    expect(listEventFacts()).toEqual([])
-    recordEventFact(baseInput({ id: 'ev1' }))
-    provider.restore({ events: [] })
-    expect(listEventFacts()).toEqual([])
+    const claimSnap = createSituationSnapshot(fact({
+      payload: { claim: { content: 'c', truth: 'true' } },
+    }), 'claim')
+    expect(claimSnap.claim).toEqual({ content: 'c', truth: 'true' })
 
-    recordEventFact(baseInput({ id: 'keep' }))
-    expect(() => provider.restore({ events: 'bad' })).toThrow('event-fact: restore 数据必须是数组')
-    expect(getEventFact('keep')).not.toBeNull()
+    const offerSnap = createSituationSnapshot(fact({
+      payload: { offer: { content: '做我的人', terms: '条件', value: 80, propositionId: 'p1' } },
+    }), 'offer')
+    expect(offerSnap.offer).toEqual({
+      content: '做我的人',
+      terms: '条件',
+      value: 80,
+      propositionId: 'p1',
+    })
 
-    const events = serialized.events as EventFact[]
-    provider.restore({ events })
-    expect(listEventFacts()).toEqual(events)
-    expect(getEventFact('ev1')).not.toBeNull()
-
-    expect(() => provider.restore({ events: [{ id: 'ev_bad' }] })).toThrow('非空 kind')
-    expect(getEventFact('ev1')).not.toBeNull()
+    const deceptionSnap = createSituationSnapshot(fact({
+      payload: { deception: { content: '假的', truth: 'false', evidenceRefs: ['e1'] } },
+    }), 'deception')
+    expect(deceptionSnap.deception).toEqual({
+      content: '假的',
+      truth: 'false',
+      evidenceRefs: ['e1'],
+    })
   })
 
-  it('nextId 拒绝非字符串/空/空白前缀', () => {
-    for (const bad of ['', '   ', null, undefined, 123, ['x']]) {
-      expect(() => nextEventFactId(bad as unknown as string))
-        .toThrow('event-fact: nextId 需要非空 prefix')
-    }
+  it('inferSituationType 按 payload 结构化段推断', () => {
+    expect(inferSituationType(fact({ payload: undefined }))).toBe('event')
+    expect(inferSituationType(fact({ payload: { threat: { demand: 'x' } } }))).toBe('threat')
+    expect(inferSituationType(fact({ payload: { offer: { content: 'x' } } }))).toBe('offer')
+    expect(inferSituationType(fact({ payload: { claim: { content: 'x' } } }))).toBe('event')
+    expect(inferSituationType(fact({ payload: { deception: { content: 'x' } } }))).toBe('deception')
   })
 
-  it('nextId 在空 store 返回 prefix:1，不修改事件列表', () => {
-    expect(nextEventFactId('x')).toBe('x:1')
-    expect(listEventFacts()).toEqual([])
+  it('resolveSituationField：type/kind/intensity/taboo/perception/facets/self.*/other.*/动态 payload', () => {
+    const snapshot: SituationSnapshot = createSituationSnapshot(fact(), 'event')
+    const ctx = { subjectId: 'player', otherId: 'girl' }
+    expect(resolveSituationField(snapshot, 'type', ctx)).toEqual({ found: true, value: 'event' })
+    expect(resolveSituationField(snapshot, 'kind', ctx)).toEqual({ found: true, value: 'exposure' })
+    expect(resolveSituationField(snapshot, 'intensity', ctx)).toEqual({ found: true, value: 40 })
+    expect(resolveSituationField(snapshot, 'taboo', ctx)).toEqual({ found: true, value: 30 })
+    expect(resolveSituationField(snapshot, 'perception.difficulty', ctx)).toEqual({ found: true, value: 55 })
+    expect(resolveSituationField(snapshot, 'perception.visibility', ctx)).toEqual({ found: true, value: 'witnessed' })
+    expect(resolveSituationField(snapshot, 'facets.exposure', ctx)).toEqual({ found: true, value: 1 })
+    expect(resolveSituationField(snapshot, 'facets.nope', ctx)).toEqual({ found: true, value: 0 })
+    expect(resolveSituationField(snapshot, 'self.intent', ctx)).toEqual({ found: true, value: 'intentional' })
+    expect(resolveSituationField(snapshot, 'self.role', ctx)).toEqual({ found: true, value: 'actor' })
+    expect(resolveSituationField(snapshot, 'self.constraint.couldLeave', ctx)).toEqual({ found: true, value: 1 })
+    expect(resolveSituationField(snapshot, 'self.constraint.coerced', ctx)).toEqual({ found: true, value: 0 })
+    expect(resolveSituationField(snapshot, 'self.constraint.preventionCost', ctx)).toEqual({ found: true, value: 20 })
+    expect(resolveSituationField(snapshot, 'other.intent', ctx)).toEqual({ found: true, value: 'accidental' })
+    expect(resolveSituationField(snapshot, 'other.constraint.coerced', ctx)).toEqual({ found: true, value: 1 })
+    expect(resolveSituationField(snapshot, 'other.intent', { subjectId: 'player', otherId: null })).toEqual({ found: false })
+    expect(resolveSituationField(snapshot, 'other.constraint.coerced', { subjectId: 'player', otherId: null })).toEqual({ found: false })
+    expect(resolveSituationField(snapshot, 'self.intent', { subjectId: 'ghost' })).toEqual({ found: false })
+    expect(resolveSituationField(snapshot, 'payload.flag', ctx)).toEqual({ found: true, value: 1 })
+    expect(resolveSituationField(snapshot, 'payload.nested.value', ctx)).toEqual({ found: true, value: 7 })
+    expect(resolveSituationField(snapshot, 'claim.truth', ctx)).toEqual({ found: true, value: 'false' })
+    expect(resolveSituationField(snapshot, 'threat.credibility', ctx)).toEqual({ found: true, value: 70 })
+    expect(resolveSituationField(snapshot, 'unknown', ctx)).toEqual({ found: false })
   })
 
-  it('nextId 扫描匹配前缀的最大序号并忽略不匹配 id', () => {
-    recordEventFact(baseInput({ id: 'x:1' }))
-    recordEventFact(baseInput({ id: 'x:3' }))
-    recordEventFact(baseInput({ id: 'y:9' }))
-    recordEventFact(baseInput({ id: 'x:abc' }))
-    recordEventFact(baseInput({ id: 'xx:7' }))
-    const before = listEventFacts()
+  it('isKnownSituationField / getSituationFieldRange 覆盖新目录', () => {
+    expect(isKnownSituationField('kind')).toBe(true)
+    expect(isKnownSituationField('type')).toBe(true)
+    expect(isKnownSituationField('facets.exposure')).toBe(true)
+    expect(isKnownSituationField('perception.difficulty')).toBe(true)
+    expect(isKnownSituationField('perception.visibility')).toBe(true)
+    expect(isKnownSituationField('self.intent')).toBe(true)
+    expect(isKnownSituationField('self.constraint.couldPrevent')).toBe(true)
+    expect(isKnownSituationField('self.constraint.preventionCost')).toBe(true)
+    expect(isKnownSituationField('other.constraint.coerced')).toBe(true)
+    expect(isKnownSituationField('payload.x.y')).toBe(true)
+    expect(isKnownSituationField('claim.truth')).toBe(true)
+    expect(isKnownSituationField('self.constraint.bogus')).toBe(false)
+    expect(isKnownSituationField('intent')).toBe(false)
+    expect(isKnownSituationField('agency.coerced')).toBe(false)
+    expect(isKnownSituationField('facet.exposure')).toBe(false)
 
-    expect(nextEventFactId('x')).toBe('x:4')
-    expect(nextEventFactId('y')).toBe('y:10')
-    expect(nextEventFactId('z')).toBe('z:1')
-    expect(listEventFacts()).toEqual(before)
-  })
-
-  it('nextId 转义前缀中的正则特殊字符并整串匹配', () => {
-    recordEventFact(baseInput({ id: 'a.b:2' }))
-    recordEventFact(baseInput({ id: 'axb:9' }))
-    recordEventFact(baseInput({ id: 'a+b:4' }))
-
-    expect(nextEventFactId('a.b')).toBe('a.b:3')
-    expect(nextEventFactId('a+b')).toBe('a+b:5')
-    expect(nextEventFactId('a?b')).toBe('a?b:1')
-  })
-
-  it('API 接线：nextId 可调用且与 store 一致', () => {
-    const api = enablePlugin()
-    expect(api.nextId('action')).toBe('action:1')
-    api.record(baseInput({ id: 'action:1' }))
-    expect(api.nextId('action')).toBe('action:2')
-    expect(api.nextId('other')).toBe('other:1')
-  })
-
-  it('onLoad 注册 plugin:event-fact-system resettable（test 域）并清空 store', () => {
-    const api = enablePlugin()
-    expect(listResettables()).toContainEqual({ id: 'plugin:event-fact-system', scopes: ['test'] })
-    api.record(baseInput())
-    expect(getEventFact('ev1')).not.toBeNull()
-    resetRuntime('test')
-    expect(getEventFact('ev1')).toBeNull()
-    expect(listEventFacts()).toEqual([])
+    expect(getSituationFieldRange('intensity')).toEqual({ from: 0, to: 100 })
+    expect(getSituationFieldRange('taboo')).toEqual({ from: 0, to: 100 })
+    expect(getSituationFieldRange('perception.difficulty')).toEqual({ from: 0, to: 100 })
+    expect(getSituationFieldRange('facets.exposure')).toEqual({ from: 0, to: 1 })
+    expect(getSituationFieldRange('self.constraint.coerced')).toEqual({ from: 0, to: 1 })
+    expect(getSituationFieldRange('self.constraint.preventionCost')).toEqual({ from: 0, to: 100 })
+    expect(getSituationFieldRange('other.constraint.couldLeave')).toEqual({ from: 0, to: 1 })
+    expect(getSituationFieldRange('kind')).toBeUndefined()
+    expect(getSituationFieldRange('payload.x')).toBeUndefined()
   })
 })

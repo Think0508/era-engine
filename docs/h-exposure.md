@@ -60,14 +60,15 @@
 
 成就结构契约已记入 ADR-0014（可能增删改）。
 
-## 事件事实接入（可选）
+## 事件事实接入与域规则（可选）
 
-`h-exposure` 不新增硬依赖；通过 `apiSystem.has('event-fact', 'record') && apiSystem.has('event-fact', 'nextId')` 软依赖守卫写入 `event-fact-system`。缺失时静默跳过（不抛错、不记录）；存在但记录失败时 `errorReporter.report` 上报 `source: 'h-exposure'`、`severity: 'warning'`、`message: '记录事件事实失败：...'` 并附 suggestion，不抛出、不影响露出主流程。事件只写 event-fact store，不改角色实体字段。
+`h-exposure` 不新增硬依赖；通过软依赖守卫写入 `event-fact-system`（EventFact v2）并在 `apiSystem.has('interaction','ingest')` 时调用 `interaction.ingest` 入队感知/信念/排期。API 缺失时静默跳过；记录失败上报 `errorReporter`（`source:'h-exposure'`、`severity:'warning'`、`message:'记录事件事实失败：...'`），入队失败上报 `事件事实入队交互失败：...`，不抛出、不影响露出主流程。事件只写 event-fact/命题/待办，不改角色实体字段。
 
-- **`exposure_set_level`（`level >= 1`）**：`kind: 'exposure'`，id 前缀 `exposure`（`nextId`），`summary: '<name ?? id> 进入露出模式 <level>'`，`intent: 'intentional'`，`facets: ['exposure','sexual']`（`level >= 3` 追加 `public_exposure`），`intensity = min(100, level × 20)`，`taboo = min(100, level × 15)`。`level = 0` 不记录。
-- **`exposure_discovered`**：`kind: 'discovery'`，id 前缀 `discovery`，`summary: '<name ?? id> 的露出被发现'`，`intent: 'accidental'`，`facets: ['exposure','sexual','discovered']`（当前 `exhibitionism_sex_mode >= 3` 时追加 `public_exposure`），`intensity: 50`，`taboo: 50`。
-- **参与者**：`subject`（角色本人）、`partner`（`h_state.target_character_id ?? sp_flag.target_character_id`，空或等于本人时省略）、`witness`（同地点其他角色，排除本人与 partner，去重保序）。
-- **可见性**：`exposure_set_level` 仅当 `level >= 3` 且有 witness 时为 `{ type: 'witnessed', witnessIds }`，否则 `{ type: 'private' }`；`exposure_discovered` 有 witness 即 `witnessed`，否则 `private`（与 level 无关）。
+- **`exposure_set_level`（`level >= 1`）**：`kind:'exposure'`，id 前缀 `exposure`，`summary:'<name ?? id> 进入露出模式 <level>'`，`facets: ['exposure','sexual']`（`level >= 3` 追加 `public_exposure`），`intensity=min(100, level×20)`，`taboo=min(100, level×15)`，`payload: { exposure: { level } }`，`occurredAt` 为当前游戏总分钟。
+- **`exposure_discovered`**：`kind:'discovery'`，id 前缀 `discovery`，`summary:'<name ?? id> 的露出被发现'`，`facets: ['exposure','sexual','discovered']`（当前模式 `>=3` 追加 `public_exposure`），`intensity: 50`，`taboo: 50`，`payload: { discovery: { level } }`，`occurredAt` 同。
+- **actors**：`{ characterId: 本人, role:'subject', intent:'intentional'|'accidental' }`、partner `{ role:'partner' }`（`h_state.target_character_id ?? sp_flag.target_character_id`，空或等于本人省略）、witness `{ role:'witness' }`（同地点其他角色，排除本人与 partner，去重保序）。
+- **perception**：`{ visibility, difficulty: 50 }`；`exposure_set_level` 仅当 `level >= 3` 且有 witness 时 witnessed，否则 private；`exposure_discovered` 有 witness 即 witnessed 否则 private。
+- **域规则包**：`data/default/interaction.toml`（schema v3）提供 `exposure` 规则包（`match.facets_any = ["exposure","public_exposure","discovered"]`），行动 `exposure_confront / exposure_spread / exposure_probe / exposure_tease / exposure_join`；`data/default/narrative/blocks/exposure-reactions.toml` 提供 `interaction:reaction` 口上。mod 可在 `definitions/interaction.toml` 覆盖；行动只记录事实/信念/待办/叙事，不直接写目标关系/服从。
 
 ## 前提（erArk 原名，constant_promise.py:1664-1689）
 

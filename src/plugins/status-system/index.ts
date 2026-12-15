@@ -23,6 +23,7 @@ import { isStackable, hasStackLevelConcept } from './types'
 import type { StatusEffectDef } from './types'
 import { getStatusEffects, loadStatusEffects, validateStatusEffects } from './load'
 import { registerDefinitionLoader, registerPostDefinitionValidator } from '../../core/definition-registry'
+import { registerContextProvider } from '../../core/context-registry'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { entitySystem } from '../../core/entity-system'
 import { apiSystem } from '../../core/api'
@@ -134,6 +135,37 @@ export function onEnable(ctx: PluginContext): void {
     apply: (charId: string, statusId: string, opts?: ApplyStatusOpts): void => applyStatus(charId, statusId, opts),
     remove: (charId: string, statusId: string): void => removeStatus(charId, statusId),
     effectiveStack,
+  })
+
+  // 注释：状态只读上下文目录（status.<状态ID> = 有效层数，未生效为 0），供条件/考虑项引用
+  registerContextProvider('status', () => null, {
+    validateField: field => Object.prototype.hasOwnProperty.call(getStatusEffects(), field),
+    describeField: field => {
+      const def = getStatusEffects()[field]
+      if (!def) return null
+      const max = typeof def.max_stack === 'number' && def.max_stack > 0 ? def.max_stack : 1
+      return { label: def.name ?? field, min: 0, max }
+    },
+    resolveField: (request, field) => {
+      if (!Object.prototype.hasOwnProperty.call(getStatusEffects(), field)) return null
+      // 注释：只读投影（不调用 effectiveStack/findEntry——它们会剪除过期条目/补全字段，属于写路径）
+      const char = entitySystem.get('character', request.subjectId) as any
+      if (!Array.isArray(char?.status_effects)) return 0
+      const entry = char.status_effects.find((item: any) => item?.id === field)
+      if (!entry) return 0
+      const now = getCurrentGameMinutes()
+      if (typeof entry.expiresAt === 'number' && now >= entry.expiresAt) return 0
+      const def = getStatusEffects()[field]
+      let value = (typeof entry.base_stack === 'number' && Number.isFinite(entry.base_stack)
+        ? entry.base_stack
+        : 1) - pendingDecay(entry, def, now)
+      for (const mod of entry.stack_mods ?? []) {
+        if (!mod || typeof mod.value !== 'number' || !Number.isFinite(mod.value)) continue
+        if (typeof mod.expiresAt === 'number' && now >= mod.expiresAt) continue
+        value += mod.value
+      }
+      return Math.max(0, value)
+    },
   })
 
   // 注释：监听 game:hour_changed → 结算（到期副作用 + 衰减落账 + tick）

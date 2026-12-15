@@ -4,19 +4,12 @@ import {
   EXTERNAL_DISPLAYS,
   SELF_AWARENESS_LEVELS,
   type AcceptanceLevel,
-  type ActionOption,
   type ExternalDisplay,
-  type ResponseDefinitions,
-  type ResponseOptions,
   type ResponseStateRules,
   type ResponseStateValues,
   type SelfAwarenessLevel,
 } from './types'
 
-export type TraitReader = (charId: string, role: string) => number | null
-
-const DEFAULT_BASE = 0
-const DEFAULT_THRESHOLD = 50
 const STATE_SCORE_NAMES = ['pain', 'comfort', 'arousal'] as const
 const STATE_VALUE_KEYS = [
   'pain',
@@ -33,88 +26,6 @@ function clamp(value: number, min: number, max: number): number {
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function cloneEvaluation(profile: EvaluationProfile): EvaluationProfile {
-  return {
-    eventId: profile.eventId,
-    characterId: profile.characterId,
-    counterpartId: profile.counterpartId,
-    dimensions: { ...profile.dimensions },
-    missingTraits: [...profile.missingTraits],
-    missingContexts: [...profile.missingContexts],
-    evidence: [...profile.evidence],
-  }
-}
-
-export function deriveResponseOptions(
-  evaluation: EvaluationProfile,
-  definitions: ResponseDefinitions,
-  readTrait: TraitReader,
-): ResponseOptions {
-  const traitCache = new Map<string, number | null>()
-  const readTraitCached = (charId: string, role: string): number | null => {
-    if (!traitCache.has(role)) {
-      const value = readTrait(charId, role)
-      if (value !== null && (typeof value !== 'number' || !Number.isFinite(value))) {
-        throw new Error(`response: 语义角色 '${role}' 的读取值不是有限数字`)
-      }
-      traitCache.set(role, value)
-    }
-    return traitCache.get(role) ?? null
-  }
-
-  const scored = Object.entries(definitions.families).map(([family, rule], index) => {
-    let rawScore = rule.base ?? DEFAULT_BASE
-    const evidence: string[] = []
-
-    if (rule.dimensions) {
-      for (const [dim, weight] of Object.entries(rule.dimensions)) {
-        if (!Object.prototype.hasOwnProperty.call(evaluation.dimensions, dim)) {
-          throw new Error(`response: 家族 '${family}' 引用的评价维度 '${dim}' 不存在`)
-        }
-        const value = evaluation.dimensions[dim]
-        if (typeof value !== 'number' || !Number.isFinite(value)) {
-          throw new Error(`response: 评价维度 '${dim}' 的值不是有限数字`)
-        }
-        if (weight === 0) continue
-        rawScore += weight * value
-        evidence.push(`${family}:dimension:${dim}=${value}`)
-      }
-    }
-
-    if (rule.traits) {
-      for (const [role, weight] of Object.entries(rule.traits)) {
-        if (weight === 0) continue
-        const value = readTraitCached(evaluation.characterId, role)
-        if (value === null) continue
-        rawScore += weight * value
-        evidence.push(`${family}:trait:${role}=${value}`)
-      }
-    }
-
-    const score = clamp(Math.round(rawScore), 0, 100)
-    const threshold = rule.threshold ?? DEFAULT_THRESHOLD
-    const option: ActionOption = {
-      family,
-      label: rule.label ?? family,
-      score,
-      threshold,
-      available: score >= threshold,
-      evidence,
-    }
-    return { index, option }
-  })
-
-  scored.sort((a, b) => b.option.score - a.option.score || a.index - b.index)
-
-  return {
-    characterId: evaluation.characterId,
-    eventId: evaluation.eventId,
-    counterpartId: evaluation.counterpartId,
-    evaluation: cloneEvaluation(evaluation),
-    options: scored.map(item => item.option),
-  }
 }
 
 function deriveStateScore(
@@ -247,4 +158,33 @@ export function deriveResponseStateValues(
     selfAwareness: validatedOverrides.selfAwareness ?? 'unknown',
     externalDisplay: validatedOverrides.externalDisplay ?? 'unspoken',
   }
+}
+
+/** response 上下文提供者字段元数据：数值编码（枚举按声明顺序 0..n-1） */
+export const RESPONSE_CONTEXT_FIELDS = {
+  pain: { label: '痛苦', min: 0, max: 100 },
+  comfort: { label: '安慰', min: 0, max: 100 },
+  arousal: { label: '唤起', min: 0, max: 100 },
+  acceptance: { label: '接受度(oppose=0,endure=1,accept=2,encourage=3)', min: 0, max: 3 },
+  selfAwareness: { label: '自我认知(unknown=0,recognized=1,denied=2)', min: 0, max: 2 },
+  externalDisplay: { label: '外在表现(unspoken=0,hint=1,deny=2,state=3)', min: 0, max: 3 },
+} as const
+
+export type ResponseContextField = keyof typeof RESPONSE_CONTEXT_FIELDS
+
+export function encodeResponseStateForContext(
+  state: ResponseStateValues,
+): Record<ResponseContextField, number> {
+  return {
+    pain: state.pain,
+    comfort: state.comfort,
+    arousal: state.arousal,
+    acceptance: ACCEPTANCE_LEVELS.indexOf(state.acceptance),
+    selfAwareness: SELF_AWARENESS_LEVELS.indexOf(state.selfAwareness),
+    externalDisplay: EXTERNAL_DISPLAYS.indexOf(state.externalDisplay),
+  }
+}
+
+export function isResponseContextField(field: string): field is ResponseContextField {
+  return Object.prototype.hasOwnProperty.call(RESPONSE_CONTEXT_FIELDS, field)
 }

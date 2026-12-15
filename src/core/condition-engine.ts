@@ -651,6 +651,7 @@ class ConditionEngine {
     enginePremises.clear()
     premiseRegistrationCount.clear()
     this.astCache.clear()
+    scopedConditionCache.clear()
   }
 
   evaluate(expr: string, ctx: GameContext): boolean {
@@ -700,3 +701,120 @@ class ConditionEngine {
 }
 
 export const conditionEngine = new ConditionEngine()
+
+// ============ 纯作用域条件（QueryScope 用，不读 GameContext / 前提 / 聚合）============
+
+export interface ScopedConditionResolution {
+  found: boolean
+  value?: unknown
+}
+
+export type ScopedConditionResolver = (path: string) => ScopedConditionResolution
+
+export interface ScopedConditionResult {
+  pass: boolean
+  missing: string[]
+}
+
+export interface CompiledScopedCondition {
+  readonly expression: string
+  readonly references: readonly string[]
+  evaluate(resolver: ScopedConditionResolver): ScopedConditionResult
+}
+
+const scopedConditionCache = new Map<string, CompiledScopedCondition>()
+
+function collectScopedReferences(expression: string, node: ExprNode, refs: Set<string>): void {
+  switch (node.kind) {
+    case 'lit':
+      return
+    case 'premise':
+      throw new Error(`Scoped condition does not support premise(): ${expression}`)
+    case 'count':
+      throw new Error(`Scoped condition does not support count(): ${expression}`)
+    case 'path': {
+      for (const segment of node.segments) {
+        if (/^(any|any_positive|any_negative)\(/.test(segment)) {
+          throw new Error(`Scoped condition does not support aggregate path '${segment}': ${expression}`)
+        }
+      }
+      refs.add(node.segments.join('.'))
+      return
+    }
+    case 'not':
+      collectScopedReferences(expression, node.child, refs)
+      return
+    case 'bool':
+      collectScopedReferences(expression, node.left, refs)
+      collectScopedReferences(expression, node.right, refs)
+      return
+    case 'cmp':
+      collectScopedReferences(expression, node.left, refs)
+      collectScopedReferences(expression, node.right, refs)
+      return
+  }
+}
+
+function evaluateScopedNode(node: ExprNode, values: ReadonlyMap<string, unknown>): unknown {
+  switch (node.kind) {
+    case 'lit':
+      return node.value
+    case 'path':
+      return values.get(node.segments.join('.'))
+    case 'not':
+      return !truthy(evaluateScopedNode(node.child, values))
+    case 'bool': {
+      const left = truthy(evaluateScopedNode(node.left, values))
+      if (node.op === '&&') return left ? truthy(evaluateScopedNode(node.right, values)) : false
+      return left ? true : truthy(evaluateScopedNode(node.right, values))
+    }
+    case 'cmp': {
+      const left = evaluateScopedNode(node.left, values)
+      const right = evaluateScopedNode(node.right, values)
+      return compareValues(left, node.op, right)
+    }
+    case 'premise':
+    case 'count':
+      throw new Error('Scoped condition does not support premise()/count()')
+  }
+}
+
+/**
+ * 编译纯作用域条件：复用条件引擎的语法与比较语义，但只通过显式 resolver 读取输入，
+ * 不访问 GameContext、前提注册表或聚合路径。编译期同时提取引用路径并拒绝 premise()/count()。
+ * 求值时所有引用必须先解析成功；任一字段缺失 → 整体 pass=false（即使表达式含 !）。
+ */
+export function compileScopedCondition(expression: string): CompiledScopedCondition {
+  if (typeof expression !== 'string' || expression.trim() === '') {
+    throw new Error('Scoped condition must be a non-empty string')
+  }
+  const cached = scopedConditionCache.get(expression)
+  if (cached) return cached
+
+  const tokens = tokenize(expression)
+  const ast = new Parser(tokens).parse()
+  const refSet = new Set<string>()
+  collectScopedReferences(expression, ast, refSet)
+  const references = [...refSet]
+
+  const compiled: CompiledScopedCondition = {
+    expression,
+    references,
+    evaluate(resolver: ScopedConditionResolver): ScopedConditionResult {
+      const values = new Map<string, unknown>()
+      const missing: string[] = []
+      for (const reference of references) {
+        const resolution = resolver(reference)
+        if (!resolution || resolution.found !== true) {
+          missing.push(reference)
+          continue
+        }
+        values.set(reference, resolution.value)
+      }
+      if (missing.length > 0) return { pass: false, missing }
+      return { pass: truthy(evaluateScopedNode(ast, values)), missing: [] }
+    },
+  }
+  scopedConditionCache.set(expression, compiled)
+  return compiled
+}

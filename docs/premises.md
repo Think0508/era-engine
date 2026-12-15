@@ -177,3 +177,12 @@ export function onEnable(ctx: PluginContext) {
 
 各 H 子系统（隐奸、露出、催眠等）在 `onEnable` 中通过 `premises.register` 注册自己的前提。
 完整列表见 `src/plugins/h-core/premise/` 下的注册文件。
+
+## 纯作用域条件（规则层，ADR-0041）
+
+`src/core/condition-engine.ts` 另导出 `compileScopedCondition(expr)`：复用本页条件语法的比较/逻辑/括号与 AST 缓存，但对**纯作用域 resolver**求值（不访问 GameContext、`premise()`、`count()`、聚合路径与算术）。交互规则（`when`）与评价维度修正（`modifiers.when`）使用它：
+
+- 输入键限定为 `situation.*` / `dim.*` / `trait.*` / `<providerId>.<field>`（值可来自上下文目录与查询 profile）；
+- `situation.*` 按 EventFact v2 目录（`kind/type/intensity/taboo/perception.difficulty|visibility/facets.*/self.intent|role|constraint.*/other.*/payload.*|claim.*|offer.*|threat.*|deception.*`）；`action.when`/`pack.when` 为 subject/situation 级（`other` 缺失），目标相关条件写在 `targeting.when` 按每目标作用域求值（见 `docs/interaction-framework.md`）；
+- 编译期可提取引用 `references` 供加载/跨定义校验；所有引用先解析，任一缺失 → `pass=false`（即使表达式含 `!` 也不反转）并返回 `missing` 供 trace；
+- 与指令/口上的 GameContext 条件不是同一求值路径，不要在该表达式里写 `player.*` / `selected.*` / `premise(X)`。

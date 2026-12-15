@@ -1,10 +1,8 @@
 [meta]
 id = "response-system"
-name = "行动家族选项"
-version = "1.0.0"
-description = "从评价结果推导行动选项与响应状态；状态仅运行时持久化，不写角色卡"
+name = "响应状态"
+version = "2.0.0"
+description = "响应状态存储与状态规则服务 + response 上下文提供者（字段元数据/动态校验）；行动选项与执行归 interaction-system"
 dependencies = [
-  { plugin = "evaluation-system", version = "^2.0.0" },
-  { plugin = "event-fact-system", version = "^1.0.0" },
-  { plugin = "trait-system", version = "^1.0.0" },
+  { plugin = "evaluation-system", version = "^4.0.0" },
 ]

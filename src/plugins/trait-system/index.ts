@@ -3,6 +3,7 @@ import { bindingResolver } from '../../core/binding-resolver'
 import { entitySystem } from '../../core/entity-system'
 import { getEntityAttr, hasEntityAttr } from '../../core/entity-utils'
 import { registerDefinitionLoader } from '../../core/definition-registry'
+import { registerContextProvider } from '../../core/context-registry'
 import { getTraitDefinitions, loadTraitDefinitions } from './load'
 
 function readTrait(charId: string, role: string): number | null {
@@ -42,6 +43,35 @@ export function onLoad(_ctx: PluginContext): void {
 }
 
 export function onEnable(ctx: PluginContext): void {
+  // 上下文目录 provider：trait.<role> 只读字段，带语义角色范围元数据（供条件/考虑项归一化与校验）
+  registerContextProvider(
+    'trait',
+    request => {
+      const roles = getTraitDefinitions().roles
+      const values: Record<string, number> = {}
+      for (const role of Object.keys(roles)) {
+        const value = readTrait(request.subjectId, role)
+        if (value !== null) values[role] = value
+      }
+      return values
+    },
+    {
+      fields: () => {
+        try {
+          const roles = getTraitDefinitions().roles
+          const fields: Record<string, { label: string; min: number; max: number }> = {}
+          for (const [role, def] of Object.entries(roles)) {
+            fields[role] = { label: def.attr ?? role, min: def.min, max: def.max }
+          }
+          return fields
+        } catch {
+          return {}
+        }
+      },
+      resolveField: (request, field) => readTrait(request.subjectId, field),
+    },
+  )
+
   ctx.api.register('trait', {
     get: (charId: string, role: string): number | null => readTrait(charId, role),
     listRoles: (): string[] => Object.keys(getTraitDefinitions().roles),

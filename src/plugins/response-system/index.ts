@@ -1,45 +1,28 @@
 import type { PluginContext } from '../../core/types'
+import { registerContextProvider } from '../../core/context-registry'
 import { registerDefinitionLoader } from '../../core/definition-registry'
 import { registerResettable } from '../../core/runtime-registry'
 import { registerGameStateProvider } from '../../core/save-system'
-import type { EvaluationProfile } from '../evaluation-system/types'
-import type { EventFact, EventFactInput, EventVisibility } from '../event-fact-system/types'
-import { deriveResponseOptions, deriveResponseStateValues } from './derive'
+import type { EvaluationResult, EvaluationSubject } from '../evaluation-system/types'
+import {
+  deriveResponseStateValues,
+  encodeResponseStateForContext,
+  isResponseContextField,
+  RESPONSE_CONTEXT_FIELDS,
+} from './derive'
 import { getResponseDefinitions, loadResponseDefinitions } from './load'
 import {
   clearResponseStates,
   getResponseState,
   listResponseStates,
-  normalizeResponseState,
   restoreResponseStates,
   serializeResponseStates,
   setResponseState,
 } from './state'
-import type {
-  ActionResult,
-  ChooseActionInput,
-  ResponseDefinitions,
-  ResponseOptions,
-  ResponseState,
-  ResponseStateInput,
-  ResponseStateValues,
-} from './types'
+import type { ResponseState, ResponseStateInput } from './types'
 
 interface EvaluationApi {
-  evaluate: (eventId: string, characterId: string, counterpartId?: string) => EvaluationProfile
-}
-
-interface TraitApi {
-  get: (charId: string, role: string) => number | null
-}
-
-interface EventFactApi {
-  record: (input: EventFactInput) => EventFact
-  nextId: (prefix: string) => string
-}
-
-function clone<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T
+  evaluate: (subject: EvaluationSubject) => EvaluationResult
 }
 
 function requireId(value: unknown, method: string, label: string): string {
@@ -61,18 +44,6 @@ function requireOptionalId(value: unknown, method: string, label: string): strin
   return requireId(value, method, label)
 }
 
-function buildOptions(
-  definitions: ResponseDefinitions,
-  evaluation: EvaluationApi,
-  trait: TraitApi,
-  characterId: string,
-  eventId: string,
-  counterpartId?: string,
-): ResponseOptions {
-  const profile = evaluation.evaluate(eventId, characterId, counterpartId)
-  return deriveResponseOptions(profile, definitions, (charId, role) => trait.get(charId, role))
-}
-
 export function onLoad(_ctx: PluginContext): void {
   registerDefinitionLoader({
     type: 'response',
@@ -88,131 +59,25 @@ export function onLoad(_ctx: PluginContext): void {
 
 export function onEnable(ctx: PluginContext): void {
   const evaluation = ctx.api.bindSync<EvaluationApi>('evaluation')
-  const eventFact = ctx.api.bindSync<EventFactApi>('event-fact')
-  const trait = ctx.api.bindSync<TraitApi>('trait')
 
   ctx.api.register('response', {
-    getOptions: (characterId: string, eventId: string, counterpartId?: string): ResponseOptions => {
-      const normalizedCharId = requireId(characterId, 'getOptions', 'characterId')
-      const normalizedEventId = requireId(eventId, 'getOptions', 'eventId')
-      let providedCounterpart: string | undefined
-      if (counterpartId !== undefined) {
-        providedCounterpart = requireId(counterpartId, 'getOptions', 'counterpartId')
-        if (providedCounterpart === normalizedCharId) {
-          throw new Error('response.getOptions: counterpartId 不能与 characterId 相同')
-        }
+    deriveState: (raw: EvaluationSubject): ResponseState => {
+      const input = requireObject(raw, 'deriveState')
+      requireId(input.characterId, 'deriveState', 'characterId')
+      if (typeof input.situation !== 'object' || input.situation === null || Array.isArray(input.situation)) {
+        throw new Error('response.deriveState: situation 必须是对象')
       }
-
       const definitions = getResponseDefinitions()
-      return buildOptions(
-        definitions,
-        evaluation,
-        trait,
-        normalizedCharId,
-        normalizedEventId,
-        providedCounterpart,
-      )
-    },
-
-    choose: (input: ChooseActionInput): ActionResult => {
-      const raw = requireObject(input, 'choose')
-      const normalizedCharId = requireId(raw.characterId, 'choose', 'characterId')
-      const normalizedEventId = requireId(raw.eventId, 'choose', 'eventId')
-      const normalizedFamily = requireId(raw.actionFamily, 'choose', 'actionFamily')
-      let providedCounterpart: string | undefined
-      if (raw.counterpartId !== undefined) {
-        providedCounterpart = requireId(raw.counterpartId, 'choose', 'counterpartId')
-        if (providedCounterpart === normalizedCharId) {
-          throw new Error('response.choose: counterpartId 不能与 characterId 相同')
-        }
+      const result = evaluation.evaluate(input as unknown as EvaluationSubject)
+      if (result.profiles.length === 0) {
+        throw new Error('response.deriveState: 评价未返回画像')
       }
-      let explicitResultEventId: string | undefined
-      if (raw.resultEventId !== undefined) {
-        explicitResultEventId = requireId(raw.resultEventId, 'choose', 'resultEventId')
-      }
-      let normalizedSummary: string | undefined
-      if (raw.summary !== undefined) {
-        normalizedSummary = requireId(raw.summary, 'choose', 'summary')
-      }
-
-      const definitions = getResponseDefinitions()
-      const options = buildOptions(
-        definitions,
-        evaluation,
-        trait,
-        normalizedCharId,
-        normalizedEventId,
-        providedCounterpart,
-      )
-      if (!Object.prototype.hasOwnProperty.call(definitions.families, normalizedFamily)) {
-        throw new Error(`response.choose: 未定义行动家族 '${normalizedFamily}'`)
-      }
-      const option = options.options.find(item => item.family === normalizedFamily)
-      if (!option) {
-        throw new Error(`response.choose: 行动 '${normalizedFamily}' 当前不可用（缺少选项）`)
-      }
-      if (!option.available) {
-        throw new Error(
-          `response.choose: 行动 '${normalizedFamily}' 当前不可用（score ${option.score} < threshold ${option.threshold}）`,
-        )
-      }
-
-      const stateValues = deriveResponseStateValues(
-        options.evaluation,
-        definitions.state,
-        raw.state as Partial<ResponseStateValues> | undefined,
-      )
-      const resultEventId = explicitResultEventId ?? eventFact.nextId('action')
-      const pendingState = normalizeResponseState({
-        characterId: normalizedCharId,
-        targetId: options.counterpartId,
-        sourceEventId: resultEventId,
-        ...stateValues,
-      })
-      const counterpartId = pendingState.targetId
-      const participants = [{ characterId: normalizedCharId, role: 'actor' }]
-      if (counterpartId !== null) {
-        participants.push({ characterId: counterpartId, role: 'target' })
-      }
-      const actionEvent = eventFact.record({
-        id: resultEventId,
-        kind: 'action',
-        summary: normalizedSummary ?? `action:${normalizedFamily}`,
-        participants,
-        visibility: (raw.visibility ?? { type: 'private' }) as EventVisibility,
-        intent: 'intentional',
-        facets: ['action', normalizedFamily],
-        agency: {},
-      })
-      const state = setResponseState(pendingState)
-      return {
-        characterId: normalizedCharId,
-        sourceEventId: normalizedEventId,
-        actionFamily: normalizedFamily,
-        counterpartId,
-        actionEvent: clone(actionEvent),
-        state,
-      }
-    },
-
-    deriveState: (characterId: string, eventId: string, counterpartId?: string): ResponseState => {
-      const normalizedCharId = requireId(characterId, 'deriveState', 'characterId')
-      const normalizedEventId = requireId(eventId, 'deriveState', 'eventId')
-      let providedCounterpart: string | undefined
-      if (counterpartId !== undefined) {
-        providedCounterpart = requireId(counterpartId, 'deriveState', 'counterpartId')
-        if (providedCounterpart === normalizedCharId) {
-          throw new Error('response.deriveState: counterpartId 不能与 characterId 相同')
-        }
-      }
-
-      const definitions = getResponseDefinitions()
-      const profile = evaluation.evaluate(normalizedEventId, normalizedCharId, providedCounterpart)
+      const profile = result.profiles.find(item => item.counterpartId !== null) ?? result.profiles[0]
       const values = deriveResponseStateValues(profile, definitions.state)
       return {
-        characterId: normalizedCharId,
-        targetId: profile.counterpartId ?? null,
-        sourceEventId: profile.eventId,
+        characterId: profile.characterId,
+        targetId: profile.counterpartId,
+        sourceEventId: profile.situationId,
         ...values,
       }
     },
@@ -231,6 +96,28 @@ export function onEnable(ctx: PluginContext): void {
       return listResponseStates(normalizedCharId)
     },
   })
+
+  registerContextProvider(
+    'response',
+    request => {
+      if (!request.otherId) return null
+      const state = getResponseState(request.subjectId, request.otherId)
+      if (!state) return null
+      return { ...encodeResponseStateForContext(state) }
+    },
+    {
+      fields: RESPONSE_CONTEXT_FIELDS,
+      validateField: field => isResponseContextField(field),
+      describeField: field => (isResponseContextField(field) ? RESPONSE_CONTEXT_FIELDS[field] : null),
+      resolveField: (request, field) => {
+        if (!request.otherId) return null
+        if (!isResponseContextField(field)) return null
+        const state = getResponseState(request.subjectId, request.otherId)
+        if (!state) return null
+        return encodeResponseStateForContext(state)[field]
+      },
+    },
+  )
 
   registerGameStateProvider({
     id: 'response-system',

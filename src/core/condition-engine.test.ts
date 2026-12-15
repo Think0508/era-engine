@@ -461,3 +461,43 @@ describe('resolvePathValue', () => {
 })
 
 
+
+import { compileScopedCondition, type ScopedConditionResolver } from './condition-engine'
+
+describe('compileScopedCondition（纯作用域条件）', () => {
+  const resolver = (values: Record<string, unknown>): ScopedConditionResolver =>
+    path => (Object.prototype.hasOwnProperty.call(values, path)
+      ? { found: true, value: values[path] }
+      : { found: false })
+
+  it('提取引用并求值比较/逻辑/字符串/布尔', () => {
+    const compiled = compileScopedCondition(
+      'trait.shame >= 55 && (situation.intent == "accidental" || !(dim.threat_loss < 55))',
+    )
+    expect(compiled.references).toEqual(['trait.shame', 'situation.intent', 'dim.threat_loss'])
+    expect(compiled.evaluate(resolver({ 'trait.shame': 70, 'situation.intent': 'accidental', 'dim.threat_loss': 40 })))
+      .toEqual({ pass: true, missing: [] })
+    expect(compiled.evaluate(resolver({ 'trait.shame': 70, 'situation.intent': 'intentional', 'dim.threat_loss': 60 })))
+      .toEqual({ pass: true, missing: [] })
+    expect(compiled.evaluate(resolver({ 'trait.shame': 10, 'situation.intent': 'accidental', 'dim.threat_loss': 40 })))
+      .toEqual({ pass: false, missing: [] })
+  })
+
+  it('引用缺失时整体 fail-closed（即使带 ! 也不得变 true），并列出缺失字段', () => {
+    const negated = compileScopedCondition('!(trait.shame >= 55)')
+    expect(negated.evaluate(resolver({}))).toEqual({ pass: false, missing: ['trait.shame'] })
+    const orExpr = compileScopedCondition('trait.a == 1 || trait.b == 1')
+    expect(orExpr.evaluate(resolver({ 'trait.a': 1 }))).toEqual({
+      pass: false,
+      missing: ['trait.b'],
+    })
+  })
+
+  it('拒绝 premise()/count()/聚合路径，语法错误直接抛', () => {
+    expect(() => compileScopedCondition('premise(HIGH)')).toThrow('does not support premise()')
+    expect(() => compileScopedCondition('count(character.x) > 0')).toThrow('does not support count()')
+    expect(() => compileScopedCondition('relations.x.any(group:blood) == true')).toThrow('aggregate path')
+    expect(() => compileScopedCondition('trait.shame >=')).toThrow()
+    expect(() => compileScopedCondition('   ')).toThrow('non-empty string')
+  })
+})

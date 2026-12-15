@@ -1,9 +1,9 @@
 [meta]
 id = "evaluation-system"
 name = "事件评价维度"
-version = "2.0.0"
-description = "从事件事实、语义角色特质与可选上下文提供者推导通用评价维度；不存储、不写角色卡"
+version = "4.0.0"
+description = "从统一 SituationSnapshot + 语义角色特质 + 可选上下文提供者推导通用评价维度（按 counterpart 多对象、条件修正与 evaluation.<dim> 天赋公式点）；不存储、不写角色卡"
 dependencies = [
-  { plugin = "event-fact-system", version = "^1.0.0" },
+  { plugin = "event-fact-system", version = "^2.0.0" },
   { plugin = "trait-system", version = "^1.0.0" },
 ]

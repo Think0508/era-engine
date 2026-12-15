@@ -343,6 +343,9 @@ objective 子格式：`{ type = reach_location|kill_count|collect_items|talk_to,
 | 文件 | 用途 | 参考 |
 |------|------|------|
 | `definitions/h-config.toml` | H 公式系数（改 hunger/体位表/判定修正） | docs/h-core.md |
+| `definitions/evaluation.toml` | 评价维度规则（facets/traits/context/agency/modifiers 覆盖） | docs/evaluation-system.md |
+| `definitions/response.toml` | 响应状态规则 `[state]`（pain/comfort/arousal/acceptance；无 families） | docs/response-system.md |
+| `definitions/interaction.toml` | 交互规则包 schema v3（`schema_version = 3`；覆盖/新增 `rule_packs`，pack/action 深合并） | docs/interaction-framework.md |
 | `definitions/calendar.toml` | 日历显示 | — |
 | `definitions/instructions/*.toml` | 指令定义（mod 自定义玩法指令；复刻 erArk 指令另见复刻 SOP） | docs/instruction-replication/migration-workflow.md |
 | `definitions/sets.toml` | 套装 | docs/set-system.md |

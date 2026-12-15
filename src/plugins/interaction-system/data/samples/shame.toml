@@ -1,0 +1,58 @@
+# 样例规则包：羞耻反应（不随默认加载；可合并到 mod 的 definitions/interaction.toml）
+# 演示 v3 表达力：pack when 按个体值门控；considerations 归一化 + 条件修正；situations 联合。
+# - 高羞耻（>= 55）：倾向回避（羞耻越高越强，norm_conflict 也推高回避）
+# - 负羞耻（< 0，性质反转：以羞耻为乐）：倾向坦然展示
+# 依赖默认 evaluation 维度（norm_conflict / social_face / arousal）与 trait 语义角色。
+
+schema_version = 3
+
+[rule_packs.shame_withdrawal]
+label = "羞耻退缩"
+situations = ["event"]
+match = { facets_any = ["exposure", "sexual", "humiliation"] }
+when = "trait.shame >= 55"
+
+[rule_packs.shame_withdrawal.actions.shame_avoid]
+label = "回避/躲开"
+executor = "wait_for_target"
+base = 20
+threshold = 25
+considerations = [
+  { source = "trait.shame", weight = 60, range = { from = 55, to = 100 } },
+  { source = "dim.norm_conflict", weight = 40, range = { from = 20, to = 85 } },
+]
+modifiers = [
+  { when = "trait.shame >= 90", add = 10 },
+]
+result_keys = ["shame_avoid"]
+narrative_event = "interaction:reaction"
+
+[rule_packs.shame_withdrawal.actions.shame_endure]
+label = "强撑体面"
+executor = "wait_for_target"
+base = 10
+threshold = 45
+considerations = [
+  { source = "trait.self_esteem", weight = 30, range = { from = 30, to = 90 } },
+  { source = "dim.social_face", weight = 30, range = { from = 20, to = 85 } },
+]
+result_keys = ["shame_endure"]
+narrative_event = "interaction:reaction"
+
+[rule_packs.shame_shameless]
+label = "羞耻反转（以羞耻为乐）"
+situations = ["event"]
+match = { facets_any = ["exposure", "sexual", "humiliation"] }
+when = "trait.shame < 0"
+
+[rule_packs.shame_shameless.actions.shame_flaunt]
+label = "坦然展示"
+executor = "wait_for_target"
+base = 50
+threshold = 20
+considerations = [
+  { source = "dim.arousal", weight = 40, range = { from = 0, to = 100 } },
+  { source = "trait.playfulness", weight = 30, range = { from = 30, to = 100 } },
+]
+result_keys = ["shame_flaunt"]
+narrative_event = "interaction:reaction"

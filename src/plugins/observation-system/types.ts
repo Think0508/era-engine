@@ -3,6 +3,8 @@ import type {
   AwarenessLevel,
   KnowledgeBasis,
   KnowerState,
+  Proposition,
+  PropositionTruth,
 } from '../proposition-system/types'
 
 export interface ObserveEventResult {
@@ -17,6 +19,8 @@ export interface LearnEventInput {
   basis: KnowledgeBasis
   level?: AwarenessLevel
   acknowledgment?: Acknowledgment
+  source?: string
+  evidenceRefs?: string[]
 }
 
 export interface PerceiveCueInput {
@@ -34,4 +38,40 @@ export interface PerceiveCueResult {
   propositionId: string
   knower: KnowerState | null
   observation: number | null
+}
+
+export interface PerceiveEventOptions {
+  /** 覆盖事件 perception.difficulty（默认读取事件） */
+  difficulty?: number
+  basis?: KnowledgeBasis
+  source?: string
+  evidenceRefs?: string[]
+}
+
+export interface PerceiveEventResult {
+  perceived: boolean
+  level: AwarenessLevel | null
+  propositionId: string
+  knower: KnowerState | null
+  observation: number | null
+  difficulty: number
+}
+
+export interface ApplyEvidenceInput {
+  characterId: string
+  propositionId: string
+  /** 命题不存在时创建所需内容 */
+  content?: string
+  category?: string
+  truth?: PropositionTruth
+  source?: string
+  evidenceIds: string[]
+  direction?: 'support' | 'refute'
+  level?: AwarenessLevel
+}
+
+export interface ApplyEvidenceResult {
+  propositionId: string
+  knower: KnowerState
+  proposition: Proposition
 }

@@ -1,5 +1,5 @@
 [meta]
 id = "proposition-system"
 name = "命题与知情"
-version = "1.0.0"
-description = "通用命题记录与知情者状态；不存 NTR 线或关系标签"
+version = "2.0.0"
+description = "命题真值/来源/证据/分类与逐角色信念（含修正、按角色反查）；承认状态与纯认知分离"

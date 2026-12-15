@@ -1,8 +1,8 @@
-# 通用交互解析框架（Interaction Framework）
+# 通用交互解析框架（Interaction Framework v3）
 
-> 状态：目标架构与第一阶段竖切片并行落地（2026-12-15）。
-> 决策记录：[ADR-0038](adr/0038-time-driven-interaction-framework.md)。
-> 当前实现样例：`src/plugins/interaction-system/`（时间驱动感知 + 后台反应/告知竖切片；尚未覆盖完整通用模型）。
+> 最后核对：2026-12-16 · `src/plugins/interaction-system/`
+> 决策记录：[ADR-0038](adr/0038-time-driven-interaction-framework.md)、[ADR-0040](adr/0040-callable-interaction-model-api.md)、[ADR-0041](adr/0041-interaction-rule-model-v2-scoring-ir.md)、[ADR-0042](adr/0042-interaction-model-v3-situations-multi-target-outcome.md)、[ADR-0043](adr/0043-evidence-leverage-model.md)。
+> 当前实现：时间驱动感知/后台反应、纯查询 `evaluate`/`decide`、写路径 `attempt`/`ingest`/`execute`、schema v3 多默认层规则包（`situations` 五类联合、`when`/`considerations`/`modifiers`、`targeting` 多目标、`outcome` 行动事实与回环防护）。
 > API 速查见 `docs/plugin-author-guide.md` 的 `interaction` 命名空间。
 
 ## 定位
@@ -10,141 +10,108 @@
 交互框架是**后台的交互解析层**，不是另一套前台游戏循环：
 
 - **前台**：玩家继续使用指令、对话选项、事件触发与叙事文本行动；玩家不需要知道评分、权重与判定细节。
-- **后台**：游戏时间推进时，事实、感知/信念、逐角色评价、内部行动/反应意图与叙事结果持续运行；玩家指令只是一个输入源，不是世界开始运转的开关。
-
-它服务的不只是 NTR，还包括暴露（有意/无意、被看到/擦边未被注意）、乱交/群交、NTL、欺骗、威胁、把柄胁迫、道德绑架、偷换概念、趁人之危等。NTR / NTL / 暴露状态 / 说服局面都是这条链的**视图或领域规则**，不是核心层的专属字段或独立系统。
-
-## 核心原则
-
-> **意图在行动，可见性在事实，知情在信念，评价在个人，后果在响应。**
-
-1. 世界由**游戏时间**驱动，不按真实 wall-clock 自动流逝。时间可由指令耗时、等待/休息/睡眠或自动推进源推进；玩家读文本/看菜单时默认可以暂停。
-2. 事件发生后世界不会等待玩家再「触发」后台：当时间推进或调度机会到期时，相关角色会依自身信念与状态形成意图并行动。
-3. 不做全图全员每 tick 的全细节评价：只处理事件相关/有到期机会的角色；远处角色用粗粒度日程或按需提升。
-4. 角色只能依据自己**实际感知/被告知/推断**的信念行动，不能读世界真相。
-5. 玩家不可见的后台结果不输出给玩家；玩家只能通过看到、被告知、发现证据或传闻获得信息。
+- **后台**：游戏时间推进时，事实、感知/信念、逐角色评价、内部行动/反应意图与叙事结果持续运行；玩家指令只是一个输入源。
+- 覆盖暴露（有意/无意/看到/擦边未被注意）、乱交/群交/多目标、NTL、欺骗、威胁、把柄胁迫、道德绑架、偷换概念、趁人之危等；NTR/NTL/暴露状态/说服局面只是视图或领域规则，不是核心专属字段或独立系统。
 
 ## 五个边界
 
-### 1. 事实（Fact）
+> **意图在行动，可见性在事实，知情在信念，评价在个人，后果在响应。**
 
-事实记录客观发生了什么或尝试了什么：
+### 1. 事实（Fact）——`event-fact-system` v2
 
-- 行动者、参与者及其角色、可被感知的线索/难度、结果与关联引用；
-- **不记录**实际谁知道了；可见性/可观察性不等于知情；
-- 意图属于行动者的行动，阻止机会/代价属于具体角色的情境约束；多行动者/多目标事件由关联的行动事实表达，不强行塞进一个全局枚举；
-- 行动尝试本身也是事实；事实可以没有玩家参与。
+- 记录客观发生了什么或尝试了什么：`actors[]`（各行动者 `role` 与 `intent`）、`perception`（`visibility` + `difficulty`）、按角色归属的 `constraints`（阻止机会/代价）、`facets/intensity/taboo`、结构化 `payload`、`results`、`relatedEventIds`、`causality`、`occurredAt`。
+- **不记录实际谁知道了**；`visibility` 只是潜在可观察性，实际知情由 `observation.perceiveEvent`（`perception.difficulty` + `observation` 特质）判定。
+- 统一 `SituationSnapshot`（`event/claim/offer/threat/deception`）与 `situation.*` 输入目录归 event-fact-system（见 `docs/event-fact-system.md`）。
 
-当前实现（竖切片）：`event-fact-system` 的既有 `EventFact` 仍把部分可见性/意图放在事件层，完整拆分见「迁移方向」。竖切片只把 `visibility.witnessIds` 当作潜在目击候选，实际知情由感知判定写入 `observation-system`。
+### 2. 主张与信念（Claim / Belief）——`proposition-system` v2 + `observation-system` v2 + `evidence-system`
 
-### 2. 主张与信念（Claim / Belief）
+- 命题记录 `content/category/truth/source/evidenceRefs`；真假由事实/证据决定，不因被相信而变真。
+- 信念是每个角色对命题的纯认知 `KnowerState`：`level`（unknown/suspect/believe/certain）、`basis`（witness/evidence/told/inference）、`source`、`evidenceRefs`；`acknowledgment` 独立存储，不混同认知。
+- 信念支持升级与降级修正（`reviseKnower` / `observation.applyEvidence` 的 support/refute），支持按角色反查（`listByCharacter`）。
+- 把柄/胁迫来自「持有证据 + 谁相信什么 + 能证明什么」：`evidence-system` 记录证据并查询时派生 `leverage`（不存把柄角色字段）；见 `docs/evidence-system.md`。
 
-- 命题是对世界的陈述，可真、可假或未验证；真假由事实/证据决定，不因被相信而变真。
-- 信念是每个角色对命题的认知：程度（unknown/suspect/believe/certain）、依据（witness/evidence/told/inference）、来源/证据引用。
-- 把柄/胁迫能力来自「谁知道什么 + 持有何种证据 + 能证明什么」，不设独立的把柄属性；`acknowledgment` 等外显态度不应混同认知（后续从 `KnowerState` 分出）。
-- 后续需要支持证据带来的信念修正（不只升级）与按角色反查。
+### 3. 评价（Appraisal）——`evaluation-system` v4
 
-当前实现：复用 `proposition-system` + `observation-system` 的 `perceiveCue`（观察力与难度判定）与 `learnEvent`（告知）；真值/证据/修正在后续阶段扩展。
+- `evaluation.evaluate(EvaluationSubject)` 接受 `{ situation: SituationRef, characterId, counterpartIds? }`，对每个 counterpart 输出独立 `EvaluationProfile`（维度/缺失特质/缺失上下文/依据）。
+- 输入：统一情境快照、个体值语义角色、可选上下文（`stake.*`、`evidence.*`、`leverage.*`、`response.*` 等经 context-registry）。
+- 输出：命名的多维评价（默认为威胁/损失、规范冲突、性唤起、社交面子、好奇/机会、依恋/爱欲、能动性、自毁/贬低）+ trace；查询时计算，不存固定 schema。
+- 保留维度 `modifiers`（条件 add/mul）与 `evaluation.<dim>` 天赋公式点；provider 按 counterpart 独立请求与缓存。
 
-### 3. 评价（Appraisal）
+### 4. 内部行动/反应（Action / Response）——`interaction-system` v4
 
-- 评价对象是角色**实际回应的情境**：目击到的事件、相信的命题、收到的提议/要求/威胁等，不限于已发生事件。
-- 输入：主体、情境、相关他人、可选上下文（个体值语义角色、关系/stake、当前状态、证据/约束等）。
-- 输出：命名的多维评价（如威胁/损失、规范冲突、唤性、面子、好奇/机会、依恋、能动性、自毁等）+ 依据 trace；查询时计算，不在通用层存固定 schema。
-- 不硬依赖 stake，不假设单一 counterpart；多参与者的评价按相关对象展开。
+- 行动空间由数据定义（schema v3 规则包）：行动 id、执行器、评分维度/考虑项/修正、targeting（`self/single/all` + 聚合 + per-target `when`）、outcome、门槛、结果键、叙事事件。
+- 玩家指令、对话/任务分支、NPC 日程/目标、事件触发的反应机会都进入同一套内部解析；`interaction_attempt` 效果与 `interaction.ingest` 把真实入口/外部事实接入。
+- 选择行动只产生**行动尝试/结果事实**及主张/信息/可观察线索，或生成待办意图；**绝不直接写目标的知识、关系或服从**；目标随后用自己的感知、评价与行动空间回应。
+- 行动结果可配置可感知性（outcome），经 `perceiveEvent` → 信念 → 待办形成回环；因果链深度/链长/冷却与待办去重防循环。
+- 技能/即时判定只影响行动参数或由 `judge_check` 权威裁定；同一交互只有一个权威即时判定。
 
-当前实现：竖切片复用 `evaluation-system` 的维度公式；评价系统已改为可选上下文提供者（core `context-registry`），不再硬依赖 stake，NTR/关系通过 `stake` 提供者与 `stake.*` 上下文键继续工作（ADR-0039）。多对象评价与 NTR 预设进一步拆分仍待后续迁移。评价结果供内部反应评分使用。
+### 5. 视图与领域状态（View / Domain State）——`response-system` 2.0 等
 
-### 4. 内部行动/反应（Action / Response）
-
-- 通用层内部的行动空间由数据定义（行动 id、执行器/效果、评分维度与特质权重、门槛等）；游戏规则/领域插件提供行动集，不在核心硬编码 NTR 行动家族。
-- 玩家指令、对话/任务分支、NPC 日程/目标、事件触发的反应机会都进入同一套内部解析。
-- 选择行动只产生**行动尝试事实**及主张/证据/可观察线索，或生成待办意图；**绝不直接写目标的知识、关系或服从**。目标随后用自己的感知、评价与行动空间回应。
-- 行动可以立即发生（前景交互需要即时反馈时），也可以调度到之后的时间/相遇机会；待办意图跨时间与存档存在。
-- 技能判定只影响行动质量/可信度/被识破难度等参数，不等于自动成功。
-
-当前竖切片的内部反应执行器只有最小两类：`confront`（等待与当事人同场景且玩家可见时叙事）与 `gossip`（告知同场景其他 NPC，并调度对方后续反应）。
-
-### 5. 视图与领域状态（View / Domain State）
-
-- NTR / NTL：读取事实、信念、关系、stake 的只读视角；NTL 不是新系统。
-- 暴露模式、关系数值、H 状态、说服/胁迫局面进度等由所属领域系统持有；通过上下文输入评价/行动。
-- 通用层只持久化事实、信念和调度/意图等最小运行态；不固化 `pain/comfort/arousal/acceptance` 这类响应字段。
+- NTR/NTL：读取事实、信念、关系、stake 的只读视角；NTL 不是新系统。
+- 暴露模式、关系数值、H 状态等由所属领域系统持有，通过上下文输入评价/行动。
+- `response-system` 收敛为响应状态存储 + 状态规则服务 + `response.*` provider；不存行动家族/选项/执行。
+- 通用层只持久化事实、信念、证据、响应状态与待办等最小运行态；不固化 `pain/comfort/arousal/acceptance` 到通用 interaction 规则层。
 
 ## 时间驱动模拟内核
 
-### 时间与调度
+- 时间源与玩家指令解耦（指令耗时/等待/休息/自动推进）；相位顺序确定性：时间推进 → NPC 日常行为/移动（`npc-ai-system`）→ 到期社交机会/待办意图（`interaction-system` 监听 `game:time_advanced` priority 100 与 `location:enter`）→ 产生新事实/信念 → 后续调度；不重入时间推进。
+- 调度队列按 `dueAt + id` 排序；随机选择使用可注入确定性来源；单条异常 `errorReporter` 隔离上报。
+- 存档包含待办/信念/事实/证据/响应状态等 provider；读档后继续运行。
+- LOD：只处理事件相关/有到期机会的角色；远处角色不逐 tick 全细节评价；不可把后台全知日志直接呈现给玩家。
+- 信息边界：未达观察门槛不写信念不调度；告知（`learnEvent`）与证据（`applyEvidence`）是独立信息路径。
 
-- 时间源与玩家指令解耦：指令耗时/等待/休息/自动推进均可推进游戏时间；模拟逻辑只消费时间推进与到期的调度机会。
-- **相位顺序**（确定性）：时间推进 → NPC 日常行为/移动结算（`npc-ai-system`）→ 到期的社交机会/待办意图 → 产生新事实/信念 → 后续调度。不得在结算中重入时间推进。
-- 复用 `game:time_advanced` 与 `npc-ai-system` 的行为块/排班/移动，不新建第二套 NPC 日常循环。社交机会可作为独立调度队列接入；后续应与 NPC AI 目标/行为整合。
-- 调度队列按 `dueAt` + 稳定 id 排序；随机选择使用可注入/持久化的种子随机源；异常按条隔离并上报，不拖垮整轮。
-- 存档包含待办意图/反应、信念（命题系统已有 provider）、必要游标；读档后继续运行。
+## 可调用交互模型 API（`interaction` 命名空间）
 
-### 模拟分层（LOD）
-
-| 层级 | 范围 | 处理方式 | 输出 |
-|------|------|----------|------|
-| 前景 | 玩家同场景或直接相关角色 | 完整感知→信念→评价→内部行动/反应 | 可输出叙事/对话 |
-| 后台相关 | 有日程/行为决策或事件相关但玩家不在场 | 在决策点/事件/到期机会按需评价并发起行动（可调度后续意图） | 更新状态/事实/信念；不直接向玩家输出 |
-| 远处/无关 | 无到期机会、与事件无信息路径 | 不运行完整评价；靠日常粗粒度日程/汇总；相关时再提升 | 不泄漏后台细节 |
-
-### 信息边界与叙事可见性
-
-- 观察判定由线索难度与观察者能力/情境决定；未达到门槛者不写信念、不调度反应（「擦边没让人看到」仍是事实，但无人产生信念）。
-- 告知/证据是独立的信息路径，产生 `told`/`evidence` 依据的信念。
-- 玩家只能看到玩家所在场景的可见事件，或发现/被告知的信息；远处事件静默或压缩摘要，不可把后台全知日志直接呈现给玩家。
-- 结果通过现有 `narrative-system` 的稳定事件/参数输出，通用文本与角色专属口上按结果筛选。
-
-## 与现有系统的分工
-
-| 能力 | 归属 | 说明 |
-|------|------|------|
-| 玩家指令、对白/任务选择 | 指令/对话/任务系统 | 前台自然入口；指令可调用通用效果，也可在重点剧情直接写结果 |
-| 直接物理/H 指令的即时接受判定 | `judge_check` / h-core | 保留现有判定链与文本；同一交互只有一个权威判定 |
-| 感知、信念、评价、后台反应与待办意图 | 交互框架 | 本文范围；不直接写目标关系/服从 |
-| 日常行为、移动、排班 | `npc-ai-system` | 复用其时间推进结算；不另起循环 |
-| 属性/关系/领域状态 | 所属领域插件 | 通过效果/API 修改；通用层不复制状态 |
-| 效果/文本 | `effect-system` / `narrative-system` | 只通过效果与叙事事件落地 |
-| 视图 | NTR/NTL 等消费方 | 只读派生，不存储专属线/阶段 |
-
-**单一权威判定**：同一交互不能由 `judge_check` 与通用解析各自给出不同结论。直接物理/H 指令继续由 `judge_check` 决定即时接受，事件事实再供通用层处理后续知晓/反应；开放社会交互由通用解析给出结果；二者需要共享上下文时走适配器，不重复计算两套接受度。
-
-## 如何覆盖各玩法
-
-- **暴露**：展示行动带意图/目标观众；事实只记录潜在可观察线索；感知层决定谁真的注意到；未注意到者不反应。故意展示、无意露出、擦边未被注意是「事实存在但信念不同」的区别。
-- **欺骗**：行动携带可能为假的主张；目标形成（错误的）信念并据此评价、行动；后续证据可修正信念。
-- **威胁/把柄胁迫**：行动引用证据、被威胁命题与要求；目标评价后果、可信度、违抗代价后选择服从/拒绝/谈判/揭发；发起行动不直接写目标服从。
-- **道德绑架/偷换概念/趁人之危**：同为行动定义 + 主张/参数 + 目标评价；趁人之危读取目标状态/机会约束，不另设系统。
-- **乱交/群交**：事实支持多参与者/多目标，评价按相关对象展开，行动可多目标。
-- **NTL**：同一事实/关系/stake 的另一个读取视角。
-- **说服技能指令**：指令层把选择映射为内部行动与参数，技能只调整行动质量/可信度等，统一走解析循环。
-
-## 作者层与调试要求
-
-- 角色卡只写个体值、天赋、经验、技术、一般关系与口上；不写反应表、把柄、进度或领域标签。
-- 规则层（插件默认/模组覆盖 TOML）提供默认评价维度、内部行动规则和领域预设；只有偏离默认才显式覆盖。
-- 重点剧情允许脚本化结果锁定，不被通用规则抢占。
-- 内部结果应可追溯（事实/信念/特质/关系 → 评价 → 行动选择），供开发者/测试排查；玩家界面默认不展示。
-- 对象文案由领域数据/口上承接；通用层的新结果必须有稳定叙事事件/参数或明确的后台静默语义。
-
-## 当前竖切片与迁移方向
-
-**已有竖切片（`interaction-system`）**：时间驱动的感知/信念、内部行动/反应、告知传播、待办意图持久化、玩家可见性叙事、相关性能验证；另有威胁/主张输入薄切片（`claim` 真值标注/证据引用随事实保存，只有注意到者形成 `told` 信念，目标以自己的行动回应，不直接写服从）。内部行动执行已抽成可注册的 `InteractionActionExecutor`（内置通用执行器 `wait_for_target` / `share_information`，领域插件可注册自定义执行器；内核统一记录行动事实与可见叙事）。`test-mod` 的 `test_exposure_attempt` 指令通过 `interaction_attempt` 效果进入。默认行动 `confront` / `gossip` 与 `claim` 的精确定义仍是竖切片样例；完整事实/信念/评价/行动层迁移尚未完成。
-
-**后续重构（按批准计划在切片验证后做，不做一次性大重构）**：
-
-- `event-fact-system`：拆分潜在可观察性与实际知情；多行动者/多意图/约束归位；关联引用替换不透明 `results`。
-- `proposition-system`：主张真值/来源/证据、信念修正、按角色反查；`acknowledgment` 移出认知。
-- `observation-system`：强化为感知/接收主张层；与 `h-exposure`/`h-hidden` 新事实写法对接。
-- `evaluation-system`：情境输入、可选上下文提供者、多对象；NTR 预设迁出默认规则。
-- `response-system`：收敛为数据驱动内部行动层或与通用调度合并；移除核心固定响应状态 schema 与 NTR 行动家族。
-- `ntr-system`：只读视图 + 消费方预设；通用测试迁出 NTR 目录。
+- **纯查询（只读、无副作用）**：
+  - `interaction.evaluate({ situation: { type, eventId }, characterId, counterpartIds? }, options?)` → `InteractionAppraisal`：`{ situation, situationSnapshot, characterId, known, profile（主体基础画像）, counterparts: [{ counterpartId, profile, known }], trace: { situationSnapshot } }`。`situation.type ∈ event|claim|offer|threat|deception`；`counterpartIds` 省略时由快照 actors 推导全部其他角色，`[]` 表示无目标。`known = observation.getEventKnowledge(eventId, characterId) !== null`。只做评价。
+  - `interaction.decide(input, options?)` → `InteractionDecision`：`{ appraisal, options, recommended: { actionId, targetIds } | null, trace: { missingContexts, rejectedPacks, rejectedActions, detail } }`。`options` 只含通过 `enabled` + `when` 的候选；`available = score >= threshold`；同分按声明顺序。`options.detail` 可为 `summary`（不构造 evidence 字符串）或 `full`。
+- **行动空间选项**：
+  - `InteractionActionOption`：`{ actionId, rulePackId, label, executor, score, threshold, available, breakdown: ScoreBreakdown, evidence, targetIds, targets: [{ targetId, score, threshold, available, breakdown, evidence }], resultKeys, narrative: { event, params } }`。
+  - `targeting.mode = self`：`targetIds: []`、`targets: []`，用主体基础画像评分；`single`：在每个合格目标的独立作用域评分并按最高分选一个目标（同分先目标顺序）；`all`：评估全部合格目标，保留全部 `targets`，按 `aggregate`（`max` 默认 / `mean` / `min` / `sum`）聚合 `score`（`max/min` 取对应目标 breakdown；`mean/sum` 合并 breakdown trace，score 钳制 0..100 并判 threshold）。
+  - `action.when` / `pack.when` 是 subject/situation 级（base scope，`otherId=null`）；目标相关条件放 `targeting.when`，在每目标独立 `QueryScope`/provider request 求值（`situation.self`=行动者、`situation.other`=目标、`dim.*`/provider 按目标画像）。targeting 全失败进 `trace.rejectedActions`：`reason: 'target_guard' | 'target_missing_input'`（带 `expression` / `missing`）。
+- **写路径**：
+  - `interaction.attempt(input)`：`{ actorId?, kind, summary, observers?, targetIds?, difficulty?, reactionDelayMinutes?, intent?, facets?, intensity?, taboo?, constraints?, payload?, results?, relatedEventIds?, situationType?, claim?, offer?, threat?, deception? }`。记录 EventFact v2（actors[].intent、perception、payload 结构化段、occurredAt）、对候选观察者调用 `observation.perceiveEvent` → 实际感知者写事件信念与 claim/deception 的 `told` 信念并获得待办反应；返回 `{ event, perceivedBy, scheduledReactionIds }`。
+  - `interaction.ingest({ eventId, observers?, reactionDelayMinutes?, situationType? })`：把外部写入的 EventFact 接入同一感知/信念/排期链（默认观察者：显式 observers；witnessed → witnessIds；否则 actors 中除首要 actor 外）；返回同形结果。
+  - `interaction.execute({ situation, characterId, actionId, targetIds? })`：校验角色知晓情境、行动属于通过门控的行动空间且 `available`；`targetIds` 可选（须与选项目标集合一致；`self` 模式不允许指定目标）。执行器立即完成 → 记录结果事实（`outcome` 配置）并在玩家可观察时输出叙事，消费同源待办；要求等待 → 以既定 `actionId/targetIds` 落 pending（`dueAt=now`）；取消 → `{ status:'cancelled', actionId, targetIds }`。结果：`{ status:'done', actionId, targetIds, actionEvent }` / `{ status:'waiting', actionId, targetIds, pending }`。
+  - 绝不直接写目标关系/知识/服从。
+- **评分模型（统一 ScoreSpec，见 ADR-0041）**：
+  - `term = { source, weight, range?, when? }`；有 range → `clamp01((v-from)/(to-from)) × weight`，无 range → 原始值×weight；when 不满足跳过；缺失贡献 0 并记 `missingSources`。
+  - `modifier = { when?, add?, mul? }`：满足时累加 add、累乘 mul。
+  - `score = clamp(0..100, round((base + Σterms + Σadd) × Πmul))`；`threshold` 0..100 比较 `available`。
+  - 条件 `when` 为纯作用域表达式（`compileScopedCondition`）：只读输入作用域（`situation.*` / `dim.*` / `trait.*` / `<providerId>.<field>`），不读 GameContext/`premise()`/聚合/算术；缺失字段整体 false（带 `!` 也不反转）并记 trace。
+- **规则包 schema v3（`interaction.toml`）**：
+  - 多默认层加载：`interaction-system/data/default/interaction.toml` → 各域插件 `data/default/interaction.toml`（按路径排序）→ `mods/<mod>/definitions/interaction.toml`。每层必须 `schema_version = 3`；v1/v2 明确报迁移错误；跨默认层规则包/行动 id 冲突报错（域包使用 `ntr_* / exposure_* / threat_* / leverage_* / deception_*` 等前缀）；mod 层按深合并覆盖（数组整体替换、`null` 删除字段）并可新增 pack/action。
+  - `[rule_packs.<id>]`：`label?`、`situations`（非空，五类联合数组）、`match?`（`kinds / facets_all / facets_any / intents（任一 actor）/ roles（任一 actor）/ claim_truths` AND）、`when?`、`enabled?`、`actions`（非空）。命中包的行动按声明顺序取并集；行动 id 全局唯一。
+  - 行动：`label? / executor / base? / threshold? / enabled? / when? / targeting? / outcome? / dimensions? / traits? / context? / considerations? / modifiers? / result_keys? / narrative_event?`。
+    - `targeting = { mode: self|single|all, aggregate?: max|mean|min|sum, when? }`（aggregate 仅 mode=all；默认 mode single）。
+    - `outcome = { kind?, facets?, visibility?: private|present|public|secret, perception?: { difficulty? }, payload?, results? }`；默认 kind `action`、facets `['action', <actionId>]`、visibility `private`、difficulty 50；`present` 用行动者同地点他人作为 witnessed 候选，`public` 同地点候选可感知，`private/secret` 不触发 outcome 感知回环。
+    - `considerations` 无显式 `range` 取字段元数据（`situation.*` 数值字段按 event-fact 目录；`dim.*` 0..100；provider 字段需声明 min/max；动态 `situation.payload.*` 等需显式 range）。
+    - `result_keys` 非空去重；`narrative_event` 默认 `interaction:reaction`。
+  - 三层校验：loader 结构/格式/`when` 语法（错误前缀 `interaction.toml:`）→ post-definition 跨定义（dim/trait/situation 字段/source 引用）→ `game:plugins_loaded` 运行期引用（executor 已注册、narrative 事件已声明（narrative 未启用时跳过）、context provider/字段存在、considerations 归一化范围；经 `errorReporter` 报错）。
+  - 默认数据：
+    - `interaction-system`：`default`（`confront` / `gossip`）与通用 `offer`（`offer_accept / offer_decline / offer_negotiate`）；
+    - `ntr-system`：`ntr`（`ntr_confront / ntr_confide / ntr_hide_deny / ntr_observe_probe / ntr_tease / ntr_arrange_encourage / ntr_leave`）；
+    - `h-exposure`：`exposure`（`exposure_confront / exposure_spread / exposure_probe / exposure_tease / exposure_join`）；
+    - `evidence-system`：`threat`（`threat_defy / threat_seek_help / threat_comply`）、`leverage`（`leverage_comply / leverage_defy / leverage_expose`）、`deception`（`deception_believe / deception_doubt / deception_verify`）；
+    - `data/samples/shame.toml` 保留为 v3 样例（不随默认加载）。
+- **输入目录（core `context-registry` + `query-scope`）**：
+  - provider 注册字段元数据（`fields`/`describeField`）、动态校验（`validateField`）与按字段惰性解析（`resolveField`）；一次查询/画像构造只读作用域并缓存字段值。
+  - 目录：`trait.<role>`、`relation.<type>` / `experience.<id>`、`skill.<id>` / `talent.<id>`、`status.<id>`、`stake.*`（含 incoming? 否，stake 为 subject→other）、`evidence.*`（含动态 `kind.*`/`proposition.*`）、`leverage.*`（含 `incoming*` 反向字段）、`response.*`（数值编码）、`situation.*`（event-fact 快照，subject/other 作用域）、`dim.*`（查询内置画像）。
+- **行动回环与循环防护**：
+  - 结果事实记录：`actors` = actor + targets（`intent:'intentional'`）、`perception` 由 outcome 派生、`payload` = outcome.payload 合并执行器 payload、`results` = `{ actionId, executor, sourceEventId, targetIds, resultKeys?, ...outcome.results, ...执行器 results }`、`relatedEventIds:[sourceEventId]`、`causality` 从源事件派生（root/parent/depth/chain）、`occurredAt` 游戏分钟。
+  - outcome 可感知时对同地点/可见候选调用 `perceiveEvent`，为实际感知者处理结构化 claim/deception 信念并调度后续待办（延迟 = 当前待办延迟 >0 ? 其值 : 30 分钟）。
+  - 默认防护常量（`types.ts`）：`MAX_CAUSAL_DEPTH = 3`（事件因果 depth 超过不再排期）、`MAX_CAUSAL_CHAIN = 8`（chain 长度达到不再排期）、`REACTION_COOLDOWN_MINUTES = 10`（同一 root 链内角色在该窗口内有 action 事实则跳过）；同角色同源事件或同 root 链已有待办时去重。
+- **执行器契约**：`InteractionActionExecutor = (context) => { status: 'wait' } | { status: 'cancel' } | { status: 'done', targetIds?, summary?, results?, payload?, narrate?, narrativeParams? }`。`context = { actionId, rule, pending, actorId, targetIds, primaryTargetId, sourceEvent, situation: SituationSnapshot, profile（主体基础画像）, targetProfiles, now, services }`；`services` 提供 `now/getPlayerId/getCharacter/getLocation/charactersAt/playerCanObserve/hasBelief/learnEvent/hasPending/scheduleReaction（经循环防护，可返回 null）`。内置 `wait_for_target`（等待全部目标同地点后完成/无目标取消）与 `share_information`（告知同地点一位不知情 NPC 并排期其反应）。领域插件经 `registerExecutor(id, fn)` 注册（重复 id 报错）。
+- **驱动**：监听 `game:time_advanced`（priority 100）与 `location:enter`；到期处理按 `dueAt + id` 排序；kernel 到期复用同一纯决策（`pending.actionId` 为 null 时采用 `recommended` 的 `{actionId,targetIds}`，否则用既定 actionId/targetIds）；单条异常隔离上报。待办存档 provider `interaction-system` `{ pending: PendingReaction[] }`（`PendingReaction = { id, characterId, sourceEventId, targetIds, situationType, dueAt, reactionDelayMinutes, actionId, rootEventId, causalDepth, createdAt }`）；resettable `plugin:interaction-system`。
+- **真实入口**：
+  - `interaction_attempt` 效果委托 `attempt`，支持 `target: "selected"` 把选中角色纳入 `targetIds` 与感知候选、以及结构化 claim/offer/threat/deception 参数；
+  - h-core 代表性触摸/亲吻指令（`touch_head/touch_breast/touch_buttocks/kiss`）经 `interaction_attempt` 记录事实/信念/待办/叙事，不直接写目标关系/知识/服从；
+  - `h-exposure` / `h-hidden` 写入 EventFact v2 后软调用 `interaction.ingest`；
+  - 即时接受判定仍以 `judge_check` 为唯一权威。
 
 ## 非目标
 
-- 不默认做真实时间无暂停模拟；
-- 不做全图全员全细节 tick；
-- 不做完整的认识论/真值维护系统（第一阶段允许最小信念/证据引用）；
-- 不在通用层伪造一套通用的「情绪/接受度」固定状态；
-- 不把玩家界面改成内部行动评分菜单。
+- 不默认做真实时间无暂停模拟；不做全图全员全细节 tick。
+- 不在通用 interaction 层固化 `/comfort/arousal/acceptance` 等响应 schema（响应状态模式归领域/响应系统）。
+- 不做完整关系字段（仇怨/恩义/consent/agreement/pair 共享事实/完整 NTR 视图枚举/UI）——由后续关系设计承接。
+- 不保留旧 `response.getOptions/choose` 兼容层；不重写 `judge_check` 即时接受判定；不改角色卡 NTR 字段语义。

@@ -542,6 +542,7 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 | | `negate`（可选） | true = 结果取负 |
 | `settle_favorability` | — | 好感度按 calcFavorability 公式（状态/能力/素质修正链）结算 |
 | `settle_trust` | — | 信赖度按 calcTrust 公式；上限 300 |
+| `interaction_attempt` | `kind/summary/observers?/targetIds?/difficulty?/reactionDelayMinutes?/intent?/facets?/payload?/claim?/offer?/threat?/deception?/target?` | 通用交互层外部行动尝试入口：记录 EventFact v2 → 感知/信念/排期待办；`target = "selected"` 把选中角色纳入目标；只记事实/信念/证据/待办/叙事，不直接写目标关系/知识/服从 |
 | `h_experience` | `expId` | 经验 ID（如 `"80"` = 对话经验，Experience.csv） |
 | | `value` | 增量（erArk CVE 效果的最后一个数字） |
 | `judge_check` | — | **loader 自动注入**（有 judge_base 时），不要手写；target 默认 = 指令目标 |
@@ -719,6 +720,9 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 | 精液追踪 | `selected.body_semen.{部位}.{索引}` | ✅ h-arousal 自动追踪 |
 | 事件/任务 | `quests/` 或 `events/` 下的 TOML | — |
 | 全局对话 | `conversations/` 下的 TOML | — |
+| 评价维度规则 | `definitions/evaluation.toml` | ✅ evaluation-system 提供 8 维默认 |
+| 响应状态规则 | `definitions/response.toml` | ✅ response-system 提供 `[state]` 默认 |
+| 交互规则包 | `definitions/interaction.toml`（schema v3） | ✅ interaction/ntr/h-exposure/evidence 默认层提供 |
 
 ## TOML 注意事项
 

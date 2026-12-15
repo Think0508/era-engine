@@ -23,7 +23,8 @@ import { evaluateUpgradeNeeds } from './upgrade-needs'
 import { geometricCost } from '../../core/xp-curve'
 import type { AbilityDef } from './types'
 import { registerDefinitionLoader, registerPostDefinitionValidator } from '../../core/definition-registry'
-import { loadAbilities, loadJuels, loadTalents, getAbilities } from './load'
+import { registerContextProvider } from '../../core/context-registry'
+import { loadAbilities, loadJuels, loadTalents, getAbilities, getTalents } from './load'
 import { onAbilityDefinitionsLoaded, onTalentDefinitionsLoaded } from './validate'
 import { settleJuelConversion } from './juel-settle'
 
@@ -147,6 +148,111 @@ export function onEnable(ctx: PluginContext): void {
       return effectiveMaxLevel(charId, abilityId, def, char)
     },
   })
+
+  // 注释：天赋/技术只读上下文目录（skill.<abilityId> / talent.<talentId>），
+  // 字段合法性按当前 mod 定义动态校验；评价/交互规则只按名引用，不硬编码具体技能。
+  ctx.api.register('talents', {
+    has: (charId: string, talentId: string): boolean => {
+      const char = entitySystem.get('character', charId) as any
+      return Boolean(char?.talents?.[talentId])
+    },
+    getLevel: (charId: string, talentId: string): number => {
+      const char = entitySystem.get('character', charId) as any
+      const raw = char?.talents?.[talentId]
+      return typeof raw === 'number' ? raw : raw ? 1 : 0
+    },
+    list: (charId: string): string[] => {
+      const char = entitySystem.get('character', charId) as any
+      const talents = char?.talents
+      if (!talents) return []
+      return Object.entries(talents)
+        .filter(([, value]) => Boolean(value))
+        .map(([id]) => id)
+        .sort()
+    },
+    // 评价公式点查询：formula 如 "evaluation.norm_conflict"；返回 plus/multiply 列表（按天赋等级缩放）
+    getModifiers: (
+      charId: string,
+      formula: string,
+      filter?: { facets?: string[] },
+    ): Array<{ plus?: number; multiply?: number }> => {
+      const char = entitySystem.get('character', charId) as any
+      const talents = char?.talents
+      if (!talents) return []
+      const defs = getTalents()
+      const facets = filter?.facets ?? []
+      const result: Array<{ plus?: number; multiply?: number }> = []
+      for (const [talentId, rawLevel] of Object.entries(talents)) {
+        const level = typeof rawLevel === 'number' ? rawLevel : rawLevel ? 1 : 0
+        if (level <= 0) continue
+        const def = defs[talentId]
+        if (!def?.modifiers) continue
+        for (const modifier of def.modifiers) {
+          if (modifier.formula !== formula) continue
+          if (modifier.when_tag || modifier.when_type || modifier.when_ability || modifier.condition) continue
+          if (modifier.when_facet && !facets.includes(modifier.when_facet)) continue
+          if (
+            modifier.when_facets_any &&
+            !modifier.when_facets_any.some(facet => facets.includes(facet))
+          ) {
+            continue
+          }
+          const entry: { plus?: number; multiply?: number } = {}
+          if (typeof modifier.plus === 'number') entry.plus = modifier.plus * level
+          if (typeof modifier.multiply === 'number') entry.multiply = modifier.multiply * level
+          if (entry.plus !== undefined || entry.multiply !== undefined) result.push(entry)
+        }
+      }
+      return result
+    },
+  })
+
+  registerContextProvider(
+    'skill',
+    () => null,
+    {
+      validateField: field => Object.prototype.hasOwnProperty.call(getAbilities(), field),
+      describeField: field => {
+        const def = getAbilities()[field]
+        if (!def) return null
+        return {
+          label: def.name ?? field,
+          min: 0,
+          ...(typeof def.max_level === 'number' && def.max_level > 0 ? { max: def.max_level } : {}),
+        }
+      },
+      resolveField: (request, field) => {
+        if (!Object.prototype.hasOwnProperty.call(getAbilities(), field)) return null
+        const char = entitySystem.get('character', request.subjectId) as any
+        const level = char?.abilities?.[field]?.level
+        return typeof level === 'number' && Number.isFinite(level) ? level : 0
+      },
+    },
+  )
+
+  registerContextProvider(
+    'talent',
+    () => null,
+    {
+      validateField: field => Object.prototype.hasOwnProperty.call(getTalents(), field),
+      describeField: field => {
+        const def = getTalents()[field]
+        if (!def) return null
+        return {
+          label: def.name ?? field,
+          min: 0,
+          max: typeof def.max === 'number' && def.max > 0 ? def.max : 1,
+        }
+      },
+      resolveField: (request, field) => {
+        if (!Object.prototype.hasOwnProperty.call(getTalents(), field)) return null
+        const char = entitySystem.get('character', request.subjectId) as any
+        const raw = char?.talents?.[field]
+        if (typeof raw === 'number' && Number.isFinite(raw)) return raw
+        return raw ? 1 : 0
+      },
+    },
+  )
 }
 
 // 注释：角色性别归一（本引擎 1=男 2=女；erArk sex 0=男 1=女）——sex_need 匹配用

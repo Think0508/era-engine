@@ -1,14 +1,20 @@
 import type { InteractionActionExecutor } from './types'
 
 /**
- * 通用内置执行器：等待与目标同场景后完成。领域行动（问清楚、对质等）用数据定义
+ * 通用内置执行器：等待与全部目标同场景后完成。领域行动（问清楚、对质等）用数据定义
  * 的 label/评分选择它，不在内核里判断行动语义。
  */
-export const waitForTarget: InteractionActionExecutor = ({ actorId, targetId, services }) => {
-  if (targetId === null) return { status: 'cancel' }
-  if (!services.getCharacter(actorId) || !services.getCharacter(targetId)) return { status: 'cancel' }
-  if (services.getLocation(actorId) !== services.getLocation(targetId)) return { status: 'wait' }
-  return { status: 'done', targetId }
+export const waitForTarget: InteractionActionExecutor = ({ actorId, targetIds, services }) => {
+  if (targetIds.length === 0) return { status: 'cancel' }
+  if (!services.getCharacter(actorId)) return { status: 'cancel' }
+  for (const targetId of targetIds) {
+    if (!services.getCharacter(targetId)) return { status: 'cancel' }
+  }
+  const actorLocation = services.getLocation(actorId)
+  if (actorLocation === null) return { status: 'wait' }
+  const allSameLocation = targetIds.every(targetId => services.getLocation(targetId) === actorLocation)
+  if (!allSameLocation) return { status: 'wait' }
+  return { status: 'done', targetIds: [...targetIds] }
 }
 
 /**
@@ -24,7 +30,7 @@ export const shareInformation: InteractionActionExecutor = ({ pending, actorId, 
     .find(id =>
       id !== actorId
       && id !== playerId
-      && id !== pending.counterpartId
+      && !pending.targetIds.includes(id)
       && !services.hasBelief(pending.sourceEventId, id)
       && !services.hasPending(id, pending.sourceEventId),
     )
@@ -35,12 +41,15 @@ export const shareInformation: InteractionActionExecutor = ({ pending, actorId, 
   services.scheduleReaction({
     characterId: recipientId,
     sourceEventId: pending.sourceEventId,
-    counterpartId: pending.counterpartId,
+    targetIds: [...pending.targetIds],
+    situationType: pending.situationType,
     dueAt: now + pending.reactionDelayMinutes,
     reactionDelayMinutes: pending.reactionDelayMinutes,
+    rootEventId: pending.rootEventId,
+    causalDepth: pending.causalDepth,
     createdAt: now,
   })
-  return { status: 'done', targetId: recipientId, results: { recipientId } }
+  return { status: 'done', targetIds: [recipientId], results: { recipientId } }
 }
 
 export const BUILTIN_EXECUTORS: Readonly<Record<string, InteractionActionExecutor>> = {

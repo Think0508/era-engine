@@ -1,9 +1,11 @@
 import { createLoadMerged, parseFile } from '../../core/mod-parse/shared'
 import { getDefinition } from '../../core/definition-registry'
 import type { RawTomlMap } from '../../core/mod-types'
-import type { DimensionRule, EvaluationDefinitions } from './types'
+import { compileScopedCondition } from '../../core/condition-engine'
+import type { DimensionRule, EvaluationDefinitions, EvaluationScoreModifier } from './types'
 
-const RULE_KEYS = ['label', 'base', 'facets', 'traits', 'context', 'agency'] as const
+const RULE_KEYS = ['label', 'base', 'facets', 'traits', 'context', 'agency', 'modifiers'] as const
+const MODIFIER_KEYS = ['when', 'add', 'mul'] as const
 const AGENCY_BOOLEAN_KEYS = [
   'couldPrevent',
   'couldLeave',
@@ -91,6 +93,58 @@ function parseContextTable(
   return result
 }
 
+function parseModifiers(value: unknown, fieldPath: string): EvaluationScoreModifier[] | undefined {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error(`evaluation.toml: ${fieldPath} 必须是非空数组`)
+  }
+  const result: EvaluationScoreModifier[] = []
+  for (let i = 0; i < value.length; i++) {
+    const raw = value[i]
+    const itemPath = `${fieldPath}[${i}]`
+    if (!isPlainObject(raw)) {
+      throw new Error(`evaluation.toml: ${itemPath} 必须是表（对象）`)
+    }
+    for (const key of Object.keys(raw)) {
+      if (!(MODIFIER_KEYS as readonly string[]).includes(key)) {
+        throw new Error(
+          `evaluation.toml: ${itemPath} 含未知字段 '${key}'（仅支持 ${MODIFIER_KEYS.join('/')}）`,
+        )
+      }
+    }
+    const modifier: EvaluationScoreModifier = {}
+    if (raw.when !== undefined) {
+      if (typeof raw.when !== 'string' || raw.when.trim() === '') {
+        throw new Error(`evaluation.toml: ${itemPath}.when 必须是非空字符串`)
+      }
+      try {
+        compileScopedCondition(raw.when.trim())
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err)
+        throw new Error(`evaluation.toml: ${itemPath}.when 非法：${reason}`, { cause: err })
+      }
+      modifier.when = raw.when.trim()
+    }
+    if (raw.add !== undefined) {
+      if (!isFiniteNumber(raw.add)) {
+        throw new Error(`evaluation.toml: ${itemPath}.add 必须是有限数字`)
+      }
+      modifier.add = raw.add
+    }
+    if (raw.mul !== undefined) {
+      if (!isFiniteNumber(raw.mul) || raw.mul < 0) {
+        throw new Error(`evaluation.toml: ${itemPath}.mul 必须是非负有限数字`)
+      }
+      modifier.mul = raw.mul
+    }
+    if (modifier.add === undefined && modifier.mul === undefined) {
+      throw new Error(`evaluation.toml: ${itemPath} 必须至少写 add 或 mul 之一`)
+    }
+    result.push(modifier)
+  }
+  return result
+}
+
 export function loadEvaluationDefinitions(rawTomlMap: RawTomlMap, modName: string): EvaluationDefinitions {
   validateRawDimensions(rawTomlMap, modName)
   const loadMerged = createLoadMerged(rawTomlMap, modName)
@@ -144,6 +198,8 @@ export function loadEvaluationDefinitions(rawTomlMap: RawTomlMap, modName: strin
       AGENCY_BOOLEAN_KEYS,
     )
     if (agency) rule.agency = agency
+    const modifiers = parseModifiers(rawRule.modifiers, `${ownerPath}.modifiers`)
+    if (modifiers) rule.modifiers = modifiers
 
     dimensions[dimId] = rule
   }

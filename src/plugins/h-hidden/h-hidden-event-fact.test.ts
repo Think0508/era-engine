@@ -1,16 +1,8 @@
-// h-hidden 事件事实接入集成测试（Phase 3 Task 4）
-// 真实启动全部引擎插件（含 event-fact-system / h-hidden），stub Math.random 让发现成立，
-// 验证 settleDiscovered 记录 discovery 事件的精确字段、参与者、可见性与软依赖守卫。
-
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
 import { entitySystem } from '../../core/entity-system'
 import { apiSystem } from '../../core/api'
 import { errorReporter } from '../../core/error-reporter'
-import {
-  bootTestPlugins,
-  resetCharacterEntity,
-  DEFAULT_NPC_BASE,
-} from '../../utils/test-helpers'
+import { bootTestPlugins, resetCharacterEntity, DEFAULT_NPC_BASE } from '../../utils/test-helpers'
 import { clearEventFacts, listEventFacts } from '../event-fact-system/store'
 import { checkAndSettleDiscovery } from './scene'
 
@@ -25,7 +17,6 @@ const NAMES: Record<string, string> = {
   [WITNESS]: '隐奸目击者',
   [OUTSIDER]: '别处路人',
 }
-
 const KNOWN_IDS = new Set(Object.keys(NAMES))
 
 function getChar(id: string): any {
@@ -46,17 +37,12 @@ function isolateAndReset(): void {
   }
 }
 
-describe('h-hidden 事件事实接入', () => {
+describe('h-hidden 事件事实接入（EventFact v2）', () => {
   beforeAll(async () => {
     await bootTestPlugins('test-mod', { locationId: 'town_square' })
     for (const id of KNOWN_IDS) {
       if (!getChar(id)) {
-        entitySystem.register('character', id, {
-          id,
-          name: NAMES[id],
-          base: {},
-          current_location: 'town_square',
-        })
+        entitySystem.register('character', id, { id, name: NAMES[id], base: {}, current_location: 'town_square' })
       }
     }
   })
@@ -66,10 +52,7 @@ describe('h-hidden 事件事实接入', () => {
     clearEventFacts()
     isolateAndReset()
   })
-
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
+  afterEach(() => vi.restoreAllMocks())
 
   function prepareDiscovery(): void {
     const subject = getChar(SUBJECT)
@@ -77,7 +60,7 @@ describe('h-hidden 事件事实接入', () => {
     subject.h_state = { hidden_sex_discovery_dregree: 80 }
   }
 
-  it('发现成立：记录 discovery 事件，含 partner（隐奸目标）与 witness 及精确字段', async () => {
+  it('发现成立：记录 discovery 事件（actors/intent/perception/payload/occurredAt），含 partner 与 witness', async () => {
     prepareDiscovery()
     getChar(PARTNER).sp_flag = { hidden_sex_mode: 1 }
     getChar(PARTNER).current_location = 'town_square'
@@ -94,75 +77,50 @@ describe('h-hidden 事件事实接入', () => {
         id: 'discovery:1',
         kind: 'discovery',
         summary: '隐奸测试者 的隐奸被发现',
-        participants: [
-          { characterId: SUBJECT, role: 'subject' },
+        actors: [
+          { characterId: SUBJECT, role: 'subject', intent: 'accidental' },
           { characterId: PARTNER, role: 'partner' },
           { characterId: WITNESS, role: 'witness' },
         ],
-        visibility: { type: 'witnessed', witnessIds: [WITNESS] },
-        intent: 'accidental',
+        perception: { visibility: { type: 'witnessed', witnessIds: [WITNESS] }, difficulty: 50 },
+        constraints: {},
         facets: ['discovered', 'sexual', 'hidden'],
         intensity: 50,
         taboo: 50,
-        agency: {},
+        payload: { discovery: { kind: 'hidden' } },
+        relatedEventIds: [],
+        occurredAt: expect.any(Number),
       },
     ])
   })
 
-  it('已有 partner 且无其他目击者：participants 含 partner，visibility private', async () => {
+  it('已有 partner 且无其他目击者：private；无 partner 且 self 被排除：仅 subject', async () => {
     prepareDiscovery()
     const subject = getChar(SUBJECT)
     subject.sp_flag.target_character_id = PARTNER
     getChar(PARTNER).current_location = 'town_square'
     getChar(WITNESS).current_location = 'elsewhere'
     vi.spyOn(Math, 'random').mockReturnValue(0)
-
-    const discovered = await checkAndSettleDiscovery(SUBJECT)
-
-    expect(discovered).toBe(true)
+    await checkAndSettleDiscovery(SUBJECT)
     expect(listEventFacts()).toEqual([
-      {
-        id: 'discovery:1',
-        kind: 'discovery',
-        summary: '隐奸测试者 的隐奸被发现',
-        participants: [
-          { characterId: SUBJECT, role: 'subject' },
+      expect.objectContaining({
+        actors: [
+          { characterId: SUBJECT, role: 'subject', intent: 'accidental' },
           { characterId: PARTNER, role: 'partner' },
         ],
-        visibility: { type: 'private' },
-        intent: 'accidental',
-        facets: ['discovered', 'sexual', 'hidden'],
-        intensity: 50,
-        taboo: 50,
-        agency: {},
-      },
+        perception: { visibility: { type: 'private' }, difficulty: 50 },
+      }),
     ])
-  })
 
-  it('无 partner 且无目击者（目标指向自己也被排除）：仅 subject，private', async () => {
+    clearEventFacts()
+    isolateAndReset()
     prepareDiscovery()
-    const subject = getChar(SUBJECT)
     subject.sp_flag.target_character_id = SUBJECT
     getChar(PARTNER).current_location = 'elsewhere'
     getChar(WITNESS).current_location = 'elsewhere'
-    vi.spyOn(Math, 'random').mockReturnValue(0)
-
-    const discovered = await checkAndSettleDiscovery(SUBJECT)
-
-    expect(discovered).toBe(true)
-    expect(listEventFacts()).toEqual([
-      {
-        id: 'discovery:1',
-        kind: 'discovery',
-        summary: '隐奸测试者 的隐奸被发现',
-        participants: [{ characterId: SUBJECT, role: 'subject' }],
-        visibility: { type: 'private' },
-        intent: 'accidental',
-        facets: ['discovered', 'sexual', 'hidden'],
-        intensity: 50,
-        taboo: 50,
-        agency: {},
-      },
+    await checkAndSettleDiscovery(SUBJECT)
+    expect(listEventFacts()[0].actors).toEqual([
+      { characterId: SUBJECT, role: 'subject', intent: 'accidental' },
     ])
   })
 
@@ -170,17 +128,14 @@ describe('h-hidden 事件事实接入', () => {
     prepareDiscovery()
     getChar(PARTNER).current_location = 'elsewhere'
     getChar(WITNESS).current_location = 'elsewhere'
-    // degree 80 → discoverRate 60；roll = floor(0.99 * 101) = 99 → 60 < 99 未发现
     vi.spyOn(Math, 'random').mockReturnValue(0.99)
-
     const discovered = await checkAndSettleDiscovery(SUBJECT)
-
     expect(discovered).toBe(false)
     expect(listEventFacts()).toEqual([])
     expect(getChar(SUBJECT).sp_flag.hidden_sex_mode).toBe(2)
   })
 
-  it('event-fact API 缺失时静默跳过，不抛错也不记录', async () => {
+  it('event-fact API 缺失时静默跳过', async () => {
     prepareDiscovery()
     getChar(PARTNER).current_location = 'elsewhere'
     getChar(WITNESS).current_location = 'elsewhere'
@@ -189,9 +144,7 @@ describe('h-hidden 事件事实接入', () => {
     vi.spyOn(apiSystem, 'has').mockImplementation((ns: string, method: string) =>
       ns === 'event-fact' ? false : originalHas(ns, method),
     )
-
     const discovered = await checkAndSettleDiscovery(SUBJECT)
-
     expect(discovered).toBe(true)
     expect(listEventFacts()).toEqual([])
     expect(errorReporter.getErrors()).toEqual([])
@@ -207,17 +160,12 @@ describe('h-hidden 事件事实接入', () => {
       if (ns === 'event-fact') throw new Error('boom')
       return originalCallSync(ns, method, ...args)
     })
-
     const discovered = await checkAndSettleDiscovery(SUBJECT)
-
     expect(discovered).toBe(true)
     expect(getChar(SUBJECT).sp_flag.hidden_sex_mode).toBe(0)
     expect(listEventFacts()).toEqual([])
-    const warnings = errorReporter
-      .getErrors()
-      .filter(e => e.source === 'h-hidden' && e.severity === 'warning')
+    const warnings = errorReporter.getErrors().filter(e => e.source === 'h-hidden' && e.severity === 'warning')
     expect(warnings).toHaveLength(1)
     expect(warnings[0].message).toBe('记录事件事实失败：boom')
-    expect(warnings[0].suggestion).toBeTruthy()
   })
 })

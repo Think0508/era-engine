@@ -1,10 +1,29 @@
 import type { PluginContext } from '../../core/types'
+import { apiSystem } from '../../core/api'
 import { registerDefinitionLoader } from '../../core/definition-registry'
-import { resolveContextProvider } from '../../core/context-registry'
+import { compileScopedCondition } from '../../core/condition-engine'
+import { createInputScope, type InputScope } from '../../core/query-scope'
 import type { EventFact } from '../event-fact-system/types'
-import { deriveEvaluation } from './derive'
+import {
+  SITUATION_TYPES,
+  createSituationSnapshot,
+  type SituationRef,
+  type SituationSnapshot,
+  type SituationType,
+} from '../event-fact-system/situation'
+import { resolveSituationField } from '../event-fact-system/situation-fields'
+import {
+  deriveEvaluation,
+  type TalentModifierLookup,
+  type TalentModifierValue,
+} from './derive'
 import { getEvaluationDefinitions, loadEvaluationDefinitions } from './load'
-import type { EvaluationDefinitions, EvaluationProfile } from './types'
+import type {
+  EvaluationDefinitions,
+  EvaluationProfile,
+  EvaluationResult,
+  EvaluationSubject,
+} from './types'
 
 interface EventFactApi {
   get: (id: string) => EventFact | null
@@ -21,55 +40,95 @@ function requireId(value: unknown, label: string): string {
   return value.trim()
 }
 
+function isProviderConditionRef(ref: string): boolean {
+  return !(
+    ref.startsWith('situation.') ||
+    ref.startsWith('dim.') ||
+    ref.startsWith('trait.')
+  )
+}
+
 function referencedContextKeys(definitions: EvaluationDefinitions): string[] {
   const keys = new Set<string>()
   for (const rule of Object.values(definitions.dimensions)) {
     for (const key of Object.keys(rule.context ?? {})) keys.add(key)
+    for (const modifier of rule.modifiers ?? []) {
+      if (!modifier.when) continue
+      for (const ref of compileScopedCondition(modifier.when).references) {
+        if (isProviderConditionRef(ref)) keys.add(ref)
+      }
+    }
   }
   return [...keys]
 }
 
-function resolveContextValues(
-  event: EventFact,
+function parseSituation(raw: unknown): SituationRef {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    throw new Error('evaluation.evaluate: situation 必须是对象')
+  }
+  const obj = raw as Record<string, unknown>
+  const type = obj.type
+  if (typeof type !== 'string' || !(SITUATION_TYPES as readonly string[]).includes(type)) {
+    throw new Error(
+      `evaluation.evaluate: situation.type '${String(type)}' 不支持（仅支持 ${SITUATION_TYPES.join('/')}）`,
+    )
+  }
+  if (typeof obj.eventId !== 'string' || obj.eventId.trim() === '') {
+    throw new Error('evaluation.evaluate: situation.eventId 必须是非空字符串')
+  }
+  return { type: type as SituationType, eventId: obj.eventId.trim() }
+}
+
+function parseCounterpartIds(raw: unknown, characterId: string): string[] | undefined {
+  if (raw === undefined) return undefined
+  if (!Array.isArray(raw)) {
+    throw new Error('evaluation.evaluate: counterpartIds 必须是字符串数组')
+  }
+  const result: string[] = []
+  for (let i = 0; i < raw.length; i++) {
+    if (typeof raw[i] !== 'string' || raw[i].trim() === '') {
+      throw new Error(`evaluation.evaluate: counterpartIds[${i}] 必须是非空字符串`)
+    }
+    const id = raw[i].trim()
+    if (id === characterId) {
+      throw new Error('evaluation.evaluate: counterpartId 不能与 characterId 相同')
+    }
+    if (!result.includes(id)) result.push(id)
+  }
+  return result
+}
+
+function createEvaluationScope(
+  snapshot: SituationSnapshot,
   characterId: string,
   counterpartId: string | null,
-  definitions: EvaluationDefinitions,
-): Record<string, number> {
-  const values: Record<string, number> = {}
-  const cache = new Map<string, Record<string, number> | null>()
-
-  for (const key of referencedContextKeys(definitions)) {
-    const dot = key.indexOf('.')
-    if (dot <= 0 || dot === key.length - 1) {
-      throw new Error(`evaluation: 非法上下文键 '${key}'`)
-    }
-    const providerId = key.slice(0, dot)
-    const field = key.slice(dot + 1)
-
-    let providerValues: Record<string, number> | null
-    if (cache.has(providerId)) {
-      providerValues = cache.get(providerId) ?? null
-    } else {
-      try {
-        providerValues = resolveContextProvider(providerId, {
+  trait: TraitApi,
+): InputScope {
+  return createInputScope({
+    request: { subjectId: characterId, otherId: counterpartId, situation: snapshot },
+    errorPrefix: 'evaluation',
+    builtin: path => {
+      if (path.startsWith('situation.')) {
+        const resolved = resolveSituationField(snapshot, path.slice('situation.'.length), {
           subjectId: characterId,
           otherId: counterpartId,
-          situation: event,
         })
-      } catch (err) {
-        throw new Error(
-          `evaluation: 上下文提供者 '${providerId}' 执行失败：${err instanceof Error ? err.message : String(err)}`,
-        )
+        return resolved.found ? { found: true, value: resolved.value } : { found: false }
       }
-      cache.set(providerId, providerValues)
-    }
-
-    if (providerValues && Object.prototype.hasOwnProperty.call(providerValues, field)) {
-      values[key] = providerValues[field]
-    }
-  }
-
-  return values
+      if (path.startsWith('trait.')) {
+        const role = path.slice('trait.'.length)
+        if (!role) return { found: false }
+        const value = trait.get(characterId, role)
+        if (value === null) return { found: false }
+        if (typeof value !== 'number' || !Number.isFinite(value)) {
+          throw new Error(`evaluation: 语义角色 '${role}' 的读取值不是有限数字`)
+        }
+        return { found: true, value }
+      }
+      if (path.startsWith('dim.')) return { found: false }
+      return undefined
+    },
+  })
 }
 
 export function onLoad(_ctx: PluginContext): void {
@@ -85,36 +144,68 @@ export function onEnable(ctx: PluginContext): void {
   const trait = ctx.api.bindSync<TraitApi>('trait')
 
   ctx.api.register('evaluation', {
-    evaluate: (eventId: string, characterId: string, counterpartId?: string): EvaluationProfile => {
-      const normalizedEventId = requireId(eventId, 'eventId')
-      const normalizedCharId = requireId(characterId, 'characterId')
-      let providedCounterpart: string | undefined
-      if (counterpartId !== undefined) {
-        providedCounterpart = requireId(counterpartId, 'counterpartId')
-        if (providedCounterpart === normalizedCharId) {
-          throw new Error('evaluation.evaluate: counterpartId 不能与 characterId 相同')
-        }
+    evaluate: (rawSubject: EvaluationSubject): EvaluationResult => {
+      if (typeof rawSubject !== 'object' || rawSubject === null || Array.isArray(rawSubject)) {
+        throw new Error('evaluation.evaluate: subject 必须是对象')
       }
+      const subjectRecord = rawSubject as unknown as Record<string, unknown>
+      const situation = parseSituation(subjectRecord.situation)
+      const characterId = requireId(subjectRecord.characterId, 'characterId')
+      const providedCounterparts = parseCounterpartIds(subjectRecord.counterpartIds, characterId)
 
-      const event = eventFact.get(normalizedEventId)
+      const event = eventFact.get(situation.eventId)
       if (!event) {
-        throw new Error(`evaluation.evaluate: 事件 '${normalizedEventId}' 不存在`)
+        throw new Error(`evaluation.evaluate: 事件 '${situation.eventId}' 不存在`)
+      }
+      const snapshot = createSituationSnapshot(event, situation.type)
+
+      let counterparts: Array<string | null>
+      if (providedCounterparts !== undefined) {
+        counterparts = providedCounterparts.length === 0 ? [null] : providedCounterparts
+      } else {
+        const derived: string[] = []
+        for (const actor of snapshot.actors) {
+          if (actor.characterId === characterId) continue
+          if (!derived.includes(actor.characterId)) derived.push(actor.characterId)
+        }
+        counterparts = derived.length === 0 ? [null] : derived
       }
 
       const definitions = getEvaluationDefinitions()
-      const counterpart = providedCounterpart
-        ?? event.participants.find(participant => participant.characterId !== normalizedCharId)?.characterId
-        ?? null
-      const contextValues = resolveContextValues(event, normalizedCharId, counterpart, definitions)
+      const contextKeys = referencedContextKeys(definitions)
+      const profiles: EvaluationProfile[] = []
 
-      return deriveEvaluation(
-        event,
-        normalizedCharId,
-        counterpart,
-        definitions,
-        (id, role) => trait.get(id, role),
-        contextValues,
-      )
+      for (const counterpartId of counterparts) {
+        const scope = createEvaluationScope(snapshot, characterId, counterpartId, trait)
+        const contextValues: Record<string, number> = {}
+        for (const key of contextKeys) {
+          const resolved = scope.resolveNumber(key)
+          if (resolved.found && typeof resolved.value === 'number') {
+            contextValues[key] = resolved.value
+          }
+        }
+        const talentLookup: TalentModifierLookup | undefined = apiSystem.has('talents', 'getModifiers')
+          ? dimensionId => apiSystem.callSync(
+              'talents',
+              'getModifiers',
+              characterId,
+              `evaluation.${dimensionId}`,
+              { facets: snapshot.facets },
+            ) as TalentModifierValue[]
+          : undefined
+        profiles.push(deriveEvaluation({
+          snapshot,
+          charId: characterId,
+          counterpartId,
+          definitions,
+          readTrait: (id, role) => trait.get(id, role),
+          contextValues,
+          resolveCondition: path => scope.resolveValue(path),
+          getTalentModifiers: talentLookup,
+        }))
+      }
+
+      return { situation, characterId, profiles }
     },
   })
 }

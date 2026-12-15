@@ -1,22 +1,20 @@
 // h-exposure 事件事实接入（event-fact-system 软依赖）
 // 职责：把暴露模式设置（exposure_set_level）与暴露被发现（exposure_discovered）
-// 记录为通用事件事实，供 observation/evaluation/response 等下游消费。
+// 记录为 EventFact v2（actors/intent/perception/payload），并经 interaction.ingest 可选入队。
 // 软依赖守卫：event-fact API 缺失时静默跳过；记录失败上报 warning，不影响露出主流程。
 
 import { apiSystem } from '../../core/api'
 import { entitySystem } from '../../core/entity-system'
 import { errorReporter } from '../../core/error-reporter'
+import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
 
 const SOURCE = 'h-exposure'
 
-interface ExposureParticipant {
+interface ExposureActor {
   characterId: string
   role: string
+  intent?: 'intentional' | 'accidental'
 }
-
-type ExposureVisibility =
-  | { type: 'private' }
-  | { type: 'witnessed'; witnessIds: string[] }
 
 function hasEventFactApi(): boolean {
   return apiSystem.has('event-fact', 'record') && apiSystem.has('event-fact', 'nextId')
@@ -52,17 +50,33 @@ function collectWitnessIds(ch: any, partnerId: string | null): string[] {
   return witnessIds
 }
 
-function buildParticipants(
+function buildActors(
   ch: any,
   partnerId: string | null,
   witnessIds: string[],
-): ExposureParticipant[] {
-  const participants: ExposureParticipant[] = [{ characterId: ch.id, role: 'subject' }]
-  if (partnerId) participants.push({ characterId: partnerId, role: 'partner' })
+  intent: 'intentional' | 'accidental',
+): ExposureActor[] {
+  const actors: ExposureActor[] = [{ characterId: ch.id, role: 'subject', intent }]
+  if (partnerId) actors.push({ characterId: partnerId, role: 'partner' })
   for (const witnessId of witnessIds) {
-    participants.push({ characterId: witnessId, role: 'witness' })
+    actors.push({ characterId: witnessId, role: 'witness' })
   }
-  return participants
+  return actors
+}
+
+function ingestIfAvailable(eventId: string): void {
+  if (!apiSystem.has('interaction', 'ingest')) return
+  try {
+    apiSystem.callSync('interaction', 'ingest', { eventId })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    errorReporter.report({
+      source: SOURCE,
+      severity: 'warning',
+      message: `事件事实入队交互失败：${message}`,
+      suggestion: '检查 interaction-system / observation-system 是否正常启用；失败不影响露出主流程',
+    })
+  }
 }
 
 // 注释：exposure_set_level 暴露模式设置（level >= 1）
@@ -75,21 +89,23 @@ export function recordExposureSetLevelEvent(charId: string, level: number): void
     const witnessIds = collectWitnessIds(ch, partnerId)
     const facets = ['exposure', 'sexual']
     if (level >= 3) facets.push('public_exposure')
-    const visibility: ExposureVisibility = level >= 3 && witnessIds.length > 0
-      ? { type: 'witnessed', witnessIds: [...witnessIds] }
-      : { type: 'private' }
+    const visibility = level >= 3 && witnessIds.length > 0
+      ? { type: 'witnessed' as const, witnessIds: [...witnessIds] }
+      : { type: 'private' as const }
     const id = apiSystem.callSync('event-fact', 'nextId', 'exposure') as string
     apiSystem.callSync('event-fact', 'record', {
       id,
       kind: 'exposure',
       summary: `${ch.name ?? charId} 进入露出模式 ${level}`,
-      participants: buildParticipants(ch, partnerId, witnessIds),
-      visibility,
-      intent: 'intentional',
+      actors: buildActors(ch, partnerId, witnessIds, 'intentional'),
+      perception: { visibility, difficulty: 50 },
       facets,
       intensity: Math.min(100, level * 20),
       taboo: Math.min(100, level * 15),
+      payload: { exposure: { level } },
+      occurredAt: gameTimeToTotalMinutes(gameContext.getContext().time),
     })
+    ingestIfAvailable(id)
   } catch (error) {
     reportEventFactFailure(error)
   }
@@ -106,21 +122,23 @@ export function recordExposureDiscoveredEvent(charId: string): void {
     const witnessIds = collectWitnessIds(ch, partnerId)
     const facets = ['exposure', 'sexual', 'discovered']
     if (level >= 3) facets.push('public_exposure')
-    const visibility: ExposureVisibility = witnessIds.length > 0
-      ? { type: 'witnessed', witnessIds: [...witnessIds] }
-      : { type: 'private' }
+    const visibility = witnessIds.length > 0
+      ? { type: 'witnessed' as const, witnessIds: [...witnessIds] }
+      : { type: 'private' as const }
     const id = apiSystem.callSync('event-fact', 'nextId', 'discovery') as string
     apiSystem.callSync('event-fact', 'record', {
       id,
       kind: 'discovery',
       summary: `${ch.name ?? charId} 的露出被发现`,
-      participants: buildParticipants(ch, partnerId, witnessIds),
-      visibility,
-      intent: 'accidental',
+      actors: buildActors(ch, partnerId, witnessIds, 'accidental'),
+      perception: { visibility, difficulty: 50 },
       facets,
       intensity: 50,
       taboo: 50,
+      payload: { discovery: { level } },
+      occurredAt: gameTimeToTotalMinutes(gameContext.getContext().time),
     })
+    ingestIfAvailable(id)
   } catch (error) {
     reportEventFactFailure(error)
   }

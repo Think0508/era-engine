@@ -38,12 +38,12 @@
 
 ## 事件事实接入（可选）
 
-`settleDiscovered(charId)` 末尾调用 `recordHiddenDiscoveryEvent(charId)`，把被发现写入 `event-fact-system`（不新增硬依赖）：
+`settleDiscovered(charId)` 末尾调用 `recordHiddenDiscoveryEvent(charId)`，把被发现写入 `event-fact-system`（EventFact v2，不新增硬依赖），并在 interaction API 可用时软调用 `interaction.ingest` 入队：
 
-- 事件：`kind: 'discovery'`，`id` 前缀 `discovery`（`nextId`），`summary: '<name ?? id> 的隐奸被发现'`，`intent: 'accidental'`，`facets: ['discovered','sexual','hidden']`，`intensity: 50`，`taboo: 50`。
-- 参与者：`subject`（本人）、`partner`（`sp_flag.target_character_id`，非空且非本人时）、`witness`（同地点除本人/partner 外角色，去重）；`visibility`：有 witness → `{ type: 'witnessed', witnessIds }`，否则 `{ type: 'private' }`。
-- 软依赖守卫：`apiSystem.has('event-fact','record') && apiSystem.has('event-fact','nextId')` 不满足时静默跳过；存在但记录失败时 `errorReporter.report` 上报 `source: 'h-hidden'`、`severity: 'warning'`、`message: '记录事件事实失败：...'` 并附 suggestion，不抛出、不阻断发现流程。
-- 仅写 event-fact store，不改角色实体字段。
+- 事件：`kind:'discovery'`，id 前缀 `discovery`，`summary:'<name ?? id> 的隐奸被发现'`，`facets: ['discovered','sexual','hidden']`，`intensity:50`，`taboo:50`，`payload: { discovery: { kind: 'hidden' } }`，`occurredAt` 当前游戏总分钟。
+- actors：`{ characterId: 本人, role:'subject', intent:'accidental' }`、partner（`sp_flag.target_character_id`，非空且非本人）`role:'partner'`、witness（同地点除本人/partner 外角色，去重）`role:'witness'`。
+- perception：`{ visibility, difficulty: 50 }`；有 witness → witnessed(witnessIds)，否则 private。
+- 软依赖守卫：`apiSystem.has('event-fact','record') && apiSystem.has('event-fact','nextId')` 不满足时静默跳过；记录失败上报 `source:'h-hidden'` / `severity:'warning'` / `message:'记录事件事实失败：...'`；ingest 失败上报 `事件事实入队交互失败：...`；不抛出、不阻断发现流程；仅写 event-fact/命题/待办，不改角色实体字段。
 
 ## 与 h-exposure 的关系
 

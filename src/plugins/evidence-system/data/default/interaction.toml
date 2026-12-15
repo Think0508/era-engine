@@ -1,0 +1,127 @@
+# evidence-system 域默认规则包（schema v3）
+# 威胁/胁迫、把柄（leverage 由 evidence + 信念派生）与欺骗/主张反应；
+# 行动 id 使用 threat_* / leverage_* / deception_* 前缀，mod 可覆盖。
+
+schema_version = 3
+
+[rule_packs.threat]
+label = "威胁/胁迫反应"
+situations = ["threat", "event"]
+match = { facets_any = ["threat", "coercion"] }
+
+[rule_packs.threat.actions.threat_defy]
+label = "当面拒绝/对质"
+executor = "wait_for_target"
+base = 0
+threshold = 30
+dimensions = { threat_loss = 0.3, agency = 0.25, norm_conflict = 0.15 }
+traits = { courage = 0.3, resolve = 0.2, self_esteem = 0.15 }
+considerations = [
+  { source = "leverage.incomingTotal", weight = -30 },
+]
+result_keys = ["threat_defied"]
+narrative_event = "interaction:reaction"
+
+[rule_packs.threat.actions.threat_seek_help]
+label = "找人商量/揭发"
+executor = "share_information"
+base = 0
+threshold = 25
+dimensions = { threat_loss = 0.2, attachment_love = 0.15, social_face = 0.1 }
+traits = { self_control = 0.25, intelligence = 0.2 }
+result_keys = ["threat_help_sought"]
+narrative_event = "interaction:reaction"
+
+[rule_packs.threat.actions.threat_comply]
+label = "暂时妥协"
+executor = "wait_for_target"
+base = 10
+threshold = 30
+dimensions = { threat_loss = 0.35, agency = -0.2, social_face = 0.1 }
+traits = { self_control = 0.15 }
+considerations = [
+  { source = "leverage.incomingTotal", weight = 50 },
+]
+modifiers = [
+  { when = "leverage.incomingTotal >= 60", add = 15 },
+]
+result_keys = ["threat_complied"]
+narrative_event = "interaction:reaction"
+
+# 把柄胁迫规则（leverage 派生自持有证据 + 目标信念 + 证明力）
+[rule_packs.leverage]
+label = "把柄胁迫"
+situations = ["threat"]
+
+[rule_packs.leverage.actions.leverage_comply]
+label = "因把柄而服从"
+executor = "wait_for_target"
+base = 15
+threshold = 35
+dimensions = { threat_loss = 0.2, agency = -0.1 }
+considerations = [
+  { source = "leverage.incomingTotal", weight = 60 },
+  { source = "leverage.incomingExposure", weight = 20 },
+]
+result_keys = ["leverage_complied"]
+narrative_event = "interaction:reaction"
+
+[rule_packs.leverage.actions.leverage_defy]
+label = "顶住把柄威胁"
+executor = "wait_for_target"
+base = 10
+threshold = 30
+dimensions = { agency = 0.3, norm_conflict = 0.15 }
+traits = { resolve = 0.3, courage = 0.25, self_esteem = 0.15 }
+considerations = [
+  { source = "leverage.incomingTotal", weight = -40 },
+]
+result_keys = ["leverage_defied"]
+narrative_event = "interaction:reaction"
+
+[rule_packs.leverage.actions.leverage_expose]
+label = "鱼死网破/公开揭发"
+executor = "share_information"
+base = 5
+threshold = 40
+dimensions = { threat_loss = 0.25, social_face = 0.15, norm_conflict = 0.1 }
+traits = { courage = 0.3, morality = 0.15 }
+result_keys = ["leverage_exposed"]
+narrative_event = "interaction:reaction"
+
+# 欺骗/主张规则（claim_truths 过滤真值 false）
+[rule_packs.deception]
+label = "欺骗/主张反应"
+situations = ["deception", "claim"]
+match = { claim_truths = ["false"] }
+
+[rule_packs.deception.actions.deception_believe]
+label = "相信说法"
+executor = "wait_for_target"
+base = 15
+threshold = 30
+dimensions = { attachment_love = 0.2, social_face = 0.1, curiosity_opportunity = 0.1 }
+traits = { self_control = -0.1 }
+result_keys = ["deception_believed"]
+narrative_event = "interaction:reaction"
+
+[rule_packs.deception.actions.deception_doubt]
+label = "起疑试探"
+executor = "wait_for_target"
+base = 10
+threshold = 30
+dimensions = { curiosity_opportunity = 0.3, threat_loss = 0.15 }
+traits = { observation = 0.3, intelligence = 0.2, self_control = 0.15 }
+result_keys = ["deception_doubted"]
+narrative_event = "interaction:reaction"
+
+[rule_packs.deception.actions.deception_verify]
+label = "求证/查证"
+executor = "wait_for_target"
+base = 5
+threshold = 35
+dimensions = { curiosity_opportunity = 0.25, norm_conflict = 0.15 }
+traits = { observation = 0.25, resolve = 0.2 }
+context = { "evidence.count" = 20 }
+result_keys = ["deception_verified"]
+narrative_event = "interaction:reaction"

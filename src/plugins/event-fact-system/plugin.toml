@@ -1,5 +1,5 @@
 [meta]
 id = "event-fact-system"
 name = "事件事实"
-version = "1.0.0"
-description = "通用事件事实记录与可见性；不存 NTR 线或关系标签"
+version = "2.0.0"
+description = "通用事件事实 v2（actors[].intent / constraints / perception / payload / 因果链）与统一情境快照；不存 NTR 线或关系标签"

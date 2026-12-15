@@ -20,6 +20,7 @@ import { getEntityAttr, readRawAttr } from '../../core/entity-utils'
 import { onLoad as effectOnLoad, onEnable as effectOnEnable } from '../effect-system/index'
 import { onLoad, onEnable, applyStatus, removeStatus, effectiveStack } from './index'
 import { getStatusEffects } from './load'
+import { createContextValueScope, getContextFieldMeta, hasContextField, hasContextProvider } from '../../core/context-registry'
 
 const stubCtx: any = {
   api: apiSystem,
@@ -461,5 +462,18 @@ describe('status-system —— expiresAt + 层数三层模型 + 属性修正生�
     } finally {
       delete getStatusEffects()['probe_stack_minus']
     }
+  })
+
+  it('status 只读上下文目录：status.<id> = 有效层数，字段/元数据按状态定义校验', () => {
+    expect(hasContextProvider('status')).toBe(true)
+    expect(hasContextField('status', '醉意')).toBe(true)
+    expect(hasContextField('status', '不存在')).toBe(false)
+    expect(getContextFieldMeta('status', '醉意')).toMatchObject({ min: 0 })
+    applyStatus('player', '醉意', { stack: 2 })
+    const scope = createContextValueScope({ subjectId: 'player', otherId: null })
+    expect(scope.resolve('status', '醉意')).toEqual({ found: true, value: 2 })
+    removeStatus('player', '醉意')
+    const after = createContextValueScope({ subjectId: 'player', otherId: null })
+    expect(after.resolve('status', '醉意')).toEqual({ found: true, value: 0 })
   })
 })

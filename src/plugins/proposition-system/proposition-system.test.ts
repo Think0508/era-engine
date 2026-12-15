@@ -1,104 +1,251 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { clearGameStateProviders, getGameStateProviders } from '../../core/save-system'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { apiSystem } from '../../core/api'
+import { eventBus } from '../../core/event-bus'
+import { commandRegistry } from '../../core/command-registry'
 import type { PluginContext } from '../../core/types'
-import { onEnable } from './index'
-import { clearPropositions, getKnower, getProposition, listPropositions, removeProposition, restorePropositions, serializePropositions, setKnower, upsertProposition } from './store'
-import type { KnowerState } from './types'
+import { clearGameStateProviders, getGameStateProviders } from '../../core/save-system'
+import * as propositionSystem from './index'
+import {
+  clearPropositions,
+  getAcknowledgment,
+  getKnower,
+  getProposition,
+  listByCharacter,
+  listPropositions,
+  removeProposition,
+  restorePropositions,
+  reviseKnower,
+  reviseProposition,
+  serializePropositions,
+  setAcknowledgment,
+  setKnower,
+  upsertProposition,
+} from './store'
+import type { CharacterBelief, KnowerState, Proposition, PropositionInput } from './types'
 
-function enablePlugin(): Record<string, unknown> {
-  let registered: Record<string, unknown> = {}
-  onEnable({
-    api: {
-      register: (namespace: string, methods: Record<string, unknown>) => {
-        if (namespace === 'proposition') registered = methods
-      },
-    },
-  } as unknown as PluginContext)
-  return registered
+interface PropositionApi {
+  upsert: (input: PropositionInput) => Proposition
+  get: (id: string) => Proposition | null
+  setKnower: (id: string, charId: string, state: KnowerState) => boolean
+  getKnower: (id: string, charId: string) => KnowerState | null
+  reviseKnower: (id: string, charId: string, revision: Record<string, unknown>) => KnowerState | null
+  revise: (id: string, revision: Record<string, unknown>) => Proposition | null
+  setAcknowledgment: (id: string, charId: string, ack: string) => boolean
+  getAcknowledgment: (id: string, charId: string) => string | null
+  remove: (id: string) => boolean
+  list: (filter?: Record<string, unknown>) => Proposition[]
+  listByCharacter: (charId: string, options?: Record<string, unknown>) => CharacterBelief[]
 }
 
-describe('proposition-system', () => {
+describe('proposition-system v2', () => {
   beforeEach(() => {
+    clearPropositions()
+    clearGameStateProviders()
+    apiSystem.clear()
+  })
+  afterEach(() => {
     clearPropositions()
     clearGameStateProviders()
   })
 
-  it('upsert/get 返回深拷贝', () => {
+  it('upsert 归一化真值/来源/证据引用/分类与 knowers/acknowledgments（分离存储）', () => {
     const created = upsertProposition({
+      id: ' p1 ',
+      content: '他有把柄',
+      category: ' claim ',
+      truth: 'false',
+      source: ' ev1 ',
+      evidenceRefs: [' e1 ', 'e2', 'e1'],
+      knowers: {
+        girl: { level: 'believe', basis: 'told', source: 'ev1', evidenceRefs: ['e1', 'e1'] },
+        guard: { level: 'suspect' },
+      },
+      acknowledgments: { girl: 'deny' },
+    })
+    expect(created).toEqual({
       id: 'p1',
-      content: '甲与乙有持续关系',
-      knowers: { 甲: { level: 'certain' } },
+      content: '他有把柄',
+      category: 'claim',
+      truth: 'false',
+      source: 'ev1',
+      evidenceRefs: ['e1', 'e2'],
+      knowers: {
+        girl: { level: 'believe', basis: 'told', source: 'ev1', evidenceRefs: ['e1'] },
+        guard: { level: 'suspect' },
+      },
+      acknowledgments: { girl: 'deny' },
     })
-    created.knowers['甲'].level = 'unknown'
-    expect(getProposition('p1')?.knowers['甲'].level).toBe('certain')
-    expect(getKnower('p1', '甲')?.level).toBe('certain')
+    expect('acknowledgment' in created.knowers.girl).toBe(false)
+    expect(getProposition(' p1 ')).toEqual(created)
+    expect(getProposition('p1')).not.toBe(created)
   })
 
-  it('setKnower 支持增改，缺命题返回 false', () => {
-    upsertProposition({ id: 'p1', content: 'x' })
-    expect(setKnower('p1', '乙', { level: 'suspect', basis: 'evidence' })).toBe(true)
-    expect(getKnower('p1', '乙')).toEqual({ level: 'suspect', basis: 'evidence' })
-    expect(setKnower('missing', '甲', { level: 'certain' })).toBe(false)
-  })
-
-  it('非法认知程度/依据抛错', () => {
-    expect(() => upsertProposition({ id: 'p', content: 'x', knowers: { a: { level: 'maybe' } as unknown as KnowerState } })).toThrow('知情程度')
-    expect(() => upsertProposition({ id: 'p', content: 'x', knowers: { a: { level: 'certain', basis: 'guess' } as unknown as KnowerState } })).toThrow('依据')
-  })
-
-  it('serialize/restore 往返', () => {
-    upsertProposition({ id: 'p1', content: 'x', knowers: { a: { level: 'believe' } } })
-    const snapshot = serializePropositions()
-    clearPropositions()
-    restorePropositions(snapshot)
-    expect(getKnower('p1', 'a')?.level).toBe('believe')
-  })
-
-  it('remove 与 list', () => {
-    upsertProposition({ id: 'p1', content: 'a' })
-    upsertProposition({ id: 'p2', content: 'b' })
-    expect(listPropositions().map(p => p.id)).toEqual(['p1', 'p2'])
-    expect(removeProposition('p1')).toBe(true)
-    expect(removeProposition('p1')).toBe(false)
-    expect(listPropositions().map(p => p.id)).toEqual(['p2'])
-  })
-
-  it('id 去空白后存储并拒绝纯空白 id；知情状态仅保留规范字段', () => {
+  it('默认 truth=unknown / evidenceRefs=[] / acknowledgments={}，多余 knower 字段被丢弃', () => {
     const created = upsertProposition({
-      id: '  p1  ',
-      content: 'x',
-      knowers: { a: { level: 'certain', extra: 'ignored' } as unknown as KnowerState },
+      id: 'p2',
+      content: '',
+      knowers: {
+        a: { level: 'certain', acknowledgment: 'accept', extra: 1 } as never,
+      },
     })
-    expect(created.id).toBe('p1')
+    expect(created.truth).toBe('unknown')
+    expect(created.evidenceRefs).toEqual([])
+    expect(created.acknowledgments).toEqual({})
+    expect(created.knowers.a).toEqual({ level: 'certain' })
+    expect(created.content).toBe('')
+  })
+
+  it('校验错误明确', () => {
+    expect(() => upsertProposition({ id: '  ', content: 'x' })).toThrow('缺少非空 id')
+    expect(() => upsertProposition({ id: 'p', content: 1 as never })).toThrow("缺少 content")
+    expect(() => upsertProposition({ id: 'p', content: 'x', truth: 'maybe' as never })).toThrow("真值 'maybe' 非法")
+    expect(() => upsertProposition({ id: 'p', content: 'x', category: '' })).toThrow('category 必须是非空字符串')
+    expect(() => upsertProposition({ id: 'p', content: 'x', source: ' ' })).toThrow('source 必须是非空字符串')
+    expect(() => upsertProposition({ id: 'p', content: 'x', evidenceRefs: [1 as never] })).toThrow('evidenceRefs[0]')
+    expect(() => upsertProposition({ id: 'p', content: 'x', knowers: { a: { level: 'bad' as never } } })).toThrow("知情程度 'bad' 非法")
+    expect(() => upsertProposition({ id: 'p', content: 'x', knowers: { a: { level: 'believe', basis: 'bad' as never } } })).toThrow("依据 'bad' 非法")
+    expect(() => upsertProposition({ id: 'p', content: 'x', acknowledgments: { a: 'bad' as never } })).toThrow("承认状态 'bad' 非法")
+  })
+
+  it('setKnower / getKnower / reviseKnower：支持不降级的覆盖与显式修正（升级/降级/清字段）', () => {
+    upsertProposition({ id: 'p1', content: 'x' })
+    expect(setKnower('missing', 'a', { level: 'believe' })).toBe(false)
+    expect(setKnower('p1', 'a', { level: 'believe', basis: 'witness', source: 'e1', evidenceRefs: ['e1'] })).toBe(true)
+    expect(getKnower('p1', 'a')).toEqual({ level: 'believe', basis: 'witness', source: 'e1', evidenceRefs: ['e1'] })
+
+    const downgraded = reviseKnower('p1', 'a', { level: 'suspect', basis: 'evidence' })
+    expect(downgraded).toEqual({ level: 'suspect', basis: 'evidence', source: 'e1', evidenceRefs: ['e1'] })
+    const cleared = reviseKnower('p1', 'a', { basis: null, source: null, evidenceRefs: [] })
+    expect(cleared).toEqual({ level: 'suspect' })
+    expect(reviseKnower('missing', 'a', { level: 'believe' })).toBeNull()
+    expect(() => reviseKnower('p1', 'new', { basis: 'told' })).toThrow('必须提供 level')
+    const createdState = reviseKnower('p1', 'new', { level: 'believe', basis: 'told' })
+    expect(createdState).toEqual({ level: 'believe', basis: 'told' })
+    expect(getKnower('p1', 'nobody')).toBeNull()
+  })
+
+  it('reviseProposition：修正真值/来源/证据引用/分类与内容', () => {
+    upsertProposition({ id: 'p1', content: 'x', truth: 'unknown' })
+    const revised = reviseProposition('p1', {
+      content: 'y',
+      category: 'event',
+      truth: 'true',
+      source: 'ev9',
+      evidenceRefs: ['e1', 'e1', 'e2'],
+    })
+    expect(revised).toMatchObject({
+      content: 'y',
+      category: 'event',
+      truth: 'true',
+      source: 'ev9',
+      evidenceRefs: ['e1', 'e2'],
+    })
+    expect(reviseProposition('missing', { content: 'y' })).toBeNull()
+    expect(reviseProposition('p1', { category: null, source: null })!.category).toBeUndefined()
+    expect(reviseProposition('p1', { source: null })!.source).toBeUndefined()
+    expect(() => reviseProposition('p1', { truth: 'bad' as never })).toThrow('真值')
+  })
+
+  it('setAcknowledgment / getAcknowledgment 独立于 KnowerState', () => {
+    upsertProposition({ id: 'p1', content: 'x', knowers: { a: { level: 'believe' } } })
+    expect(setAcknowledgment('p1', 'a', 'accept')).toBe(true)
+    expect(getAcknowledgment('p1', 'a')).toBe('accept')
+    expect(getKnower('p1', 'a')).toEqual({ level: 'believe' })
+    expect(setAcknowledgment('missing', 'a', 'deny')).toBe(false)
+    expect(() => setAcknowledgment('p1', 'b', 'bad' as never)).toThrow('承认状态')
+    expect(getAcknowledgment('p1', 'b')).toBeNull()
+  })
+
+  it('list 过滤与按角色反查 listByCharacter（含 minLevel/basis 与 acknowledgment）', () => {
+    upsertProposition({
+      id: 'p1',
+      content: 'a',
+      category: 'claim',
+      truth: 'true',
+      knowers: { girl: { level: 'certain', basis: 'witness' }, boy: { level: 'suspect', basis: 'inference' } },
+      acknowledgments: { girl: 'accept' },
+    })
+    upsertProposition({
+      id: 'p2',
+      content: 'b',
+      category: 'event',
+      truth: 'false',
+      knowers: { girl: { level: 'believe' } },
+    })
+    upsertProposition({ id: 'p3', content: 'c', truth: 'unknown' })
+
+    expect(listPropositions().map(p => p.id)).toEqual(['p1', 'p2', 'p3'])
+    expect(listPropositions({ category: 'claim' }).map(p => p.id)).toEqual(['p1'])
+    expect(listPropositions({ truth: 'false' }).map(p => p.id)).toEqual(['p2'])
+    expect(listPropositions({ knowerId: 'boy' }).map(p => p.id)).toEqual(['p1'])
+    expect(listPropositions({ minLevel: 'believe' }).map(p => p.id)).toEqual(['p1', 'p2'])
+    expect(listPropositions({ basis: 'inference' }).map(p => p.id)).toEqual(['p1'])
+
+    const beliefs = listByCharacter('girl')
+    expect(beliefs.map(item => item.proposition.id)).toEqual(['p1', 'p2'])
+    expect(beliefs[0].knower).toEqual({ level: 'certain', basis: 'witness' })
+    expect(beliefs[0].acknowledgment).toBe('accept')
+    expect(listByCharacter('girl', { minLevel: 'certain' }).map(item => item.proposition.id)).toEqual(['p1'])
+    expect(listByCharacter('girl', { basis: 'inference' })).toEqual([])
+    expect(listByCharacter('nobody')).toEqual([])
+    expect(() => listByCharacter('')).toThrow('charId 必须是非空字符串')
+    expect(() => listByCharacter('girl', { minLevel: 'bad' as never })).toThrow('minLevel')
+    expect(() => listByCharacter('girl', { basis: 'bad' as never })).toThrow('basis')
+  })
+
+  it('remove / 序列化 / restore（缺省清空、非法原子保留原状态）', () => {
+    upsertProposition({ id: 'p1', content: 'x', truth: 'true', knowers: { a: { level: 'believe' } }, acknowledgments: { a: 'deny' } })
+    upsertProposition({ id: 'p2', content: 'y' })
+    expect(removeProposition('p2')).toBe(true)
+    expect(removeProposition('p2')).toBe(false)
+    const serialized = serializePropositions()
+    clearPropositions()
+    restorePropositions(serialized)
+    expect(getProposition('p1')!.truth).toBe('true')
+    expect(getAcknowledgment('p1', 'a')).toBe('deny')
+    expect(() => restorePropositions('x')).toThrow('restore 数据必须是数组')
+    expect(() => restorePropositions([{ id: 'bad', content: 3 }])).toThrow('缺少 content')
     expect(getProposition('p1')).not.toBeNull()
-    expect(getKnower('p1', 'a')).toEqual({ level: 'certain' })
-    setKnower('p1', 'b', { level: 'suspect', acknowledgment: 'deny', extra: 'ignored' } as unknown as KnowerState)
-    expect(getKnower('p1', 'b')).toEqual({ level: 'suspect', acknowledgment: 'deny' })
-    expect(() => upsertProposition({ id: '   ', content: 'x' })).toThrow('缺少非空 id')
   })
 
-  it('onEnable 注册 proposition API 与 proposition-system 存档提供器', () => {
-    const registered = enablePlugin()
-    expect(Object.keys(registered).sort()).toEqual(['get', 'getKnower', 'list', 'remove', 'setKnower', 'upsert'])
-    for (const method of Object.values(registered)) {
-      expect(typeof method).toBe('function')
+  it('onLoad/onEnable 注册 API 与 save provider；restore 缺数据清空', () => {
+    const api: PluginContext['api'] = {
+      register: (namespace, methods) =>
+        apiSystem.register(namespace, methods as unknown as Parameters<typeof apiSystem.register>[1]),
+      call: (namespace, method, ...args) => apiSystem.call(namespace, method, ...args),
+      bind: <T extends object>(namespace: string) => apiSystem.bind<T>(namespace),
+      bindSync: <T extends object>(namespace: string) => apiSystem.bindSync<T>(namespace),
     }
-    expect(getGameStateProviders().some(p => p.id === 'proposition-system')).toBe(true)
-  })
+    const enableCtx: PluginContext = {
+      api,
+      commands: commandRegistry as unknown as PluginContext['commands'],
+      parent: null,
+      events: eventBus as unknown as PluginContext['events'],
+    }
+    propositionSystem.onLoad(enableCtx)
+    propositionSystem.onEnable(enableCtx)
+    const entry = apiSystem.list().find(item => item.namespace === 'proposition')
+    expect(entry?.methods).toEqual([
+      'get', 'getAcknowledgment', 'getKnower', 'list', 'listByCharacter',
+      'remove', 'revise', 'reviseKnower', 'setAcknowledgment', 'setKnower', 'upsert',
+    ])
+    const bound = apiSystem.bindSync<PropositionApi>('proposition')
+    bound.upsert({ id: 'p1', content: 'x', truth: 'true' })
+    expect(bound.get('p1')!.truth).toBe('true')
+    expect(bound.listByCharacter('a')).toEqual([])
+    expect(bound.reviseKnower('p1', 'a', { level: 'believe' })).toEqual({ level: 'believe' })
+    expect(bound.setAcknowledgment('p1', 'a', 'accept')).toBe(true)
+    expect(bound.getAcknowledgment('p1', 'a')).toBe('accept')
+    expect(bound.revise('p1', { truth: 'false' })!.truth).toBe('false')
+    expect(bound.remove('p1')).toBe(true)
 
-  it('provider restore: 数据缺失时清空已有命题', () => {
-    enablePlugin()
-    upsertProposition({ id: 'p1', content: 'x', knowers: { a: { level: 'certain' } } })
+    bound.upsert({ id: 'p2', content: 'y' })
     const provider = getGameStateProviders().find(p => p.id === 'proposition-system')!
+    const payload = provider.serialize()
+    clearPropositions()
+    provider.restore(payload)
+    expect(getProposition('p2')).not.toBeNull()
     provider.restore(undefined as never)
     expect(listPropositions()).toEqual([])
-  })
-
-  it('provider restore: propositions 非数组时抛错', () => {
-    enablePlugin()
-    upsertProposition({ id: 'p1', content: 'x' })
-    const provider = getGameStateProviders().find(p => p.id === 'proposition-system')!
-    expect(() => provider.restore({ propositions: 'bad' })).toThrow('restore 数据必须是数组')
-    expect(getProposition('p1')).not.toBeNull()
   })
 })

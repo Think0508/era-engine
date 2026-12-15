@@ -1,6 +1,6 @@
 # 叙事需求目录（生成物，勿手改）
 
-> 由 `npm run catalog:narrative` 生成。事件 23 个（131 个未声明·待补）。
+> 由 `npm run catalog:narrative` 生成。事件 24 个（131 个未声明·待补）。
 
 ## ⚠ 待补汇总（0 块事件）
 
@@ -295,6 +295,25 @@
 - 块文件: mod: mods/test-mod/definitions/narrative/blocks/touch.toml
 - 覆盖状态: 单层（无覆盖）
   - 「你摸了摸{target.name}的头。」 × 1
+
+## interaction:reaction ✓
+
+- owner: interaction-system
+- 说明: 后台交互反应在玩家面前显现
+- 输出去向: narrative_log
+- 触发来源: interaction-system/index.ts#emitReactionNarrative
+- 上下文角色: actor, target
+- 参数: actionId, actionLabel, sourceEventId, outcomeEventId
+- 文本组: 26；块: 26（默认 26 / 通用 0 / 角色 0）
+- 块文件: default: src/plugins/evidence-system/data/default/narrative/blocks/evidence-reactions.toml, src/plugins/h-exposure/data/default/narrative/blocks/exposure-reactions.toml, src/plugins/interaction-system/data/default/narrative/blocks/interaction-reaction.toml, src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml
+- 覆盖状态: 单层（无覆盖）
+- 条件维度: params.actionId(26)
+  - 「原来是这样……我信你。」 × 1
+  - 「……你说的，怎么听着不太对劲。」 × 1
+  - 「我得去查证一下。」 × 1
+  - 「……你手里有那个，我还能说什么。」 × 1
+  - 「就算你有证据，我也不会受你摆布。」 × 1
+  - …其余 21 组见 JSON
 
 ## location:enter ⚠ 待补
 

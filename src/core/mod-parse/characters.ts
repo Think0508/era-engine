@@ -12,7 +12,6 @@ import type {
   RawTomlMap,
 } from '../mod-types'
 import { getDefinition } from '../definition-registry'
-import { normalizeRelations } from '../mod-validate'
 import { S, validateSchema } from './schema'
 import { loadEntriesByPrefix, parseFile } from './shared'
 
@@ -85,7 +84,6 @@ const ROSTER_ENTRY_SCHEMA = S.object({
   params: S.optional(S.record(S.any())),
   abilities: S.optional(S.record(S.any())),
   talents: S.optional(S.record(S.any())),
-  relations: S.optional(S.record(S.any())),
   equipment: S.optional(S.record(S.string())),
   inventory: S.optional(S.any()), // 数组或旧对象写法都合法（运行时归一化）
 })
@@ -98,7 +96,6 @@ const NAMED_CHARACTER_SCHEMA = S.object({
   params: S.optional(S.record(S.any())),
   abilities: S.optional(S.record(S.any())),
   talents: S.optional(S.record(S.any())),
-  relations: S.optional(S.record(S.any())),
   equipment: S.optional(S.record(S.string())),
   inventory: S.optional(S.any()),
 })
@@ -233,7 +230,6 @@ export function finalizeCharacterData(char: CharacterEntity, mod: LoadedMod): vo
   applyAttributeDefaults(char, mod.attributes)
   expandCharacterAbilitiesForChar(char as any, getAbilityDefs())
   normalizeInventoryToArray(char as any)
-  normalizeRelations(char as any, getRelationTypeKinds())
   initializeTalentsForChar(char as any, getTalentDefs())
   if (!hasAngry) {
     if (!(char as any).base) (char as any).base = {}
@@ -256,11 +252,6 @@ function normalizeInventoryToArray(char: any): void {
 /** 能力定义（owner: ability-progression，经 definition-registry 读取）。 */
 function getAbilityDefs(): Record<string, { mode?: string }> {
   return getDefinition<Record<string, { mode?: string }>>('ability') ?? {}
-}
-
-/** 关系类型 kind（owner: character-system，经 definition-registry 读取；只做三档归一化）。 */
-function getRelationTypeKinds(): Record<string, { kind?: string }> {
-  return getDefinition<{ types: Record<string, { kind?: string }> }>('relation')?.types ?? {}
 }
 
 /** 能力定义加载后补跑：简写展开 + condition 模式能力注入（角色与 pendingSpawns，幂等）。 */

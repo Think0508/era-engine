@@ -222,46 +222,6 @@ describe('conditionEngine.evaluate', () => {
     expect(conditionEngine.evaluate('(player.hp < 10 && player.mp > 50) == true', ctx)).toBe(false)
   })
 
-  it('关系聚合路径——any(...)/any_positive(...)/any_negative(...) 括号参数', () => {
-    const aggCtx: GameContext = {
-      ...ctx,
-      relationGroups: { 血亲: ['父亲', '母亲'] },
-      getEntity: (type: string, id: string) => {
-        if (type === 'character' && id === 'npc1') {
-          return {
-            id: 'npc1',
-            relations: {
-              player: { 父亲: 1, 好感度: 60 },
-              other: { 仇人: -1 },
-            },
-          }
-        }
-        return null
-      },
-    }
-    expect(conditionEngine.evaluate('character.npc1.relations.player.any(父亲,母亲) == true', aggCtx)).toBe(true)
-    expect(conditionEngine.evaluate('character.npc1.relations.player.any(group:血亲) == true', aggCtx)).toBe(true)
-    expect(conditionEngine.evaluate('character.npc1.relations.player.any_positive(仇人) == true', aggCtx)).toBe(false)
-    expect(conditionEngine.evaluate('character.npc1.relations.other.any_negative(仇人) == true', aggCtx)).toBe(true)
-    expect(conditionEngine.evaluate('character.npc1.relations.other.any_negative(group:血亲) == true', aggCtx)).toBe(false)
-    expect(conditionEngine.evaluate('character.npc1.relations.player.any() == true', aggCtx)).toBe(true)
-  })
-
-  it('关系聚合路径——无括号 any 段（无同名类型时聚合语义）', () => {
-    const aggCtx: GameContext = {
-      ...ctx,
-      getEntity: (type: string, id: string) => {
-        if (type === 'character' && id === 'npc1') {
-          return { id: 'npc1', relations: { player: { 好感度: 60, 仇人: -1, 夫妻: 1 } } }
-        }
-        return null
-      },
-    }
-    expect(conditionEngine.evaluate('character.npc1.relations.player.any == true', aggCtx)).toBe(true)
-    expect(conditionEngine.evaluate('character.npc1.relations.player.any_positive == true', aggCtx)).toBe(true)
-    expect(conditionEngine.evaluate('character.npc1.relations.player.any_negative == true', aggCtx)).toBe(true)
-  })
-
   it('旧 premises: 前缀语法已删除——直接抛错', () => {
     expect(() => conditionEngine.evaluate('premises:high_1', ctx)).toThrow()
     expect(() => conditionEngine.evaluate('premises:high_1&sys_0', ctx)).toThrow()
@@ -321,7 +281,6 @@ describe('conditionEngine.evaluate', () => {
           { itemId: '剑', count: 1 },
         ],
         records: { h_partners: ['npc1', 'npc2', 'npc3'] },
-        relations: { npc1: { 好感度: 60 }, npc2: { 好感度: 30 } },
       },
     }
     expect(conditionEngine.evaluate('count(player.inventory) >= 3', countCtx)).toBe(true)
@@ -329,8 +288,6 @@ describe('conditionEngine.evaluate', () => {
     expect(conditionEngine.evaluate('count(player.inventory) > 3', countCtx)).toBe(false)
     expect(conditionEngine.evaluate('count(player.records.h_partners) >= 3', countCtx)).toBe(true)
     expect(conditionEngine.evaluate('count(player.records.h_partners) >= 4', countCtx)).toBe(false)
-    // 对象键数
-    expect(conditionEngine.evaluate('count(player.relations) == 2', countCtx)).toBe(true)
     // 缺失路径 → 0
     expect(conditionEngine.evaluate('count(player.records.nonexistent) == 0', countCtx)).toBe(true)
     expect(conditionEngine.evaluate('count(player.nonexistent) >= 1', countCtx)).toBe(false)
@@ -496,7 +453,6 @@ describe('compileScopedCondition（纯作用域条件）', () => {
   it('拒绝 premise()/count()/聚合路径，语法错误直接抛', () => {
     expect(() => compileScopedCondition('premise(HIGH)')).toThrow('does not support premise()')
     expect(() => compileScopedCondition('count(character.x) > 0')).toThrow('does not support count()')
-    expect(() => compileScopedCondition('relations.x.any(group:blood) == true')).toThrow('aggregate path')
     expect(() => compileScopedCondition('trait.shame >=')).toThrow()
     expect(() => compileScopedCondition('   ')).toThrow('non-empty string')
   })

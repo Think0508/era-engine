@@ -217,7 +217,7 @@ mods/武侠/
 | 条件与前提 | `docs/premises.md` |
 | 存档与迁移 | `docs/save-system.md` |
 | NPC 行为与性能 | `docs/npc-ai-system.md` |
-| 关系 | `docs/relation-system.md` |
+| 关系 | `docs/relationship-system.md`、`docs/relationship-authoring.md` |
 | 对话/口上 | `docs/dialogue-format.md`、`docs/talk-common-system.md` |
 | 任务/场景 | `docs/quest-system.md`、`docs/scene-system.md` |
 | 状态效果 | `docs/status-system.md` |

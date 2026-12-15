@@ -1,0 +1,9 @@
+[meta]
+id = "relationship-system"
+name = "关系系统"
+version = "1.0.0"
+description = "有向关系立场、共享成对事实与共享约定的统一记录层；不存自动标签/NTR 视图/stake/知情"
+
+[data_dependencies]
+provides = ["relationship:ready"]
+depends_on = []

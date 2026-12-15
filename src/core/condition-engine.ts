@@ -22,17 +22,16 @@ type Token =
   | { type: 'rparen'; pos: number }
   | { type: 'premise'; id: string; pos: number }
   | { type: 'count'; path: string; pos: number }
-  | { type: 'agg'; value: string; pos: number }
 
 const MULTI_OPS = ['&&', '||', '==', '!=', '>=', '<=']
 const SINGLE_OPS = ['>', '<']
 const COMPARE_OPS = ['==', '!=', '>=', '<=', '>', '<']
 const ARITH = new Set(['+', '-', '*', '/', '%'])
 
-// 前置保护：premise(...)/count(...)/any(...) 括号参数不被当作逻辑括号 tokenize
+// 前置保护：premise(...)/count(...) 括号参数不被当作逻辑括号 tokenize
 function protectFunctions(src: string): { text: string; map: { name: string; args: string }[] } {
   const map: { name: string; args: string }[] = []
-  const text = src.replace(/(premise|count|any|any_positive|any_negative)\(([^)]*)\)/g, (_m, name: string, args: string) => {
+  const text = src.replace(/(premise|count)\(([^)]*)\)/g, (_m, name: string, args: string) => {
     const idx = map.length
     map.push({ name, args })
     return `\u0001${idx}\u0001`
@@ -59,10 +58,8 @@ function tokenize(src: string): Token[] {
       if (!entry) throwAt('bad placeholder index', i)
       if (entry.name === 'premise') {
         tokens.push({ type: 'premise', id: entry.args.trim(), pos: i })
-      } else if (entry.name === 'count') {
-        tokens.push({ type: 'count', path: entry.args.trim(), pos: i })
       } else {
-        tokens.push({ type: 'agg', value: `${entry.name}(${entry.args})`, pos: i })
+        tokens.push({ type: 'count', path: entry.args.trim(), pos: i })
       }
       i = end + 1
       continue
@@ -253,20 +250,10 @@ class Parser {
         // count(path)：聚合计数 operand——参数必须是完整根路径（player/character.{id} 等），
         // 求值返回集合长度（数组 length / 对象键数；缺失 → 0）
         const node: CountNode = { kind: 'count', path: { kind: 'path', segments: tok.path.split('.'), isRoot: ROOT_RE.test(tok.path) } }
-        const next = this.peek()
-        if (next?.type === 'agg') {
-          throw new Error('Condition expression is invalid: count() cannot be followed by an aggregate segment')
-        }
         return node
       }
       case 'path': {
         const node: PathNode = { kind: 'path', segments: tok.value.split('.'), isRoot: ROOT_RE.test(tok.value) }
-        // 聚合段合并：紧随 agg token（如 relations.y 后跟 any(group:血亲)）
-        const next = this.peek()
-        if (next?.type === 'agg') {
-          this.next()
-          node.segments.push(next.value)
-        }
         return node
       }
       default:
@@ -445,10 +432,6 @@ function resolvePath(node: PathNode, ctx: GameContext, strict = false): any {
       if (part in current) {
         current = current[part]
       } else {
-        const agg = extractAggregatePart(part)
-        if (agg) {
-          return evaluateRelationAggregate(agg.kind, current, agg.args, ctx)
-        }
         if (ctx.fieldAliases?.[part]) {
           if (ctx.fieldAliases[part] in current) {
             current = current[ctx.fieldAliases[part]]
@@ -489,38 +472,6 @@ export function resolvePathValue(path: string, ctx: GameContext, options: { stri
   if (tokens.length !== 1 || tokens[0].type !== 'path') return undefined
   const segments = tokens[0].value.split('.')
   return resolvePath({ kind: 'path', segments, isRoot: false }, ctx, options.strict === true)
-}
-
-function extractAggregatePart(part: string): { kind: 'any' | 'any_positive' | 'any_negative'; args: string[] } | null {
-  const m = part.match(/^(any|any_positive|any_negative)(?:\(([^)]*)\))?$/)
-  if (!m) return null
-  const kind = m[1] as 'any' | 'any_positive' | 'any_negative'
-  const raw = m[2] ?? ''
-  const args = raw ? raw.split(',').map(s => s.trim()).filter(Boolean) : []
-  return { kind, args }
-}
-
-function evaluateRelationAggregate(
-  kind: 'any' | 'any_positive' | 'any_negative',
-  current: Record<string, any>,
-  args: string[],
-  ctx: GameContext,
-): boolean {
-  const typeNames: string[] = []
-  for (const item of args) {
-    if (item.startsWith('group:')) {
-      const groupTypes = ctx.relationGroups?.[item.slice('group:'.length)] ?? []
-      typeNames.push(...groupTypes)
-    } else {
-      typeNames.push(item)
-    }
-  }
-  const values = (typeNames.length > 0 ? typeNames : Object.keys(current))
-    .map(t => current[t])
-    .filter(v => v !== undefined)
-  if (kind === 'any') return values.length > 0
-  if (kind === 'any_positive') return values.some(v => v === 1)
-  return values.some(v => v === -1)
 }
 
 // ============ 比较与求值 ============
@@ -733,11 +684,6 @@ function collectScopedReferences(expression: string, node: ExprNode, refs: Set<s
     case 'count':
       throw new Error(`Scoped condition does not support count(): ${expression}`)
     case 'path': {
-      for (const segment of node.segments) {
-        if (/^(any|any_positive|any_negative)\(/.test(segment)) {
-          throw new Error(`Scoped condition does not support aggregate path '${segment}': ${expression}`)
-        }
-      }
       refs.add(node.segments.join('.'))
       return
     }

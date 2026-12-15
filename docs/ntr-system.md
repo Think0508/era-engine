@@ -1,4 +1,4 @@
-# NTR 关系系统（ntr-system 3.0）
+# NTR 关系系统（ntr-system 4.0）
 
 > 最后核对：2026-12-16 · `src/plugins/ntr-system/`
 > API 速查见 `docs/plugin-author-guide.md` 的 `ntr` 命名空间。
@@ -7,8 +7,8 @@ NTR 不是一个关系类型或角色卡字段，而是「某类 stake 被第三
 
 ## 边界
 
-- 角色卡只写个体值、天赋、经验、一般关系与口上；**不写 NTR 线、stake、进度、知情、协议或角色位**。
-- stake 由 `stake-system` 从一般关系与好感/情欲自动推断（性取向经 `trait.get(charId, 'same_sex_orientation')` 读取，`null` 按中性 `100`）；不存储。
+- 角色卡只写个体值、天赋、经验与口上，初始关系在 `relationships/` 独立数据；**不写 NTR 线、stake、进度、知情、协议或角色位**。
+- stake 由 `stake-system` 从关系系统的四轴与 active 显式角色自动推断（性取向经 `trait.get(charId, 'same_sex_orientation')` 读取，`null` 按中性 `100`）；不存储。
 - NTR 视图由 `ntr-system` 查询时计算：读取 `stake.get` 与 `proposition.getKnower`；`ntr-system` 自身不存任何运行时状态。
 - 没有 agreement 不判违约；BSS 是无共同约定的失落视角，不是背叛/绿帽。
 
@@ -21,8 +21,8 @@ const view = await ctx.api.call('ntr', 'getView', stakeholderId, bondedId, other
 返回 `NtrView`：
 
 - `ntrFamily`：stakeholder 对 bonded 有 stake，且 bonded 与 other 有卷入；
-- `bss`：NTR 家族内但没有被识别的一般关系类型（单向/未确认）；
-- `breach`：双方为互相 partner 且排他，发生第三方卷入；
+- `bss`：NTR 家族内但没有双方都持有的显式角色（单向/未确认）；
+- `breach`：双方为互相 partner 且排他（当前来自显式角色语义），发生第三方卷入；完整违约判定后续消费 agreement 与事件；
 - `mutualPartner`：stakeholder 与 bonded 双方都达到 partner stake；
 - `objective`：等同 `ntrFamily`；
 - `subjective`：`ntrFamily && awareness !== 'unknown'`；
@@ -32,8 +32,8 @@ const view = await ctx.api.call('ntr', 'getView', stakeholderId, bondedId, other
 
 ## 数据来源
 
-- `character.getRelations`、`character.getSex`、`trait.get`（stake-system 内部）。
-- `stake.get`（关系类型语义与画像，含性取向缩放）。
+- `relationship.get`、`character.getSex`、`trait.get`（stake-system 内部）；`relationship` 由 relationship-system 拥有，角色实体上不再有 relations 字段。
+- `stake.get`（显式角色语义与画像，含性取向缩放）。
 - `proposition.getKnower`（知情程度；例如 `observation` 写入的 `event:<id>` 命题、`interaction`/`evidence` 写入的 claim 命题）。
 
 ## 域默认交互规则包（`data/default/interaction.toml`）

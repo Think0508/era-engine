@@ -339,7 +339,7 @@ interface LocationData {
 }
 
 // EntityData 是动态键值对容器，字段完全由模组定义决定
-// 典型字段：base（基础属性）、talents、abilities、relations、
+// 典型字段：base（基础属性）、talents、abilities、
 // factions、inventory、behavior、current_location 等
 // 内核只提供存取方法，不预设任何字段名
 type EntityData = Record<string, any>

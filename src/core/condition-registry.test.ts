@@ -85,7 +85,7 @@ describe('condition-registry', () => {
     expect(manual).toContain('|')
   })
 
-  it('validateExpression——结构路径（location.tags.{tag}/talents/first_times/relations）', () => {
+  it('validateExpression——结构路径（location.tags.{tag}/talents/first_times）', () => {
     conditionRegistry.registerFromAttributes({
       气血: { type: 'number', default: 100 }
     })
@@ -94,7 +94,6 @@ describe('condition-registry', () => {
     // selected/target 归一化为 character.{id}.
     expect(conditionRegistry.validateExpression('selected.talents.幼女 == 1').ok).toBe(true)
     expect(conditionRegistry.validateExpression('target.first_times.virgin_V != true && target.talents.性无知 != 1').ok).toBe(true)
-    expect(conditionRegistry.validateExpression('character.令狐冲.relations.岳灵珊.好感度 > 60').ok).toBe(true)
     expect(conditionRegistry.validateExpression('character.令狐冲.status.醉意 == true').ok).toBe(true)
     expect(conditionRegistry.validateExpression('inventory.回血丹.count >= 3').ok).toBe(true)
     // abilities 对象形式（level/xp）
@@ -157,7 +156,7 @@ describe('condition-registry', () => {
     expect(r.unknown).not.toContain('player.气血')
     // count 与普通路径/聚合共存
     expect(conditionRegistry.validateExpression(
-      'count(player.records.h_partners) >= 3 && character.令狐冲.relations.岳灵珊.好感度 > 60'
+      'count(player.records.h_partners) >= 3 && character.令狐冲.status.醉意 == true'
     ).ok).toBe(true)
   })
 })

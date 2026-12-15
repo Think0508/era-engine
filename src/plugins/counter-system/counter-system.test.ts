@@ -22,6 +22,8 @@ import { registerConditionFields, buildRegistry } from './register'
 import { setBindings, registerEventListeners } from './events'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 
+let relationTargets: string[] = []
+
 const counterDefs = (): Record<string, any> => getCounterDefinitions().defs
 const counterViews = (): Record<string, any> => getCounterDefinitions().views
 import { onLoad as ejacOnLoad } from '../h-arousal/index'
@@ -76,6 +78,9 @@ describe('counter-system', () => {
     entitySystem.register('character', 'girl', { id: 'girl', name: '测试女孩', base: { 性别: 2 } })
     entitySystem.register('character', 'guy', { id: 'guy', name: '测试男', base: { 性别: 1 } })
     entitySystem.register('character', 'guojing', { id: 'guojing', name: '郭靖', base: { 性别: 1 } })
+    apiSystem.register('relationship', {
+      listTargets: (charId: string, role: string) => charId === 'girl' && role === 'lover' ? [...relationTargets] : [],
+    } as any)
   })
 
   beforeEach(() => {
@@ -231,10 +236,10 @@ describe('counter-system', () => {
   })
 
   it('lovers 关系视图——relation 视图数与 relationList 名单', () => {
-    const girl = getChar('girl')
-    girl.relations = { '郭靖': { '恋人': 1 }, 'guy': { '仇人': 1 } }
+    relationTargets = ['郭靖']
     expect(resolvePath(['girl', 'lovers'], null)).toBe(1)
-    expect(relationList('girl', '恋人')).toEqual(['郭靖'])
+    expect(relationList('girl', 'lover')).toEqual(['郭靖'])
+    relationTargets = []
   })
 
   // ============ 条件路径（代理域）============
@@ -388,16 +393,16 @@ describe('counter-system', () => {
   // ============ 存档与新增计数器（旧档兼容）============
   it('旧存档——只读视图立即反映历史值（非 0）；新事件计数器惰性 0 起', () => {
     const girl = getChar('girl')
-    // 模拟"引入新计数器前的旧存档"：角色有机制字段历史（experience/relations），但
+    // 模拟"引入新计数器前的旧存档"：角色有机制字段历史（experience），但
     // counters 一个条目都没有（新计数器引入前从未建过）
     delete girl.counters
     girl.experience = { '14': 7, '20': 9 }
-    girl.relations = { 'guy': { '恋人': 1 } }
+    relationTargets = ['guy']
 
     // ① 只读视图（map/source/relation）实时映射数据源 → 立即有历史，绝不是 0
     expect(resolvePath(['girl', 'orgasm_count', '6'], null)).toBe(7)   // 阴道绝顶 7 次（读 experience.14）
     expect(resolvePath(['girl', 'orgasm_total'], null)).toBe(9)        // 总绝顶 9 次（读 experience.20）
-    expect(resolvePath(['girl', 'lovers'], null)).toBe(1)              // 恋人 1 人（读 relations）
+    expect(resolvePath(['girl', 'lovers'], null)).toBe(1)              // 恋人 1 人（读 relationship 系统）
 
     // ② 新事件驱动的存储型计数器 → 惰性缺省（0/false），触发后才开始累计
     const ctx = gameContext.getContext()
@@ -410,7 +415,7 @@ describe('counter-system', () => {
 
     // 还原（防污染）
     delete girl.experience['20']
-    delete girl.relations
+    relationTargets = []
   })
 
   // ============ 真实链路（接线验证：effect 执行 → emit → counter 累计）============

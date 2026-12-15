@@ -89,43 +89,113 @@ tags = ["性素质"]   # 性素质/身体素质/精神素质/技术素质/其他
 标签分组见输出；gain 语法糖编译进 gain-rule-system；mod 可 override`,
   },
 
-  // ═══ 关系 relations（特殊：types / pairs / groups 三子表） ═══
+  // ═══ 关系定义 relationship.toml（relationship-system）═══
   {
-    id: 'relations',
-    title: '关系 relations',
-    match: (f) => path.basename(f) === 'relations.toml',
-    isRelation: true,
-    template: `[types."新关系类型"]
-# kind=relation（三档 正/中/负）：
-#   对称型："夫妻" = { kind = "relation", pair = "spouse" }
-#   端对型："父母子女（为大）" = { kind = "relation", pair = "parent_child", side = "big" }
-#   纯类型："仇人" = { kind = "relation", reverse = "被仇" }
-# kind=sentiment（数值）：
-#   "新好感度" = { kind = "sentiment", min = 0, max = 100, default = 30 }
-
-[pairs.新词表]        # 新增称呼词表（panel 成对名 + address 单方称呼）
-panel = { big_male = "X", big_female = "X", small_male = "x", small_female = "x" }
-
-[groups]               # 新增关系组（元素 = 类型名 或 { pair = "词表" }）
-"新组" = ["已定义类型", { pair = "parent_child" }]`,
-    note: `character-system/data/default/relations.toml ·
-关系有向，端对×端；groups 引用未定义 pair/类型 → 校验报错；mod 可覆盖/新增`,
+    id: 'relationship_axes',
+    title: '关系轴 relationship axes',
+    match: (f) => path.basename(f) === 'relationship.toml',
+    containerKey: 'axes',
+    isArray: false,
+    groupBy: () => '关系轴',
+    keyFields: (e) => `kind=${e.kind}${e.kind === 'gauge' ? ` · [${e.min},${e.max}] · def=${e.default}` : ` · def=${e.default}`}`,
+    container: (d) => d.axes,
+    template: `[axes.new_axis]
+name = "新关系轴"
+kind = "gauge"        # gauge（需 min/max）| ledger（有符号无界）
+min = 0
+max = 100
+default = 0`,
+    note: `relationship-system/data/default/relationship.toml · 核心四轴 affection/desire/grudge/favor 必须存在且 kind 不可改；mod 可覆盖/新增`,
+  },
+  {
+    id: 'relationship_roles',
+    title: '显式角色 relationship roles',
+    match: (f) => path.basename(f) === 'relationship.toml',
+    containerKey: 'roles',
+    isArray: false,
+    groupBy: (e) => e.category || '未分组',
+    keyFields: (e) => e.address ? (typeof e.address === 'string' ? `称呼=${e.address}` : `称呼=${Object.keys(e.address).join('/')}`) : '—',
+    container: (d) => d.roles,
+    template: `[roles.new_role]
+name = "新角色"
+category = "intimate"      # 可选分组
+address = { male = "X", female = "X" }`,
+    note: `relationship-system/data/default/relationship.toml · A 认定 B 是自己的某角色；不自动镜像；mod 可覆盖/新增`,
+  },
+  {
+    id: 'relationship_metrics',
+    title: '共享指标 relationship metrics',
+    match: (f) => path.basename(f) === 'relationship.toml',
+    containerKey: 'metrics',
+    isArray: false,
+    groupBy: () => '成对指标',
+    keyFields: (e) => `kind=${e.kind || 'count'}`,
+    container: (d) => d.metrics,
+    template: `[metrics.new_metric]
+name = "新指标"
+kind = "count"      # count（整数）| amount（数值）`,
+    note: `relationship-system/data/default/relationship.toml · 无序对共享的对称统计；不记录有方向的身体状态/经验`,
+  },
+  {
+    id: 'relationship_acts',
+    title: '合意行为 relationship acts',
+    match: (f) => path.basename(f) === 'relationship.toml',
+    containerKey: 'acts',
+    isArray: false,
+    groupBy: () => '合意行为',
+    keyFields: () => '—',
+    container: (d) => d.acts,
+    template: `[acts.new_act]
+name = "新行为"`,
+    note: `relationship-system/data/default/relationship.toml · consent 记录的 act 词汇；只表示明示持续立场`,
+  },
+  {
+    id: 'relationship_agreement_types',
+    title: '约定类型 relationship agreement types',
+    match: (f) => path.basename(f) === 'relationship.toml',
+    containerKey: 'agreement_types',
+    isArray: false,
+    groupBy: () => '约定类型',
+    keyFields: () => '—',
+    container: (d) => d.agreement_types,
+    template: `[agreement_types.new_type]
+name = "新约定类型"`,
+    note: `relationship-system/data/default/relationship.toml · terms 由创建方/领域规则解释；核心只存结构`,
+  },
+  {
+    id: 'relationship_presets',
+    title: '作者预设 relationship presets',
+    match: (f) => path.basename(f) === 'relationship.toml',
+    containerKey: 'presets',
+    isArray: false,
+    groupBy: () => '作者预设',
+    keyFields: (e) => {
+      const bits = []
+      if (e.axes) bits.push(`axes×${Object.keys(e.axes).length}`)
+      if (e.roles) bits.push(`roles×${e.roles.length}`)
+      return bits.join(' · ') || '—'
+    },
+    container: (d) => d.presets,
+    template: `[presets.new_preset]
+axes = { affection = 50 }
+roles = []          # 可选：显式角色 ID 列表`,
+    note: `relationship-system/data/default/relationship.toml · 仅初始关系数据展开用，不进入运行时`,
   },
 
-  // ═══ 关系 stake 语义 stake（stake.toml 的 relation_types） ═══
+  // ═══ 关系 stake 语义 stake（stake.toml 的 roles） ═══
   {
     id: 'stake',
     title: '关系 stake 语义 stake',
     match: (f) => path.basename(f) === 'stake.toml',
-    containerKey: 'relation_types',
+    containerKey: 'roles',
     isArray: false,
     groupBy: () => '语义规则',
     keyFields: (e) => {
       const bits = ['partner', 'exclusive', 'romantic', 'sexual'].filter((k) => e[k] === true)
       return bits.length ? bits.join(' · ') : '—'
     },
-    container: (d) => d.relation_types,
-    template: `[relation_types."新关系类型"]   # 类型名与 relations.toml 的 [types] 一致
+    container: (d) => d.roles,
+    template: `[roles.new_role]   # 角色 ID 与 relationship.toml 的 [roles] 一致
 partner = true          # 命中 → partner=100，romantic 下限抬到 thresholds.affection
 exclusive = true        # 命中 → exclusiveExpectation=100
 romantic = true         # 命中 → romantic 下限为 thresholds.affection
@@ -133,13 +203,13 @@ sexual = true           # 命中 → sexual 下限为 thresholds.desire
 
 # stake.toml 还可覆盖数值名与阈值（见 docs/stake-system.md）：
 # [values]
-# affection = "好感度"
-# desire = "情欲度"
+# affection = "affection"
+# desire = "desire"
 # [thresholds]
 # affection = 40
 # desire = 40`,
     note: `stake-system/data/default/stake.toml ·
-关系类型语义（仅 partner/exclusive/romantic/sexual 布尔）；mod 在 definitions/stake.toml 覆盖；公式见 docs/stake-system.md`,
+显式角色语义（仅 partner/exclusive/romantic/sexual 布尔）；mod 在 definitions/stake.toml 覆盖；公式见 docs/stake-system.md`,
   },
 
   // ═══ 能力 abilities ═══
@@ -396,8 +466,6 @@ needs 的 ability→能力 / talent→天赋 / juel→实绩 都会被校验`,
 // ---------- 收集 ----------
 const parseErrors = []
 const collections = {} // id -> Map<entryId, {entry, src:Set<file>}>
-const relationData = { types: new Map(), pairs: new Map(), groups: new Map() }
-let relationSource = ''
 
 function collectObject(cat, data, file) {
   const container = cat.container(data)
@@ -433,18 +501,6 @@ for (const file of allFiles) {
     continue
   }
   for (const cat of CATEGORIES) {
-    if (cat.isRelation) {
-      if (cat.match(file)) {
-        relationSource = file
-        for (const k of ['types', 'pairs', 'groups']) {
-          const container = data[k]
-          if (container && typeof container === 'object') {
-            for (const key of Object.keys(container)) relationData[k].set(key, container[key])
-          }
-        }
-      }
-      continue
-    }
     if (!cat.match(file)) continue
     if (cat.isArray) collectArray(cat, data, file)
     else collectObject(cat, data, file)
@@ -458,8 +514,6 @@ const refSets = {
   abilities: idSet('abilities'),
   attributes: idSet('attributes'),
   juels: idSet('juels'),
-  relationTypes: new Set(relationData.types.keys()),
-  relationPairs: new Set(relationData.pairs.keys()),
 }
 
 // ---------- 校验 ----------
@@ -471,7 +525,6 @@ function vio(severity, msg, file, id) {
 // 1) 解析错误 / 跨文件重复
 for (const msg of parseErrors) vio('error', msg)
 for (const cat of CATEGORIES) {
-  if (cat.isRelation) continue
   const map = collections[cat.id]
   if (!map) continue
   for (const [id, rec] of map) {
@@ -526,34 +579,8 @@ for (const [id, rec] of collections.juels || new Map()) {
     vio('error', `[实绩] "${id}" status_attr 引用未定义属性 "${attr}"`, undefined, id)
   }
 }
-// relations：types.pair / groups 成员
-for (const [id, t] of relationData.types) {
-  if (t.pair && !refSets.relationPairs.has(t.pair)) {
-    vio('error', `[关系类型] "${id}" pair 引用未定义词表 "${t.pair}"`, undefined, id)
-  }
-}
-for (const [gid, members] of relationData.groups) {
-  for (const m of members || []) {
-    if (typeof m === 'string') {
-      if (!refSets.relationTypes.has(m) && !refSets.relationPairs.has(m)) {
-        vio('error', `[关系组] "${gid}" 引用未定义关系类型 "${m}"`, undefined, gid)
-      }
-    } else if (m && m.pair && !refSets.relationPairs.has(m.pair)) {
-      vio('error', `[关系组] "${gid}" 引用未定义词表 "${m.pair}"`, undefined, gid)
-    }
-  }
-}
-
 // ---------- 汇总/渲染 ----------
-const totalEntries = CATEGORIES.filter((c) => c.id !== 'relations')
-  .reduce((n, c) => n + (collections[c.id] ? collections[c.id].size : 0), 0)
-
-function relTypeInfo() {
-  const n = relationData.types.size
-  const pairs = relationData.pairs.size
-  const groups = relationData.groups.size
-  return `types=${n} · pairs=${pairs} · groups=${groups}`
-}
+const totalEntries = CATEGORIES.reduce((n, c) => n + (collections[c.id] ? collections[c.id].size : 0), 0)
 
 function mdTable(rows) {
   const esc = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')
@@ -604,14 +631,10 @@ md.push('')
   md.push('| 类目 | 数量 | 说明 |')
   md.push('|---|---|---|')
   for (const cat of CATEGORIES) {
-    if (cat.isRelation) {
-      md.push(`| 关系 relations | ${relTypeInfo()} | ${esc(cat.note.replace(/\n/g, ' '))} |`)
-    } else {
-      const size = collections[cat.id] ? collections[cat.id].size : 0
-      md.push(`| ${esc(cat.title)} | ${size} | ${esc(cat.note.replace(/\n/g, ' '))} |`)
-    }
+    const size = collections[cat.id] ? collections[cat.id].size : 0
+    md.push(`| ${esc(cat.title)} | ${size} | ${esc(cat.note.replace(/\n/g, ' '))} |`)
   }
-  md.push(`| **合计** | **${totalEntries + relationData.types.size + relationData.pairs.size + relationData.groups.size}** | 含关系子表 |`)
+  md.push(`| **合计** | **${totalEntries}** | — |`)
   md.push('')
 }
 
@@ -626,52 +649,7 @@ for (const cat of CATEGORIES) {
   md.push('')
   md.push(`> 归属/注意：${cat.note}`)
   md.push('')
-  if (cat.isRelation) {
-    const sub = [
-      ['types', '关系类型 types', (e) => {
-        if (e.kind === 'relation' || e.pair || e.side || e.reverse) {
-          const bits = [`kind=relation`]
-          if (e.pair) bits.push(`pair=${e.pair}`)
-          if (e.side) bits.push(`side=${e.side}`)
-          if (e.reverse) bits.push(`reverse=${e.reverse}`)
-          return bits.join(' · ')
-        }
-        return `kind=sentiment · [${e.min ?? 0},${e.max ?? 100}] · def=${e.default ?? '—'}`
-      }],
-      ['pairs', '称呼词表 pairs', (e) => {
-        const bits = []
-        const panel = e.panel
-        bits.push(typeof panel === 'string' ? `panel=${panel}` : `panel=${Object.keys(panel || {}).length}词`)
-        if (e.address) bits.push(typeof e.address === 'string' ? 'addr' : `addr=${Object.keys(e.address).length}端`)
-        return bits.join(' · ')
-      }],
-      ['groups', '关系组 groups', (e, gid) => {
-        const types = e.filter((m) => typeof m === 'string').length
-        const pairs = e.filter((m) => m && typeof m === 'object').length
-        return `成员=${e.length}（类型×${types} · pair×${pairs}）`
-      }],
-    ]
-    for (const [key, label, kf] of sub) {
-      const map = relationData[key]
-      md.push(`### ${label}（${map.size}）`)
-      md.push('')
-      if (map.size === 0) {
-        md.push('> （无条目）')
-        md.push('')
-        continue
-      }
-      const rows = [...map.entries()].map(([id, e]) => ({
-        id,
-        group: '—',
-        kf: kf(e, id),
-        src: relationSource ? shortPath(relationSource) : '—',
-      }))
-      md.push(mdTable(rows))
-      md.push('')
-    }
-  } else {
-    md.push(renderCategory(cat))
-  }
+  md.push(renderCategory(cat))
   md.push('')
 }
 
@@ -713,7 +691,7 @@ if (checkOnly) {
     console.error(`\n[gen-native-catalog] 校验未通过：${parseErrors.length + violations.length} 处（解析错误 ${parseErrors.length} / 重复或引用问题 ${violations.length - parseErrors.length}）`)
     process.exit(1)
   }
-  console.log(`[gen-native-catalog] ✅ 校验通过：解析 ${allFiles.length} 个 TOML，词条 ${totalEntries}（关系子表 ${relationData.types.size + relationData.pairs.size + relationData.groups.size}）。`)
+  console.log(`[gen-native-catalog] ✅ 校验通过：解析 ${allFiles.length} 个 TOML，词条 ${totalEntries}。`)
 } else {
   fs.mkdirSync(path.dirname(reportPath), { recursive: true })
   fs.writeFileSync(reportPath, body, 'utf8')
@@ -722,5 +700,5 @@ if (checkOnly) {
     console.error(body.split('\n').filter((l) => l.startsWith('- `')).join('\n'))
     process.exit(1)
   }
-  console.log(`[gen-native-catalog] ✅ 已生成 ${rel(reportPath)}（词条 ${totalEntries}，关系子表 ${relationData.types.size + relationData.pairs.size + relationData.groups.size}）。`)
+  console.log(`[gen-native-catalog] ✅ 已生成 ${rel(reportPath)}（词条 ${totalEntries}）。`)
 }

@@ -81,7 +81,7 @@ ctx.api.call('trait', 'listRoles')           // → string[]
 ## 与各系统交互
 
 - **属性系统**：19 项是普通 `social` 属性，走属性有效值管线（`attribute_mods`/修正/条件路径）。见 `docs/attributes-system.md`。
-- **relation-system**：关系数值（好感度/情欲度等 sentiment）与关系类型不读取个体值，也不写入关系表；只有 `stake-system` 读取 `same_sex_orientation` 计算性取向因子。
+- **relationship-system**：关系记录（四轴数值/显式角色/约定/合意）本身不读取个体值；只有 `stake-system` 读取 `same_sex_orientation` 计算性取向因子。
 - **evaluation-system**：`evaluation.toml` 的 `traits = { role = 权重 }` 经 `trait.get` 乘原始值；`null` 计缺失且贡献 0。
 - **response-system**：行动家族 `traits` 同理读取语义角色并参与 score/evidence。
 - **stake-system**：当前只读 `same_sex_orientation` 计算 `orientationFactor`；`null`（无默认属性/未绑定）按中性 `100` 处理。其余个体值尚未接入 stake 推导。

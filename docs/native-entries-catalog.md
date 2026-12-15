@@ -9,8 +9,13 @@
 | 类目 | 数量 | 说明 |
 |---|---|---|
 | 天赋 talents | 157 | h-core/data/default/talents.toml · 标签分组见输出；gain 语法糖编译进 gain-rule-system；mod 可 override |
-| 关系 relations | types=6 · pairs=9 · groups=1 | character-system/data/default/relations.toml · 关系有向，端对×端；groups 引用未定义 pair/类型 → 校验报错；mod 可覆盖/新增 |
-| 关系 stake 语义 stake | 4 | stake-system/data/default/stake.toml · 关系类型语义（仅 partner/exclusive/romantic/sexual 布尔）；mod 在 definitions/stake.toml 覆盖；公式见 docs/stake-system.md |
+| 关系轴 relationship axes | 4 | relationship-system/data/default/relationship.toml · 核心四轴 affection/desire/grudge/favor 必须存在且 kind 不可改；mod 可覆盖/新增 |
+| 显式角色 relationship roles | 4 | relationship-system/data/default/relationship.toml · A 认定 B 是自己的某角色；不自动镜像；mod 可覆盖/新增 |
+| 共享指标 relationship metrics | 4 | relationship-system/data/default/relationship.toml · 无序对共享的对称统计；不记录有方向的身体状态/经验 |
+| 合意行为 relationship acts | 9 | relationship-system/data/default/relationship.toml · consent 记录的 act 词汇；只表示明示持续立场 |
+| 约定类型 relationship agreement types | 3 | relationship-system/data/default/relationship.toml · terms 由创建方/领域规则解释；核心只存结构 |
+| 作者预设 relationship presets | 9 | relationship-system/data/default/relationship.toml · 仅初始关系数据展开用，不进入运行时 |
+| 关系 stake 语义 stake | 4 | stake-system/data/default/stake.toml · 显式角色语义（仅 partner/exclusive/romantic/sexual 布尔）；mod 在 definitions/stake.toml 覆盖；公式见 docs/stake-system.md |
 | 能力 abilities | 36 | h-core/data/default/abilities.toml · 带等级的一切（感度/扩张/ABL/刻印/技术）；升级路径另见 ability-upgrades |
 | 能力升级表 ability-upgrades | 29 | h-core/data/default/ability-upgrades.toml（生成文件，勿手改）· 仅声明已存在能力的条件升级路径；needs 里 juel→实绩、ability→能力 会被校验 |
 | 属性 attributes | 106 | h-core/data/default/attributes.toml + trait-system/data/default/attributes.toml（19 项通用个体值）· 定义权威：条件字段 player.{属性}/character.{ID}.{属性} 自动生成；绑定同名 |
@@ -21,7 +26,7 @@
 | 实绩 juels | 23 | h-core/data/default/juels.toml（生成文件，勿手改）· status_attr 必须指向 attributes.toml 里存在的每日重置属性 → 校验 |
 | 装备槽 equipment | 9 | h-core/data/default/equipment.toml · 数组表（[[slots]]） |
 | 天赋获得规则 talent-gains | 8 | h-core/data/default/talent-gains.toml（生成文件，勿手改）· [talents."X"] 的 key 必须已定义于 talents.toml； needs 的 ability→能力 / talent→天赋 / juel→实绩 都会被校验 |
-| **合计** | **431** | 含关系子表 |
+| **合计** | **448** | — |
 
 ## 天赋 talents
 
@@ -203,67 +208,161 @@ tags = ["性素质"]   # 性素质/身体素质/精神素质/技术素质/其他
 | 子宫敏感 | 性素质 | max=1 | h-core/talents.toml |
 | 自慰中毒 | 性素质 | max=1 | h-core/talents.toml |
 
-## 关系 relations
+## 关系轴 relationship axes
 
 **添加新词条**（复制模板，改后重跑生成）：
 
 ```toml
-[types."新关系类型"]
-# kind=relation（三档 正/中/负）：
-#   对称型："夫妻" = { kind = "relation", pair = "spouse" }
-#   端对型："父母子女（为大）" = { kind = "relation", pair = "parent_child", side = "big" }
-#   纯类型："仇人" = { kind = "relation", reverse = "被仇" }
-# kind=sentiment（数值）：
-#   "新好感度" = { kind = "sentiment", min = 0, max = 100, default = 30 }
-
-[pairs.新词表]        # 新增称呼词表（panel 成对名 + address 单方称呼）
-panel = { big_male = "X", big_female = "X", small_male = "x", small_female = "x" }
-
-[groups]               # 新增关系组（元素 = 类型名 或 { pair = "词表" }）
-"新组" = ["已定义类型", { pair = "parent_child" }]
+[axes.new_axis]
+name = "新关系轴"
+kind = "gauge"        # gauge（需 min/max）| ledger（有符号无界）
+min = 0
+max = 100
+default = 0
 ```
 
-> 归属/注意：character-system/data/default/relations.toml ·
-关系有向，端对×端；groups 引用未定义 pair/类型 → 校验报错；mod 可覆盖/新增
+> 归属/注意：relationship-system/data/default/relationship.toml · 核心四轴 affection/desire/grudge/favor 必须存在且 kind 不可改；mod 可覆盖/新增
 
-### 关系类型 types（6）
+**关系轴 relationship axes（4）**
 
-| ID | 分组 | 关键字段 | 来源 |
-|---|---|---|---|
-| 好感度 | — | kind=sentiment · [0,100] · def=30 | character-system/relations.toml |
-| 情欲度 | — | kind=sentiment · [0,100] · def=0 | character-system/relations.toml |
-| 夫妻 | — | kind=relation · pair=spouse | character-system/relations.toml |
-| 恋人 | — | kind=relation · pair=lover | character-system/relations.toml |
-| 情人 | — | kind=relation · pair=paramour | character-system/relations.toml |
-| 炮友 | — | kind=relation · pair=fwb | character-system/relations.toml |
-
-### 称呼词表 pairs（9）
+分组小计：`关系轴` 4
 
 | ID | 分组 | 关键字段 | 来源 |
 |---|---|---|---|
-| parent_child | — | panel=4词 · addr=4端 | character-system/relations.toml |
-| sibling | — | panel=4词 · addr=4端 | character-system/relations.toml |
-| grandparent | — | panel=4词 · addr=4端 | character-system/relations.toml |
-| teacher_student | — | panel=师徒 · addr=4端 | character-system/relations.toml |
-| master_servant | — | panel=主仆 · addr=4端 | character-system/relations.toml |
-| spouse | — | panel=夫妻 · addr=2端 | character-system/relations.toml |
-| lover | — | panel=恋人 · addr=2端 | character-system/relations.toml |
-| paramour | — | panel=情人 · addr=2端 | character-system/relations.toml |
-| fwb | — | panel=炮友 · addr=2端 | character-system/relations.toml |
+| affection | 关系轴 | kind=gauge · [0,100] · def=0 | relationship-system/relationship.toml |
+| desire | 关系轴 | kind=gauge · [0,100] · def=0 | relationship-system/relationship.toml |
+| favor | 关系轴 | kind=ledger · def=0 | relationship-system/relationship.toml |
+| grudge | 关系轴 | kind=gauge · [0,100] · def=0 | relationship-system/relationship.toml |
 
-### 关系组 groups（1）
+## 显式角色 relationship roles
+
+**添加新词条**（复制模板，改后重跑生成）：
+
+```toml
+[roles.new_role]
+name = "新角色"
+category = "intimate"      # 可选分组
+address = { male = "X", female = "X" }
+```
+
+> 归属/注意：relationship-system/data/default/relationship.toml · A 认定 B 是自己的某角色；不自动镜像；mod 可覆盖/新增
+
+**显式角色 relationship roles（4）**
+
+分组小计：`intimate` 4
 
 | ID | 分组 | 关键字段 | 来源 |
 |---|---|---|---|
-| 血亲 | — | 成员=3（类型×0 · pair×3） | character-system/relations.toml |
+| fwb | intimate | 称呼=male/female | relationship-system/relationship.toml |
+| lover | intimate | 称呼=male/female | relationship-system/relationship.toml |
+| paramour | intimate | 称呼=male/female | relationship-system/relationship.toml |
+| spouse | intimate | 称呼=male/female | relationship-system/relationship.toml |
 
+## 共享指标 relationship metrics
+
+**添加新词条**（复制模板，改后重跑生成）：
+
+```toml
+[metrics.new_metric]
+name = "新指标"
+kind = "count"      # count（整数）| amount（数值）
+```
+
+> 归属/注意：relationship-system/data/default/relationship.toml · 无序对共享的对称统计；不记录有方向的身体状态/经验
+
+**共享指标 relationship metrics（4）**
+
+分组小计：`成对指标` 4
+
+| ID | 分组 | 关键字段 | 来源 |
+|---|---|---|---|
+| fight | 成对指标 | kind=count | relationship-system/relationship.toml |
+| met | 成对指标 | kind=count | relationship-system/relationship.toml |
+| sex | 成对指标 | kind=count | relationship-system/relationship.toml |
+| talk | 成对指标 | kind=count | relationship-system/relationship.toml |
+
+## 合意行为 relationship acts
+
+**添加新词条**（复制模板，改后重跑生成）：
+
+```toml
+[acts.new_act]
+name = "新行为"
+```
+
+> 归属/注意：relationship-system/data/default/relationship.toml · consent 记录的 act 词汇；只表示明示持续立场
+
+**合意行为 relationship acts（9）**
+
+分组小计：`合意行为` 9
+
+| ID | 分组 | 关键字段 | 来源 |
+|---|---|---|---|
+| anal | 合意行为 | — | relationship-system/relationship.toml |
+| bondage | 合意行为 | — | relationship-system/relationship.toml |
+| caress | 合意行为 | — | relationship-system/relationship.toml |
+| group | 合意行为 | — | relationship-system/relationship.toml |
+| intercourse | 合意行为 | — | relationship-system/relationship.toml |
+| kiss | 合意行为 | — | relationship-system/relationship.toml |
+| oral | 合意行为 | — | relationship-system/relationship.toml |
+| pregnancy | 合意行为 | — | relationship-system/relationship.toml |
+| public | 合意行为 | — | relationship-system/relationship.toml |
+
+## 约定类型 relationship agreement types
+
+**添加新词条**（复制模板，改后重跑生成）：
+
+```toml
+[agreement_types.new_type]
+name = "新约定类型"
+```
+
+> 归属/注意：relationship-system/data/default/relationship.toml · terms 由创建方/领域规则解释；核心只存结构
+
+**约定类型 relationship agreement types（3）**
+
+分组小计：`约定类型` 3
+
+| ID | 分组 | 关键字段 | 来源 |
+|---|---|---|---|
+| exclusive | 约定类型 | — | relationship-system/relationship.toml |
+| open | 约定类型 | — | relationship-system/relationship.toml |
+| permission | 约定类型 | — | relationship-system/relationship.toml |
+
+## 作者预设 relationship presets
+
+**添加新词条**（复制模板，改后重跑生成）：
+
+```toml
+[presets.new_preset]
+axes = { affection = 50 }
+roles = []          # 可选：显式角色 ID 列表
+```
+
+> 归属/注意：relationship-system/data/default/relationship.toml · 仅初始关系数据展开用，不进入运行时
+
+**作者预设 relationship presets（9）**
+
+分组小计：`作者预设` 9
+
+| ID | 分组 | 关键字段 | 来源 |
+|---|---|---|---|
+| close | 作者预设 | axes×1 | relationship-system/relationship.toml |
+| crush | 作者预设 | axes×2 | relationship-system/relationship.toml |
+| deep_love | 作者预设 | axes×2 | relationship-system/relationship.toml |
+| enmity | 作者预设 | axes×1 | relationship-system/relationship.toml |
+| friendly | 作者预设 | axes×1 | relationship-system/relationship.toml |
+| hostile | 作者预设 | axes×1 | relationship-system/relationship.toml |
+| indebted | 作者预设 | axes×1 | relationship-system/relationship.toml |
+| lover | 作者预设 | axes×2 · roles×1 | relationship-system/relationship.toml |
+| spouse | 作者预设 | axes×2 · roles×1 | relationship-system/relationship.toml |
 
 ## 关系 stake 语义 stake
 
 **添加新词条**（复制模板，改后重跑生成）：
 
 ```toml
-[relation_types."新关系类型"]   # 类型名与 relations.toml 的 [types] 一致
+[roles.new_role]   # 角色 ID 与 relationship.toml 的 [roles] 一致
 partner = true          # 命中 → partner=100，romantic 下限抬到 thresholds.affection
 exclusive = true        # 命中 → exclusiveExpectation=100
 romantic = true         # 命中 → romantic 下限为 thresholds.affection
@@ -271,15 +370,15 @@ sexual = true           # 命中 → sexual 下限为 thresholds.desire
 
 # stake.toml 还可覆盖数值名与阈值（见 docs/stake-system.md）：
 # [values]
-# affection = "好感度"
-# desire = "情欲度"
+# affection = "affection"
+# desire = "desire"
 # [thresholds]
 # affection = 40
 # desire = 40
 ```
 
 > 归属/注意：stake-system/data/default/stake.toml ·
-关系类型语义（仅 partner/exclusive/romantic/sexual 布尔）；mod 在 definitions/stake.toml 覆盖；公式见 docs/stake-system.md
+显式角色语义（仅 partner/exclusive/romantic/sexual 布尔）；mod 在 definitions/stake.toml 覆盖；公式见 docs/stake-system.md
 
 **关系 stake 语义 stake（4）**
 
@@ -287,10 +386,10 @@ sexual = true           # 命中 → sexual 下限为 thresholds.desire
 
 | ID | 分组 | 关键字段 | 来源 |
 |---|---|---|---|
-| 夫妻 | 语义规则 | partner · exclusive · romantic | stake-system/stake.toml |
-| 恋人 | 语义规则 | partner · exclusive · romantic | stake-system/stake.toml |
-| 炮友 | 语义规则 | sexual | stake-system/stake.toml |
-| 情人 | 语义规则 | romantic · sexual | stake-system/stake.toml |
+| fwb | 语义规则 | sexual | stake-system/stake.toml |
+| lover | 语义规则 | partner · exclusive · romantic | stake-system/stake.toml |
+| paramour | 语义规则 | romantic · sexual | stake-system/stake.toml |
+| spouse | 语义规则 | partner · exclusive · romantic | stake-system/stake.toml |
 
 ## 能力 abilities
 

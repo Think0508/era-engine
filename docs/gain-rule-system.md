@@ -41,7 +41,7 @@ effects = [{ type = "grant_talent", params = { talent = "思慕" } }]
 | 值 | 说明 | 检查时机 |
 |----|------|---------|
 | `auto`（缺省） | 自动检查 | 玩家指令执行后（player + selected）、NPC 行为结算后（该 NPC）、睡觉时（全员） |
-| `event:{事件名}` | 事件触发 | 事件发出时（如 `h:orgasm`、`relation:changed`） |
+| `event:{事件名}` | 事件触发 | 事件发出时（如 `h:orgasm`、`relation:value_changed`） |
 | `manual` | 手动确认 | UI 候选列表（`queryManualCandidates`），点确认后获得 |
 
 **auto 检查是增量模型**（grill 定稿）：只有发生行为的角色才检查——
@@ -161,7 +161,7 @@ gain = { needs = [{ type = "experience", id = 124, value = 50 }] }  # 编译为 
 | `remove_talent` | 让目标失去天赋（删除条目 + 日志）——`params.talent` |
 | `record_achievement` | 记录成就达成（按成就定义 scope 记入）——`params.id` |
 
-与 effect-system 核心效果（set_field/add_item/modify_relation 等）自由组合。
+与 effect-system 核心效果（set_field/add_item 等）及领域效果（如 relationship_adjust_value）自由组合。
 
 ---
 

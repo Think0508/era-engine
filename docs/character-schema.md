@@ -36,7 +36,6 @@ entity
 ├── pregnancy: { … }                  # 怀孕（fertilization_rate/reproduction_period/milk/…）
 ├── hypnosis: { … }                   # 催眠（hypnosis_degree/increase_body_sensitivity/…）
 ├── action_info: { … }                # 行动记录（talk_count/talk_time/day_first_shoot_semen/…）
-├── relations: { 对方ID: { 关系类型: 档位 } }  # 关系（relations.toml 定义类型；三档 -1/0/1 或 sentiment 数值，见 §3.5）
 ├── inventory: [{ itemId: string, count: number }]  # 背包（数组格式；对象写法 { 物品ID: count } 加载时自动转换）
 ├── equipment: { 槽位: 物品ID }       # 装备/服装（h-core 换装 + inventory-system）
 ├── assets: { portrait: string, … }  # 立绘/素材引用（可选）
@@ -168,22 +167,17 @@ entity
 - 消耗：条件驱动能力升级（`needs` J 类型，升级时全量扣减）；手动面板检查（批 2）
 - 条件路径：`character.{id}.juel.{id}`
 
-### 3.5 关系（关系系统 v2，2026-08-10 定稿）
+### 3.5 关系（relationship-system v1）
 
-> 权威：docs/relation-system.md 关系数据格式。三段定义（types/pairs/groups）+ 有向 + 双维度（种类×档位）。
+> 权威：`docs/relationship-system.md`；作者写法：`docs/relationship-authoring.md`。关系数据**不在角色实体上**，角色卡不写 `relations` 字段。
 
-- **有向**：A→B 与 B→A 独立，不自动双向（单方面关系合法）
-- **两型**：`kind="sentiment"`（数值，好感度）/ `kind="relation"`（三档：正面/中立/负面 = 1/0/-1）
-- **类型 = 端对×端**：`pair`（称呼词表）+ `side`（big/small；对称省略）；`reverse` 默认"同名换端"自动推导
-- **称呼两层**：panel 成对名（父子/父女/母子/母女）/ address 单方称呼（父亲/儿子…）——`{relation_display}` 口上插值
-- **groups 集中定义**：元素 = 类型名 或 `{ pair }`（展开为引用该 pair 的全部已定义类型）
-- **条件路径**：单类型 `character.{A}.relations.{B}.{类型}`（-1/0/1）；聚合
-  `...any(列表/group:组)` / `...any_positive(列表)` / `...any_negative(列表)`（无括号=全部）
-- **修改**：`modify_relation`（relation 型=直接设档）/ `remove_relation`（删除条目=解除关系）
-- **事件**：`relation:added` / `relation:changed`（类型级）/ `relation:removed`，
-  payload `{character, target, type, sentiment, panel, address}`
-- **角色数据**：字符串档位（"正面"）或 1/0/-1 都收，加载统一存 -1/0/1；非法值 → error
-
+- **stance（有向 A→B）**：四轴数值（`affection`/`desire`/`grudge` 0-100，`favor` 有符号 ledger）+ 显式角色（A 认定 B 是自己的某角色，带 since/origin/endedAt，结束保留历史）+ 明示持续合意（按 act `allow|deny`，缺省未表态）。
+- **pair（无序共享）**：成对对称统计指标（默认 met/talk/fight/sex），一对一份。
+- **agreement（共享约定）**：`type/parties/terms/status`；违约不存档，由领域规则 + 事件推导。
+- **不存**：单恋/互有好感/好友/仇人/情敌/前任等自动标签、NTR 状态与视图、stake、知情/公开度、表白/拒绝等历史标志。这些由查询/事件/命题派生。
+- **初始数据**：`mods/<模组>/relationships/stances/<角色ID>.toml` + `shared.toml`，由关系系统 loader 编译并在启动/新游戏重放。
+- **条件路径**：`relationship.<actor>.<target>.<axis|role.<id>|consent.<act>|agreement.<type>>`（代理域 `relationship`）。
+- **API/效果**：`relationship.*` API 与 `relationship_*` 效果；详见 plugin-author-guide 与 relationship-system 手册。
 ---
 
 ## 4. 实体结构契约（字段表）
@@ -330,7 +324,6 @@ h_state: 全部（H 会话内由引擎创建）
 | body_items | 无 | — | 经 effect | mod 手动写 |
 | first_times/first_records | 无 | — | h-first-time | — |
 | dirty/pregnancy/hypnosis/action_info | 无 | — | 各子系统 | — |
-| relations | 无 | — | 经 relations.toml 类型 | 未定义关系类型 |
 | 顶层 | id/name | current_location | 引擎注册的命名空间 | 与引擎命名空间冲突的键 |
 
 ---
@@ -448,7 +441,7 @@ h_state: 全部（H 会话内由引擎创建）
 | `abilities` | 能力等级（简写 `{ 华山剑法 = 3 }` 或 `{level, xp}`），**刻印也写这里**（`快乐刻印 = 2`） |
 | `talents` / `experience`（仅 erArk 已知 id） | 天赋；经验数值初始（键名禁改是文档约定） |
 | `first_times.virgin_*` | 非处女设定（预置 true 后引擎尊重；详见 §4.4 预置缺口） |
-| `status_effects`（初始）/ `relations` / `inventory` / `equipment` / `assets` | 初始状态/关系/背包/装备/立绘 |
+| `status_effects`（初始）/ `inventory` / `equipment` / `assets` | 初始状态/背包/装备/立绘（关系初始数据在模组 relationships/ 目录） |
 | `behavior` / `current_location`（初始，运行时权威）/ `dead` | 行为/初始位置/死亡 |
 | `pregnancy.*`（初始） | 孕妇设定有意义（审计确认：h-pregnancy 不重置初始值，只累加） |
 | `body_shape` | 身体特征初值（**统一 canonical 通用身材字段**：定型基准身高/体重/体脂率/肩宽/**定型基准腿长**/相对硬度/阴茎初始量：定型基准长度/围度、两系数、最大硬度、持久度、恢复力；**形状分类**：`形状.胸型/八字奶/阴唇形状`（生成即定、无成长、写实/ACG 共用）；女性阴道五个初始量：定型基准静息深度/腔径、三系数、状态；**围度**：`围度.定型基准` 的下胸围/罩杯差/腰围/臀围/大腿围/臀凸比；**ACG 额外算法特征量**：`模式`（写实/ACG）、`发育偏移`、`胸臀偏移`；**锚点/成长策略**：`定型年龄`（缺省 18）、`成长模式`（跟随/封顶/定格）、`成年上限`（按通道覆盖可信上限））。`定型基准*` 是 `定型年龄` 上的快照：当前值 = 快照 × f(生长年龄)/f(定型年龄)（派生）；成年投影只读（`body_shape.{id}.成年投影.*`），永不写回。旧 `胸围/臀围` 静态数值字段、旧胸/臀档位/天赋已于 2026-11 全部删除；胸/臀唯一来源 = `围度.胸围/罩杯差/臀围` 当前值，“大/小/高/矮”由内容直接对 canonical 数值做区间比较。**2026-10 起从 L3 降为 L1**：数值是 authored 数据（角色设计/导入），作者可写；运行时系统仍独占派生字段（缺失 fallback 补齐、当前值重算；档名不写回 `base` 或天赋）。孩子当前疲软用 `setPenisFlaccid` 反算成定型基准值存储；女性孩子当前静息用 `setVaginaResting` 反算；孩子当前身高用 `setHeightCurrent` 反算定型基准身高；孩子当前体重用 `setWeightCurrent` 反算定型基准体重；孩子当前体脂率用 `setBodyFatCurrent` 反算定型基准体脂率；孩子当前肩宽用 `setShoulderCurrent` 反算定型基准肩宽；孩子当前围度用 `setCircumferenceCurrent` 反算 `围度.定型基准`；孩子当前腿长用 `setLegLengthCurrent` 反算定型基准腿长；**男性四量**（身高/体重/体脂率/肩宽）与女性共用 `定型基准身高/体重/体脂率/肩宽` 字段，数据在 `[body_shape.male.*]`，按角色 `性别` 分派；`generateMaleInitials` 组合生成四量并做 BMI/BFP 软校验；**ACG 女角色**与写实共用同一套 canonical 字段，数据在 `[body_shape.acg.*]`，按 `模式` 分派；成长读 `base.年龄`（16 岁成年），早熟用 `发育偏移`/`胸臀偏移`（只提前、不延长）；9 类人设（固有随机 30% + 8 类各 8.75%）用生成偏置区间，默认关闭；`generateAcgInitials` 联合生成，`applyAcgDesign` 导入（原样落库 + 设锚点）；体重/体脂率不耦合身高/BMI（体成分/BMI 后续 feature）；肩宽不耦合身高（肩宽比派生）；腿长以身高为锚点、腿长比派生；年龄读 `base.年龄`（成长模块维护）。参考角色见 `docs/reference/acg-female-body-reference.md`；详见 `docs/body-shape-system.md` 与 ADR-0029/0030/0035 |

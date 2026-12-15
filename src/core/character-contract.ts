@@ -21,7 +21,7 @@ export const AUTHOR_WRITABLE_TOP_KEYS: ReadonlySet<string> = new Set([
   // 属性承载命名空间（属性名由 attributes.toml 定义）
   'base', 'params', 'abilities', 'talents', 'experience',
   // 结构字段
-  'first_times', 'status_effects', 'relations', 'inventory', 'equipment', 'assets',
+  'first_times', 'status_effects', 'inventory', 'equipment', 'assets',
   'behavior', 'current_location', 'dead', 'pregnancy',
   // 注释：body-shape-system 身材负载（canonical 身高/体重/体脂/肩宽/腿长/围度/阴茎/阴道）——
   // 数值是 authored 初值（角色设计/导入数据），作者可写；运行时系统独占【派生字段】

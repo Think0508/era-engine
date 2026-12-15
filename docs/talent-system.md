@@ -88,6 +88,22 @@ multiply = 0.10            # 每级 ×0.1（percent）；plus = 平加值
 > `combat_crit` 是点数、`combat_crit_mul` 是比例）——写战斗天赋前**必查**
 > `docs/combat-system.md`「伤害数值链」节的「天赋 modifiers 的单位」表，别照抄别的 formula 的数字。
 
+### 战斗天赋的两种写法
+
+1. `modifiers`：改已有公式点（`combat_damage` / `combat_channel` / `combat_crit` / `combat_in` …）。
+2. `battle_effects`：直接引用战斗效果库的条目：
+
+```toml
+battle_effects = [
+  { effect = "护体", value = { percent = 0.3 } },
+  { effect = "属性增益", attr = "力道", value = { percent = 0.2 } },
+]
+```
+
+由 combat-wuxia 在战斗开始时编译进效果区；引用契约（参数白名单、`when_*` 过滤）见
+`docs/combat-system.md`。注意：天赋编译的战斗效果**整场常驻**（duration 强制 `battle`），
+需要“一次性 / 有限回合”的用条目的 `uses` 或结算机制表达。
+
 ## 三、自动习得（gain）
 
 > ⚠️ 2026-08-16 迁移：天赋自动获得逻辑已迁移至 **gain-rule-system 插件**（`docs/gain-rule-system.md`）。

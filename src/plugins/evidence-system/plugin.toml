@@ -1,0 +1,8 @@
+[meta]
+id = "evidence-system"
+name = "证据与把柄"
+version = "1.0.0"
+description = "证据记录（持有者/预证明命题/证明力）与 leverage 查询时派生（持有证据 + 谁相信什么 + 能证明什么）；不存把柄角色字段"
+dependencies = [
+  { plugin = "proposition-system", version = "^2.0.0" },
+]

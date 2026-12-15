@@ -87,6 +87,23 @@ export interface WuxiaChannelDef {
   description: string
 }
 
+/** 失血先攻：把带 `lostHpScale` 的「先攻」天赋修正按失血比例换算成 flat/percent。
+ *  数据侧：天赋 modifier `formula = "combat_initiative"`，`multiply` = 满血损耗时的比例增量。 */
+export function lostHpInitiative(
+  mods: Array<{ channel?: string; flat?: number; percent?: number; lostHpScale?: boolean }> | undefined,
+  lostHpRatio: number,
+): { flat: number; percent: number } {
+  let flat = 0
+  let percent = 0
+  const ratio = Math.max(0, Math.min(1, lostHpRatio))
+  for (const m of mods ?? []) {
+    if (m?.channel !== CH.INIT || !m.lostHpScale) continue
+    flat += (m.flat ?? 0) * ratio
+    percent += (m.percent ?? 0) * ratio
+  }
+  return { flat, percent }
+}
+
 export const WUXIA_CHANNEL_DEFS: WuxiaChannelDef[] = [
   { id: CH.INIT, label: '先攻', description: '先攻比较值（默认 = 轻功系数）：flat/percent/set' },
   { id: CH.HIT, label: '命中率', description: '最终命中率附加（攻方，0 基准；flat=点数，percent=倍率，set=覆盖贡献，如 set 999 = 必中）' },

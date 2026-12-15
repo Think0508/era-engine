@@ -45,7 +45,8 @@ export interface EffectValue {
 }
 
 /** 库条目（battle-effects.toml 的 [effects.XXX] 原始形态）——类型定义见 ./def-types.ts */
-import type { BattleEffectDef } from './def-types'
+import type { BattleEffectDef, EffectTarget } from './def-types'
+export type { EffectTarget } from './def-types'
 export type EffectDef = BattleEffectDef
 
 
@@ -65,6 +66,9 @@ export interface EffectInstanceSpec {
   priority: number
   condition?: string
   whenSkill?: string
+  whenTag?: string
+  whenCategory?: string
+  whenCategories?: string[]
   minLevel?: number
   stat?: string
   channel?: string
@@ -76,6 +80,8 @@ export interface EffectInstanceSpec {
   uses?: number
   /** extra_attack 用：每次行动最大追加次数（缺省 1；0 = 不限） */
   maxPerAction?: number
+  /** 动作专用参数（不透明；由注册该动作的插件解释） */
+  actionArgs?: Record<string, any>
 }
 
 /** 解析结果：技能条目 / 库条目统一形态 */
@@ -85,7 +91,7 @@ export interface ResolvedEffect {
   description?: string
   delivery: EffectDelivery
   /** 作用对象（zone = 挂给谁；instant = 作用谁） */
-  target: 'self' | 'enemy'
+  target: EffectTarget
   chance: number
   /** 本条条目**自己**发生的相位：zone = 施加相位；instant = 发生相位 */
   at?: string
@@ -112,6 +118,8 @@ export const PARAM_VOCAB: { key: string; label: string; type: string; desc: stri
   { key: 'condition', label: '触发条件', type: 'enum', desc: 'target_has_debuff/target_has_buff/self_has_debuff/self_has_buff' },
   { key: 'when_skill', label: '限定技能', type: 'string', desc: '只在施展该技能时参与' },
   { key: 'min_level', label: '解锁等级', type: 'int', desc: '技能等级 ≥ N 才参与' },
+  { key: 'attr', label: '属性', type: 'string', desc: 'modify_attribute 用：要修正的角色属性名（覆盖库条目的默认属性）' },
+  { key: 'skill', label: '技能', type: 'string', desc: 'counter/trigger_skill 用：反击或接续施展的技能 id（覆盖库条目的默认技能）' },
 ]
 
 export const PARAM_WHITELIST: Set<string> = new Set(PARAM_VOCAB.map(p => p.key))
@@ -217,12 +225,15 @@ export function resolveEffectRef(raw: any, defs: Record<string, any> | undefined
   }
 
   const delivery: EffectDelivery = def.delivery === 'zone' ? 'zone' : 'instant'
-  const target: 'self' | 'enemy' = def.target === 'self' ? 'self' : 'enemy'
+  const target: EffectTarget = def.target === 'self' || def.target === 'ally'
+    || def.target === 'all_enemies' || def.target === 'all_allies'
+    ? def.target : 'enemy'
   const settle = def.settle ?? (delivery === 'zone' ? undefined : def.trigger)
   const at = delivery === 'zone'
-    ? (def.apply_at ?? (target === 'self' ? 'on_use' : 'on_hit'))
+    ? (def.apply_at ?? (target === 'enemy' || target === 'all_enemies' ? 'on_hit' : 'on_use'))
     : (def.trigger ?? def.settle)
   const duration = normalizeDuration(r.turns !== undefined ? { turns: r.turns } : def.duration, delivery)
+  const attr = typeof r.attr === 'string' && r.attr.length > 0 ? r.attr : def.attr
 
   const entry: ResolvedEffect = {
     id: refId,
@@ -230,7 +241,7 @@ export function resolveEffectRef(raw: any, defs: Record<string, any> | undefined
     description: def.description,
     delivery,
     target,
-    chance: clamp01(pickNum(r.chance, 1)),
+    chance: clamp01(pickNum(r.chance, def.chance ?? 1)),
     at,
     action: delivery === 'zone' ? MOUNT_ACTION : def.action,
     apply: def.apply,
@@ -249,14 +260,18 @@ export function resolveEffectRef(raw: any, defs: Record<string, any> | undefined
       priority: Math.round(pickNum(r.priority, def.priority ?? 0)),
       condition: r.condition ?? def.condition,
       whenSkill: r.when_skill ?? def.when_skill,
+      whenTag: def.when_tag,
+      whenCategory: def.when_category,
+      whenCategories: Array.isArray(def.when_categories) ? def.when_categories : undefined,
       minLevel: r.min_level ?? def.min_level,
       stat: def.stat,
       channel: def.channel,
-      attr: def.attr,
-      skill: def.skill,
+      attr,
+      skill: typeof r.skill === 'string' && r.skill.length > 0 ? r.skill : def.skill,
       levelNames: def.level_names,
       uses: r.uses ?? def.uses,
       maxPerAction: Math.max(0, Math.round(pickNum(def.max_per_action, 1))),
+      actionArgs: def.action_args,
     },
   }
   if (entry.spec.merge !== 'refresh' && entry.spec.merge !== 'stack' && entry.spec.merge !== 'strongest') {
@@ -266,10 +281,12 @@ export function resolveEffectRef(raw: any, defs: Record<string, any> | undefined
 }
 
 /** 条目分类（推导，不新增作者字段）：用于手册与将来的拖拽 UI 分组 */
-export function classifyEffect(entry: { delivery: EffectDelivery; target: 'self' | 'enemy'; at?: string; spec: EffectInstanceSpec }): string {
+export function classifyEffect(entry: { delivery: EffectDelivery; target: EffectTarget; at?: string; spec: EffectInstanceSpec }): string {
   const phase = entry.delivery === 'zone' ? (entry.spec.trigger ?? '') : (entry.at ?? '')
   if (entry.delivery === 'zone') {
-    return entry.target === 'self' ? '自身状态' : '命中后·挂状态'
+    return entry.target === 'self' || entry.target === 'ally' || entry.target === 'all_allies'
+      ? '自身/友方状态'
+      : '命中后·挂状态'
   }
   // instant：整招结束后判定 = 攻击后；每段命中链路 = 命中后·即时；其余 = 出手时·即时
   if (phase === 'action_end') return '攻击后'

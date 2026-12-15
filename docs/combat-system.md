@@ -113,7 +113,9 @@ battle_effects = [
 | `apply_at` | 相位 | **zone 专用**：何时施加；缺省按 target 推导 → `enemy`→`on_hit`、`self`→`on_use` |
 | `apply` | 施加器名 | **zone 专用**：缺省 `mount`（直接挂载）；`apply_poison`（毒）/`apply_element`（冰火） |
 | `apply_args` | 表 | 传给施加器的参数 |
-| `target` | `self` / `enemy` | zone：挂给谁；instant：作用谁 |
+| `action_args` | 表 | **动作专用参数**（不参与通用求值；由动作自己解释，如 dispel 的 `effect_ids`、summon 的 `entity/side`） |
+| `target` | `self` / `enemy` / `ally` / `all_enemies` / `all_allies` | zone：挂给谁；instant：作用谁。多目标按目标逐个执行（`chance` 按目标各掷） |
+| `chance` | 0–1（缺省 1） | 触发几率默认值；技能行 `chance` 覆盖。zone 型在**施加时**掷 |
 | `duration` | `{turns=N}` / `"battle"` / `"permanent"` | zone 专用；**省略 → 通用默认 5 回合** |
 | `merge` | `refresh`（缺省）/`stack`/`strongest` | 重复施加的合并策略 |
 | `max_stack` | 整数（缺省 99） | `merge=stack` 时的层数上限 |
@@ -130,6 +132,9 @@ battle_effects = [
 | `condition` | 内置字面量 | `target_has_debuff`/`target_has_buff`/`self_has_debuff`/`self_has_buff` |
 | `uses` | 整数 | 触发 N 次后移除（封穴 = 1） |
 | `when_skill` | 技能 id | 只在施展该技能时参与 |
+| `when_tag` | 标签 | 只在施展带该标签的技能时参与（需要相位上下文；常驻修正不支持） |
+| `when_category` | 系别 | 只在施展该系别的技能时参与（如 `刀剑`；同上） |
+| `when_categories` | 字符串数组 | 同上，多系别任一匹配（如 `["拳法", "掌法", "指腿"]`） |
 | `min_level` | 整数 | 技能等级 ≥ N 才参与 |
 
 ### 数值三形态与层数缩放
@@ -166,7 +171,8 @@ growth = 0.5                             # 层数 k 的数值 = 基础值 × (1 
 技能只能覆盖下列参数（**结构字段一律以库条目为准**；越界 → 加载期 error）：
 
 `chance`（0–1，缺省 1，**多段技按段掷**）、`value`、`growth`、`stacks`（施加层数，缺省 1）、
-`turns`、`merge`、`max_stack`、`uses`、`priority`、`condition`、`when_skill`、`min_level`。
+`turns`、`merge`、`max_stack`、`uses`、`priority`、`condition`、`when_skill`、`min_level`、
+`attr`（modify_attribute 的属性名覆盖）、`skill`（counter / trigger_skill 的技能覆盖）。
 
 > 需要给某技能定制结构（换时机/换目标/换动作）→ **单独写一条库条目**，不要在技能里覆盖。
 
@@ -262,11 +268,48 @@ damage_output → damage_on_target → damage_mitigate → −防御 → damage_
 | `leech_hp` / `leech_mp` / `leech_mp_max` / `mp_drain` | 命中后 | 吸取转移 / 上限吸收 / 削减内力 |
 | `leech_hp_from_damage` | attack_end | 按本次**实际扣血量**回血（饮血） |
 | `reflect` | damage_mitigate | 反震（按待结算伤害的比例） |
-| `counter` / `cancel` | damage_mitigate / damage_on_target | 反击 / 取消伤害（`skill` 指定反击技能） |
-| `repeat` | action_end | 复读整招（连绵；`chance` 必须 < 1，再扣内力） |
+| `counter` / `cancel` | damage_mitigate / damage_on_target | 反击 / 取消伤害（`skill` 指定反击技能；counter 的 `action_args.chance` = 反击概率） |
+| `repeat` | action_end | 复读整招（连绵；`chance` 必须 < 1，再扣内力；`action_args = { chance, free = true }` 可额外掷概率并免内力） |
 | `extra_attack` | 命中后 | 追击：同招再打一次（不递归、扣内力、`max_per_action` 限次） |
 | `revive` | death | 复活（`uses=1` 一场一次） |
 | `poison_dot` | turn_start | 武侠规则集注册：毒系持续伤害（过「毒伤害」通道） |
+| `dispel` | 目标效果区 | 清除状态：默认自己清 debuff、敌人清 buff；`action_args` 可指定 `category` / `effect_ids` / `include_persistent`，`value.flat` = 最多清除条数（0 = 不限） |
+| `self_damage` | 任意相位 | 自损（`value.percent` 基准 = 自身最大气血；反噬/同归） |
+| `extra_action` | action_end | 本回合后再行动一次（插入行动序；每轮上限 `EXTRA_ACTION_CAP` = 2） |
+| `trigger_skill` | 任意相位 | 接续施展另一招（`skill` 指定；不递归、照常扣内力） |
+| `summon` | 任意相位 | 把一名角色拉进战斗（`action_args = { entity, side = "ally"|"enemy" }`） |
+| `shield` | 受击链路 | 护盾：zone 型条目的吸收池 = `value × 最大气血`，由 `applyDamageTo` 优先消耗 |
+| `grow_effect` | 任意相位 | 成长计数器：把 `action_args.effect_id` 指向的效果层数 +N（受该效果 `max_stack` 限） |
+| `blood_pact` | attack_pre | 燃血：以自身气血换等额基础伤害（`value.percent` 基准 = 最大气血；至少留 1 点，不会致死） |
+| `random_channel` | 任意相位 | 把通道/统计键设成随机值：`channel` 用通道 `set`；`stat` 用统计键（点数组 flat、倍率组 percent）；`values = [{value,weight}]` 按权重，否则 `[min,max]` 均匀 |
+| `disable_skill` | 任意相位 | 封住目标一个已学主动技能（`action_args.skill_id?` 缺省随机、`turns?` 缺省 5）；marker 驻留效果区，行动前检查 |
+| `mount_by_id` | 任意相位 | 按库条目 id 挂载到本效果目标（`action_args.effect_id` 或 `effect_ids`，`turns?` 覆盖时长） |
+| `seal_attack` | marker | 驻留期间禁止攻击类行动（增益/道具不受影响）；handler 不做事 |
+| `convert_damage` | damage_on_target | 取消本次伤害并化为治疗（`value.percent` 基准 = 最大气血，作为单次上限） |
+| `form` | 任意相位 | 形态：给 `action_args.attrs` 的每个属性挂 `percent` 加成，持续 `turns` |
+| `combo` | 任意相位（需 overlay） | 连击计数器：每 `threshold` 次触发，本次叠加 `stat`/`channel` 加成 |
+| `category_streak` | 任意相位（需 overlay） | 连续不同技能类别叠伤害（`max`/`per_stack`/`stat`）；重复类别清空 |
+| `mana_shield` | 任意相位 | 化气为盾：消耗内力凝成吸收池（1 点池抵 2 点伤害），由 `applyDamageTo` 消耗 |
+| `copy_skill` | 任意相位 | 复制目标一个主动技能到本场（`copiedSkills`，等级沿用来源） |
+| `phoenix_egg` | death | 首次死亡化为蛋（15% 气血）；蛋再死则真死；蛋在最后一回合孵化 |
+| `phoenix_hatch` | turn_start | 涅槃孵化：半血重生 + 3 回合浴火（伤害 +30%） |
+
+## 战斗条件词表（`condition`）
+
+`condition` 是库条目/技能引用的字符串。基础字面量之外，参数化词表统一为
+`<scope>_<谓词>[:参数][比较符数字]`，`scope = self | target`（target = 本次效果的作用对象）：
+
+| 写法 | 含义 |
+|---|---|
+| `self_has_debuff` / `target_has_buff` | 身上有任意 DEBUFF / BUFF（旧字面量，保留） |
+| `<scope>_has_effect:<效果id>` | 效果区里存在该 id（含被动/天赋常驻） |
+| `<scope>_effect_stack:<效果id>>=N` | 该效果层数比较（`>= <= > < == !=`） |
+| `<scope>_hp_below:<0..1>` / `_hp_above:` | 当前气血 / 上限 低于 / 高于比例 |
+| `<scope>_mp_below:<0..1>` / `_mp_above:` | 当前内力 / 上限 低于 / 高于比例 |
+| `<scope>_attr:<属性名>>=N` | 读属性**有效值**并比较（属性名由 mod 定义；如 `self_attr:武器基础>=1` = 持有武器） |
+
+例：`condition = "self_hp_below:0.3"`、`condition = "target_effect_stack:破绽>=3"`。
+未识别的条件：上报一次 warning 并按通过处理。实现：`src/plugins/combat-base/battle-conditions.ts`。
 
 ## 施加器（zone 型条目的"怎么挂"）
 
@@ -511,7 +554,7 @@ ctx.api.call('combat-wuxia', 'previewDamage', sourceId, skillId?, level?, target
 
 ## 能力标签与被动类别
 
-- **主动技能**：`category` = 唯一系别（拳掌/指腿/刀剑/奇兵/暗毒/气功/异术）。
+- **主动技能**：`category` = 唯一系别（拳法/掌法/指腿/刀剑/奇兵/暗毒/气功/异术）。
 - **被动技能**：`passive_kind` = 内功/护体/轻功/异术。
 - `tags` 只做横切分类（`combat_active`、`sword` 等），不承载系别/类别。
 - 查询：`getUsableSkills`（主动）、`getPassivesByKind`（被动）、`getAbilitiesByTag`（只查 tags）。
@@ -527,3 +570,9 @@ ctx.api.call('combat-wuxia', 'previewDamage', sourceId, skillId?, level?, target
 - 通道扩展：`暴击率`/`暴击倍率`/`基础伤害` 的 percent/set 形态、技能标签过滤 `when_tag`。
 - 把通道暴露进条件字典（如 `combat.风格系数 > 2`）。
 - 毒影响 NPC AI 行为（中毒逃跑/求医）。
+- **目标选择 UI**：effect 层已支持 `ally` / `all_enemies` / `all_allies`，但战斗指令目前只选敌方单体
+  （`executeAction` API 已接受任意 targetId）；队友/群体目标的界面选择走 UI 轮。
+- **跨战斗成长**（古龙系“随杀人数/使用次数变强”）属于角色成长/秘籍体系，不放进战斗效果；
+  战斗内的成长用 `grow_effect` + 层数效果表达。
+- **内伤 / 延迟发作**（玄冥神掌、化骨绵掌类）更适合 status-system 的长期状态，战斗内先用周期伤害近似。
+- 心神类目前只有“跳过一次行动”（`action_block`）与数值减益；乱行动/强制随机行动待做。

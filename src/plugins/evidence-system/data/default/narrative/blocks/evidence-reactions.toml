@@ -1,0 +1,80 @@
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'threat_defy'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "你威胁不了我。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'threat_seek_help'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "这件事我得找人商量一下。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'threat_comply'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "……好，我照你说的做。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'leverage_comply'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "……你手里有那个，我还能说什么。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'leverage_defy'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "就算你有证据，我也不会受你摆布。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'leverage_expose'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "既然要撕破脸，那就把一切摊开来说。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'deception_believe'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "原来是这样……我信你。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'deception_doubt'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "……你说的，怎么听着不太对劲。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'deception_verify'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "我得去查证一下。" },
+]

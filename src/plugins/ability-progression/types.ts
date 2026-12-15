@@ -22,7 +22,7 @@ export interface AbilityDef {
   condition?: string
   xp_curve?: string     // linear/exponential/custom/geometric
   xp_per_level?: number | number[] | { base: number; ratio?: number }  // geometric: 对象（base/ratio）
-  // 注释：能力类别（七系：拳掌/指腿/刀剑/奇兵/暗毒/气功/异术；实战唯一系别，取值由战斗规则集插件校验）
+  // 注释：能力类别（八系：拳法/掌法/指腿/刀剑/奇兵/暗毒/气功/异术；实战唯一系别，取值由战斗规则集插件校验）
   // **只用于主动技能**（type="active"）：伤害公式/可用技筛选读它；被动技能写它 = 惰性字段（加载期 warning）
   category?: string
   // 注释：**被动技能类别**（2026-09-23）——只用于 type="passive"，取值由战斗规则集插件校验：
@@ -67,6 +67,10 @@ export interface TalentModifier {
   multiply?: number        // 每级乘法系数（如 0.05 = +5%/级）
   /** formula = "combat_channel" 用：战斗公式中间量通道名（语义由战斗插件注册的通道解释） */
   channel?: string
+  /** 评价公式点（evaluation.<dim>）用：仅当事件含该 facet 时生效 */
+  when_facet?: string
+  /** 评价公式点用：事件含任一 facet 时生效 */
+  when_facets_any?: string[]
 }
 
 // 注释：天赋自动习得条件
@@ -86,6 +90,9 @@ export interface TalentDef {
   description?: string
   max: number              // 最大等级，0=无等级
   modifiers?: TalentModifier[]
+  /** 战斗效果引用（{ effect = "名", 参数… }）——结构由 combat-base 的战斗效果库解释；
+   *  ability-progression 只透传，不 import 战斗插件类型。 */
+  battle_effects?: Record<string, any>[]
   gain?: TalentGain
   tags?: string[]
   // 注释：声明式属性修正（属性有效值层 计划二）——持有该天赋即生效，per_level 按天赋等级线性追加。

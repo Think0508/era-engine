@@ -8,6 +8,8 @@
 // 契约 v4.0（2026-09）：一个效果 = 库定义（这里）+ 技能引用（abilities[].battle_effects 的
 // { effect = "名", 参数… }）。技能只覆盖参数白名单，结构字段一律以库定义为准。
 // 解析实现见 src/plugins/combat-base/effect-entry.ts（类型同源，勿另立一份）。
+export type EffectTarget = 'self' | 'enemy' | 'ally' | 'all_enemies' | 'all_allies'
+
 export interface BattleEffectDef {
   name?: string
   description?: string
@@ -15,17 +17,22 @@ export interface BattleEffectDef {
   delivery?: 'zone' | 'instant'
   /** zone：结算动作；instant：执行动作 */
   action: string
+  /** 动作专用参数（不参与通用求值；由动作自己解释，如 dispel 的 effect_ids） */
+  action_args?: Record<string, any>
   /** instant 专用：发生相位（turn_start/on_hit/attack_end/action_end/death…） */
   trigger?: string
   /** zone 专用：驻留期间的结算相位；省略 = 常驻修正条目（modify_stat/modify_channel 直接进聚合） */
   settle?: string
-  /** zone 专用：何时施加（缺省按 target 推导：enemy→on_hit、self→on_use） */
+  /** zone 专用：何时施加（缺省按 target 推导：enemy→on_hit、self/ally→on_use） */
   apply_at?: string
   /** zone 专用：施加器名（缺省 = 直接挂载）；如 毒=apply_poison、火毒寒毒=apply_element */
   apply?: string
   /** zone 专用：施加器参数 */
   apply_args?: Record<string, any>
-  target?: 'self' | 'enemy'
+  /** 作用对象：self/enemy/ally = 单体；all_enemies/all_allies = 全体（多目标按目标逐个执行） */
+  target?: EffectTarget
+  /** 触发几率默认值 0–1（技能行 chance 可覆盖；zone 型在施加时掷一次） */
+  chance?: number
   /** 持续：回合数 / {turns:N} / "battle"（本场）/ "permanent"（结束回写实体）；zone 缺省 5 回合 */
   duration?: number | { turns: number } | 'battle' | 'permanent'
   /** buff/debuff/neutral——乘势等按敌方是否存在 debuff 判定的依据 */
@@ -61,6 +68,12 @@ export interface BattleEffectDef {
   uses?: number
   /** 只在施展该技能（技能 id）时参与 */
   when_skill?: string
+  /** 只在施展带该标签的技能时参与（需要相位上下文；常驻修正不支持） */
+  when_tag?: string
+  /** 只在施展该系别的技能时参与（如 刀剑；需要相位上下文；常驻修正不支持） */
+  when_category?: string
+  /** 同上，多系别任一匹配（如 ["拳法", "掌法", "指腿"]） */
+  when_categories?: string[]
   /** 仅在技能等级 ≥ min_level 时参与（技能效果解锁） */
   min_level?: number
 }

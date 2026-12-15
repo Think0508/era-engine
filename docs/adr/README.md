@@ -19,7 +19,8 @@
 | [0012-confinement-escape-and-pursuit.md](0012-confinement-escape-and-pursuit.md) | 监禁系统：逃脱结算形式与追捕委托（ADR 0012） | 未标注 |
 | [0013-era-baseline-is-core.md](0013-era-baseline-is-core.md) | era-baseline 属于核心层（ADR 0013） | 部分被 0031 收窄 |
 | [0014-exposure-system-replication.md](0014-exposure-system-replication.md) | 露出系统复刻与成就结构契约（ADR 0014） | 未标注 |
-| [0015-time-stop-talent-gating.md](0015-time-stop-talent-gating.md) | ADR-0015: 时停素质门槛 — 彻底无门槛（erArk 分级设计未实装） | 未标注 |
+| [0015-time-stop-talent-gating.md](0015-time-stop-talent-gating.md) | ADR-0015: 时停素质门槛 — 彻底无门槛（erArk 分级设计未实装）
+ | 未标注 |
 | [0016-counter-system.md](0016-counter-system.md) | ADR-0016: 计数器系统（counter-system）— 独立插件 + 混合边界 + 声明式事件驱动 | 未标注 |
 | [0017-talk-behavior-text-dual-role.md](0017-talk-behavior-text-dual-role.md) | ADR-0017: 口上行为地文（纸娃娃）双轨定位 — 混合共存 + 空池兜底 | superseded by 0034 |
 | [0018-behavior-talk-display-fields.md](0018-behavior-talk-display-fields.md) | ADR-0018: 行为轨口上整体修饰（style/trigger/display/speed/…） | superseded by 0034 |
@@ -41,6 +42,13 @@
 | [0034-narrative-text-system.md](0034-narrative-text-system.md) | ADR-0034：叙事文本系统（事件/块/行/层/变量）——取代 0017/0018 | accepted |
 | [0035-body-shape-canonical-anchor-growth-policy.md](0035-body-shape-canonical-anchor-growth-policy.md) | ADR-0035：身材定型态锚定与成长策略（三模式 + 可信上限 + 只读成年投影） | accepted |
 | [0036-body-shape-shape-classification-and-sexual-traits.md](0036-body-shape-shape-classification-and-sexual-traits.md) | ADR-0036：形状分类与性功能特征（胸型/八字奶/阴唇形状、阴茎持久度/恢复力；生成即定、无成长、写实/ACG 相同） | accepted |
+| [0037-universal-individual-values.md](0037-universal-individual-values.md) | ADR-0037：通用个体值（19 项）底层化 —— trait-system 默认属性 + canonical 角色属性 | accepted |
+| [0038-time-driven-interaction-framework.md](0038-time-driven-interaction-framework.md) | ADR-0038：时间驱动的通用交互解析 —— 事实/信念/评价/行动/视图分层与后台模拟（先竖切片再迁移） | accepted |
+| [0039-evaluation-context-providers.md](0039-evaluation-context-providers.md) | ADR-0039：评价上下文提供者化 —— 解除 evaluation 对 stake 的硬依赖，NTR 经 stake provider 继续工作 | accepted |
+| [0040-callable-interaction-model-api.md](0040-callable-interaction-model-api.md) | ADR-0040：可调用交互模型 API —— 纯查询评价/决策、显式执行与版本化规则包 | accepted |
+| [0041-interaction-rule-model-v2-scoring-ir.md](0041-interaction-rule-model-v2-scoring-ir.md) | ADR-0041：交互规则模型 v2 —— 统一评分 IR、纯作用域条件与类型化输入目录 | accepted |
+| [0042-interaction-model-v3-situations-multi-target-outcome.md](0042-interaction-model-v3-situations-multi-target-outcome.md) | ADR-0042：交互模型 v3 —— 五类情境、多目标 targeting/outcome、行动回环与 response 收敛 | accepted |
+| [0043-evidence-leverage-model.md](0043-evidence-leverage-model.md) | ADR-0043：证据/把柄/leverage 模型 —— 把柄只由持有证据 + 谁相信什么 + 能证明什么派生 | accepted |
 
 ## 说明
 

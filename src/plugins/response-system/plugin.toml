@@ -1,0 +1,8 @@
+[meta]
+id = "response-system"
+name = "响应状态"
+version = "2.0.0"
+description = "响应状态存储与状态规则服务 + response 上下文提供者（字段元数据/动态校验）；行动选项与执行归 interaction-system"
+dependencies = [
+  { plugin = "evaluation-system", version = "^4.0.0" },
+]

@@ -83,7 +83,7 @@ interface SaveData {
 
 ## 与插件系统的交互
 
-- **gameState provider**：插件 `registerGameStateProvider({ id, serialize, restore })`（core 导出）——序列化段随存档，读档按 id 分发（单段失败隔离）。已注册：random-event-system（`random-event`）、quest-system（`quest-system`，进行中任务进度）、h-time-stop（`h-time-stop`，时停开关+冻结时刻）
+- **gameState provider**：插件 `registerGameStateProvider({ id, serialize, restore })`（core 导出）——序列化段随存档，读档按 id 分发（单段失败隔离）。已注册：random-event-system（`random-event`）、quest-system（`quest-system`，进行中任务进度）、h-time-stop（`h-time-stop`，时停开关+冻结时刻）、proposition-system（`proposition-system`，命题与知情状态，见 `docs/proposition-system.md`）
 - **`game:load` 标准事件**：restoreFromSave 完成后广播——插件清理/重建瞬态（随机事件挂起选项、combat currentCombat、dialogue currentConversation、h-* 瞬态、set-system 套装账本重建、h-time-stop 一致性校验）
 - **no-save 模式注册**：`registerNoSaveMode(mode)`——插件 onEnable 中调用
 

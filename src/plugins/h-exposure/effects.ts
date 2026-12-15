@@ -6,6 +6,7 @@ import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { entitySystem } from '../../core/entity-system'
 import { narrativeLog } from '../../core/narrative-log'
 import { computeModeByScene } from './scene'
+import { recordExposureSetLevelEvent, recordExposureDiscoveredEvent } from './event-facts'
 
 // 注释：exposure_set_level — 设置露出模式 0-4
 // params.level 省略 → 按当前场景自动计算初始模式（邀请露出 TOML 写 params = {}；
@@ -34,6 +35,7 @@ export function registerExposureEffects(): void {
           ? entitySystem.getAll('character').filter((c: any) => c.current_location === locId).length
           : 0
         ch.achievement.exhibitionism_sex_record[2] = Math.max(0, sceneCount - 2)
+        recordExposureSetLevelEvent(id, level)
       }
     }
     return true
@@ -49,6 +51,7 @@ export function registerExposureEffects(): void {
     for (const id of targetIds) {
       const ch = entitySystem.get('character', id) as any
       narrativeLog.write(`${ch?.name ?? id} 暴露了！`, 'system', 'h-exposure')
+      recordExposureDiscoveredEvent(id)
       // TODO: 弹出 Sex_Be_Discovered_Panel（5 选项：话术支开/转隐奸/转露出/邀请群交/结束H）
     }
     return true

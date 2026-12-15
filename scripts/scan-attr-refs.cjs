@@ -158,6 +158,8 @@ const STRUCTURAL_NS = new Set([
   // 秘籍-技能系统（2026-09-23）——char.manuals['秘籍ID'] 是修炼进度查询、
   // char.kill_ledger['敌人键'] 是首杀计数（键都是 mod 自定义标识，非属性名）
   'manuals', 'kill_ledger',
+  // 命题系统（2026-12-15）——proposition.knowers[角色ID] 是知情者集合，键为角色 ID，非属性名
+  'knowers',
 ])
 
 // 形如 ns['a'] / ns['a']['b'] 的索引链（最后一段可未闭合）→ 返回链首命名空间

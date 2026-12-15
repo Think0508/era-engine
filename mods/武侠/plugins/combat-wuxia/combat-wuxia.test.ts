@@ -49,7 +49,7 @@ function wuxiaMod() {
     abilities: {
       铁砂掌: {
         id: '铁砂掌', name: '铁砂掌', type: 'active', power: 100, cost: 20, hits: 1,
-        category: '拳掌', style: { 厚重: 60 }, tags: ['拳掌'], effects: [],
+        category: '掌法', style: { 厚重: 60 }, tags: ['掌法'], effects: [],
       },
       黑蜂针: {
         id: '黑蜂针', name: '黑蜂针', type: 'active', power: 100, cost: 15, hits: 1,
@@ -67,22 +67,22 @@ function wuxiaMod() {
       },
       寒冰掌: {
         id: '寒冰掌', name: '寒冰掌', type: 'active', power: 100, cost: 20, hits: 1,
-        category: '拳掌', style: { 轻灵: 60, 毒性: 40 }, tags: ['拳掌'],
+        category: '掌法', style: { 轻灵: 60, 毒性: 40 }, tags: ['掌法'],
         battle_effects: [{ effect: '战中毒', value: { flat: 20 } }],
       },
       三连掌: {
         id: '三连掌', name: '三连掌', type: 'active', power: 90, cost: 0, hits: 3,
-        category: '拳掌', style: { 厚重: 60 }, tags: ['拳掌'], battle_effects: [],
+        category: '掌法', style: { 厚重: 60 }, tags: ['掌法'], battle_effects: [],
       },
       // ── 毒：zone 型引用——命中后挂「毒」状态（层数由词条 stacks 决定，回合开始结算）──
       毒沙掌: {
         id: '毒沙掌', name: '毒沙掌', type: 'active', power: 100, cost: 20, hits: 1,
-        category: '拳掌', style: { 厚重: 60, 毒性: 40 }, tags: ['拳掌'],
+        category: '掌法', style: { 厚重: 60, 毒性: 40 }, tags: ['掌法'],
         battle_effects: [{ effect: '毒', stacks: 3 }],
       },
       毒手: {
         id: '毒手', name: '毒手', type: 'active', power: 100, cost: 20, hits: 1,
-        category: '拳掌', style: { 厚重: 60, 毒性: 10 }, tags: ['拳掌'],
+        category: '掌法', style: { 厚重: 60, 毒性: 10 }, tags: ['掌法'],
         battle_effects: [{ effect: '毒', stacks: 1 }],
       },
       凌波微步: {
@@ -95,7 +95,7 @@ function wuxiaMod() {
       },
       火焰刀: {
         id: '火焰刀', name: '火焰刀', type: 'active', power: 100, cost: 20, hits: 1,
-        category: '拳掌', style: { 厚重: 60 }, tags: ['拳掌'],
+        category: '拳法', style: { 厚重: 60 }, tags: ['拳法'],
         power_curve: [[1, 1.0], [5, 1.5]],
         battle_effects: [],
       },
@@ -134,7 +134,7 @@ function wuxiaMod() {
     talentDefs: {
       剑骨: {
         name: '剑骨', max: 10,
-        modifiers: [{ formula: 'combat_damage', when_tag: '拳掌', multiply: 0.05 }],
+        modifiers: [{ formula: 'combat_damage', when_tag: '掌法', multiply: 0.05 }],
       },
       铁布衫: {
         name: '铁布衫', max: 3,
@@ -146,7 +146,7 @@ function wuxiaMod() {
       },
       飘逸: {
         name: '飘逸', max: 5,
-        modifiers: [{ formula: 'combat_channel', channel: '风格系数', when_tag: '拳掌', multiply: 0.1 }],
+        modifiers: [{ formula: 'combat_channel', channel: '风格系数', when_tag: '掌法', multiply: 0.1 }],
       },
       神目: {
         name: '神目', max: 5,
@@ -159,12 +159,12 @@ function wuxiaMod() {
 
 const PLAYER_STATS = {
   力道: 100, 根骨: 50, 定力: 30, 灵敏: 80, 福缘: 20, 悟性: 30,
-  拳掌系数: 50, 暗毒系数: 40, 轻功系数: 50,
+  拳法系数: 50, 掌法系数: 50, 暗毒系数: 40, 轻功系数: 50,
   轻灵: 40, 厚重: 40, 巧技: 30, 毒功: 40,
 }
 const ENEMY_STATS = {
   力道: 90, 根骨: 50, 定力: 30, 灵敏: 60, 福缘: 30, 悟性: 20,
-  拳掌系数: 40, 轻功系数: 30,
+  拳法系数: 40, 掌法系数: 40, 轻功系数: 30,
   轻灵: 30, 厚重: 45, 巧技: 20, 毒功: 0,
 }
 
@@ -262,7 +262,7 @@ const lastFormula = (hook: string, sourceId = 'player'): any =>
   (apiSystem.callSync('combat', 'getFormulaHistory') as any[])
     .filter(r => r.hook === hook && r.sourceId === sourceId).pop()
 
-// 手算基准（面板：力道100/灵敏80/轻功50/根骨50/定力30，风格 40·40·30，拳掌系数50，武器0）：
+// 手算基准（面板：力道100/灵敏80/轻功50/根骨50/定力30，风格 40·40·30，拳法/掌法系数各50，武器0）：
 //   风格系数（技能 厚重60）= (1.8² + 1.908² + 1.6²)/(1.8+1.908+1.6) = 1.7785347
 //   风格系数（无技能风格）  = (1.8² + 1.8²   + 1.6²)/(1.8+1.8+1.6)     = 1.7384615
 //   精通系数 = 1 + 110/250 = 1.44；防御 = 50×0.8 + 30×0.5 = 55
@@ -277,7 +277,7 @@ const IRON_PALM_DAMAGE = 1013
 describe('combat-wuxia 公式', () => {
   beforeEach(async () => { await boot() })
 
-  it('标准系（拳掌）：(力道×3 + 武功威力 + 武器) × (1+系数/1000) × 风格 × 精通 + 内力/25', async () => {
+  it('标准系（掌法）：(力道×3 + 武功威力 + 武器) × (1+系数/1000) × 风格 × 精通 + 内力/25', async () => {
     await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     const result = await playerAct('铁砂掌')
@@ -454,7 +454,7 @@ describe('combat-wuxia 公式中间量通道', () => {
     Object.assign(getAbilities(), {
       [蓄力掌Id]: {
         id: 蓄力掌Id, name: 蓄力掌Id, type: 'active', power: 100, cost: 20, hits: 1,
-        category: '拳掌', style: { 厚重: 60 }, tags: ['拳掌'],
+        category: '掌法', style: { 厚重: 60 }, tags: ['掌法'],
         battle_effects: [{ effect: '蓄力（测试）' }],
       },
     })
@@ -497,7 +497,7 @@ describe('combat-wuxia 公式中间量通道', () => {
     await boot({ playerTalents: { 飘逸: 1 } })
     await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
-    // 飘逸 L1 × 0.1 = 风格系数 ×1.1（when_tag 拳掌 → 铁砂掌命中）→ 1118
+    // 飘逸 L1 × 0.1 = 风格系数 ×1.1（when_tag 掌法 → 铁砂掌命中）→ 1118
     const result = await playerAct('铁砂掌')
     expect(result.damage).toBe(1118)
     // 黑蜂针（tags=[暗毒]）不匹配 when_tag → 无加成
@@ -668,7 +668,7 @@ describe('combat-wuxia 编译与效果', () => {
     await boot({ playerHp: 1000, playerAbilities: { 神照经: { level: 1, xp: 0 } } })
     Object.assign(getAbilities(), {
       猛击: {
-        id: '猛击', name: '猛击', type: 'active', power: 1, cost: 0, hits: 3, category: '拳掌', tags: [], effects: [],
+        id: '猛击', name: '猛击', type: 'active', power: 1, cost: 0, hits: 3, category: '拳法', tags: [], effects: [],
       },
     })
     ;(entitySystem.get('character', 'enemy') as any).abilities = { 猛击: { level: 1, xp: 0 } }
@@ -941,7 +941,7 @@ describe('combat-wuxia 数据校验', () => {
     Object.assign(getAbilities(), {
       '怪内功': { id: '怪内功', name: '怪内功', type: 'passive', max_level: 5, passive_kind: '妖法', tags: [] },
       '错位招式': {
-        id: '错位招式', name: '错位招式', type: 'active', power: 10, cost: 0, category: '拳掌',
+        id: '错位招式', name: '错位招式', type: 'active', power: 10, cost: 0, category: '拳法',
         passive_kind: '内功', tags: [],
       },
       '写错字段的护体': {
@@ -977,7 +977,7 @@ describe('combat-wuxia 数据校验', () => {
   it('技能引用不存在的效果 → 校验报错（列出可用效果）', () => {
     Object.assign(getAbilities(), {
       '妖火': {
-        id: '妖火', name: '妖火', type: 'active', power: 10, cost: 0, category: '拳掌', tags: [],
+        id: '妖火', name: '妖火', type: 'active', power: 10, cost: 0, category: '拳法', tags: [],
         battle_effects: [{ effect: '不存在' }],
       },
     })
@@ -990,7 +990,7 @@ describe('combat-wuxia 数据校验', () => {
   it('技能引用里写了白名单外的字段 → 校验报错（结构字段由库条目决定）', () => {
     Object.assign(getAbilities(), {
       '越权掌': {
-        id: '越权掌', name: '越权掌', type: 'active', power: 10, cost: 0, category: '拳掌', tags: [],
+        id: '越权掌', name: '越权掌', type: 'active', power: 10, cost: 0, category: '掌法', tags: [],
         battle_effects: [{ effect: '毒', action: 'modify_stat' }],
       },
     })
@@ -1001,7 +1001,7 @@ describe('combat-wuxia 数据校验', () => {
   it('技能仍用旧字段 effects → 校验报错（已改名 battle_effects）', () => {
     Object.assign(getAbilities(), {
       '旧写法掌': {
-        id: '旧写法掌', name: '旧写法掌', type: 'active', power: 10, cost: 0, category: '拳掌', tags: [],
+        id: '旧写法掌', name: '旧写法掌', type: 'active', power: 10, cost: 0, category: '掌法', tags: [],
         effects: [{ trigger: 'on_hit', action: 'leech_hp', value: 5 }],
       },
     })
@@ -1075,7 +1075,7 @@ describe('combat-wuxia 数据校验', () => {
     })
     Object.assign(getAbilities(), {
       '无限连': {
-        id: '无限连', name: '无限连', type: 'active', power: 10, cost: 0, category: '拳掌', tags: [],
+        id: '无限连', name: '无限连', type: 'active', power: 10, cost: 0, category: '拳法', tags: [],
         battle_effects: [{ effect: '连招', chance: 1 }],
       },
     })
@@ -1119,7 +1119,7 @@ describe('combat-wuxia 数据校验', () => {
   it('毒词条但 style.毒性 缺省 → warning（毒功系数只吃人物毒功）', () => {
     Object.assign(getAbilities(), {
       没毒性毒掌: {
-        id: '没毒性毒掌', name: '没毒性毒掌', type: 'active', power: 10, cost: 0, category: '拳掌', tags: [],
+        id: '没毒性毒掌', name: '没毒性毒掌', type: 'active', power: 10, cost: 0, category: '掌法', tags: [],
         battle_effects: [{ effect: '毒' }],
       },
     })
@@ -1130,7 +1130,7 @@ describe('combat-wuxia 数据校验', () => {
   it('毒词条 + style.毒性 > 0 → 无 warning', () => {
     Object.assign(getAbilities(), {
       有毒性毒掌: {
-        id: '有毒性毒掌', name: '有毒性毒掌', type: 'active', power: 10, cost: 0, category: '拳掌', tags: [],
+        id: '有毒性毒掌', name: '有毒性毒掌', type: 'active', power: 10, cost: 0, category: '掌法', tags: [],
         style: { 毒性: 20 }, battle_effects: [{ effect: '毒', stacks: 2 }],
       },
     })

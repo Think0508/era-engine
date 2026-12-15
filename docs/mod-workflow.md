@@ -12,7 +12,8 @@
 
 创建 `mods/你的mod名/` 目录，写 `meta.toml`、`bindings.toml`、`theme.toml`。
 
-**插件提供全套默认属性/能力/装备/状态/关系**（h-core 的 `data/default/`），
+**插件提供全套默认属性/能力/装备/状态/关系**（h-core 的 `data/default/` 提供基础默认层，
+trait-system 的 `data/default/` 提供 19 项通用个体值默认属性），
 所以你不需要从头写 `attributes.toml`。只在想修改默认值时写对应文件。
 
 ```

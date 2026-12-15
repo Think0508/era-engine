@@ -15,6 +15,7 @@ import { finalizeCharacterData } from '../../core/mod-parse'
 import { errorReporter } from '../../core/error-reporter'
 import { deepMerge } from '../../core/template'
 import { registerDefinitionLoader, registerPostDefinitionValidator } from '../../core/definition-registry'
+import { registerContextProvider } from '../../core/context-registry'
 import { applyRelationRuntime, getRelationPairs, getRelationTypes, getRelationGroups, loadRelationDefinitions, validateCharacterRelations } from './relation-load'
 import { resolveRelationPanel, resolveRelationAddress } from './relation-display'
 
@@ -83,6 +84,14 @@ export function onEnable(ctx: PluginContext): void {
     getRelation: (charId: string, targetId: string, relationType: string): number => {
       const char = entitySystem.get<CharacterEntity>('character', charId)
       return char?.relations?.[targetId]?.[relationType] ?? 0
+    },
+    getRelations: (charId: string, targetId: string): Record<string, number> => {
+      const char = entitySystem.get<CharacterEntity>('character', charId)
+      return { ...(char?.relations?.[targetId] ?? {}) }
+    },
+    getSex: (charId: string): number => {
+      const char = entitySystem.get<CharacterEntity>('character', charId)
+      return char?.base?.[ATTR.SEX] ?? 0
     },
     // 注释：设置关系——value 接受数值（sentiment 任意数；relation 型 -1/0/1）
     // 或字符串档位（"正面"/"中立"/"负面"，仅 relation 型）。新类型 → relation:added；
@@ -234,6 +243,38 @@ export function onEnable(ctx: PluginContext): void {
       finalizeCharacterData(data as CharacterEntity, mod)
       entitySystem.register('character', id, data)
       return id
+    },
+  })
+
+  // 注释：关系与经验只读上下文目录（relation.<type> / experience.<id>），
+  // 字段合法性按当前 mod 关系定义/数值经验 id 校验；供条件/考虑项引用。
+  registerContextProvider('relation', () => null, {
+    validateField: field => Object.prototype.hasOwnProperty.call(getRelationTypes(), field),
+    describeField: field => {
+      const def = getRelationTypes()[field]
+      if (!def) return null
+      if (def.kind === 'relation') return { label: def.name ?? field, min: -1, max: 1 }
+      return { label: def.name ?? field, min: def.min ?? 0, max: def.max ?? 100 }
+    },
+    resolveField: (request, field) => {
+      const def = getRelationTypes()[field]
+      if (!def) return null
+      if (!request.otherId) return null
+      const char = entitySystem.get<CharacterEntity>('character', request.subjectId) as any
+      const stored = char?.relations?.[request.otherId]?.[field]
+      if (typeof stored === 'number' && Number.isFinite(stored)) return stored
+      return typeof def.default === 'number' ? def.default : 0
+    },
+  })
+
+  registerContextProvider('experience', () => null, {
+    validateField: field => /^\d+$/.test(field),
+    describeField: field => (/^\d+$/.test(field) ? { label: `经验 ${field}`, min: 0 } : null),
+    resolveField: (request, field) => {
+      if (!/^\d+$/.test(field)) return null
+      const char = entitySystem.get<CharacterEntity>('character', request.subjectId) as any
+      const raw = char?.experience?.[field]
+      return typeof raw === 'number' && Number.isFinite(raw) ? raw : 0
     },
   })
 }

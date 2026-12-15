@@ -1,0 +1,14 @@
+# 通用交互竖切片用指令样例：通过 interaction_attempt 效果进入时间驱动的后台交互解析。
+
+[[instructions]]
+id = "test_exposure_attempt"
+label = "测试：故意展示"
+category = "obscenity"
+sub_category = ""
+time_cost = 10
+priority = 50
+premises = []
+condition = ""
+effects = [
+  { type = "interaction_attempt", params = { kind = "exposure", summary = "玩家故意在旁人面前展示身姿。", facets = ["exposure", "sexual"], difficulty = 50, reactionDelayMinutes = 30 } },
+]

@@ -1,0 +1,12 @@
+[meta]
+id = "interaction-system"
+name = "通用交互解析"
+version = "4.0.0"
+description = "可调用交互模型 v3：五类联合情境、多目标评价与 targeting/outcome、行动回环与循环防护、多默认层 schema v3 规则包、time-driven 后台反应"
+dependencies = [
+  { plugin = "event-fact-system", version = "^2.0.0" },
+  { plugin = "observation-system", version = "^2.0.0" },
+  { plugin = "proposition-system", version = "^2.0.0" },
+  { plugin = "evaluation-system", version = "^4.0.0" },
+  { plugin = "trait-system", version = "^1.0.0" },
+]

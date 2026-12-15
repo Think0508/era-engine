@@ -66,6 +66,7 @@ function buildRound(combat: CombatScene): void {
   combat.order = expanded
   combat.extraTurns = extras
   combat.orderIndex = 0
+  combat.extraActionsUsed = 0
   narrativeLog.write(`—— 第 ${combat.round} 轮 ——`, 'combat', 'combat-base')
   for (const [id, extra] of extras) {
     if (extra > 0) {
@@ -104,6 +105,8 @@ export async function nextTurn(): Promise<void> {
   if (!getCurrentCombat()) return
   if (await checkBattleEnd()) return
   if (actor.dead || actor.hp <= 0) { await advanceTurn(); return }
+  // 涅槃之蛋：本回合只结算 turn_start（孵化/倒计时），然后直接跳过行动
+  if (actor.zone.some(z => z.action === 'phoenix_hatch')) { await advanceTurn(); return }
 
   await runChainHooks('turn_start', { actorId, combat })
 

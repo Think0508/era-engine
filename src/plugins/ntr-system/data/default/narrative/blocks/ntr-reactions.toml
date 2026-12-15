@@ -1,0 +1,62 @@
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'ntr_confront'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "……这件事，你最好给我一个解释。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'ntr_confide'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "有些事憋在心里难受，我想找你说说。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'ntr_hide_deny'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "没什么，你看错了。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'ntr_observe_probe'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "……（不动声色地观察着）" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'ntr_tease'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "（半真半假地）你就不怕我当真？" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'ntr_arrange_encourage'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "既然如此，不如就顺水推舟。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'ntr_leave'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "……我先走了。" },
+]

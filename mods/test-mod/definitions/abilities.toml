@@ -60,10 +60,10 @@ attribute_mods = [ { attr = "修正测试值", flat = 10, per_level = 2 } ]
 name = "基础掌法"
 type = "active"
 max_level = 10
-category = "拳掌"
+category = "掌法"
 power = 50
 cost = 5
-tags = ["combat_active", "拳掌"]
+tags = ["combat_active", "掌法"]
 description = "拳脚入门招式（manual-system 演示：秘籍第 1 层授予；显式 cost 覆盖品级表自动蓝耗）"
 
 [abilities."龟息功"]

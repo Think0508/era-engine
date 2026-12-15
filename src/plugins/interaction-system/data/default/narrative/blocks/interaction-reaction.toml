@@ -1,0 +1,44 @@
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'confront'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "……刚才的事，我想当面问清楚。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'gossip'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "（压低声音）你听说了吗……" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'offer_accept'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "好，我答应你。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'offer_decline'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "恕我不能答应。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'offer_negotiate'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "条件还可以再谈谈。" },
+]

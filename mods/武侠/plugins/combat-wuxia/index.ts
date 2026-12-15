@@ -3,7 +3,7 @@
 // + combatant_init 编译钩子（被动技能/战斗天赋 → 效果区）+ 动态技能指令 + 数据校验 + 测试指令
 //
 // 公式（合同 v1.1 冻结；实现见 ./formula.ts）：
-//   标准系（拳掌/指腿/刀剑/奇兵）：
+//   标准系（拳法/掌法/指腿/刀剑/奇兵）：
 //     base = (力道×3 + 武功威力(L) + 武器基础) × (1 + 武功系数/1000) × 风格系数 × 精通系数
 //            + 当前内力/25 + 其他加成
 //   暗毒系：同式以 灵敏×3 代 力道×3
@@ -33,7 +33,7 @@ import type { CommandDef } from '../../../../src/core/command-registry'
 import {
   CH, WUXIA_CHANNEL_DEFS, applyChannel, channelOf, computeHitRate, computeStandardDamage,
   computeDefaultAttack, defenseBase, powerCurve, computePoisonBase,
-  applyPoisonMitigation, POISON_M_RATE,
+  applyPoisonMitigation, lostHpInitiative, POISON_M_RATE,
   SKILL_STYLE_KEYS,
 } from './formula'
 import type { ChannelBag, CharStyleValues } from './formula'
@@ -65,8 +65,8 @@ interface CompileScene {
   rng: () => number
 }
 
-const WUXIA_CATEGORIES = ['拳掌', '指腿', '刀剑', '奇兵', '暗毒', '气功', '异术'] as const
-// 被动技能类别（2026-09-23）：与主动 category（七系）**分开的字段**——
+const WUXIA_CATEGORIES = ['拳法', '掌法', '指腿', '刀剑', '奇兵', '暗毒', '气功', '异术'] as const
+// 被动技能类别（2026-09-23）：与主动 category（八系）**分开的字段**——
 // 「异术」在两侧同名但语义不同（被动异术 = 常驻机杼如每回合雷击；主动异术 = 耗蓝放的招式），
 // 靠字段区分而非名字：UI 四栏（已修炼内功/护体/轻功/异术）读 passive_kind。
 const PASSIVE_KINDS = ['内功', '护体', '轻功', '异术'] as const
@@ -74,7 +74,8 @@ export type WuxiaCategory = (typeof WUXIA_CATEGORIES)[number]
 
 // 系别 → 系别系数属性名（伤害公式 (1+系数/1000)）
 const CATEGORY_COEFF_ATTR: Record<string, string> = {
-  拳掌: '拳掌系数',
+  拳法: '拳法系数',
+  掌法: '掌法系数',
   指腿: '指腿系数',
   刀剑: '刀剑系数',
   奇兵: '奇兵系数',
@@ -110,7 +111,7 @@ function getSnapshot(charId: string): WuxiaSnapshot {
   const mp = bindingResolver.get(charId, 'mp')
   const mpMax = bindingResolver.get(charId, 'mp_max')
   const coeff: Record<string, number> = {}
-  for (const k of ['拳掌系数', '指腿系数', '刀剑系数', '奇兵系数', '暗毒系数', '轻功系数']) {
+  for (const k of ['拳法系数', '掌法系数', '指腿系数', '刀剑系数', '奇兵系数', '暗毒系数', '轻功系数']) {
     coeff[k] = readNum(charId, k)
   }
   const style: Record<string, number> = {}
@@ -185,8 +186,13 @@ export function onEnable(ctx: PluginContext): void {
   hook('initiative', (hctx: any) => {
     const base = readNum(hctx.sourceId, '轻功系数')
     const bag: ChannelBag | undefined = hctx.channels?.source
-    const value = applyChannel(base, channelOf(bag, CH.INIT))
-    return { value, parts: { 轻功系数: base, 先攻: value } }
+    const staticValue = applyChannel(base, channelOf(bag, CH.INIT))
+    // 动态天赋（困兽犹斗类）：失血越多先攻越高；轮初按当前血量求值
+    const source: any = hctx.source
+    const lost = source?.maxHp > 0 ? Math.max(0, 1 - source.hp / source.maxHp) : 0
+    const dyn = lostHpInitiative(source?.talentChannelMods, lost)
+    const value = (staticValue + dyn.flat) * (1 + dyn.percent)
+    return { value, parts: { 轻功系数: base, 先攻: value, 失血先攻加成: dyn.percent } }
   })
   // 命中率 = 90 + (准头比率−0.5)×180 + 攻方命中 − 守方闪避 + 通道（不截断）
   hook('hit_rate', (hctx: any) => {
@@ -273,19 +279,26 @@ export function onEnable(ctx: PluginContext): void {
   // ── API ──
   ctx.api.register('combat-wuxia', {
     getSnapshot: (charId: string): WuxiaSnapshot => getSnapshot(charId),
-    // 可用主动技能（wuxia 七系过滤 + 内力过滤，供战斗 UI/指令用）
+    // 可用主动技能（wuxia 八系过滤 + 内力过滤，供战斗 UI/指令用）
     getUsableSkills: (charId: string): { id: string; name: string; level: number; cost: number; category: string }[] => {
       const mod = modLoader.getMod()
       if (!mod) return []
       const char = entitySystem.get('character', charId) as any
-      if (!char?.abilities) return []
+      if (!char) return []
       const combatState = apiSystem.callSync('combat', 'getCombatState')
       const mp = combatState?.combatants?.[charId]?.mp ?? bindingResolver.get(charId, 'mp') ?? 0
+      // 封招（disable_skill marker）→ 该技能不可用
+      const disabled = new Set<string>(
+        (combatState?.combatants?.[charId]?.effects ?? [])
+          .filter((e: any) => e.action === 'disable_skill' && typeof e.actionArgs?.skill_id === 'string')
+          .map((e: any) => e.actionArgs.skill_id as string),
+      )
       const result: { id: string; name: string; level: number; cost: number; category: string }[] = []
-      for (const [abilityId, entry] of Object.entries(char.abilities)) {
+      for (const [abilityId, entry] of Object.entries(char.abilities ?? {})) {
         const def = getAbilities()?.[abilityId]
         if (!def || def.type !== 'active') continue
         if (!WUXIA_CATEGORIES.includes((def as any).category)) continue
+        if (disabled.has(abilityId)) continue
         // 蓝耗走 combat 的解析器（显式 cost 优先 → 外部提供者按品级给 → 0），
         // 与 combat-base 的内力校验/扣减同一口径（避免"标 170 却按 0 扣"这类分叉）
         const cost = (apiSystem.callSync('combat', 'getSkillCost', charId, abilityId) as number) ?? 0
@@ -297,6 +310,19 @@ export function onEnable(ctx: PluginContext): void {
           cost,
           category: (def as any).category ?? '',
         })
+      }
+      // 移花接木：复制来的技能（本场有效，等级沿用来源）
+      const seen = new Set(result.map(r => r.id))
+      const copied = (combatState?.combatants?.[charId]?.copiedSkills ?? {}) as Record<string, number>
+      for (const [abilityId, level] of Object.entries(copied)) {
+        if (seen.has(abilityId)) continue
+        const def = getAbilities()?.[abilityId]
+        if (!def || def.type !== 'active') continue
+        if (!WUXIA_CATEGORIES.includes((def as any).category)) continue
+        if (disabled.has(abilityId)) continue
+        const cost = (apiSystem.callSync('combat', 'getSkillCost', charId, abilityId) as number) ?? 0
+        if (cost > mp) continue
+        result.push({ id: abilityId, name: def.name ?? abilityId, level, cost, category: (def as any).category ?? '' })
       }
       return result
     },
@@ -529,6 +555,18 @@ async function compileCombatant(hctx: CompileCtx): Promise<void> {
               channel: m.channel,
               flat: plusVal,
               percent: multVal,
+              when_tag: m.when_tag, when_type: m.when_type, when_ability: m.when_ability,
+            })
+            continue
+          }
+          // 动态先攻（失血越多先攻越高）：由 initiative 钩子在轮初按当前血量求值
+          if (m.formula === 'combat_initiative') {
+            if (plusVal === 0 && multVal === 0) continue
+            combatant.talentChannelMods.push({
+              channel: CH.INIT,
+              flat: plusVal,
+              percent: multVal,
+              lostHpScale: true,
               when_tag: m.when_tag, when_type: m.when_type, when_ability: m.when_ability,
             })
             continue
@@ -1061,6 +1099,13 @@ export function validateBattleData(): void {
       errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner} 的 action '${def.action}' 未注册`, suggestion: `已注册动作：${[...actionNames].join('、')}` })
     }
     const delivery = def.delivery === 'zone' ? 'zone' : 'instant'
+    // 相位字段互斥：zone 用 settle（施加时机 apply_at），instant 用 trigger
+    if (delivery === 'zone' && def.trigger !== undefined) {
+      errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner} 是 zone 型却写了 trigger`, suggestion: 'zone 型请用 settle（驻留期间的结算相位）' })
+    }
+    if (delivery === 'instant' && def.settle !== undefined) {
+      errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner} 是 instant 型却写了 settle`, suggestion: 'instant 型请用 trigger（发生相位）' })
+    }
     // 相位合法性
     const phase = delivery === 'zone' ? (def.settle ?? def.trigger) : def.trigger
     if (phase && !BATTLE_TRIGGER_NAMES.includes(phase)) {
@@ -1077,6 +1122,18 @@ export function validateBattleData(): void {
     // 合并策略
     if (def.merge !== undefined && !['refresh', 'stack', 'strongest'].includes(def.merge)) {
       errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner} 的 merge '${def.merge}' 非法`, suggestion: '允许：refresh / stack / strongest' })
+    }
+    // 目标
+    if (def.target !== undefined && !['self', 'enemy', 'ally', 'all_enemies', 'all_allies'].includes(def.target)) {
+      errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner} 的 target '${def.target}' 非法`, suggestion: '允许：self / enemy / ally / all_enemies / all_allies' })
+    }
+    // 动作专用参数：必须是表（内容由动作自己解释）
+    if (def.action_args !== undefined && (typeof def.action_args !== 'object' || def.action_args === null || Array.isArray(def.action_args))) {
+      errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner} 的 action_args 必须是表（{ … }）` })
+    }
+    // 默认触发几率
+    if (def.chance !== undefined && (typeof def.chance !== 'number' || def.chance < 0 || def.chance > 1)) {
+      errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner} 的 chance '${def.chance}' 非法`, suggestion: '0–1 之间的小数（0.3 = 30%）' })
     }
     // 数值形态
     const value = def.value
@@ -1124,6 +1181,49 @@ export function validateBattleData(): void {
     if (applier === 'apply_poison' && def.action !== 'poison_dot') {
       errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner} 用 apply_poison 施加，结算动作应为 poison_dot（当前 '${def.action}'）` })
     }
+    // 动作专用参数的结构校验（参数内容由动作解释，这里只查必需的键）
+    if (def.action === 'grow_effect') {
+      const ref = def.action_args?.effect_id
+      if (typeof ref !== 'string' || !defs[ref]) {
+        errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner}（grow_effect）的 action_args.effect_id 必须是已定义的效果 id` })
+      }
+    }
+    if (def.action === 'summon' && typeof def.action_args?.entity !== 'string') {
+      errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner}（summon）缺少 action_args.entity（要拉进战斗的角色 id）` })
+    }
+    if (def.action === 'shield' && delivery !== 'zone') {
+      errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner}（shield）必须是 zone 型（护盾吸收池需要驻留）` })
+    }
+    if (def.action === 'dispel' && def.action_args?.effect_ids !== undefined && !Array.isArray(def.action_args.effect_ids)) {
+      errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner}（dispel）的 action_args.effect_ids 必须是数组` })
+    }
+    if (def.action === 'dispel' && def.action_args?.category !== undefined
+      && !['buff', 'debuff', 'neutral'].includes(def.action_args.category)) {
+      errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner}（dispel）的 action_args.category 非法`, suggestion: 'buff / debuff / neutral' })
+    }
+    if (def.action === 'mount_by_id') {
+      const ids = Array.isArray(def.action_args?.effect_ids)
+        ? def.action_args.effect_ids
+        : (def.action_args?.effect_id ? [def.action_args.effect_id] : [])
+      if (ids.length === 0) {
+        errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner}（mount_by_id）缺少 action_args.effect_id / effect_ids` })
+      }
+      for (const ref of ids) {
+        if (!defs[ref]) errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner}（mount_by_id）引用了未定义的效果 '${ref}'` })
+      }
+    }
+    if (def.action === 'form') {
+      const attrs = Array.isArray(def.action_args?.attrs) ? def.action_args.attrs : []
+      if (attrs.length === 0) {
+        errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner}（form）缺少 action_args.attrs` })
+      }
+      for (const a of attrs) {
+        if (!(mod as any).attributes?.[a]) errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner}（form）引用了未定义的属性 '${a}'` })
+      }
+    }
+    if (def.action === 'combo' && def.action_args?.stat !== undefined && !STAT_KEYS.has(def.action_args.stat)) {
+      errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner}（combo）的 stat '${def.action_args.stat}' 不是合法统计键`, suggestion: `可用：${[...STAT_KEYS].join('、')}` })
+    }
   }
 
   /** 技能/被动/天赋里的引用契约校验 */
@@ -1139,6 +1239,18 @@ export function validateBattleData(): void {
       const e = r.entry
       if (e.delivery === 'zone' && typeof e.spec.duration === 'object' && e.spec.duration.turns === undefined) {
         errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner} 引用的 '${e.id}' 回合数非法` })
+      }
+      // modify_attribute：属性名可以是库条目默认值，也可以由技能行 attr 覆盖；两者都必须已定义
+      if (e.spec.action === 'modify_attribute') {
+        if (!e.spec.attr) {
+          errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner} 引用的 '${e.id}'（modify_attribute）没有属性名`, suggestion: '在库条目写 attr，或在技能行写 attr = "属性名"' })
+        } else if (!(mod as any).attributes?.[e.spec.attr]) {
+          errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner} 引用的 '${e.id}' 的属性 '${e.spec.attr}' 未在 definitions/attributes.toml 定义` })
+        }
+      }
+      // 组合技：必须指明接续的技能
+      if (e.spec.action === 'trigger_skill' && !e.spec.skill) {
+        errorReporter.report({ source: 'combat-wuxia', severity: 'error', message: `${owner} 引用的 '${e.id}'（trigger_skill）缺少 skill`, suggestion: '在技能行写 skill = "要接续的技能 id"' })
       }
       // 递归类：技能侧覆盖的 chance 也必须 < 1（否则无限复读）
       if (e.spec.action === 'repeat' && e.chance >= 1) {
@@ -1234,7 +1346,7 @@ export function validateBattleData(): void {
   }
 
   // 被动类别 passive_kind（2026-09-23）——与主动的 category 分离：
-  // 主动看 category（七系），被动看 passive_kind（四类），故"异术"同名也不会混（不同字段）。
+  // 主动看 category（八系），被动看 passive_kind（四类），故"异术"同名也不会混（不同字段）。
   // 名字本身不是世界观专属数据，但**取值集合是武侠世界观词**，故校验放在本插件（与 category 同处）。
   for (const [id, def] of Object.entries(getAbilities() ?? {})) {
     const w = def as any
@@ -1252,7 +1364,7 @@ export function validateBattleData(): void {
         errorReporter.report({
           source: 'combat-wuxia', severity: 'error',
           message: `能力 '${id}' 是 type='${String(w.type)}' 却写了 passive_kind——被动类别只属于被动技能`,
-          suggestion: '主动技能的系别请写 category（七系：' + WUXIA_CATEGORIES.join('、') + '）；两者是不同字段',
+          suggestion: '主动技能的系别请写 category（八系：' + WUXIA_CATEGORIES.join('、') + '）；两者是不同字段',
         })
       }
     }
@@ -1279,12 +1391,12 @@ const BATTLE_TRIGGER_NAMES: string[] = [
 
 const TEST_PLAYER_STATS: Record<string, number> = {
   力道: 100, 根骨: 60, 定力: 40, 灵敏: 80, 福缘: 50, 悟性: 30,
-  拳掌系数: 50, 刀剑系数: 30, 轻功系数: 40,
+  拳法系数: 50, 掌法系数: 50, 刀剑系数: 30, 轻功系数: 40,
   轻灵: 40, 厚重: 40, 巧技: 30, 毒功: 40,
 }
 const TEST_ENEMY_STATS: Record<string, number> = {
   力道: 90, 根骨: 50, 定力: 30, 灵敏: 60, 福缘: 30, 悟性: 20,
-  拳掌系数: 40, 轻功系数: 30,
+  拳法系数: 40, 掌法系数: 40, 轻功系数: 30,
   轻灵: 30, 厚重: 45, 巧技: 20, 毒功: 0,
 }
 const tempEffectIds: string[] = []
@@ -1307,8 +1419,8 @@ async function runBattleTest(): Promise<void> {
   const skills: Record<string, any> = {
     测试_铁砂掌: {
       id: '测试_铁砂掌', name: '铁砂掌（测试）', type: 'active',
-      power: 100, cost: 20, hits: 1, category: '拳掌', style: { 厚重: 60 },
-      tags: ['拳掌'],
+      power: 100, cost: 20, hits: 1, category: '掌法', style: { 厚重: 60 },
+      tags: ['掌法'],
       battle_effects: [],
     },
     测试_蛤蟆功: {
@@ -1321,8 +1433,8 @@ async function runBattleTest(): Promise<void> {
     },
     测试_寒冰掌: {
       id: '测试_寒冰掌', name: '寒冰掌（测试）', type: 'active',
-      power: 120, cost: 25, hits: 1, category: '拳掌', style: { 轻灵: 50, 毒性: 40 },
-      tags: ['拳掌'],
+      power: 120, cost: 25, hits: 1, category: '掌法', style: { 轻灵: 50, 毒性: 40 },
+      tags: ['掌法'],
       // 毒走 zone 型引用：命中后挂「毒」3 层（＝剧毒），回合开始结算
       battle_effects: [
         { effect: '毒', stacks: 3 },

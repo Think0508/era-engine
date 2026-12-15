@@ -252,6 +252,8 @@ ctx.api.call('character', 'getAttribute', charId, attr)       // → any（走�
 ctx.api.call('character', 'setAttribute', charId, attr, value)// → void
 ctx.api.call('character', 'setField', charId, path, value)    // → void（直接设 entity.field）
 ctx.api.call('character', 'getRelation', charId, targetId, type) // → number（-1/0/1 或 sentiment 数值）
+ctx.api.call('character', 'getRelations', charId, targetId)   // → Record<string, number>（该对全部关系深拷贝；无关系返回 {}）
+ctx.api.call('character', 'getSex', charId)                   // → number（base 性别：0 未知 / 1 男 / 2 女；缺省 0）
 ctx.api.call('character', 'setRelation', charId, targetId, type, value) // → void（relation 型收 1/0/-1 或 "正面"/"中立"/"负面"；发 relation:added/changed）
 ctx.api.call('character', 'removeRelation', charId, targetId, type) // → void（删除条目=解除关系；发 relation:removed）
 ctx.api.call('character', 'getRelationPanel', charId, targetId, type) // → string（成对名：父子/父女…）
@@ -269,6 +271,177 @@ ctx.api.call('character', 'spawnCharacter', templateId, atLocation, overrides?) 
 ```
 
 - 离线生命周期契约：`character:offline` 是统一清理信号——各"在场活动状态"属主监听它清自己的领域（follow-system 已接入：解除跟随 reason=offline）。只清位置，不动身份持久数据（属性/关系/物品/经验）
+
+#### trait — 个体值与语义角色读取（trait-system）
+
+```typescript
+ctx.api.call('trait', 'get', charId, role)   // → number | null（按角色 min..max 钳制；缺失返回 null；未知角色/非有限值抛错）
+ctx.api.call('trait', 'listRoles')           // → string[]（已定义语义角色 id，默认 20 个）
+ctx.api.call('trait', 'getAll', charId)      // → Record<string, number | null>（全部已定义角色 → 值或 null）
+```
+
+- `trait-system` 默认层提供 19 项通用个体值属性（`category=social`、`default=50`、`display_group=个体值`，见 `docs/individual-value-system.md`）与 20 个默认语义角色（19 个体值 + `same_sex_orientation`）。插件代码只用语义角色 id，禁止硬编码中文属性名。
+- 读取优先级：① 若 mod 在 `[bindings.trait-system]` 为该角色写了显式绑定，则读绑定属性有效值（绑定优先覆盖）；② 否则若角色定义有 canonical `attr`（19 个个体值角色默认直连，无需任何绑定），则读该属性有效值；③ 两者都没有 → 返回 `null`。
+- 缺失语义：角色实体不存在、属性缺失、绑定目标缺失 → 返回 `null`（不伪造 0/50）；绑定键存在但绑定属性缺失时**不回退** canonical。语义角色未定义或读到的值不是有限数字 → 抛错（`trait: ...`）。
+- 范围钳制：`get`/`getAll` 将读到的有效值按角色 `min..max` 钳制（如 `倒错度 = 200` 读出 `100`、`贞操观 = -150` 读出 `-100`）；条件路径 `character.{id}.{属性名}` 直接读有效值，不经 trait 钳制。
+- 绑定是可选的：只用于重命名 canonical 属性（如观察力叫「洞察力」）或没有 canonical `attr` 的角色（`same_sex_orientation` 默认无属性，未接入时返回 `null`）。`same_sex_orientation` 约定 0-100（越高同性吸引越强）；`stake-system` 用它计算性取向因子。
+- 全部同步、只读：不存角色数据、不发事件、不写存档、不定义玩法；`trait-system` 无插件依赖。完整角色表、`attr` 校验与错误语义见 `docs/trait-system.md`；19 项字段语义与负值约定见 `docs/individual-value-system.md`。
+
+#### stake — 关系 stake（stake-system）
+
+```typescript
+ctx.api.call('stake', 'get', charId, targetId) // → StakeProfile
+```
+
+- `StakeProfile`：`romantic / sexual / partner / exclusiveExpectation / investment / confidence / evidence / relationTypes`。
+- 由 `character.getRelations` 的好感/情欲与 `stake.toml` 关系类型语义推导；不存储、不写角色卡。
+- 性取向因子：读取 `trait.get(charId, 'same_sex_orientation')` 与双方 `character.getSex`；`trait.get` 返回 `null`（无 canonical 属性且未绑定）或性别未知 → 因子 100，同性 → 取向值，异性 → `100 - 取向值`。因子只缩放好感/情欲推导的 base，显式关系类型下限不受缩放；`evidence` 在因子 < 100 时追加 `orientation:<因子>`。见 `docs/trait-system.md`。
+- `stake-system` 仅消费关系（好感/情欲/关系类型）与性别/性取向；同时在 `onEnable` 向 core `context-registry` 注册 `stake` 上下文提供者（数值字段 `romantic/sexual/partner/exclusiveExpectation/investment/confidence`），供评价规则的 `context = { "stake.partner" = ... }` 使用；评价系统不硬依赖 stake。
+- 事件、观察/知情、命题、证据/把柄、评价、响应状态与交互行动由独立的 `event-fact` / `observation` / `proposition` / `evidence` / `evaluation` / `response` / `interaction` 插件提供（仍不产出 NTR 线/阶段）。
+- 完整公式与 `stake.toml` 定义见 `docs/stake-system.md`。
+
+#### event-fact — 通用事件事实 v2（event-fact-system 2.0）
+
+```typescript
+ctx.api.call('event-fact', 'record', input)            // → EventFact（深拷贝）
+ctx.api.call('event-fact', 'get', id)                  // → EventFact | null（深拷贝）
+ctx.api.call('event-fact', 'list', filter?)            // → EventFact[]（深拷贝）
+ctx.api.call('event-fact', 'remove', id)               // → boolean
+ctx.api.call('event-fact', 'canObserve', id, charId)   // → boolean
+ctx.api.call('event-fact', 'nextId', prefix)           // → string（如 'action:1'；不修改 store）
+```
+
+- `EventFactInput`：`id / kind / summary / actors / perception` 必填；`constraints? / facets? / intensity? / taboo? / payload? / results? / relatedEventIds? / causality? / occurredAt?` 可选。`actors = [{ characterId, role, intent? }]`；`perception = { visibility, difficulty? }`；`constraints: Record<charId, { couldPrevent?… preventionCost? }>`。校验失败或重复 id 抛 `event-fact: ...`。
+- `EventFactFilter`：`{ actorId?, role?, kind?, facet?, relatedEventId? }`；`canObserve` 按 `perception.visibility`（private=actors / witnessed=actors 或 witnessIds / public / secret=false）判定。
+- `nextId(prefix)`：prefix 去空白后非空；扫描 `^<prefix>:(\d+)$` 最大序号 +1；不修改 store、不预留 id。
+- 存档 provider `event-fact-system`：`{ events: EventFact[] }`；test 域 resettable `plugin:event-fact-system`。
+- `event-fact-system` 同时拥有 `SituationSnapshot` 与 `situation.*` 字段目录（`kind/type/intensity/taboo/perception.difficulty|visibility/facets.*/self.intent|role|constraint.*/other.*/payload.*|claim.*|offer.*|threat.*|deception.*`）；完整字段、默认值与可见性矩阵见 `docs/event-fact-system.md`。
+
+#### proposition — 命题与感知信念（proposition-system 2.0）
+
+```typescript
+ctx.api.call('proposition', 'upsert', input)                  // → Proposition
+ctx.api.call('proposition', 'get', id)                        // → Proposition | null
+ctx.api.call('proposition', 'setKnower', id, charId, state)   // → boolean
+ctx.api.call('proposition', 'getKnower', id, charId)          // → KnowerState | null
+ctx.api.call('proposition', 'reviseKnower', id, charId, rev)  // → KnowerState | null
+ctx.api.call('proposition', 'revise', id, revision)           // → Proposition | null
+ctx.api.call('proposition', 'setAcknowledgment', id, charId, ack) // → boolean
+ctx.api.call('proposition', 'getAcknowledgment', id, charId)  // → Acknowledgment | null
+ctx.api.call('proposition', 'remove', id)                     // → boolean
+ctx.api.call('proposition', 'list', filter?)                  // → Proposition[]
+ctx.api.call('proposition', 'listByCharacter', charId, opts?) // → CharacterBelief[]
+```
+
+- 命题：`{ id, content, category?, truth: 'true'|'false'|'unknown'（默认 unknown）, source?, evidenceRefs: string[], knowers: Record<charId, KnowerState>, acknowledgments: Record<charId, Acknowledgment> }`。
+- `KnowerState`：`{ level: 'unknown'|'suspect'|'believe'|'certain', basis?: 'witness'|'evidence'|'told'|'inference', source?: string, evidenceRefs?: string[] }`；`acknowledgment` 已拆出独立存储。
+- `reviseKnower` 支持升降级（`level` 缺省保留原级；`basis/source` 传 `null` 清除；`evidenceRefs` 替换）；`revise` 修正命题真值/来源/证据/分类/内容；`list` 支持 `{ category?, truth?, knowerId?, minLevel?, basis? }`；`listByCharacter` 按角色反查 `{ proposition, knower, acknowledgment? }[]`。
+- 存档 provider `proposition-system` `{ propositions }`；完整校验见 `docs/proposition-system.md`。
+
+#### observation — 观察与知情 v2（observation-system 2.0）
+
+```typescript
+ctx.api.call('observation', 'observeEvent', eventId, observerId)   // → ObserveEventResult
+ctx.api.call('observation', 'perceiveEvent', eventId, observerId, options?) // → PerceiveEventResult
+ctx.api.call('observation', 'learnEvent', input)                   // → { propositionId, knower }
+ctx.api.call('observation', 'applyEvidence', input)                // → { propositionId, knower, proposition }
+ctx.api.call('observation', 'perceiveCue', input)                  // → PerceiveCueResult
+ctx.api.call('observation', 'getEventKnowledge', eventId, charId)  // → KnowerState | null
+```
+
+- `perceiveEvent(eventId, observerId, { difficulty?, basis?, source?, evidenceRefs? }?)`：先判 `canObserve`，再读 `trait.get(observerId,'observation')`；`margin = observation - difficulty`（默认事件 `perception.difficulty`）`<0` 未察觉、`<20` suspect、`>=20` believe；不降级；写入事件命题（truth/source/evidenceRefs）与 knower。
+- `learnEvent`：`basis 'evidence'` 需要非空 `evidenceRefs`；`acknowledgment` 经 `setAcknowledgment` 独立写入；其余同前（默认 level：inference→suspect，否则 believe）。
+- `applyEvidence`：`{ characterId, propositionId, content?, category?, truth?, source?, evidenceIds, direction?: 'support'|'refute', level? }`；命题不存在需 content；合并证据引用；support 至少 believe（已有高等级不降级），refute 降一级（certain→believe→suspect→unknown），basis=evidence。
+- `perceiveCue` 保持线索察觉语义；`observeEvent` 为可见性直通 certain/witness。无状态、不发事件；绑定 `event-fact`/`proposition`/`trait`。完整说明见 `docs/observation-system.md`。
+
+#### evidence — 证据与把柄（evidence-system 1.0）
+
+```typescript
+ctx.api.call('evidence', 'record', input)                  // → EvidenceRecord
+ctx.api.call('evidence', 'get', id)                        // → EvidenceRecord | null
+ctx.api.call('evidence', 'list', filter?)                  // → EvidenceRecord[]（holderId/targetId/propositionId/eventId/kind）
+ctx.api.call('evidence', 'remove', id)                     // → boolean
+ctx.api.call('evidence', 'nextId', prefix?)                // → string（默认 evidence）
+ctx.api.call('evidence', 'getLeverage', holderId, targetId) // → LeverageProfile
+ctx.api.call('evidence', 'hasLeverage', holderId, targetId, minTotal?) // → boolean
+```
+
+- `EvidenceRecord`：`{ id, kind, summary, propositionId?, eventId?, holderIds, targetIds, strength(0..100 默认 50), facets, payload?, createdAt? }`；`id` 缺省自动 `evidence:<n>`；`targetIds` 空表示对任意目标适用；`propositionId ?? ('event:'+eventId)` 为被证明命题。
+- `LeverageProfile = { holderId, targetId, total, proof, exposure, evidenceCount }`：对每条适用证据 `contribution = strength × rank(target 对命题 knower.level)/3`；`total = round(max contribution)`、`proof = round(max strength)`、`exposure = round(max factor×100)`。**不存 leverage 字段**。
+- 上下文提供者：`evidence`（`count/strength/exposure` 0..100 + 动态 `kind.<k>` / `proposition.<id>`）；`leverage`（`total/proof/exposure/count` = subject→other；`incomingTotal/incomingProof/incomingExposure/incomingCount` = other→subject，均 0..100 元数据）。
+- 存档 provider `evidence-system` `{ records }`；test 域 resettable `plugin:evidence-system`；依赖 `proposition-system`。默认交互规则包 `data/default/interaction.toml`（`threat_* / leverage_* / deception_*`）。完整说明见 `docs/evidence-system.md`。
+
+#### evaluation — 事件评价 v4（evaluation-system 4.0）
+
+```typescript
+ctx.api.call('evaluation', 'evaluate', subject) // → EvaluationResult
+```
+
+- `EvaluationSubject = { situation: { type, eventId }, characterId, counterpartIds? }`；`EvaluationResult = { situation, characterId, profiles: EvaluationProfile[] }`；`EvaluationProfile = { situationId, situationType, characterId, counterpartId: string | null, dimensions, missingTraits, missingContexts, evidence }`。`counterpartIds` 省略 = 由快照 actors 推导全部其他角色；`[]` = 仅主体（counterpartId null）；显式列表每个 counterpart 独立画像/Provider request。
+- 公式：`base + Σ facets + Σ traits×原始值 + Σ context×值 + Σ agency(true)（读 snapshot.constraints[characterId]）`；维度 `modifiers`（条件 add/mul，缺字段 fail-closed 并记 missingContexts）；天赋公式点 `evaluation.<dim>`：`talents.getModifiers(charId,'evaluation.<dim>',{ facets })` → `(score+Σplus)×(1+Σmultiply)`；最终 round+clamp 0..100。
+- 上下文 `context = { "<providerId>.<field>" = weight }` 经 core `context-registry` / `createInputScope` 解析；`request.situation` 为 `SituationSnapshot`；provider 异常包装 `evaluation: 上下文提供者 '<id>' 执行失败：...`。
+- 定义 loader 类型 `evaluation`；依赖 `event-fact-system` / `trait-system`。完整说明见 `docs/evaluation-system.md`。
+
+#### response — 响应状态（response-system 2.0）
+
+```typescript
+ctx.api.call('response', 'deriveState', subject)              // → ResponseState（不写 store）
+ctx.api.call('response', 'setState', input)                   // → ResponseState
+ctx.api.call('response', 'getState', characterId, targetId?)  // → ResponseState | null
+ctx.api.call('response', 'listStates', characterId?)          // → ResponseState[]
+```
+
+- **不再提供** `getOptions` / `choose`、行动家族或行动写入；`response.toml` 只保留 `[state]`（旧 `families` 明确报迁移错误）；原 6 行动家族已迁入 `ntr-system` 域规则包。
+- `deriveState(subject: EvaluationSubject)`：调用 `evaluation.evaluate(subject)` 取首个非 null counterpart 画像（否则第一个）按 `[state]` 推导 `pain/comfort/arousal`（`clamp(round(Σ weight×dim),0,100)`）与 `acceptance`（`comfort-pain` 对照 encourage/accept/endure 阈值，默认 50/20/-10），默认 `selfAwareness=unknown`、`externalDisplay=unspoken`；返回 `{ characterId, targetId, sourceEventId, ...values }`；不写 store。
+- `setState/getState/listStates`：按 `(characterId,targetId)` 存取、校验与深拷贝（错误前缀 `response:` / `response.getState:` / `response.listStates:`）。
+- 上下文提供者 `response`：字段 `pain/comfort/arousal`（0..100）、`acceptance`（0..3：oppose/endure/accept/encourage）、`selfAwareness`（0..2：unknown/recognized/denied）、`externalDisplay`（0..3：unspoken/hint/deny/state），带字段元数据与 `resolveField` 按 `(subject,other)` 读状态；无状态返回 null/缺失。
+- 存档 provider `response-system` `{ states }`；resettable `plugin:response-system`；依赖仅 `evaluation-system`。完整说明见 `docs/response-system.md`。
+
+#### interaction — 可调用交互模型 v3（interaction-system 4.0 / 规则包 schema v3）
+
+```typescript
+// 纯查询（只读、无副作用）
+ctx.api.call('interaction', 'evaluate', input, options?)  // → InteractionAppraisal
+ctx.api.call('interaction', 'decide', input, options?)    // → InteractionDecision
+// 写路径
+ctx.api.call('interaction', 'attempt', input)             // → InteractionAttemptResult
+ctx.api.call('interaction', 'ingest', input)              // → InteractionAttemptResult
+ctx.api.call('interaction', 'execute', input)             // → Promise<InteractionExecuteResult>
+// 运维/扩展
+ctx.api.call('interaction', 'listPending', filter?)       // → PendingReaction[]
+ctx.api.call('interaction', 'registerExecutor', id, executor) // → void
+```
+
+- `situation` 为五类联合 `{ type: 'event'|'claim'|'offer'|'threat'|'deception', eventId }`；`InteractionQueryInput = { situation, characterId, counterpartIds? }`；`counterpartIds` 省略 = 快照 actors 中全部其他角色，`[]` = 无目标；`options = { detail?: 'summary'|'full' }`。
+- `evaluate` → `InteractionAppraisal = { situation, situationSnapshot, characterId, known, profile（主体基础画像）, counterparts: [{ counterpartId, profile, known }], trace: { situationSnapshot } }`；纯评价不返回 matchedRulePacks；`known = observation.getEventKnowledge(eventId, characterId) !== null`。
+- `decide` → `InteractionDecision = { appraisal, options, recommended: { actionId, targetIds } | null, trace: { missingContexts, rejectedPacks, rejectedActions, detail } }`：
+  - `InteractionActionOption = { actionId, rulePackId, label, executor, score, threshold, available, breakdown: ScoreBreakdown, evidence, targetIds, targets: [{ targetId, score, threshold, available, breakdown, evidence }], resultKeys, narrative }`。
+  - `options` 只含通过 `enabled` + `when` 的候选；`available = score >= threshold`；按 score 降序（同分声明顺序）；`recommended` 为第一个 available 选项的 `{actionId,targetIds}`。
+  - 评分/条件/归一化沿用 ADR-0041：`base + Σterms`（有 range clamp01×weight；无 range 原始值×weight；when 跳过；缺失贡献 0 记 trace）→ modifiers（add 后 mul）→ `clamp(0..100, round(...))`；`when` 为纯作用域条件（`situation.*` / `dim.*` / `trait.*` / provider 字段，缺字段 fail-closed）。`narrative.params = ['actionId','actionLabel','sourceEventId','outcomeEventId']`，默认 `interaction:reaction`。
+  - `action.when` / `pack.when` 是 subject/situation 级；`targeting = { mode: self|single|all, aggregate?: max|mean|min|sum, when? }` 的 `when` 按每目标独立作用域求值；`all` 按 aggregate（默认 max）聚合 score 并保留每目标 `targets`；targeting 全部失败进 `rejectedActions`（`reason: 'target_guard'|'target_missing_input'`）。
+  - 被拒 pack/action：`trace.rejectedPacks/rejectedActions` 项 `{ packId, actionId?, reason: 'disabled'|'guard'|'missing_input'|'target_guard'|'target_missing_input', expression?, missing? }`。
+- `attempt(input)`：`{ actorId?, kind, summary, observers?, targetIds?, difficulty?, reactionDelayMinutes?, intent?, facets?, intensity?, taboo?, constraints?, payload?, results?, relatedEventIds?, situationType?, claim?, offer?, threat?, deception? }` → 记录 EventFact v2 → `observation.perceiveEvent`（`perception.difficulty` + observation trait）→ 仅实际感知者写事件信念与 claim/deception 的 `told` 信念（claim/deception 命题写入 truth/source/evidenceRefs）并排期待办；返回 `{ event, perceivedBy, scheduledReactionIds }`。效果 `interaction_attempt` 委托 `attempt`，支持 `target: "selected"` 与结构化 payload 参数。
+- `ingest({ eventId, observers?, reactionDelayMinutes?, situationType? })`：把外部写入的 EventFact 接入同一感知/信念/排期链；默认观察者：显式 observers / witnessed witnessIds / 其余 actors（排除首要 actor）；错误前缀 `interaction.ingest:`。
+- `execute({ situation, characterId, actionId, targetIds? })`：校验知晓情境、行动在通过门控的行动空间且 available；`targetIds` 省略用选项 targets，显式须与选项一致（self 模式禁止目标）。执行器 done → 记录结果事实（outcome 配置）并在玩家可观察时叙事并消费同源待办；wait → pending（既定 actionId/targetIds/dueAt=now）；cancel → cancelled。返回 `{status:'done',actionId,targetIds,actionEvent}` / `{status:'waiting',actionId,targetIds,pending}` / `{status:'cancelled',actionId,targetIds}`。错误前缀 `interaction.execute:`。
+- **结果事实与回环**：`outcome = { kind?, facets?, visibility?: private|present|public|secret, perception?: { difficulty? }, payload?, results? }`；结果事实 actors = actor + targets、perception 由 outcome 派生、payload/results 合并、causality 从源事件派生、occurredAt=now；outcome 可感知（present/public）时对候选观察者 `perceiveEvent` → 写信念/结构化主张信念 → 排期后续待办。循环防护：`MAX_CAUSAL_DEPTH=3`、`MAX_CAUSAL_CHAIN=8`、`REACTION_COOLDOWN_MINUTES=10` 与同角色待办去重。
+- **规则包 schema v3 多默认层**：加载顺序 `interaction-system/data/default/interaction.toml` → 域插件 `data/default/interaction.toml`（按路径排序）→ `mods/<mod>/definitions/interaction.toml`；每层必须 `schema_version = 3`（v1/v2 报迁移错误）；跨默认层规则包/行动 id 冲突报错；mod 深合并覆盖（数组替换、`null` 删除）并可新增。
+  - `[rule_packs.<id>]`：`label? / situations（非空五类数组）/ match?（kinds/facets_all/facets_any/intents/roles/claim_truths）/ when? / enabled? / actions`。
+  - 行动：`label? / executor / base? / threshold? / enabled? / when? / targeting? / outcome? / dimensions? / traits? / context? / considerations? / modifiers? / result_keys? / narrative_event?`；considerations 无 range 取字段元数据（`situation.*` 新目录、`dim.*`、provider 字段 min/max；动态 `payload.*` 等需显式 range）。
+  - 三层校验：loader（`interaction.toml:` 前缀）→ post-definition（dim/trait/新 situation 字段/source）→ `game:plugins_loaded` 运行期引用（executor/narrative 事件/provider 字段/范围；经 `errorReporter`）。
+  - 默认数据：`interaction-system` default(confront/gossip)+offer(`offer_accept/offer_decline/offer_negotiate`)；`ntr-system` `ntr_*`（含原 6 行动家族）；`h-exposure` `exposure_*`；`evidence-system` `threat_*/leverage_*/deception_*`；`data/samples/shame.toml` 为保留的 v3 样例。
+- **执行器契约**：`context = { actionId, rule, pending, actorId, targetIds, primaryTargetId, sourceEvent, situation, profile, targetProfiles, now, services }`；返回 `{status:'wait'}` / `{status:'cancel'}` / `{status:'done', targetIds?, summary?, results?, payload?, narrate?, narrativeParams?}`；内置 `wait_for_target`（等待全部目标同地点）/ `share_information`（告知并排期）；自定义执行器经 `registerExecutor` 注册。
+- **待办与驱动**：`PendingReaction = { id, characterId, sourceEventId, targetIds, situationType, dueAt, reactionDelayMinutes, actionId, rootEventId, causalDepth, createdAt }`；监听 `game:time_advanced`（priority 100）与 `location:enter`，按 `dueAt+id` 排序处理；单条异常上报隔离；存档 provider `interaction-system` `{ pending }`；resettable `plugin:interaction-system`。
+- 依赖：`event-fact-system ^2` / `observation-system ^2` / `proposition-system ^2` / `evaluation-system ^4` / `trait-system ^1`；`narrative` 与 `talents` 为软依赖。完整架构与 trace 说明见 `docs/interaction-framework.md` 与 ADR-0040/0041/0042。
+
+#### ntr — NTR 只读视图与域规则（ntr-system 3.0）
+
+```typescript
+ctx.api.call('ntr', 'getView', stakeholderId, bondedId, otherId, propositionId?) // → NtrView
+```
+
+- 返回：`ntrFamily / bss / breach / mutualPartner / objective / subjective / awareness / stakeholderStake / involvement`；由 `stake` + `proposition` 派生；不存 NTR 线/角色位/进度/知情或标签；`propositionId` 缺省时知情按 `unknown`。
+- 域默认交互规则包 `data/default/interaction.toml`（schema v3）提供 `ntr_*` 行动（原 response 6 家族 + ntr_confide）；`data/default/narrative/blocks/ntr-reactions.toml` 提供口上。
+- 完整说明见 `docs/ntr-system.md`。
 
 #### body-shape — 身体特征（2026-11）
 
@@ -401,6 +574,20 @@ ctx.api.call('abilities', 'recheck', charId, abilityId?)      // → void（外�
 ctx.api.call('abilities', 'getMaxLevel', charId, abilityId)   // → number（def.max_level 与外部提供者取 min）
 ```
 
+#### talents — 天赋查询（ability-progression 3.0 / ADR-0041）
+
+```typescript
+ctx.api.call('talents', 'has', charId, talentId)              // → boolean
+ctx.api.call('talents', 'getLevel', charId, talentId)         // → number（存在性天赋为 1/0）
+ctx.api.call('talents', 'list', charId)                       // → string[]（已拥有天赋 id，排序）
+ctx.api.call('talents', 'getModifiers', charId, formula, filter?) // → { plus?, multiply? }[]
+                                                              //   formula 如 "evaluation.norm_conflict"
+                                                              //   filter = { facets?: string[] }
+```
+
+- `getModifiers` 读取 `talents.toml` 中 `modifiers` 的 `formula` 匹配项，按天赋等级缩放 `plus/multiply`；只接受 `when_facet` / `when_facets_any` 的 facets 过滤；带 `when_tag / when_type / when_ability / condition` 的 modifier 不进入评价公式点（命令/战斗公式专用）。evaluation-system 通过可选 API 调用，未启用本插件时为空。
+- 同时向 core `context-registry` 注册只读目录：`skill.<能力id>`（能力等级；字段/范围按当前 mod 能力定义动态校验）、`talent.<天赋id>`（拥有/等级；按天赋定义校验）。
+
 #### manual — 秘籍-技能系统（2026-09-23）
 
 ```typescript
@@ -524,7 +711,7 @@ ctx.api.call('combat', 'setRng', rng)                          // → void（注
 
 ```typescript
 ctx.api.call('combat-wuxia', 'getSnapshot', charId)           // → 六维/系数/风格/防御面板
-ctx.api.call('combat-wuxia', 'getUsableSkills', charId)       // → 可用主动技（七系过滤）
+ctx.api.call('combat-wuxia', 'getUsableSkills', charId)       // → 可用主动技（八系过滤）
 ctx.api.call('combat-wuxia', 'getAbilitiesByTag', charId, tag)// → {id, level}[]（只按 tags；类别不走标签）
 ctx.api.call('combat-wuxia', 'getPassivesByKind', charId, kind) // → {id, level}[]（被动类别：内功/护体/轻功/异术）
 ctx.api.call('combat-wuxia', 'getChannels')                   // → 武侠通道清单（先攻/命中率/…）
@@ -698,8 +885,8 @@ ctx.api.call('h-exposure', 'checkAchievements', charId)       // → number[]（
 ```
 
 效果类型（`effect-type-registry` 注册）：
-- `exposure_set_level`：`params.level` 显式（0-4）或缺省=按场景自动计算初始模式（邀请露出用）；设置 mode≥1 时初始化成就记录 rec[1]/rec[2]
-- `exposure_discovered`：被发现占位（半成品——面板系统未实装，仅叙事日志）
+- `exposure_set_level`：`params.level` 显式（0-4）或缺省=按场景自动计算初始模式（邀请露出用）；设置 mode≥1 时初始化成就记录 rec[1]/rec[2]，并经软依赖记录 `exposure` 事件事实
+- `exposure_discovered`：被发现占位（半成品——面板系统未实装，仅叙事日志），并经软依赖记录 `discovery` 事件事实
 
 前提（erArk 原名）：`EXHIBITIONISM_SEX_MODE_0/GE_1/1~4`（自己）、`TARGET_EXHIBITIONISM_SEX_MODE_GE_1/1~4`、`TARGET_NOT_IN_EXHIBITIONISM_SEX_MODE`（目标）、`PLAYER_NOT_IN_EXHIBITIONISM_SEX_MODE`（玩家）。
 
@@ -736,6 +923,8 @@ ctx.api.call('h-hidden', 'getHiddenLevel', charId)            // → {cid, name}
 ctx.api.call('h-hidden', 'isHidden', charId)                  // → boolean
 ctx.api.call('h-hidden', 'checkAchievements', charId)         // → number[]（已达成成就 ID 列表）
 ```
+
+- 被发现在 `settleDiscovered` 中经软依赖（`event-fact-system` 可选）记录 `discovery` 事件事实；详见 `docs/h-hidden.md`。
 
 #### h-group-sex — 群交
 

@@ -245,7 +245,7 @@ H 静默 bug、`bondage_type` 漂移、`usedParams`、指令编号、事件总�
 ## G. 战斗规则集下沉 mod 层
 
 ### 决议（2026-12-08）
-战斗规则集（武侠公式/六维属性/毒与元素/七系/被动天赋编译）最终从 `src/plugins/combat-wuxia` 下沉到 mod 层：
+战斗规则集（武侠公式/六维属性/毒与元素/八系/被动天赋编译）最终从 `src/plugins/combat-wuxia` 下沉到 mod 层：
 - 引擎只保留一套通用战斗管线 `src/plugins/combat-base`（相位、效果区、钩子/动作/施加器/通道注册表）。
 - 武侠规则集作为 `mods/武侠/plugins/combat-wuxia`（或等价 mod 插件）存在；其它题材 mod 自带自己的规则集（如 combat-magic），引擎不需要为每类题材加一份战斗插件。
 - 前置条件：`mods/武侠` 目前没有 `meta.toml`/`bindings.toml`，还不是可加载 mod；需要先让它成为真正的 mod。

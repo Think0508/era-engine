@@ -1,0 +1,25 @@
+# stake-system 默认定义：数值名与关系类型语义（mod 可在 definitions/stake.toml 覆盖）
+[values]
+affection = "好感度"
+desire = "情欲度"
+
+[thresholds]
+affection = 40
+desire = 40
+
+[relation_types."夫妻"]
+partner = true
+exclusive = true
+romantic = true
+
+[relation_types."恋人"]
+partner = true
+exclusive = true
+romantic = true
+
+[relation_types."情人"]
+romantic = true
+sexual = true
+
+[relation_types."炮友"]
+sexual = true

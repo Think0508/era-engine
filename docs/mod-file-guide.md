@@ -38,11 +38,12 @@
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| `[bindings.插件ID]` | 表 | ✅ | 插件声明的 required_attributes 才有意义 |
-| `通用名 = "属性名"` | string | ✅ | 插件要的 hp → 你的「气血」 |
+| `[bindings.插件ID]` | 表 | 按需 | 启用声明了 `required_attributes` 的插件时必填（当前 combat-base / confinement-system 的 `hp`/`mp`）；`[bindings.trait-system]` 仅重命名或无 canonical `attr` 的语义角色才需要 |
+| `通用名 = "属性名"` | string | 按需 | 插件要的 hp → 你的「气血」；trait 角色重命名如 `observation = "洞察力"`，或无 canonical 角色 `same_sex_orientation = "同性倾向"` |
 
-不写会怎样：mod 未启用声明了必绑属性的插件 → 无影响；启用了 → 缺绑定加载报错。
-注意：只能映射**插件声明**的属性；h-core 代码硬编码的属性名不能靠它改名。
+不写会怎样：mod 未启用声明了 `required_attributes` 的插件 → 无影响；启用了但缺绑定 → 启动校验（`bootEngine` 的 `validateBindings`）报错并阻止进入游戏。
+`[bindings.trait-system]` **默认不需要**：19 项通用个体值默认直连 canonical 属性（`家境/智力/…/羞耻心`），`trait.get` 直接读到值；只有重命名属性或使用无 canonical `attr` 的角色（如默认 `same_sex_orientation`）才写。未绑定且无 canonical `attr` 的角色 `trait.get` 返回 `null`（不报错，见 `docs/trait-system.md`）。
+注意：只能映射**插件声明**的属性或 trait 语义角色；h-core 代码硬编码的属性名不能靠它改名。
 
 ## 3. theme.toml —— 主题变量（必写最小集 26 个）
 
@@ -54,7 +55,7 @@
 
 不写会怎样：缺变量 → UI 按引擎兜底值（建议写全）。模组可加自定义变量。
 
-## 4. definitions/attributes.toml —— 属性定义（h-core 已提供全套，这里只写差异）
+## 4. definitions/attributes.toml —— 属性定义（h-core 标准角色卡 + trait-system 19 项个体值已提供默认，这里只写差异）
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
@@ -86,8 +87,9 @@
 | 刻印 7 种 | 0 | 0-5 级（abilities 存储） | mark → abilities |
 | 感度/扩张/性技/技巧系 | 0 | 0-10 级 | ability |
 | 精神 | 100 | 0-100（h-hypnosis 钳制） | base |
+| 个体值 19 项（家境…观察力、坚定度/道德感/贞操观/羞耻心） | 50 | 0..100（通用 15）/ -100..100（H 4，负值=性质反转）；软约束 | social |
 
-不写会怎样：不写本文件 = 全用 h-core 默认。角色数据写了未定义属性 → 加载 warning「裸字段」。
+不写会怎样：不写本文件 = 全用插件默认（h-core 标准角色卡 + trait-system 19 项个体值）。角色数据写了未定义属性 → 加载 warning「裸字段」。
 
 ## 5. definitions/abilities.toml —— 能力定义（新增）
 
@@ -96,7 +98,7 @@
 | 能力名（key） | — | ✅ | 角色数据 `abilities = { "吐纳术" = 3 }` 前必须定义 |
 | `name` / `description` | string | — | 显示名/说明 |
 | `type` | string | — | `active`（主动）/ `passive`（被动） |
-| `category` | string | — | **主动技能**的系别（七系：拳掌/指腿/刀剑/奇兵/暗毒/气功/异术）——伤害公式读它 |
+| `category` | string | — | **主动技能**的系别（八系：拳法/掌法/指腿/刀剑/奇兵/暗毒/气功/异术）——伤害公式读它 |
 | `passive_kind` | string | — | **被动技能**的类别（四类：内功/护体/轻功/异术）——角色面板四栏与按类别查询读它 |
 | `max_level` | number | — | 0 = 无等级能力；>0 = 升级能力（存 {level, xp}） |
 | `tags` | string[] | — | 自由标签（**横切分类**，如 combat_active/sword；系别与被动类别不走标签） |
@@ -138,6 +140,71 @@
 
 **角色数据**：`relations = { 段延庆 = { "父母子女（为小）" = "正面" } }`（字符串或 1/0/-1 都收）。
 关系有向、可多关系多对象（段誉两个父亲）。完整语义见 docs/relation-system.md / character-schema §3.5。
+
+## 7.1 definitions/stake.toml —— 关系 stake 语义（stake-system）
+
+可选。覆盖通用插件默认的 stake 语义（默认层：`src/plugins/stake-system/data/default/stake.toml`）；不写则用默认（好感度/情欲度、阈值 40/40、夫妻/恋人/情人/炮友）。与默认层按对象深合并，只写差分即可（`= null` 删除）。公式与完整语义见 `docs/stake-system.md`。
+
+| 段/字段 | 类型 | 必填 | 默认 | 说明 |
+|---------|------|------|------|------|
+| `[values].affection` | string | ✅ | `"好感度"` | 作为好感数值读取的角色关系键名（sentiment 类型名） |
+| `[values].desire` | string | ✅ | `"情欲度"` | 作为情欲数值读取的角色关系键名 |
+| `[thresholds].affection` | number | ✅ | `40` | 好感阈值（0-100）；参与浪漫/性推导 |
+| `[thresholds].desire` | number | ✅ | `40` | 情欲阈值（0-100）；达到后产生性 stake |
+| `[relation_types.<关系类型名>]` | 表 | — | — | 关系类型语义；类型名应与 `definitions/relations.toml` 的 `[types]` 一致 |
+| `partner` | boolean | — | `false` | 命中 → `partner=100`，并把 `romantic` 下限抬到 `thresholds.affection` |
+| `exclusive` | boolean | — | `false` | 命中 → `exclusiveExpectation=100` |
+| `romantic` | boolean | — | `false` | 命中 → `romantic` 下限为 `thresholds.affection` |
+| `sexual` | boolean | — | `false` | 命中 → `sexual` 下限为 `thresholds.desire` |
+
+规则表只允许 `partner`/`exclusive`/`romantic`/`sexual` 四个布尔键；`relation_types` 或规则条目不是表、出现未知键、值非布尔 → 加载报错。
+
+```toml
+# mods/<模组>/definitions/stake.toml（示例：调低阈值，并给已定义的关系类型「师徒」加浪漫语义）
+[thresholds]
+affection = 30
+desire = 30
+
+[relation_types."师徒"]   # 须与 relations.toml 的 [types] 同名
+romantic = true
+```
+
+## 7.2 definitions/trait.toml —— 语义角色与取值范围（trait-system）
+
+可选。覆盖/增补通用插件默认的语义角色（默认层：`src/plugins/trait-system/data/default/trait.toml`）；不写则用全部 20 个默认角色（19 个体值 + `same_sex_orientation`）。`trait-system` 默认层同时提供 19 项通用个体值属性（`src/plugins/trait-system/data/default/attributes.toml`），**mod 默认继承、无需重定义，也无需写绑定**。语义角色本身不存数据，`trait.get` 实时读取角色属性有效值（缺失返回 `null`）。
+
+| 段/字段 | 类型 | 必填 | 说明 |
+|---------|------|------|------|
+| `[roles.<角色id>]` | 表 | — | 语义角色定义；`{ min = 0, max = 100, attr = "观察力" }` 内联写法等价 |
+| `min` / `max` | number | ✅ | 有限数字且 `min <= max`；读值钳制到此范围 |
+| `attr` | string | — | canonical 属性名（可选；trim 后须非空字符串）；默认直连该角色属性有效值，**无需绑定**。只允许 `min`/`max`/`attr` 三字段；未知字段或非法 `attr` 加载报错 |
+
+`attr` 是 canonical 属性名（如 `attr = "观察力"`）；mod 若改了属性名（如「洞察力」），优先用 `[bindings.trait-system] observation = "洞察力"`（显式绑定优先于 canonical），也可覆盖角色定义改 `attr`。**默认角色 id 与 `attr`**：
+
+| role id | `attr` | 范围 |
+|---------|--------|------|
+| `family_background` | 家境 | 0..100 |
+| `intelligence` | 智力 | 0..100 |
+| `charm` | 魅力 | 0..100 |
+| `aesthetics` | 审美 | 0..100 |
+| `curiosity` | 好奇心 | 0..100 |
+| `playfulness` | 玩乐心 | 0..100 |
+| `perversion` | 倒错度 | 0..100 |
+| `self_destruction` | 自毁倾向 | 0..100 |
+| `self_esteem` | 自尊心 | 0..100 |
+| `flexibility` | 变通程度 | 0..100 |
+| `self_control` | 自制力 | 0..100 |
+| `courage` | 勇气 | 0..100 |
+| `justice` | 正义心 | 0..100 |
+| `activity` | 好动程度 | 0..100 |
+| `observation` | 观察力 | 0..100 |
+| `resolve` | 坚定度 | -100..100 |
+| `morality` | 道德感 | -100..100 |
+| `chastity` | 贞操观 | -100..100 |
+| `shame` | 羞耻心 | -100..100 |
+| `same_sex_orientation` | —（无默认属性） | 0..100 |
+
+`same_sex_orientation` 无默认属性：mod 可定义属性并写 `[bindings.trait-system] same_sex_orientation = "同性倾向"`，或在此给它补 `attr`；未接入时 `trait.get` 返回 `null`。绑定是可选的——19 项个体值角色直连 canonical 属性，自定义角色写了 `attr` 也无需绑定。完整角色语义、API、优先级与绑定规则见 `docs/trait-system.md`；字段说明见 `docs/individual-value-system.md`。
 
 ## 8. definitions/status-effects.toml —— 状态效果定义（新增）
 
@@ -276,6 +343,9 @@ objective 子格式：`{ type = reach_location|kill_count|collect_items|talk_to,
 | 文件 | 用途 | 参考 |
 |------|------|------|
 | `definitions/h-config.toml` | H 公式系数（改 hunger/体位表/判定修正） | docs/h-core.md |
+| `definitions/evaluation.toml` | 评价维度规则（facets/traits/context/agency/modifiers 覆盖） | docs/evaluation-system.md |
+| `definitions/response.toml` | 响应状态规则 `[state]`（pain/comfort/arousal/acceptance；无 families） | docs/response-system.md |
+| `definitions/interaction.toml` | 交互规则包 schema v3（`schema_version = 3`；覆盖/新增 `rule_packs`，pack/action 深合并） | docs/interaction-framework.md |
 | `definitions/calendar.toml` | 日历显示 | — |
 | `definitions/instructions/*.toml` | 指令定义（mod 自定义玩法指令；复刻 erArk 指令另见复刻 SOP） | docs/instruction-replication/migration-workflow.md |
 | `definitions/sets.toml` | 套装 | docs/set-system.md |

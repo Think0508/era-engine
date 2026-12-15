@@ -63,13 +63,13 @@ export function validateManualDefs(mod: LoadedMod): void {
         errorReporter.report({
           source: 'manual-system', severity: 'error',
           message: `${owner} 是技能秘籍（kind 缺省/"skill"）但没有 category（武功类别）——每层系数成长无法决定落到哪个属性`,
-          suggestion: `补 category = "拳掌" 之类，或显式写 kind = "internal"/"passive"（那两类不做自动系数成长）`,
+          suggestion: `补 category = "拳法" 之类，或显式写 kind = "internal"/"passive"（那两类不做自动系数成长）`,
         })
       } else if (!categoryAttrs[def.category]) {
         errorReporter.report({
           source: 'manual-system', severity: 'error',
           message: `${owner} 的 category '${def.category}' 在 manual-tiers.toml 的 [manual-tiers.category_attrs] 中没有映射`,
-          suggestion: `补映射（如 ${def.category} = "拳掌系数"），或改用 kind = "internal"/"passive"`,
+          suggestion: `补映射（如 ${def.category} = "拳法系数"），或改用 kind = "internal"/"passive"`,
         })
       }
     }

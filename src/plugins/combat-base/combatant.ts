@@ -10,6 +10,7 @@ import type { RuntimeAttrMod } from '../../core/attribute-eval'
 import { zeroChannelBag } from './formula-channels'
 import { accumulateChannelValue, accumulateStat, effValue, zeroStats } from './effect-instance'
 import { getCharName } from './runtime'
+import { getCurrentCombat } from './combat-state'
 import type { Combatant } from './types'
 
 // 战斗实体构建（战斗隔离值：hp/mp 入场快照；战斗中只改 combatant，结束按**增量**回写基础值）
@@ -39,6 +40,9 @@ export function buildCombatant(entityId: string): Combatant | null {
     talentDamageMods: [],
     talentChannelMods: [],
     consumedEffects: [],
+    counters: {},
+    categoryHistory: [],
+    copiedSkills: {},
   }
 }
 
@@ -107,7 +111,10 @@ function syncAttributeMods(c: Combatant): void {
 
 export function getSkillLevel(actorId: string, skillId: string): number {
   const char = entitySystem.get('character', actorId) as any
-  return typeof char?.abilities?.[skillId]?.level === 'number' ? char.abilities[skillId].level : 0
+  const own = char?.abilities?.[skillId]?.level
+  if (typeof own === 'number') return own
+  // 移花接木：本场复制来的技能没有写进实体，等级从战斗单位取
+  return getCurrentCombat()?.combatants.get(actorId)?.copiedSkills?.[skillId] ?? 0
 }
 
 export async function writeBackCombatant(c: Combatant): Promise<void> {

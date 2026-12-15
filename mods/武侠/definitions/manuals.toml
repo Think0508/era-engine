@@ -58,7 +58,7 @@
 # name = "九阴真经"
 # description = "天下武学总纲"
 # tier = "绝世"
-# category = "拳掌"
+# category = "掌法"
 # max_layer = 11                    # 知识上限 11：第 11 层留给"总纲"特例
 # [[manuals."九阴真经".layer_rewards]]
 # layer = 1

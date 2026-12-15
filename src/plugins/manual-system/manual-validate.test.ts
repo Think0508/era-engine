@@ -53,7 +53,7 @@ const ABILITY = `
 name = "测试技能"
 type = "active"
 max_level = 10
-category = "拳掌"
+category = "拳法"
 `
 const TALENT = `
 [talents."测试天赋"]
@@ -70,7 +70,7 @@ describe('秘籍定义校验', () => {
 [manuals."测试秘籍"]
 name = "测试秘籍"
 tier = "不存在的品级"
-category = "拳掌"
+category = "拳法"
 max_layer = 10
 `,
     })

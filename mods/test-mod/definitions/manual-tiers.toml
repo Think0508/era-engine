@@ -4,7 +4,8 @@
 # 机制说明见 docs/manual-system.md。
 
 [manual-tiers.category_attrs]
-"拳掌" = "拳掌系数"
+"拳法" = "拳法系数"
+"掌法" = "掌法系数"
 
 [manual-tiers.tiers."三流"]
 xp_base = 250                 # 纯技能秘籍第 1 层（第 n 层 = base × ratio^(n-1)）

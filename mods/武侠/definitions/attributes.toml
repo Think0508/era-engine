@@ -10,7 +10,8 @@
 
 # 武学系数（开局 roll 可修炼成长；对应系别武功伤害加成 (1+系数/1000)；
 # 轻功系数特殊：先攻比较值 + 命中准头 轻功系数×2+灵敏×1）
-"拳掌系数" = { type = "number", default = 0, category = "base", display = true, display_group = "combat", description = "拳掌系伤害系数（combat-wuxia）" }
+"拳法系数" = { type = "number", default = 0, category = "base", display = true, display_group = "combat", description = "拳法系伤害系数（combat-wuxia）" }
+"掌法系数" = { type = "number", default = 0, category = "base", display = true, display_group = "combat", description = "掌法系伤害系数（combat-wuxia）" }
 "指腿系数" = { type = "number", default = 0, category = "base", display = true, display_group = "combat", description = "指腿系伤害系数（combat-wuxia）" }
 "刀剑系数" = { type = "number", default = 0, category = "base", display = true, display_group = "combat", description = "刀剑系伤害系数（combat-wuxia）" }
 "奇兵系数" = { type = "number", default = 0, category = "base", display = true, display_group = "combat", description = "奇兵系伤害系数（combat-wuxia）" }

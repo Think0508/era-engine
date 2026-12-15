@@ -63,7 +63,7 @@
 ## 三、层奖励与成长
 
 ```toml
-layer_growth = [ [ { attr = "拳掌系数", range = [2, 6] }, { attr = "气血上限", flat = 150 } ] ]
+layer_growth = [ [ { attr = "拳法系数", range = [2, 6] }, { attr = "气血上限", flat = 150 } ] ]
 ```
 - **每层成长**：显式 `layer_growth` 优先；不写且 `kind = "skill"` → 按品级表 `coeff_bands` 在层区间内 roll，落到 `category` 映射的系数属性。
 - 品级表的 `auto_growth`（武学常识之类）**恒追加**（与是否手写无关）。
@@ -88,7 +88,7 @@ attributes = [ { attr = "轻灵", flat = 12 } ]     # 属性奖励（**永久写
 - **主动技能**（`type = "active"`）**不同步层数**：它靠"用"涨经验（见 §五），上限由秘籍进度钳制。
 - 「已修炼内功」= **`passive_kind = "内功"`** 的被动技能；在角色面板单独一栏显示（不写这个字段也能用，只是不进那一栏）。
   被动四类：**内功 / 护体 / 轻功 / 异术**（角色面板对应四栏）。⚠️ 这是**字段**不是标签：
-  主动技能的系别是 `category`（七系），被动类别是 `passive_kind`（四类），所以"异术"在两侧同名也不会混
+  主动技能的系别是 `category`（八系），被动类别是 `passive_kind`（四类），所以"异术"在两侧同名也不会混
   （见 AGENTS「能力类别词表」；按类别查用武侠规则集的 `combat-wuxia.getPassivesByKind`）。
 
 ### 3.2 依赖关系只有一处真相
@@ -157,7 +157,7 @@ equipped_mods = [ { attr = "气血上限", flat = 200, per_level = 50 }, { attr 
 | `name` | ✅ | 显示名 |
 | `tier` | ✅ | 品级（键须在 `manual-tiers.toml` 的 `tiers`） |
 | `kind` | | `skill`（缺省，纯技能秘籍）/ `internal`（内功秘籍）/ `passive`（被动技能秘籍）——只影响经验列与是否自动系数成长；与被动类别 `passive_kind = "内功"` 是两件事 |
-| `category` | kind=skill 必填 | 武功类别（拳掌/指腿/刀剑/奇兵/暗毒…须在 `category_attrs` 有映射） |
+| `category` | kind=skill 必填 | 武功类别（拳法/掌法/指腿/刀剑/奇兵/暗毒…须在 `category_attrs` 有映射） |
 | `max_layer` | | 知识上限，缺省 10 |
 | `layer_growth` | | 每层成长列表（`attr` + `flat` 或 `range = [min,max]`） |
 | `layer_rewards` | | `[[manuals.X.layer_rewards]]`：`layer` + `ability`/`talent`/`attributes` |
@@ -169,7 +169,8 @@ equipped_mods = [ { attr = "气血上限", flat = 200, per_level = 50 }, { attr 
 
 ```toml
 [manual-tiers.category_attrs]
-"拳掌" = "拳掌系数"
+"拳法" = "拳法系数"
+"掌法" = "掌法系数"
 
 [manual-tiers.tiers."三流"]
 xp_base = 250                 # 纯技能秘籍第 1 层

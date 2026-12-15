@@ -159,6 +159,7 @@ speed = { type = "number", default = 5, category = "base", display = true, displ
 "武学常识" = { type = "number", default = 0, category = "base", display = true, display_group = "combat", description = "秘籍层成长：武学常识（manual-system 演示）" }
 # 下面三项与 combat-wuxia 插件默认层同值（mod 覆盖 = 无害）：目的是让 test-mod 数据在
 # **只看 mod 文件**的独立校验（parseModData）下也自足——秘籍演示引用它们（系数成长/装配加成）
-"拳掌系数" = { type = "number", default = 0, category = "base", display = true, display_group = "combat", description = "拳掌系伤害系数（combat-wuxia 默认；此处列出使 test-mod 数据自足）" }
+"拳法系数" = { type = "number", default = 0, category = "base", display = true, display_group = "combat", description = "拳法系伤害系数（combat-wuxia 默认；此处列出使 test-mod 数据自足）" }
+"掌法系数" = { type = "number", default = 0, category = "base", display = true, display_group = "combat", description = "掌法系伤害系数（combat-wuxia 默认；此处列出使 test-mod 数据自足）" }
 "力道" = { type = "number", default = 0, category = "base", display = true, display_group = "combat", description = "武侠六维：力道（combat-wuxia 默认；此处列出使 test-mod 数据自足）" }
 "轻灵" = { type = "number", default = 0, category = "base", display = true, display_group = "combat", description = "人物风格：轻灵（combat-wuxia 默认；此处列出使 test-mod 数据自足）" }

@@ -90,7 +90,7 @@ describe('test-mod 演示数据（秘籍面板开箱可玩）', () => {
     expect(r).toMatchObject({ ok: true, gained: 1 })
     expect(player.manuals['初级拳法'].level).toBe(1)
     expect(player.abilities['基础掌法']).toMatchObject({ level: 1, xp: 0 })
-    expect(getEntityAttr(player, '拳掌系数')).toBeGreaterThan(0)   // 品级表 coeff_bands 自动成长
+    expect(getEntityAttr(player, '拳法系数')).toBeGreaterThan(0)   // 品级表 coeff_bands 自动成长
   })
 
   it('内功演示：第 1 层给可装配的「龟息功」，装配后属性变化、卸下回落', async () => {

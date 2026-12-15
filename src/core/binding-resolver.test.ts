@@ -83,4 +83,22 @@ describe('binding-resolver 跨命名空间（audit-a I2）', () => {
     expect(bindingResolver.getRawForPlugin('plug-a', 'char_7', 'sanity')).toBeNull()        // 属性不存在于任何命名空间
     expect(bindingResolver.getRawForPlugin('plug-a', 'char_8', 'sanity')).toBe(0)           // 存在但为 0 —— 不是 null
   })
+
+  it('hasForPlugin 只查映射键，不依赖实体/属性是否存在', () => {
+    expect(bindingResolver.hasForPlugin('test-plugin', 'favorability')).toBe(true)
+    expect(bindingResolver.hasForPlugin('test-plugin', 'trust')).toBe(true)
+    expect(bindingResolver.hasForPlugin('test-plugin', 'missing')).toBe(false)
+    expect(bindingResolver.hasForPlugin('other-plugin', 'favorability')).toBe(false)
+
+    // 实体不存在、或实体缺少该属性时，映射键仍然存在
+    expect(entitySystem.get('character', 'no_such_char')).toBeNull()
+    expect(bindingResolver.hasForPlugin('test-plugin', 'favorability')).toBe(true)
+    entitySystem.register('character', 'char_missing_attr', { id: 'char_missing_attr', base: {} })
+    expect(bindingResolver.getForPlugin('test-plugin', 'char_missing_attr', 'favorability')).toBeNull()
+    expect(bindingResolver.hasForPlugin('test-plugin', 'favorability')).toBe(true)
+
+    // 清空绑定后不再有映射键
+    bindingResolver.loadBindings({})
+    expect(bindingResolver.hasForPlugin('test-plugin', 'favorability')).toBe(false)
+  })
 })

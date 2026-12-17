@@ -99,6 +99,7 @@ describe('clothing-system · 材质与样式', () => {
     expect(ids.has('皮鞋')).toBe(true)
     expect(ids.has('珍珠项链')).toBe(true)
     expect(ids.has('长外套')).toBe(true)
+    expect(ids.has('总武高等学校女子制服')).toBe(true)
     // loader 对坏条目逐条跳过；数量下限防止大面积静默丢失
     expect(ids.size).toBeGreaterThan(120)
   })

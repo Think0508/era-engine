@@ -455,3 +455,17 @@ transparency = 0.10
 silhouette = 0.30
 tags = ["skirt", "long"]
 cover = { lower_body = { coverage = 0.90 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
+
+# ── 命名校服（特殊外衣组合样式，独立于普通校服）──────────────
+# 具体学校的制服是强身份样式；与“普通校服”分开，便于前提/过滤按校名查询。
+[styles."总武高等学校女子制服"]
+name = "总武高等学校女子制服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 80
+erotic = 15
+transparency = 0.05
+silhouette = 0.35
+tags = ["uniform", "school", "skirt", "blazer", "named_uniform"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.80 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }

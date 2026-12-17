@@ -248,6 +248,54 @@ silhouette = 0.30
 tags = ["shirt"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 } }
 
+[styles."衬衫"]
+name = "衬衫"
+category = "outer_top"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 55
+erotic = 10
+transparency = 0.05
+silhouette = 0.30
+tags = ["shirt", "blouse", "formal"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 } }
+
+[styles."T恤"]
+name = "T恤"
+category = "outer_top"
+gender = "unisex"
+materials = ["纯棉", "麻布"]
+serious = 45
+erotic = 8
+transparency = 0.05
+silhouette = 0.30
+tags = ["shirt", "t-shirt", "casual", "sport"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.70 } }
+
+[styles."针织衫"]
+name = "针织衫"
+category = "outer_top"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 50
+erotic = 10
+transparency = 0.08
+silhouette = 0.45
+tags = ["shirt", "sweater", "knit", "casual"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 } }
+
+[styles."连帽卫衣"]
+name = "连帽卫衣"
+category = "outer_top"
+gender = "unisex"
+materials = ["纯棉", "麻布"]
+serious = 40
+erotic = 8
+transparency = 0.05
+silhouette = 0.40
+tags = ["shirt", "hoodie", "casual", "sport"]
+cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.78 } }
+
 # ════════════════════════════════════════════════
 # 外衣（下）
 # ════════════════════════════════════════════════

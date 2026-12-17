@@ -27,3 +27,27 @@ transparency = 0.10
 silhouette = 0.35
 tags = ["coat", "cardigan"]
 cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.50 }, back = { coverage = 0.40 } }
+
+[styles."白大褂"]
+name = "白大褂"
+category = "coat"
+gender = "unisex"
+materials = ["纯棉", "麻布"]
+serious = 72
+erotic = 5
+transparency = 0.05
+silhouette = 0.20
+tags = ["coat", "labcoat", "uniform", "medical"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.45 }, lower_body = { coverage = 0.40 }, thigh = { coverage = 0.20 }, back = { coverage = 0.55 } }
+
+[styles."羽织"]
+name = "羽织"
+category = "coat"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 65
+erotic = 5
+transparency = 0.10
+silhouette = 0.20
+tags = ["coat", "kimono", "haori", "traditional"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.55 }, back = { coverage = 0.70 }, arm = { coverage = 0.60 } }

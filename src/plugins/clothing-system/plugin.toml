@@ -1,0 +1,22 @@
+[meta]
+id = "clothing-system"
+name = "服装系统"
+version = "0.1.0"
+description = "通用服装框架：部位覆盖、层序、透明度、轮廓、暴露度与着装汇总"
+
+[optional_attributes]
+gender = { type = "number", description = "角色性别（用于样式性别校验；未绑定则跳过）" }
+
+[condition_fields]
+"clothing.{id}.region.{region}.visibility" = { type = "number", description = "部位直接可见度 0-1" }
+"clothing.{id}.region.{region}.silhouette" = { type = "number", description = "部位轮廓度 0-1" }
+"clothing.{id}.region.{region}.exposure" = { type = "number", description = "部位暴露度 0-1" }
+"clothing.{id}.outfit.visible_serious" = { type = "number", description = "可见正经值 0-100" }
+"clothing.{id}.outfit.true_erotic" = { type = "number", description = "真实色情值 0-100" }
+"clothing.{id}.outfit.true_contrast" = { type = "number", description = "真实反差值 0-100" }
+"clothing.{id}.outfit.visible_erotic" = { type = "number", description = "可见色情值 0-100" }
+"clothing.{id}.outfit.visible_contrast" = { type = "number", description = "可见反差值 0-100" }
+
+[data_dependencies]
+provides = ["clothing:ready"]
+depends_on = ["characters:initialized"]

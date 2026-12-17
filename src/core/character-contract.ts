@@ -29,6 +29,8 @@ export const AUTHOR_WRITABLE_TOP_KEYS: ReadonlySet<string> = new Set([
   'body_shape',
   // 喜欢的体位/部位（预设可写；动态学习由 h-core 维护分数）
   'favorite',
+  // 初始服装规格（clothing-system 在角色初始化时实例化；已有着装则跳过）
+  'starting_clothing',
 ])
 
 /** L2：非平凡字段（顶层键）——写了给提示，不阻止 */

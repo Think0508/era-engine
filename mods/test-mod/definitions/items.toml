@@ -17,75 +17,8 @@ consume = true
 effects = [{ type = "modify_attribute", params = { attr = "hp", value = 50 } }]
 
 # ═══════════════════════════════════════════════════════════
-# 服装
-# ═══════════════════════════════════════════════════════════
-[items."布衣"]
-id = "布衣"
-name = "布衣"
-type = "clothing"
-stackable = false
-use = "equip"
-cloth_tag = 0
-
-[items."长裤"]
-id = "长裤"
-name = "长裤"
-type = "clothing"
-stackable = false
-use = "equip"
-cloth_tag = 0
-
-[items."浴衣"]
-id = "浴衣"
-name = "浴衣"
-type = "clothing"
-stackable = false
-use = "equip"
-cloth_tag = 4
-
-[items."睡衣"]
-id = "睡衣"
-name = "睡衣"
-type = "clothing"
-stackable = false
-use = "equip"
-cloth_tag = 0
-
-[items."泳装"]
-id = "泳装"
-name = "泳装"
-type = "clothing"
-stackable = false
-use = "equip"
-cloth_tag = 3
-
-[items."裙子"]
-id = "裙子"
-name = "裙子"
-type = "clothing"
-stackable = false
-use = "equip"
-cloth_tag = 5
-
-[items."情趣内衣"]
-id = "情趣内衣"
-name = "情趣内衣"
-type = "clothing"
-stackable = false
-use = "equip"
-cloth_tag = 2
-
-[items."项链"]
-id = "项链"
-name = "项链"
-type = "clothing"
-stackable = false
-use = "equip"
-cloth_tag = 6
-
-# ═══════════════════════════════════════════════════════════
 # 属性有效值层 计划二夹具：声明式来源（装备 → attribute_mods）
-# accessory 是 equipment.toml 的真实槽位；无 per_level —— 装备无等级概念（写了会被加载期校验拦下）。
+# wrist 是 equipment.toml 的真实槽位；无 per_level —— 装备无等级概念（写了会被加载期校验拦下）。
 # 无生产消费方读取它（测试用：src/core/mod-loader.test.ts）。
 # ═══════════════════════════════════════════════════════════
 [items."测试护腕"]

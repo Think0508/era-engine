@@ -1,0 +1,83 @@
+# 部位目录（owner: clothing-system）
+# exposure = 算暴露度；silhouette = 算轮廓度（只有 胸部/乳头/三角区前/三角区后/小穴）
+# parent 仅分组展示，不传播覆盖；h_parts 是可选映射，不产生代码依赖。
+
+[regions.upper_body]
+name = "上半身"
+exposure = true
+
+[regions.chest]
+name = "胸部"
+exposure = true
+silhouette = true
+h_parts = ["breast"]
+
+[regions.nipple]
+name = "乳头"
+exposure = true
+silhouette = true
+parent = "chest"
+
+[regions.lower_body]
+name = "下半身"
+exposure = true
+
+[regions.leg]
+name = "腿"
+exposure = true
+
+[regions.groin_front]
+name = "下半身三角区前"
+exposure = true
+silhouette = true
+
+[regions.groin_back]
+name = "下半身三角区后"
+exposure = true
+silhouette = true
+
+[regions.thigh]
+name = "大腿"
+exposure = true
+parent = "leg"
+
+[regions.vulva]
+name = "小穴"
+exposure = true
+silhouette = true
+h_parts = ["vagina", "clit"]
+
+[regions.anus]
+name = "后穴"
+exposure = true
+h_parts = ["anus"]
+
+[regions.abdomen]
+name = "腹部"
+exposure = true
+
+[regions.lower_back]
+name = "后腰"
+exposure = true
+
+[regions.face]
+name = "脸部"
+exposure = true
+h_parts = ["face"]
+
+[regions.neck]
+name = "脖颈"
+exposure = true
+
+[regions.back]
+name = "背部"
+exposure = true
+h_parts = ["back"]
+
+[regions.ankle]
+name = "脚腕"
+exposure = true
+
+[regions.arm]
+name = "手臂"
+exposure = true

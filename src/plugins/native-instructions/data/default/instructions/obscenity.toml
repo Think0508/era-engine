@@ -288,7 +288,6 @@ effects = [
   { type = "settle_state", params = { state = "欲情", baseValue = 30 } },
   { type = "settle_state", params = { state = "羞耻", baseValue = 30 } },
   { type = "settle_state", params = { state = "反感", baseValue = 5 } },
-  { type = "cloth_set_visible", target = "selected", params = { slot = "内裤", visible = true } },
   { type = "narrative_emit", target = "selected", params = { event = "instruction:raise_skirt" } },
 ]
 

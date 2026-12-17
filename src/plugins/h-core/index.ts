@@ -470,13 +470,9 @@ export async function endHScene(allyId: string): Promise<void> {
     const c = ch as any
     if (c.h_state?.is_h) {
       c.h_state = undefined
-      // 注释：H 结束自动穿回 equipment_off → equipment
-      if (c.equipment_off) {
-        if (!c.equipment) c.equipment = {}
-        for (const [slot, item] of Object.entries(c.equipment_off) as [string, any][]) {
-          c.equipment[slot] = item
-        }
-        c.equipment_off = {}
+      // 注释：H 结束把 H 中暂存的衣服穿回（clothing stash → worn）
+      if (apiSystem.has('clothing', 'unstashAll')) {
+        apiSystem.callSync('clothing', 'unstashAll', c.id)
       }
       // 注释：H 结束自动清理 body_auto_remove=h_end 的 body_item（grill Q4：归还背包 +1）
       if (c.body_items) {

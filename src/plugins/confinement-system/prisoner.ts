@@ -133,27 +133,19 @@ export async function charaRelease(charId: string): Promise<void> {
 // ── 囚服管理（erArk handle_prisoner_clothing 简化）──
 // 设置2（clothing）：0=全裸 / 1=囚服（mod 定义"囚服"物品，tag 约定）/ 2=正常衣服
 // 设置3（underwear）：0=无 / 1=情趣内衣 / 2=正常内衣
-// ⚠️ 本引擎服装系统简化：equipment/equipment_off 字段。全裸 = 清空 equipment；
-// 囚服/正常衣服 = 从装备字段恢复（h-core cloth effect 已有类似语义）。
-// TODO(confinement-system)：囚服物品定义与内裤/袜子槽位随 clothing 系统落地后精确化
+// 服装由 clothing-system 管理：全裸 = 脱下并暂存（stash），释放时穿回。
+// TODO(confinement-system)：囚服样式与内裤/袜子设置随服装内容落地后精确化
 async function applyPrisonerClothing(char: any): Promise<void> {
   const s = getSettings()
-  if (s.clothing === 0) {
-    // 全裸：清空所有装备（保存到 equipment_off，释放时恢复）
-    if (char.equipment && Object.keys(char.equipment).length > 0) {
-      char.equipment_off = { ...char.equipment_off, ...char.equipment }
-      char.equipment = {}
-    }
+  if (s.clothing === 0 && apiSystem.has('clothing', 'stashFiltered')) {
+    apiSystem.callSync('clothing', 'stashFiltered', char.id, { excludeCategories: ['decoration'] })
   }
-  // clothing 1/2：保持现状（囚服物品定义随服装系统 TODO）
+  // clothing 1/2：保持现状（囚服样式随服装内容 TODO）
   // underwear：TODO(clothing)
 }
 
 async function restoreClothes(char: any): Promise<void> {
-  if (char.equipment_off && Object.keys(char.equipment_off).length > 0) {
-    char.equipment = { ...char.equipment, ...char.equipment_off }
-    char.equipment_off = {}
-  }
+  if (apiSystem.has('clothing', 'unstashAll')) apiSystem.callSync('clothing', 'unstashAll', char.id)
 }
 
 // ── 强制刻印（erArk chara_become_prisoner :200-222）──

@@ -106,21 +106,21 @@ describe('parseModData', () => {
       "精力": 100,
       "性别": 1,
     })
-    expect(characters.get('player')?.equipment).toEqual({
-      upper: '布衣',
-      lower: '长裤',
-    })
+    expect(characters.get('player')?.starting_clothing).toEqual([
+      { style: '布衣', material: '棉' },
+      { style: '长裤', material: '棉' },
+    ])
     expect(characters.get('player')?.assets).toEqual({
       portrait: 'assets/char/player.png',
     })
     expect(characters.get('innkeeper')?.name).toBe('酒馆老板')
     expect(characters.get('guard')?.behavior?.activity).toBe(0.3)
-    expect(characters.get('guard')?.equipment).toBeDefined()
+    expect(characters.get('guard')?.starting_clothing).toBeDefined()
     expect(characters.get('test_girl')?.name).toBe('小师妹')
-    expect(characters.get('test_girl')?.equipment).toEqual({
-      upper: '布衣',
-      lower: '裙子',
-    })
+    expect(characters.get('test_girl')?.starting_clothing).toEqual([
+      { style: '素色长裙', material: '棉' },
+      { style: '布鞋', material: '棉' },
+    ])
   })
 
   it('loads named characters from characters/named/{id}/base.toml', () => {
@@ -379,8 +379,9 @@ describe('mod-loader integration', () => {
       expect(readRawAttr(p, '修正测试值')).toBe(100)
       expect(getEntityAttr(p, '修正测试值')).toBe(100)
 
-      // ① 装备（accessory = equipment.toml 的真实槽位）
-      p.equipment.accessory = '测试护腕'
+      // ① 装备（wrist = equipment.toml 的真实槽位；角色没有初始装备时先建容器）
+      p.equipment = {}
+      p.equipment.wrist = '测试护腕'
       expect(getEntityAttr(p, '修正测试值')).toBe(105)          // 100 + 5
 
       // ② 被动技能：1 级 = flat 本身（玩家本来没有这个技能 → setEntityAttr 落不到 abilities，直接写状态）
@@ -397,7 +398,7 @@ describe('mod-loader integration', () => {
       expect(getEntityAttr(p, '修正测试值')).toBe(144)          // 100 + 5 + 14 + 25
 
       // ④ 撤销：脱下装备 + 技能掉 0 级 + 失去天赋 → 立即回裸值（推导式，无通知、无注销路径）
-      delete p.equipment.accessory
+      delete p.equipment.wrist
       p.abilities.修正测试棍法.level = 0
       delete p.talents.修正测试天赋
       expect(getEntityAttr(p, '修正测试值')).toBe(100)

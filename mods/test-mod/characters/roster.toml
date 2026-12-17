@@ -4,7 +4,7 @@ id = "player"
 template = "test-hero"
 name = "玩家"
 base = { hp = 200, mp = 80, "体力" = 1200, "气力" = 800, "体力上限" = 2500, "气力上限" = 2000, "精力" = 100, "性别" = 1 }
-equipment = { upper = "布衣", lower = "长裤" }
+starting_clothing = [{ style = "布衣", material = "棉" }, { style = "长裤", material = "棉" }]
 assets = { portrait = "assets/char/player.png" }
 abilities = { "华山剑法" = 3, "混元功" = 2, "基础攻击" = 1 }
 talents = { "窄域时停" = 1, "广域时停" = 1 }
@@ -15,7 +15,7 @@ template = "base-human"
 name = "酒馆老板"
 base = { hp = 80, attack = 5, "好感度" = 50 }
 behavior = { activity = 0, home_locations = { tavern = 1.0 } }
-equipment = { upper = "布衣", lower = "长裤" }
+starting_clothing = [{ style = "布衣", material = "棉" }, { style = "长裤", material = "棉" }]
 assets = { portrait = "assets/char/innkeeper.png" }
 
 [[roster]]
@@ -24,7 +24,7 @@ template = "base-human"
 name = "卫兵"
 base = { hp = 120, attack = 12 }
 behavior = { activity = 0.3, home_locations = { town_square = 0.7, tavern = 0.3 }, work = { work_type = "gate_duty" }, entertainment = { types = { evening = "drink" } } }
-equipment = { upper = "布衣", lower = "长裤" }
+starting_clothing = [{ style = "布衣", material = "棉" }, { style = "长裤", material = "棉" }]
 assets = { portrait = "assets/char/guard.png" }
 
 [[roster]]
@@ -34,7 +34,7 @@ name = "山贼"
 base = { hp = 60, attack = 8, defense = 3 }
 abilities = { "基础攻击" = 1 }
 behavior = { activity = 0, home_locations = { town_square = 1.0 } }
-equipment = { upper = "布衣" }
+starting_clothing = [{ style = "布衣", material = "棉" }]
 assets = { portrait_type = "villain" }
 
 [[roster]]
@@ -43,7 +43,7 @@ template = "base-human"
 name = "小师妹"
 base = { hp = 80, attack = 3, "好感度" = 60, "性别" = 2 }
 behavior = { activity = 0.5, home_locations = { town_square = 1.0 } }
-equipment = { upper = "布衣", lower = "裙子" }
+starting_clothing = [{ style = "素色长裙", material = "棉" }, { style = "布鞋", material = "棉" }]
 abilities = { "基础攻击" = 1, "采药" = 2 }
 
 # 注释：测试——角色在 flags.赵灵儿出现 == true 后才会创建
@@ -77,5 +77,5 @@ talents = { "剑骨" = 1, "剑术精通" = 1 }
 experience = { 80 = 5 }
 status_effects = [{ id = "醉意", expiresAt = 540, base_stack = 1 }]  # 8:00 开局 + 60 分钟
 behavior = { activity = 0.5, home_locations = { town_square = 1.0 } }
-equipment = { upper = "布衣", lower = "裙子" }
+starting_clothing = [{ style = "素色长裙", material = "棉" }, { style = "布鞋", material = "棉" }]
 assets = { portrait_type = "heroine" }

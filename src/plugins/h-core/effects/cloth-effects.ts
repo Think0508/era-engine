@@ -1,85 +1,48 @@
-// 注释：h-core 效果域模块——衣物效果（E2 拆分，2026-08-15）
-// 自 index.ts 原样迁出：cloth_remove / cloth_wear / cloth_remove_all / cloth_wear_all /
-// cloth_set_visible。纯重构：handler 逻辑零改动，仅注册位置迁移
-// （onLoad 中 registerClothEffects() 调用点位于原 cloth_remove 首次注册处，保持注册顺序不变）。
-
+// H 衣物效果（owner: h-core）——旧 cloth_* 名保留，操作转交 clothing API。
+// H 的脱/穿生命周期由 h-core 决定（哪些衣服在 H 中自动脱、装饰不脱），
+// clothing-system 只提供通用的 stash / unstash 机制。
+import { apiSystem } from '../../../core/api'
 import { effectTypeRegistry } from '../../../core/effect-type-registry'
-import { entitySystem } from '../../../core/entity-system'
-import { getEquipmentSlots } from '../../inventory-system/load'
+
+const CLOTHING = 'clothing'
+
+function clothingReady(): boolean {
+  return apiSystem.has(CLOTHING, 'stashFiltered')
+}
 
 export function registerClothEffects(): void {
-  // 注释：cloth_remove——H 中脱衣（equipment → equipment_off）
-  effectTypeRegistry.register('cloth_remove', (_p: any, execCtx: any) => {
-    const ids = execCtx._targetIds as string[]
-    for (const id of ids) {
-      const ch = entitySystem.get('character', id) as any
-      if (!ch) continue
-      const slot = _p.slot as string
-      if (!ch.equipment?.[slot]) continue
-      if (!ch.equipment_off) ch.equipment_off = {}
-      ch.equipment_off[slot] = ch.equipment[slot]
-      delete ch.equipment[slot]
+  // cloth_remove { categories? | tags? }：按过滤条件脱下并暂存
+  effectTypeRegistry.register('cloth_remove', (p: any, execCtx: any) => {
+    if (!clothingReady()) return false
+    const filter = p.categories ? { categories: p.categories }
+      : p.tags ? { tags: p.tags }
+        : {}
+    for (const id of execCtx._targetIds ?? []) {
+      apiSystem.callSync(CLOTHING, 'stashFiltered', id, filter)
     }
     return true
   })
 
-  // 注释：cloth_wear——H 中穿衣（equipment_off → equipment）
+  // cloth_wear：把暂存的衣服全部穿回
   effectTypeRegistry.register('cloth_wear', (_p: any, execCtx: any) => {
-    const ids = execCtx._targetIds as string[]
-    for (const id of ids) {
-      const ch = entitySystem.get('character', id) as any
-      if (!ch) continue
-      const slot = _p.slot as string
-      if (!ch.equipment_off?.[slot]) continue
-      if (!ch.equipment) ch.equipment = {}
-      ch.equipment[slot] = ch.equipment_off[slot]
-      delete ch.equipment_off[slot]
-    }
+    if (!clothingReady()) return false
+    for (const id of execCtx._targetIds ?? []) apiSystem.callSync(CLOTHING, 'unstashAll', id)
     return true
   })
 
-  // 注释：cloth_remove_all——全裸
+  // cloth_remove_all：全脱（装饰默认不脱）
   effectTypeRegistry.register('cloth_remove_all', (_p: any, execCtx: any) => {
-    const ids = execCtx._targetIds as string[]
-    const autoSlots = new Set(getEquipmentSlots().filter(s => s.removable).map(s => s.id))
-    for (const id of ids) {
-      const ch = entitySystem.get('character', id) as any
-      if (!ch?.equipment) continue
-      if (!ch.equipment_off) ch.equipment_off = {}
-      for (const [slot, item] of Object.entries(ch.equipment) as [string, any][]) {
-        if (autoSlots.has(slot)) {
-          ch.equipment_off[slot] = item
-          delete ch.equipment[slot]
-        }
-      }
+    if (!clothingReady()) return false
+    for (const id of execCtx._targetIds ?? []) {
+      apiSystem.callSync(CLOTHING, 'stashFiltered', id, { excludeCategories: ['decoration'] })
     }
     return true
   })
 
-  // 注释：cloth_wear_all——全部穿回
+  // cloth_wear_all：全部穿回
   effectTypeRegistry.register('cloth_wear_all', (_p: any, execCtx: any) => {
-    const ids = execCtx._targetIds as string[]
-    for (const id of ids) {
-      const ch = entitySystem.get('character', id) as any
-      if (!ch?.equipment_off) continue
-      if (!ch.equipment) ch.equipment = {}
-      for (const [slot, item] of Object.entries(ch.equipment_off) as [string, any][]) {
-        ch.equipment[slot] = item
-      }
-      ch.equipment_off = {}
-    }
-    return true
-  })
-
-  // 注释：cloth_set_visible——设置某槽位可见性
-  effectTypeRegistry.register('cloth_set_visible', (_p: any, execCtx: any) => {
-    const ids = execCtx._targetIds as string[]
-    for (const id of ids) {
-      const ch = entitySystem.get('character', id) as any
-      if (!ch) continue
-      if (!ch.equipment_visible) ch.equipment_visible = {}
-      ch.equipment_visible[_p.slot as string] = _p.visible ?? true
-    }
+    if (!clothingReady()) return false
+    for (const id of execCtx._targetIds ?? []) apiSystem.callSync(CLOTHING, 'unstashAll', id)
     return true
   })
 }

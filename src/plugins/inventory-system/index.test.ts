@@ -67,26 +67,26 @@ describe('inventory-system 消耗语义', () => {
   it('equip 背包无物品：拒绝装备 + warning（不凭空写槽）', async () => {
     errorReporter.clear()
     makeChar('e1', [])
-    const ok = await apiSystem.call('inventory', 'equip', 'e1', '布衣', 'upper')
+    const ok = await apiSystem.call('inventory', 'equip', 'e1', '测试护腕', 'wrist')
     expect(ok).toBe(false)
     const ch = entitySystem.get('character', 'e1') as any
-    expect(ch.equipment?.upper).toBeUndefined()
-    const warn = errorReporter.getErrors().find(e => e.severity === 'warning' && e.message.includes('布衣'))
+    expect(ch.equipment?.wrist).toBeUndefined()
+    const warn = errorReporter.getErrors().find(e => e.severity === 'warning' && e.message.includes('测试护腕'))
     expect(warn).toBeDefined()
   })
 
   it('equip 槽位已有物品：旧物品回背包（不丢失）再上新', async () => {
-    makeChar('e2', [{ itemId: '布衣', count: 1 }, { itemId: '浴衣', count: 1 }])
-    await apiSystem.call('inventory', 'equip', 'e2', '布衣', 'upper')
+    makeChar('e2', [{ itemId: '测试护腕', count: 1 }, { itemId: '玉佩', count: 1 }])
+    await apiSystem.call('inventory', 'equip', 'e2', '测试护腕', 'wrist')
     let ch = entitySystem.get('character', 'e2') as any
-    expect(ch.equipment.upper).toBe('布衣')
-    expect(ch.inventory.find((i: any) => i.itemId === '布衣')).toBeUndefined()
-    await apiSystem.call('inventory', 'equip', 'e2', '浴衣', 'upper')
+    expect(ch.equipment.wrist).toBe('测试护腕')
+    expect(ch.inventory.find((i: any) => i.itemId === '测试护腕')).toBeUndefined()
+    await apiSystem.call('inventory', 'equip', 'e2', '玉佩', 'wrist')
     ch = entitySystem.get('character', 'e2') as any
-    expect(ch.equipment.upper).toBe('浴衣')
-    // 旧布衣回背包
-    expect(ch.inventory.find((i: any) => i.itemId === '布衣')?.count).toBe(1)
-    expect(ch.inventory.find((i: any) => i.itemId === '浴衣')).toBeUndefined()
+    expect(ch.equipment.wrist).toBe('玉佩')
+    // 旧测试护腕回背包
+    expect(ch.inventory.find((i: any) => i.itemId === '测试护腕')?.count).toBe(1)
+    expect(ch.inventory.find((i: any) => i.itemId === '玉佩')).toBeUndefined()
   })
 
   it('addItem 角色不存在：返回 false + warning（归还路径不再无痕丢物品）', async () => {

@@ -1,0 +1,164 @@
+// 服装系统领域类型（owner: clothing-system）
+// 数值尺度：正经/色情/耐久/合体度 0-100；覆盖度/透明度/轮廓度/厚度/湿润 0-1。
+
+export type ClothCategory =
+  | 'underwear_top' | 'underwear_bottom' | 'underwear_full'
+  | 'outer_top' | 'outer_bottom' | 'outer_full'
+  | 'coat' | 'socks' | 'shoes' | 'decoration'
+
+export type WearSlot =
+  | 'underwear_top' | 'underwear_bottom'
+  | 'outer_top' | 'outer_bottom'
+  | 'coat' | 'socks' | 'shoes' | 'decoration'
+
+export type Gender = 'male' | 'female' | 'unisex'
+
+/** 部位目录条目：视觉身体区域的语义与展示。 */
+export interface RegionDef {
+  key: string
+  name: string
+  /** 是否计算暴露度 */
+  exposure: boolean
+  /** 是否计算轮廓度（只有 胸部/乳头/三角区前/三角区后/小穴） */
+  silhouette: boolean
+  /** 汇总权重 */
+  weight: number
+  /** 仅分组展示，不传播覆盖 */
+  parent?: string
+  /** 可选：映射 h-core 部位 key（单向数据映射，不产生代码依赖） */
+  hParts: string[]
+}
+
+/** 材质：对透明度/轮廓度的修正。 */
+export interface MaterialDef {
+  key: string
+  name: string
+  transparency: number
+  silhouette: number
+  thicknessTransparency: number
+  wetTransparency: number
+  durabilityFactor: number
+}
+
+/** 一件样式对某个部位的覆盖。 */
+export interface CoverDef {
+  region: string
+  coverage: number
+  /** 绝对覆盖整体透明度（缺省 = 部件整体值） */
+  transparency?: number
+  /** 绝对覆盖整体轮廓度（缺省 = 部件整体值） */
+  silhouette?: number
+  /** 该部位单独层序（缺省 = 部件层序） */
+  layer?: number
+}
+
+/** 服装样式：只读模板。 */
+export interface StyleDef {
+  id: string
+  name: string
+  category: ClothCategory
+  gender: Gender
+  /** null = 不限材质 */
+  materials: string[] | null
+  serious: number
+  erotic: number
+  transparency: number
+  silhouette: number
+  tags: string[]
+  defaultLayer?: number
+  visualWeight?: number
+  cover: CoverDef[]
+}
+
+/** 服装部件实例：样式 + 本件的材质/厚度/合体度/耐久/湿润。 */
+export interface ClothingPart {
+  id: string
+  styleId: string
+  category: ClothCategory
+  layer: number
+  material?: string
+  thickness?: number
+  fit?: number
+  durability?: number
+  wetness: number
+  order: number
+}
+
+/** 角色着装表。 */
+export interface OutfitState {
+  worn: string[]
+  wardrobe: string[]
+  stashed: string[]
+}
+
+/** 单部位派生状态。 */
+export interface RegionState {
+  visibility: number
+  skinExposure: number
+  silhouette: number
+  exposure: number
+}
+
+/** 全身着装汇总。 */
+export interface OutfitSummary {
+  visibleSerious: number
+  trueErotic: number
+  trueContrast: number
+  visibleErotic: number
+  visibleContrast: number
+}
+
+/** 公式系数（数据驱动，见 clothing-tuning.toml）。 */
+export interface Tuning {
+  shapeWeight: number
+  fitSilhouette: number
+  thicknessSilhouette: number
+  thicknessTransparency: number
+  wetSilhouette: number
+  damageTransparency: number
+  damageSilhouette: number
+  eroticTransparency: number
+  eroticSilhouette: number
+  eroticTransparencyRef: number
+  eroticSilhouetteRef: number
+  eroticAggregate: 'average' | 'soft_or'
+  secondaryVisualWeight: number
+}
+
+/** 全部服装定义（一个 definition-registry 类型）。 */
+export interface ClothingCatalog {
+  regions: Map<string, RegionDef>
+  materials: Map<string, MaterialDef>
+  styles: Map<string, StyleDef>
+  tuning: Tuning
+}
+
+/** 部位合成输入的一层。 */
+export interface CoverLayer {
+  partId: string
+  layer: number
+  order: number
+  coverage: number
+  transparency: number
+  silhouette: number
+}
+
+/** 一个部位上的全部层。 */
+export interface RegionLayers {
+  region: RegionDef
+  layers: CoverLayer[]
+}
+
+/** 单件有效参数。 */
+export interface PartEffective {
+  transparency: number
+  silhouette: number
+  erotic: number
+}
+
+/** 汇总用的一件视图。 */
+export interface OutfitPartView {
+  part: ClothingPart
+  style: StyleDef
+  effective: PartEffective
+}

@@ -1,0 +1,49 @@
+# 材质库（owner: clothing-system）
+# transparency / silhouette 是对样式整体值的加算修正（silhouette 可为负）。
+[materials."棉"]
+name = "棉"
+transparency = 0.05
+silhouette = -0.05
+thickness_transparency = -0.20
+wet_transparency = 0.25
+durability_factor = 1.0
+
+[materials."麻"]
+name = "麻"
+transparency = 0.10
+silhouette = -0.10
+thickness_transparency = -0.25
+wet_transparency = 0.10
+durability_factor = 1.1
+
+[materials."丝"]
+name = "丝"
+transparency = 0.15
+silhouette = 0.10
+thickness_transparency = -0.15
+wet_transparency = 0.20
+durability_factor = 0.8
+
+[materials."薄纱"]
+name = "薄纱"
+transparency = 0.45
+silhouette = 0.10
+thickness_transparency = -0.10
+wet_transparency = 0.15
+durability_factor = 0.5
+
+[materials."蕾丝"]
+name = "蕾丝"
+transparency = 0.35
+silhouette = 0.05
+thickness_transparency = -0.10
+wet_transparency = 0.10
+durability_factor = 0.6
+
+[materials."皮革"]
+name = "皮革"
+transparency = -0.10
+silhouette = 0.15
+thickness_transparency = -0.30
+wet_transparency = 0.05
+durability_factor = 1.4

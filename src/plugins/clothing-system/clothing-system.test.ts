@@ -1,0 +1,354 @@
+// clothing-system 单元测试
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { apiSystem } from '../../core/api'
+import { bindingResolver } from '../../core/binding-resolver'
+import { commandRegistry } from '../../core/command-registry'
+import { effectTypeRegistry } from '../../core/effect-type-registry'
+import { entitySystem } from '../../core/entity-system'
+import { eventBus } from '../../core/event-bus'
+import { modLoader } from '../../core/mod-loader'
+import { conditionEngine } from '../../core/condition-engine'
+import { clearAssembleCache } from './assemble'
+import { getTuning } from './catalog'
+import { onEnable, onLoad } from './index'
+import { applyStartingClothing, createPart, stashFiltered, takeOff, unstashAll, wear } from './instance'
+import { resolvePath } from './query'
+import { getOutfit, resetClothingState } from './state'
+import { aggregate, contrast, summarizeOutfit } from './compute/outfit'
+import { effectivePart } from './compute/part'
+import { composeRegion } from './compute/region'
+import { loadMaterials, loadRegions, loadStyles } from './load'
+
+const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry }
+
+beforeAll(async () => {
+  await modLoader.loadMod('test-mod')
+  onLoad(stubCtx)
+  modLoader.applyDefinitionLoaders()
+  onEnable(stubCtx)
+})
+
+beforeEach(() => {
+  resetClothingState()
+  clearAssembleCache()
+})
+
+const raw = (toml: string) => ({
+  '/src/plugins/clothing-system/data/default/clothing-regions.toml': toml,
+})
+
+describe('clothing-system · 部位目录', () => {
+  it('读取部位字段并为缺省项补默认值', () => {
+    const regions = loadRegions(raw(`
+[regions.chest]
+name = "胸部"
+exposure = true
+silhouette = true
+[regions.anus]
+name = "后穴"
+exposure = true
+`), 'test-mod')
+    expect(regions.get('chest')).toEqual({
+      key: 'chest', name: '胸部', exposure: true, silhouette: true,
+      weight: 1, parent: undefined, hParts: [],
+    })
+    expect(regions.get('anus')?.silhouette).toBe(false)
+  })
+
+  it('坏条目报错并跳过，不阻断其他部位', () => {
+    const regions = loadRegions(raw(`
+[regions.good]
+name = "好"
+[regions.bad]
+name = ""
+`), 'test-mod')
+    expect(regions.has('good')).toBe(true)
+    expect(regions.has('bad')).toBe(false)
+  })
+})
+
+const baseRegions = new Map([
+  ['chest', { key: 'chest', name: '胸部', exposure: true, silhouette: true, weight: 1, hParts: [] }],
+])
+
+describe('clothing-system · 材质与样式', () => {
+  it('样式：读取 cover，并拒绝未知部位/种类', () => {
+    const materials = loadMaterials({
+      '/src/plugins/clothing-system/data/default/clothing-materials.toml':
+        '[materials.cotton]\nname = "cotton"\ntransparency = 0.05\n',
+    }, 'test-mod')
+    const styles = loadStyles({
+      '/src/plugins/clothing-system/data/default/clothing-styles/underwear.toml': `
+[styles.test_bra]
+name = "test_bra"
+category = "underwear_top"
+gender = "female"
+materials = ["cotton"]
+serious = 35
+erotic = 55
+transparency = 0.3
+silhouette = 0.6
+[styles.test_bra.cover.chest]
+coverage = 0.9
+
+[styles.bad_style]
+name = "bad_style"
+category = "not_a_category"
+gender = "female"
+serious = 10
+erotic = 10
+transparency = 0.1
+silhouette = 0.1
+[styles.bad_style.cover.no_such_region]
+coverage = 1
+`,
+    }, 'test-mod', baseRegions, materials)
+
+    expect(styles.get('test_bra')?.cover).toEqual([{ region: 'chest', coverage: 0.9, transparency: undefined, silhouette: undefined, layer: undefined }])
+    expect(styles.has('bad_style')).toBe(false)
+  })
+
+  it('样式：mod 层跨文件重复 id 报错，插件默认层可被 mod 覆盖', () => {
+    const materials = new Map()
+    const raw = {
+      '/src/plugins/clothing-system/data/default/clothing-styles/a.toml': '[styles.test_skirt]\nname="test_skirt"\ncategory="outer_bottom"\ngender="unisex"\nserious=50\nerotic=20\ntransparency=0.1\nsilhouette=0.4\n',
+      '/mods/test-mod/definitions/clothing-styles/b.toml': '[styles.test_skirt]\nname="test_skirt_2"\ncategory="outer_bottom"\ngender="unisex"\nserious=50\nerotic=20\ntransparency=0.1\nsilhouette=0.4\n',
+      '/mods/test-mod/definitions/clothing-styles/c.toml': '[styles.test_skirt]\nname="test_skirt_3"\ncategory="outer_bottom"\ngender="unisex"\nserious=50\nerotic=20\ntransparency=0.1\nsilhouette=0.4\n',
+    }
+    const styles = loadStyles(raw, 'test-mod', baseRegions, materials)
+    expect(styles.get('test_skirt')?.name).toBe('test_skirt_2')
+  })
+})
+
+describe('clothing-system · 单件有效参数', () => {
+  const style = {
+    id: 's', name: 's', category: 'outer_top' as const, gender: 'unisex' as const,
+    materials: null, serious: 50, erotic: 40, transparency: 0.2, silhouette: 0.5,
+    tags: [], cover: [],
+  }
+  const mat = {
+    key: 'm', name: 'm', transparency: 0.1, silhouette: 0.1,
+    thicknessTransparency: 0, wetTransparency: 0.5, durabilityFactor: 1,
+  }
+  const part = {
+    id: 'p', styleId: 's', category: 'outer_top' as const, layer: 50,
+    material: 'm', thickness: 0.5, fit: 100, durability: 50, wetness: 0.5, order: 1,
+  }
+
+  it('厚度降低透明度，湿润提高透明度，合体度提高轮廓', () => {
+    const t = getTuning()
+    const dry = effectivePart({ ...part, wetness: 0 }, style, mat, t)
+    const wet = effectivePart(part, style, mat, t)
+    expect(wet.transparency).toBeGreaterThan(dry.transparency)
+    const thick = effectivePart({ ...part, thickness: 1 }, style, mat, t)
+    const thin = effectivePart({ ...part, thickness: 0 }, style, mat, t)
+    expect(thick.transparency).toBeLessThan(thin.transparency)
+    const loose = effectivePart({ ...part, fit: 0 }, style, mat, t)
+    const tight = effectivePart({ ...part, fit: 100 }, style, mat, t)
+    expect(tight.silhouette).toBeGreaterThan(loose.silhouette)
+  })
+
+  it('所有输出钳制在合法区间', () => {
+    const very = effectivePart({ ...part, thickness: 99, wetness: 99, durability: 0 }, style, mat, getTuning())
+    expect(very.transparency).toBeGreaterThanOrEqual(0)
+    expect(very.transparency).toBeLessThanOrEqual(1)
+    expect(very.erotic).toBeLessThanOrEqual(100)
+  })
+})
+
+describe('clothing-system · 部位合成', () => {
+  const region = { key: 'chest', name: '胸部', exposure: true, silhouette: true, weight: 1, hParts: [] }
+  const layer = (partId: string, at: number, coverage: number, transparency = 0, silhouette = 0) =>
+    ({ partId, layer: at, order: 0, coverage, transparency, silhouette })
+
+  it('不透明单层：可见度 1-c，暴露度 1-c', () => {
+    const r = composeRegion([layer('a', 20, 0.5)], region, getTuning())
+    expect(r.visibility).toBeCloseTo(0.5)
+    expect(r.skinExposure).toBeCloseTo(0.5)
+  })
+
+  it('两层叠加：可见度相乘', () => {
+    const r = composeRegion([layer('a', 20, 0.5), layer('b', 50, 0.5)], region, getTuning())
+    expect(r.visibility).toBeCloseTo(0.25)
+  })
+
+  it('全透明层不遮挡', () => {
+    const r = composeRegion([layer('a', 20, 1, 1)], region, getTuning())
+    expect(r.visibility).toBeCloseTo(1)
+    expect(r.skinExposure).toBeCloseTo(0)
+  })
+
+  it('轮廓度：外层不透明松垮遮住内层轮廓', () => {
+    const inner = layer('inner', 20, 1, 0, 1)
+    const outerLoose = layer('outer', 50, 1, 0, 0)
+    const outerTight = layer('outer', 50, 1, 0, 1)
+    expect(composeRegion([inner, outerLoose], region, getTuning()).silhouette).toBeCloseTo(0)
+    expect(composeRegion([inner, outerTight], region, getTuning()).silhouette).toBeCloseTo(1)
+  })
+
+  it('非轮廓部位不产出轮廓度', () => {
+    const leg = { ...region, key: 'leg', silhouette: false }
+    expect(composeRegion([layer('a', 20, 1, 0, 1)], leg, getTuning()).silhouette).toBe(0)
+  })
+})
+
+describe('clothing-system · 着装汇总', () => {
+  const view = (id: string, serious: number, erotic: number) => ({
+    part: { id, styleId: 's', category: 'outer_top' as const, layer: 50, wetness: 0, order: 1 },
+    style: {
+      id: 's', name: 's', category: 'outer_top' as const, gender: 'unisex' as const, materials: null,
+      serious, erotic, transparency: 0, silhouette: 0, tags: [], cover: [],
+    },
+    effective: { transparency: 0, silhouette: 0, erotic },
+  })
+  const chest = { key: 'chest', name: '胸部', exposure: true, silhouette: true, weight: 1, hParts: [] }
+  const layers = (entries: [string, number, number?][]) => [{
+    region: chest,
+    layers: entries.map(([partId, coverage, layer]) =>
+      ({ partId, layer: layer ?? 20, order: 0, coverage, transparency: 0, silhouette: 0 })),
+  }]
+
+  it('空着装返回全零', () => {
+    expect(summarizeOutfit([], [], getTuning())).toEqual({
+      visibleSerious: 0, trueErotic: 0, trueContrast: 0, visibleErotic: 0, visibleContrast: 0,
+    })
+  })
+
+  it('加权平均与 soft_or', () => {
+    expect(aggregate([{ value: 20, weight: 1 }, { value: 80, weight: 3 }], 'average')).toBeCloseTo(65)
+    const soft = aggregate([{ value: 80, weight: 1 }, { value: 80, weight: 1 }], 'soft_or')
+    expect(soft).toBeGreaterThan(80)
+    expect(soft).toBeLessThanOrEqual(100)
+  })
+
+  it('反差：两者都高才高', () => {
+    expect(contrast(100, 100)).toBe(100)
+    expect(contrast(100, 0)).toBe(0)
+    expect(contrast(80, 80)).toBeLessThan(contrast(100, 100))
+  })
+
+  it('被外套完全遮住的内衣：计入真实色情值，不计入可见色情值', () => {
+    const inner = view('inner', 30, 90)
+    const outerBase = view('outer', 70, 10)
+    const outer = { ...outerBase, part: { ...outerBase.part, layer: 80 } }
+    const s = summarizeOutfit([inner, outer], layers([['inner', 1, 20], ['outer', 1, 80]]), getTuning())
+    expect(s.visibleSerious).toBeCloseTo(70)
+    expect(s.trueErotic).toBeGreaterThan(s.visibleErotic)
+  })
+})
+
+describe('clothing-system · 部件实例与槽位', () => {
+  it('每槽一件；组合款与上下装互斥；装饰可多件', () => {
+    const top = createPart({ styleId: '蕾丝文胸' })
+    const dress = createPart({ styleId: '素色长裙' })
+    const pants = createPart({ styleId: '长裤' })
+    const n1 = createPart({ styleId: '珍珠项链' })
+    const n2 = createPart({ styleId: '珍珠项链' })
+    expect(wear('c1', top.id)).toBe(true)
+    expect(wear('c1', dress.id)).toBe(true)
+    expect(wear('c1', pants.id)).toBe(false)
+    expect(wear('c1', n1.id)).toBe(true)
+    expect(wear('c1', n2.id)).toBe(true)
+  })
+
+  it('takeOff 与 stash/wearAll 往返', () => {
+    const part = createPart({ styleId: '蕾丝文胸' })
+    wear('c1', part.id)
+    expect(takeOff('c1', part.id, { stash: true })).toBe(true)
+    expect(getOutfit('c1').worn).toEqual([])
+    expect(getOutfit('c1').stashed).toEqual([part.id])
+    expect(unstashAll('c1')).toBe(1)
+    expect(getOutfit('c1').worn).toEqual([part.id])
+    expect(getOutfit('c1').stashed).toEqual([])
+  })
+
+  it('stashFiltered 按种类过滤', () => {
+    const bra = createPart({ styleId: '蕾丝文胸' })
+    const pants = createPart({ styleId: '棉内裤' })
+    wear('c1', bra.id)
+    wear('c1', pants.id)
+    expect(stashFiltered('c1', { categories: ['underwear_top'] })).toEqual([bra.id])
+    expect(getOutfit('c1').worn).toEqual([pants.id])
+  })
+
+  it('性别限定：绑定 gender 后按 1 男 / 2 女 拒绝', () => {
+    bindingResolver.loadBindings({ 'clothing-system': { gender: '性别' } })
+    try {
+      entitySystem.register('character', 'g1', { id: 'g1', base: { 性别: 1 } })
+      entitySystem.register('character', 'g2', { id: 'g2', base: { 性别: 2 } })
+      const bra = createPart({ styleId: '蕾丝文胸' })
+      expect(wear('g1', bra.id)).toBe(false)
+      expect(wear('g2', bra.id)).toBe(true)
+    } finally {
+      bindingResolver.loadBindings({})
+      entitySystem.unregister('character', 'g1')
+      entitySystem.unregister('character', 'g2')
+    }
+  })
+})
+
+describe('clothing-system · 装配 / API / 条件', () => {
+  it('API：穿脱后能读到部位状态与汇总', () => {
+    const part = createPart({ styleId: '素色长裙', material: '棉' })
+    wear('c1', part.id)
+    const state = apiSystem.callSync('clothing', 'getRegionState', 'c1', 'groin_front')
+    expect(state.exposure).toBeGreaterThan(0)
+    const summary = apiSystem.callSync('clothing', 'getOutfitSummary', 'c1')
+    expect(summary.visibleSerious).toBeGreaterThan(0)
+  })
+
+  it('条件路径：region 与 outfit', () => {
+    const part = createPart({ styleId: '素色长裙', material: '棉' })
+    wear('c1', part.id)
+    const ctx: any = { selectedCharacterId: 'c1' }
+    expect(resolvePath(['c1', 'region', 'groin_front', 'exposure'], ctx)).toBeGreaterThan(0)
+    expect(resolvePath(['selected', 'outfit', 'visible_serious'], ctx)).toBeGreaterThan(0)
+    expect(conditionEngine.evaluate('clothing.c1.outfit.visible_serious > 0', ctx)).toBe(true)
+  })
+
+  it('未覆盖的部位：可见度 1、暴露度 0', () => {
+    expect(apiSystem.callSync('clothing', 'getRegionState', 'c1', 'face'))
+      .toEqual({ visibility: 1, skinExposure: 0, silhouette: 0, exposure: 0 })
+  })
+})
+
+describe('clothing-system · 初始服装', () => {
+  it('starting_clothing 扫描实例化并穿上（幂等）', () => {
+    entitySystem.register('character', 'npc_start_cloth', {
+      id: 'npc_start_cloth',
+      name: 'npc',
+      starting_clothing: [{ style: '蕾丝文胸', material: '棉' }],
+    })
+    try {
+      applyStartingClothing()
+      expect(getOutfit('npc_start_cloth').worn).toHaveLength(1)
+      applyStartingClothing()
+      expect(getOutfit('npc_start_cloth').worn).toHaveLength(1)
+    } finally {
+      entitySystem.unregister('character', 'npc_start_cloth')
+    }
+  })
+})
+
+describe('clothing-system · 前提与效果', () => {
+  it('前提：裸露 / 裙子', () => {
+    const ctx: any = { sourceId: 'c1', player: { id: 'c1' } }
+    expect(conditionEngine.evaluatePremises(['CLOTHING_NUDE'], ctx)).toBe(true)
+    const skirt = createPart({ styleId: '素色长裙' })
+    wear('c1', skirt.id)
+    expect(conditionEngine.evaluatePremises(['CLOTHING_SKIRT'], ctx)).toBe(true)
+    expect(conditionEngine.evaluatePremises(['CLOTHING_NUDE'], ctx)).toBe(false)
+  })
+
+  it('效果：clothing_take_off_all 进 stash，clothing_wear_all 穿回', () => {
+    const bra = createPart({ styleId: '蕾丝文胸' })
+    wear('c1', bra.id)
+    const takeOffAll = effectTypeRegistry.getHandler('clothing_take_off_all')!
+    const wearAll = effectTypeRegistry.getHandler('clothing_wear_all')!
+    takeOffAll({ excludeCategories: ['decoration'] }, { _targetIds: ['c1'] })
+    expect(getOutfit('c1').worn).toEqual([])
+    expect(getOutfit('c1').stashed).toEqual([bra.id])
+    wearAll({}, { _targetIds: ['c1'] })
+    expect(getOutfit('c1').worn).toEqual([bra.id])
+  })
+})

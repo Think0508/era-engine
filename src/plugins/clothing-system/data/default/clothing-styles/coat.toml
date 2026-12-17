@@ -1,0 +1,17 @@
+# 外套样式（owner: clothing-system）
+[styles."长外套"]
+name = "长外套"
+category = "coat"
+gender = "unisex"
+materials = ["棉", "麻", "皮革"]
+serious = 70
+erotic = 10
+transparency = 0.05
+silhouette = 0.40
+tags = ["coat"]
+
+[styles."长外套".cover.upper_body]
+coverage = 0.8
+
+[styles."长外套".cover.lower_body]
+coverage = 0.6

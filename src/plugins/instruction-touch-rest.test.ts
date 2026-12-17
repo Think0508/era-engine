@@ -14,6 +14,9 @@ import { errorReporter } from '../core/error-reporter'
 import { onLoad as effectOnLoad, onEnable as effectOnEnable } from './effect-system/index'
 import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './h-core/index'
 import { onLoad as inventoryOnLoad } from './inventory-system/index'
+import { onEnable as clothingOnEnable, onLoad as clothingOnLoad } from './clothing-system/index'
+import { createPart, wear } from './clothing-system/instance'
+import { resetClothingState } from './clothing-system/state'
 import { onLoad as sleepOnLoad } from './sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './h-time-stop/index'
 import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialogue-system/index'
@@ -76,6 +79,7 @@ function resetChars(): void {
   n.base['口喉'] = 0
   n.sp_flag = {}
   n.equipment = {}
+  resetClothingState()
 }
 
 describe('B3 基础触摸剩余 8 条（5012/5013/5014/5015/5016/5024/5025/5026）', () => {
@@ -94,8 +98,10 @@ describe('B3 基础触摸剩余 8 条（5012/5013/5014/5015/5016/5024/5025/5026�
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
     inventoryOnLoad(stubCtx)
+    clothingOnLoad(stubCtx)
     modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
+    clothingOnEnable(stubCtx)
     sleepOnLoad(stubCtx)
     timeStopOnLoad(stubCtx)
     await timeStopOnEnable(stubCtx)
@@ -208,7 +214,8 @@ describe('B3 基础触摸剩余 8 条（5012/5013/5014/5015/5016/5024/5025/5026�
   it('raise_skirt：时间+5 + 欲情/羞耻/反感 + 内裤可见（需目标穿裙）', async () => {
     resetChars()
     const n = npc()
-    n.equipment = { lower: '裙子' }
+    const skirt = createPart({ styleId: '素色长裙' })
+    wear('npc_1', skirt.id)
     await commandExecutor.execute('raise_skirt', execCtx())
     expect(n.base['好感度']).toBe(5)
     expect(n.base['欲情']).toBe(35)

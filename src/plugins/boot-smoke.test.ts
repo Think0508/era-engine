@@ -54,8 +54,8 @@ describe('引擎 boot 冒烟测试（全插件加载）', () => {
     expect(itemIds).toContain('安眠药')
     expect(itemIds).toContain('避孕套')
     expect(itemIds).toContain('口球')
-    // mod 层保留：服装 + 绳子 + 测试消耗品（回血丹补 healing_potion 缺口）
-    expect(itemIds).toContain('布衣')
+    // mod 层保留：非服装装备夹具 + 绳子 + 测试消耗品（回血丹补 healing_potion 缺口）
+    expect(itemIds).toContain('测试护腕')
     expect(itemIds).toContain('绳子')
     expect(itemIds).toContain('回血丹')
     // 删除的 4 个武侠失误物品

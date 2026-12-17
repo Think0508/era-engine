@@ -14,7 +14,7 @@ import { apiSystem } from '../../../core/api'
 import { getContinuousAdjust } from '../../../core/command-executor'
 import { orgasmJudge, releaseTimeStopOrgasm, type OrgasmSettleOptions } from '../settle/orgasm'
 import { startHScene, endHScene, handleOrgasmResults } from '../index'
-import { getItems, getEquipmentSlots } from '../../inventory-system/load'
+
 
 export function registerOrgasmEffects(): void {
   effectTypeRegistry.register('h_start_h', async (_p: any, execCtx: any) => {
@@ -126,20 +126,12 @@ export function registerOrgasmEffects(): void {
   })
 }
 
-// 注释：H 开始时自动脱 auto_off 槽位（胸罩/内裤），但跳过饰品 (cloth_tag=6)
-function autoClothOff(charId: string): void {
-  const ch = entitySystem.get('character', charId) as any
-  if (!ch) return
-  const autoSlots = getEquipmentSlots().filter(s => (s as any).auto_off).map(s => s.id)
-  for (const slot of autoSlots) {
-    if (ch.equipment?.[slot]) {
-      const itemId = ch.equipment[slot]
-      const itemDef = getItems()[itemId] as any
-      // 注释：饰品（cloth_tag=6）不自动脱
-      if (itemDef?.cloth_tag === 6) continue
-      if (!ch.equipment_off) ch.equipment_off = {}
-      ch.equipment_off[slot] = ch.equipment[slot]
-      delete ch.equipment[slot]
-    }
-  }
+// 注释：H 开始时自动脱内衣（胸罩/内裤），暂存到 clothing 的 stash；
+// 标了 not_auto_off 标签的样式跳过（旧 cloth_tag=6 饰品不在内衣种类里，天然不脱）。
+export function autoClothOff(charId: string): void {
+  if (!apiSystem.has('clothing', 'stashFiltered')) return
+  apiSystem.callSync('clothing', 'stashFiltered', charId, {
+    categories: ['underwear_top', 'underwear_bottom', 'underwear_full'],
+    excludeTags: ['not_auto_off'],
+  })
 }

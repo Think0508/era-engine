@@ -1,0 +1,69 @@
+# 外衣样式（owner: clothing-system）
+[styles."素色长裙"]
+name = "素色长裙"
+category = "outer_full"
+gender = "female"
+materials = ["棉", "麻", "丝"]
+serious = 65
+erotic = 20
+transparency = 0.10
+silhouette = 0.35
+tags = ["dress", "skirt"]
+
+[styles."素色长裙".cover.lower_body]
+coverage = 0.9
+
+[styles."素色长裙".cover.thigh]
+coverage = 0.7
+
+[styles."素色长裙".cover.groin_front]
+coverage = 0.9
+
+[styles."素色长裙".cover.groin_back]
+coverage = 0.9
+
+[styles."素色长裙".cover.vulva]
+coverage = 0.8
+
+[styles."素色长裙".cover.anus]
+coverage = 0.8
+
+[styles."布衣"]
+name = "布衣"
+category = "outer_top"
+gender = "unisex"
+materials = ["棉", "麻"]
+serious = 60
+erotic = 10
+transparency = 0.05
+silhouette = 0.30
+tags = ["shirt"]
+
+[styles."布衣".cover.upper_body]
+coverage = 0.85
+
+[styles."布衣".cover.chest]
+coverage = 0.8
+
+[styles."长裤"]
+name = "长裤"
+category = "outer_bottom"
+gender = "unisex"
+materials = ["棉", "麻", "皮革"]
+serious = 55
+erotic = 10
+transparency = 0.05
+silhouette = 0.45
+tags = ["trousers"]
+
+[styles."长裤".cover.lower_body]
+coverage = 0.9
+
+[styles."长裤".cover.thigh]
+coverage = 0.85
+
+[styles."长裤".cover.groin_front]
+coverage = 0.9
+
+[styles."长裤".cover.groin_back]
+coverage = 0.9

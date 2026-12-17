@@ -1,0 +1,12 @@
+# 装饰样式（owner: clothing-system）
+# 装饰暂不写 cover：不参与部位合成；正经/色情值仍参与汇总。
+[styles."珍珠项链"]
+name = "珍珠项链"
+category = "decoration"
+gender = "unisex"
+serious = 55
+erotic = 15
+transparency = 0
+silhouette = 0
+tags = ["necklace"]
+default_layer = 85

@@ -23,6 +23,9 @@ import { onLoad as hiddenOnLoad, onEnable as hiddenOnEnable } from './h-hidden/i
 import { onLoad as groupSexOnLoad, onEnable as groupSexOnEnable } from './h-group-sex/index'
 import { onLoad as hNpcAiOnLoad, onEnable as hNpcAiOnEnable } from './h-npc-ai/index'
 import { onLoad as ejaculationOnLoad } from './h-arousal/index'
+import { onEnable as clothingOnEnable, onLoad as clothingOnLoad } from './clothing-system/index'
+import { createPart, wear } from './clothing-system/instance'
+import { getOutfit, resetClothingState } from './clothing-system/state'
 import { eventBus } from '../core/event-bus'
 import { clearBehaviorHistory } from '../core/command-executor'
 import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE } from '../utils/test-helpers'
@@ -50,8 +53,11 @@ function resetChars(): void {
   npc().h_state = { is_h: true, orgasm_edge: 0, endure_not_shoot_count: 0, insert_position: 0 }
   player().base['射精欲'] = 100
   player().base['射精欲上限'] = 100
-  npc().equipment = { upper: '布衣', lower: '裙子' }
-  npc().equipment_off = {}
+  resetClothingState()
+  const top = createPart({ styleId: '布衣' })
+  const bottom = createPart({ styleId: '长裤' })
+  wear('npc_1', top.id)
+  wear('npc_1', bottom.id)
 }
 
 describe('B4 SEX/base 剩余 4 条（6001/6009/6019/6020）', () => {
@@ -68,6 +74,7 @@ describe('B4 SEX/base 剩余 4 条（6001/6009/6019/6020）', () => {
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     inventoryOnLoad(stubCtx)
+    clothingOnLoad(stubCtx)
     hCoreOnLoad(stubCtx)
     modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
@@ -91,6 +98,7 @@ describe('B4 SEX/base 剩余 4 条（6001/6009/6019/6020）', () => {
 
     // 注释：装备槽位等定义 loader 在各自 onLoad 注册，boot 在两阶段之间运行（测试手动补跑）
     modLoader.applyDefinitionLoaders()
+    clothingOnEnable(stubCtx)
 
     const p = entitySystem.get('character', 'player') as any
     p.current_location = 'town_square'
@@ -130,15 +138,11 @@ describe('B4 SEX/base 剩余 4 条（6001/6009/6019/6020）', () => {
     expect(errorReporter.getErrors().some(e => e.severity === 'error')).toBe(false)
   })
 
-  it('undress：目标衣物移除到 equipment_off', async () => {
+  it('undress：目标衣物移除到 clothing stash', async () => {
     resetChars()
-    const n = npc()
-    n.equipment = { upper: '布衣', lower: '裙子' }
-    n.equipment_off = {}
     await commandExecutor.execute('undress', execCtx())
-    expect(n.equipment_off.upper).toBe('布衣')
-    expect(n.equipment_off.lower).toBe('裙子')
-    expect(n.equipment.upper).toBeUndefined()
+    expect(getOutfit('npc_1').worn).toEqual([])
+    expect(getOutfit('npc_1').stashed).toHaveLength(2)
     expect(errorReporter.getErrors().some(e => e.severity === 'error')).toBe(false)
   })
 

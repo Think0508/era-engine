@@ -7,6 +7,7 @@ description = "指令管道/前提系统/结算公式/实行判定/h_state/绝�
 dependencies = [
   { plugin = "inventory-system", version = "^1.0.0" },
   { plugin = "ability-progression", version = "^1.0.0" },
+  { plugin = "clothing-system", version = "^0.1.0" },
 ]
 
 [data_dependencies]

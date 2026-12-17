@@ -30,11 +30,10 @@ effects = [
   { type = "set_field", params = { path = "sp_flag.masturebate_before_sleep", value = false }, target = "self" },
   # 509 SLEEP_ADD_ADJUST——TODO(sleep-system)：宿舍换睡衣+50% 几率关门（关门机制未实装；
   #   换睡衣由 634 GET_SLEEP_CLOTH 承担）
-  # 606 CLOTH_SEE_ZERO——TODO(sleep-system)：服装可见性全清（634 已设睡衣可见，语义近似）
-  # 634 GET_SLEEP_CLOTH——换睡衣（erArk clothing.py get_sleep_cloth：552/553+852/853+内衣）
-  # target=self：睡衣/可见性只作用于自己（I1 修复——缺 target 会静默结算到 UI 选中角色）
+  # 606 CLOTH_SEE_ZERO / 634 GET_SLEEP_CLOTH——TODO(sleep-system)：换睡衣/服装可见性
+  #   （服装系统已换成 clothing-system；睡衣样式与可见性状态待接入）
+  # target=self：睡衣标记只作用于自己（I1 修复——缺 target 会静默结算到 UI 选中角色）
   { type = "set_field", params = { path = "sp_flag.pajamas", value = true }, target = "self" },
-  { type = "cloth_set_visible", params = { slot = "睡衣", visible = true }, target = "self" },
   { type = "cloth_wear_all", target = "self" },
   # 648 CLEAN_LOCKER_CLOTH_SEMEN——TODO(sleep-system)：储物柜服装精液清理（储物柜未实装）
   # 932 ADJUST_BODY_MANAGE_SLEEP_ITEM——TODO(sleep-system)：身体管理睡觉道具（未实装）

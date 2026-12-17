@@ -8,7 +8,7 @@
 name = "西服"
 category = "outer_full"
 gender = "unisex"
-materials = ["纯棉", "麻布", "丝绸", "皮革"]
+materials = ["纯棉", "麻布", "丝绸", "皮革", "羊毛"]
 serious = 75
 erotic = 10
 transparency = 0.05
@@ -20,7 +20,7 @@ cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, lower_b
 name = "小西服"
 category = "outer_full"
 gender = "unisex"
-materials = ["纯棉", "麻布", "丝绸"]
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
 serious = 70
 erotic = 12
 transparency = 0.05
@@ -212,7 +212,7 @@ cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.40 }, back = 
 name = "（中国）小学校服"
 category = "outer_full"
 gender = "unisex"
-materials = ["纯棉", "麻布"]
+materials = ["纯棉", "麻布", "羊毛"]
 serious = 65
 erotic = 10
 transparency = 0.08
@@ -224,7 +224,7 @@ cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, lower_b
 name = "（中国）中学校服"
 category = "outer_full"
 gender = "unisex"
-materials = ["纯棉", "麻布"]
+materials = ["纯棉", "麻布", "羊毛"]
 serious = 68
 erotic = 10
 transparency = 0.08
@@ -247,6 +247,18 @@ transparency = 0.05
 silhouette = 0.30
 tags = ["shirt"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 } }
+
+[styles."弓道着"]
+name = "弓道着"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布"]
+serious = 72
+erotic = 5
+transparency = 0.06
+silhouette = 0.25
+tags = ["martial", "uniform", "sport", "traditional", "kyudo", "hakama"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.85 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.75 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.90 }, lower_back = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 } }
 
 [styles."睡衣套装"]
 name = "睡衣套装"
@@ -288,7 +300,7 @@ cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.70 } }
 name = "针织衫"
 category = "outer_top"
 gender = "unisex"
-materials = ["纯棉", "麻布", "丝绸"]
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
 serious = 50
 erotic = 10
 transparency = 0.08
@@ -316,7 +328,7 @@ cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.78 } }
 name = "长裤"
 category = "outer_bottom"
 gender = "unisex"
-materials = ["纯棉", "麻布", "皮革", "牛仔", "帆布"]
+materials = ["纯棉", "麻布", "皮革", "牛仔", "帆布", "灯芯绒"]
 serious = 55
 erotic = 10
 transparency = 0.05
@@ -388,7 +400,7 @@ cover = { upper_body = { coverage = 0.30 }, chest = { coverage = 0.20 }, lower_b
 name = "工装裤"
 category = "outer_bottom"
 gender = "unisex"
-materials = ["纯棉", "麻布", "帆布", "牛仔"]
+materials = ["纯棉", "麻布", "帆布", "牛仔", "灯芯绒"]
 serious = 58
 erotic = 12
 transparency = 0.05
@@ -400,7 +412,7 @@ cover = { lower_body = { coverage = 0.90 }, thigh = { coverage = 0.85 }, groin_f
 name = "运动裤"
 category = "outer_bottom"
 gender = "unisex"
-materials = ["纯棉", "麻布", "丝绸"]
+materials = ["纯棉", "麻布", "丝绸", "氨纶"]
 serious = 55
 erotic = 15
 transparency = 0.08
@@ -412,7 +424,7 @@ cover = { lower_body = { coverage = 0.90 }, thigh = { coverage = 0.80 }, groin_f
 name = "直筒裤"
 category = "outer_bottom"
 gender = "unisex"
-materials = ["纯棉", "麻布", "牛仔", "帆布"]
+materials = ["纯棉", "麻布", "牛仔", "帆布", "灯芯绒"]
 serious = 58
 erotic = 12
 transparency = 0.05

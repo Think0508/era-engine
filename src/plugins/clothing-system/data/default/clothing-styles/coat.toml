@@ -3,7 +3,7 @@
 name = "长外套"
 category = "coat"
 gender = "unisex"
-materials = ["纯棉", "麻布", "皮革", "帆布", "牛仔"]
+materials = ["纯棉", "麻布", "皮革", "帆布", "牛仔", "羊毛", "羽绒"]
 serious = 70
 erotic = 10
 transparency = 0.05
@@ -20,7 +20,7 @@ coverage = 0.6
 name = "针织开衫"
 category = "coat"
 gender = "unisex"
-materials = ["纯棉", "麻布", "丝绸"]
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
 serious = 55
 erotic = 15
 transparency = 0.10

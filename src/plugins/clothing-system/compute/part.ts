@@ -21,10 +21,12 @@ export function effectivePart(
   const damage = part.durability === undefined ? 0 : clamp01(1 - part.durability / 100)
   const fit = part.fit === undefined ? 0.5 : clamp01(part.fit / 100)
 
+  // 厚度 → 透明度的系数归材质（材质缺失时用全局兜底）。
+  const thicknessCoeff = material ? material.thicknessTransparency : tuning.thicknessTransparency
   const transparency = clamp01(
     style.transparency
     + (material?.transparency ?? 0)
-    + thickness * tuning.thicknessTransparency
+    + thickness * thicknessCoeff
     + wetness * (material?.wetTransparency ?? 0)
     + damage * tuning.damageTransparency,
   )

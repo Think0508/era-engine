@@ -3,7 +3,7 @@
 name = "蕾丝文胸"
 category = "underwear_top"
 gender = "female"
-materials = ["棉", "丝", "蕾丝"]
+materials = ["纯棉", "丝绸", "蕾丝"]
 serious = 35
 erotic = 55
 transparency = 0.35
@@ -20,7 +20,7 @@ coverage = 0.6
 name = "棉内裤"
 category = "underwear_bottom"
 gender = "unisex"
-materials = ["棉"]
+materials = ["纯棉"]
 serious = 45
 erotic = 30
 transparency = 0.10

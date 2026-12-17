@@ -3,7 +3,7 @@
 name = "长外套"
 category = "coat"
 gender = "unisex"
-materials = ["棉", "麻", "皮革"]
+materials = ["纯棉", "麻布", "皮革", "帆布", "牛仔"]
 serious = 70
 erotic = 10
 transparency = 0.05

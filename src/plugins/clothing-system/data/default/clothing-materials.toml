@@ -1,35 +1,46 @@
 # 材质库（owner: clothing-system）
 # transparency / silhouette 是对样式整体值的加算修正（silhouette 可为负）。
-[materials."棉"]
-name = "棉"
+# thickness_transparency 是该材质“厚度 → 透明度”的系数（负值 = 越厚越不透明）。
+# wet_transparency 是湿润时的额外透明度系数（× 部件湿润度 0-1）。
+# durability_factor 是耐久损耗倍率（越大越耐穿）。
+[materials."纯棉"]
+name = "纯棉"
 transparency = 0.05
 silhouette = -0.05
 thickness_transparency = -0.20
 wet_transparency = 0.25
 durability_factor = 1.0
 
-[materials."麻"]
-name = "麻"
+[materials."麻布"]
+name = "麻布"
 transparency = 0.10
 silhouette = -0.10
 thickness_transparency = -0.25
 wet_transparency = 0.10
 durability_factor = 1.1
 
-[materials."丝"]
-name = "丝"
+[materials."丝绸"]
+name = "丝绸"
 transparency = 0.15
 silhouette = 0.10
 thickness_transparency = -0.15
 wet_transparency = 0.20
 durability_factor = 0.8
 
-[materials."薄纱"]
-name = "薄纱"
+[materials."轻纱"]
+name = "轻纱"
 transparency = 0.45
-silhouette = 0.10
-thickness_transparency = -0.10
+silhouette = 0.05
+thickness_transparency = -0.08
 wet_transparency = 0.15
+durability_factor = 0.5
+
+[materials."网纱"]
+name = "网纱"
+transparency = 0.55
+silhouette = 0.00
+thickness_transparency = -0.05
+wet_transparency = 0.10
 durability_factor = 0.5
 
 [materials."蕾丝"]
@@ -40,6 +51,22 @@ thickness_transparency = -0.10
 wet_transparency = 0.10
 durability_factor = 0.6
 
+[materials."雪纺"]
+name = "雪纺"
+transparency = 0.50
+silhouette = 0.10
+thickness_transparency = -0.08
+wet_transparency = 0.20
+durability_factor = 0.6
+
+[materials."乳胶"]
+name = "乳胶"
+transparency = -0.15
+silhouette = 0.25
+thickness_transparency = -0.30
+wet_transparency = 0.05
+durability_factor = 1.2
+
 [materials."皮革"]
 name = "皮革"
 transparency = -0.10
@@ -47,3 +74,27 @@ silhouette = 0.15
 thickness_transparency = -0.30
 wet_transparency = 0.05
 durability_factor = 1.4
+
+[materials."帆布"]
+name = "帆布"
+transparency = -0.05
+silhouette = -0.20
+thickness_transparency = -0.40
+wet_transparency = 0.05
+durability_factor = 1.6
+
+[materials."牛仔"]
+name = "牛仔"
+transparency = 0.00
+silhouette = -0.15
+thickness_transparency = -0.35
+wet_transparency = 0.05
+durability_factor = 1.8
+
+[materials."白纱"]
+name = "白纱"
+transparency = 0.40
+silhouette = -0.05
+thickness_transparency = -0.10
+wet_transparency = 0.15
+durability_factor = 0.5

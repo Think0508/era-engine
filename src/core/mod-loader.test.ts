@@ -107,8 +107,8 @@ describe('parseModData', () => {
       "性别": 1,
     })
     expect(characters.get('player')?.starting_clothing).toEqual([
-      { style: '布衣', material: '棉' },
-      { style: '长裤', material: '棉' },
+      { style: '布衣', material: '纯棉' },
+      { style: '长裤', material: '纯棉' },
     ])
     expect(characters.get('player')?.assets).toEqual({
       portrait: 'assets/char/player.png',
@@ -118,8 +118,8 @@ describe('parseModData', () => {
     expect(characters.get('guard')?.starting_clothing).toBeDefined()
     expect(characters.get('test_girl')?.name).toBe('小师妹')
     expect(characters.get('test_girl')?.starting_clothing).toEqual([
-      { style: '素色长裙', material: '棉' },
-      { style: '布鞋', material: '棉' },
+      { style: '素色长裙', material: '纯棉' },
+      { style: '布鞋', material: '纯棉' },
     ])
   })
 

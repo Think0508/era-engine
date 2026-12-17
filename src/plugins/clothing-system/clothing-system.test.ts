@@ -9,7 +9,7 @@ import { eventBus } from '../../core/event-bus'
 import { modLoader } from '../../core/mod-loader'
 import { conditionEngine } from '../../core/condition-engine'
 import { clearAssembleCache } from './assemble'
-import { getTuning } from './catalog'
+import { getMaterials, getTuning } from './catalog'
 import { onEnable, onLoad } from './index'
 import { applyStartingClothing, createPart, stashFiltered, takeOff, unstashAll, wear } from './instance'
 import { resolvePath } from './query'
@@ -74,6 +74,12 @@ const baseRegions = new Map([
 ])
 
 describe('clothing-system · 材质与样式', () => {
+  it('默认材质库：12 种材质全部加载', () => {
+    expect(getMaterials().map(m => m.key).sort()).toEqual([
+      '纯棉', '麻布', '丝绸', '轻纱', '网纱', '蕾丝', '雪纺', '乳胶', '皮革', '帆布', '牛仔', '白纱',
+    ].sort())
+  })
+
   it('样式：读取 cover，并拒绝未知部位/种类', () => {
     const materials = loadMaterials({
       '/src/plugins/clothing-system/data/default/clothing-materials.toml':
@@ -130,7 +136,7 @@ describe('clothing-system · 单件有效参数', () => {
   }
   const mat = {
     key: 'm', name: 'm', transparency: 0.1, silhouette: 0.1,
-    thicknessTransparency: 0, wetTransparency: 0.5, durabilityFactor: 1,
+    thicknessTransparency: -0.2, wetTransparency: 0.5, durabilityFactor: 1,
   }
   const part = {
     id: 'p', styleId: 's', category: 'outer_top' as const, layer: 50,
@@ -291,7 +297,7 @@ describe('clothing-system · 部件实例与槽位', () => {
 
 describe('clothing-system · 装配 / API / 条件', () => {
   it('API：穿脱后能读到部位状态与汇总', () => {
-    const part = createPart({ styleId: '素色长裙', material: '棉' })
+    const part = createPart({ styleId: '素色长裙', material: '纯棉' })
     wear('c1', part.id)
     const state = apiSystem.callSync('clothing', 'getRegionState', 'c1', 'groin_front')
     expect(state.exposure).toBeGreaterThan(0)
@@ -300,7 +306,7 @@ describe('clothing-system · 装配 / API / 条件', () => {
   })
 
   it('条件路径：region 与 outfit', () => {
-    const part = createPart({ styleId: '素色长裙', material: '棉' })
+    const part = createPart({ styleId: '素色长裙', material: '纯棉' })
     wear('c1', part.id)
     const ctx: any = { selectedCharacterId: 'c1' }
     expect(resolvePath(['c1', 'region', 'groin_front', 'exposure'], ctx)).toBeGreaterThan(0)
@@ -319,7 +325,7 @@ describe('clothing-system · 初始服装', () => {
     entitySystem.register('character', 'npc_start_cloth', {
       id: 'npc_start_cloth',
       name: 'npc',
-      starting_clothing: [{ style: '蕾丝文胸', material: '棉' }],
+      starting_clothing: [{ style: '蕾丝文胸', material: '纯棉' }],
     })
     try {
       applyStartingClothing()
@@ -462,7 +468,7 @@ high_labels = ["紧身"]
   })
 
   it('API：getTier / getPartTier', () => {
-    const part = createPart({ styleId: '布衣', material: '棉' })
+    const part = createPart({ styleId: '布衣', material: '纯棉' })
     expect(apiSystem.callSync('clothing', 'getTier', 'durability', 65).id).toBe('holed')
     expect(apiSystem.callSync('clothing', 'getTier', 'fit', 50).label).toBe('合身')
     expect(apiSystem.callSync('clothing', 'getPartTier', part.id, 'durability').label).toBe('崭新')

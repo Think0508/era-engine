@@ -27,8 +27,8 @@ weight = 1.0           # 汇总权重
 ### 2.2 材质 `clothing-materials.toml`
 
 ```toml
-[materials."棉"]
-name = "棉"
+[materials."纯棉"]
+name = "纯棉"
 transparency = 0.05            # 加到整体透明度（可为负）
 silhouette = -0.05            # 加到整体轮廓度（可为负）
 thickness_transparency = -0.2 # 与厚度组合的修正
@@ -43,7 +43,7 @@ durability_factor = 1.0
 name = "蕾丝文胸"
 category = "underwear_top"     # 见 §四
 gender = "female"              # male | female | unisex
-materials = ["棉", "丝", "蕾丝"] # 省略 = 不限
+materials = ["纯棉", "丝绸", "蕾丝"] # 省略 = 不限
 serious = 35                   # 0-100，额定且固定
 erotic = 55                    # 0-100，额定，随后被透明度/轮廓度修正
 transparency = 0.35           # 0-1
@@ -77,7 +77,7 @@ default_layer = 85            # 不写 = 贴肉层 0
 ### 2.5 初始服装
 
 ```toml
-starting_clothing = [{ style = "布衣", material = "棉" }, { style = "长裤", material = "棉" }]
+starting_clothing = [{ style = "布衣", material = "纯棉" }, { style = "长裤", material = "纯棉" }]
 ```
 
 clothing-system 在 onEnable 扫描角色；该角色已有 worn/wardrobe/stashed 时跳过（幂等）。

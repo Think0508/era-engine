@@ -710,7 +710,7 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 
 ## 参考
 
-- 完整规范：`AGENTS.md`（39节）
+- 完整规范：`docs/README.md`（全部权威文档索引）
 - 术语表：`CONTEXT.md`
 - 示例模组：`mods/test-mod/`
 - 口上/样式细节：`docs/dialogue-format.md`（BBCode、styles、对话树）· `docs/narrative-system.md`（叙事事件/块/短语/变量）· `docs/mod-override.md`（覆盖规则）

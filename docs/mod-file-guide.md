@@ -352,9 +352,9 @@ objective 子格式：`{ type = reach_location|kill_count|collect_items|talk_to,
 | `definitions/manual-config.toml` | 秘籍系统配置（经验池/内功位/悟性 属性名与数值系数） | docs/manual-system.md §7.4 |
 | `migrations/*.toml` | 存档版本迁移 | docs/save-system.md |
 | `theme.css` | 自定义样式 | — |
-| `scripts/` | mod 专属 JS（沙箱） | AGENTS.md 安全节 |
+| `scripts/` | mod 专属 JS（沙箱） | `docs/plugin-author-guide.md`（沙箱） |
 
-> **未实现**：`definitions/factions.toml`（势力定义）在 AGENTS 目录结构中存在，但引擎尚无加载器——写了不会被加载，等实现后再写。
+> **未实现**：`definitions/factions.toml`（势力定义）在模组目录结构中出现，但引擎尚无加载器——写了不会被加载，等实现后再写。
 
 ---
 

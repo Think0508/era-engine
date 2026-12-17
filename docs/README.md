@@ -89,7 +89,7 @@
 | `skills/` | 可复用操作技能（含指令复刻检查清单） |
 | `instruction-replication/` | 指令复刻的规划、状态与 SOP |
 | `agents/` | 代理配置说明（issue tracker / triage labels / domain docs） |
-| `reference/` | 外部参考资料 |
+| `reference/` | 外部参考资料与需求原文（含 `ui-requirements.md`） |
 | `generated/` | 自动生成的产物（如叙事目录），**生成，勿手改**，由脚本重新生成 |
 | `superpowers/specs/` | 设计规格存档（仍被 ADR/代码引用的保留） |
 | `archive/` | **非权威**：历史/派生/未引用文档，不要作为开发依据（见 `archive/README.md`） |
@@ -98,8 +98,6 @@
 
 | 文件 | 用途 |
 |------|------|
-| [`../AGENTS.md`](../AGENTS.md) | 架构铁律、跨系统契约、开发约定（代理必读） |
+| [`../AGENTS.md`](../AGENTS.md) | 开发约定：默认约定 / 参考 / 反例（代理必读） |
 | [`../CONTEXT.md`](../CONTEXT.md) | 领域术语表（ubiquitous language） |
 | [`../README.md`](../README.md) | 项目简介与快速开始 |
-| [`../开发检查清单.md`](../开发检查清单.md) | 长期约束 + 提交前一致性验证 |
-| [`../对UI的要求.md`](../对UI的要求.md) | UI 需求原文（era 经典 / 现代两套设计） |

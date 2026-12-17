@@ -30,3 +30,4 @@
 | `superpowers-specs/2026-12-11-body-shape-anchor-growth-policy-design.md` | 仅被已归档 plan 引用；现行决策见 ADR-0035 |
 | `superpowers-specs/2026-12-12-arousal-pipeline-design.md` | 无引用；现行文档见 `h-arousal.md` |
 | `persona-attributes.md` | 历史裁定记录；现行个体值见 `individual-value-system.md` 与 ADR-0037 |
+| `开发检查清单.md` | 独特内容已并入 `docs/developer-handbook.md`「提交前自检与已知陷阱」 |

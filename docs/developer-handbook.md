@@ -50,7 +50,7 @@ mods/     内容模组——TOML数据，一次只启用一个
 4. 每个插件必须有完整的 API 文档（`docs/plugin-author-guide.md`）
 5. 每个插件系统必须有独立的使用手册（`docs/` 下对应 .md）
 
-详见 AGENTS.md「API 文档铁律」「使用手册铁律」「架构合规铁律」「依赖与通信规则」。
+详见本文「文档规范」「错误接口」「主题变量最小必需集」「游戏启动流程」与 `docs/ownership.md`。
 
 ## 已实现模块速查
 
@@ -125,10 +125,10 @@ mods/     内容模组——TOML数据，一次只启用一个
 ## 开发流程
 
 1. 改代码后跑 `npm run typecheck && npm test`
-2. 对照 `开发检查清单.md` 自审（长期约束 + 一致性验证）
+2. 对照本文「提交前自检与已知陷阱」自审（一致性验证 + 已知陷阱）
 3. 代码中 TODO 用 `// TODO(phase-x):` 标记
 4. 关键交接位置写简洁注释
-5. 不加无关注释（AGENTS.md 规则），但 TODO 和交接注释允许破例
+5. 不加无关注释，但 TODO 和交接注释允许破例
 
 ### 文档规范（最小集）
 
@@ -575,3 +575,52 @@ loading_image = "assets/loading.gif"
 ```
 
 ---
+
+## 提交前自检与已知陷阱
+
+> 原根目录 `开发检查清单.md` 的内容于 2026-12-17 并入本文后归档（`docs/archive/开发检查清单.md`）。
+
+### 自审命令
+
+```bash
+npm run typecheck       # TypeScript 类型检查
+npm test                # 全量（日常内循环可用 test:unit）
+npm run validate        # TOML 数据全量校验
+npm run dev             # 浏览器实测
+```
+
+### 一致性验证
+
+**类型**：`src/core/types.ts` 含公共接口（PluginContext / GameContext / GameTimeData / LocationData / EntityData）；插件入口签名 `export function onEnable(ctx: PluginContext)`；所有 `ctx.api.call` 的命名空间/方法在 `docs/plugin-author-guide.md` 有记录。
+
+**事件**：标准事件遵循 `领域:动作`（如 `item:added` 而非 `add_item`），标准事件表见 `docs/plugin-author-guide.md`；非标准事件加插件前缀。
+
+**属性绑定**：属性读写走 `ctx.api.call('engine', 'bindings.get/set', ...)` 或 `ATTR` 常量；无硬编码属性路径（如 `entity.base.气血`）；`bindings.toml` 映射对应 `plugin.toml` 的 `required_attributes` 键名。
+
+**条件系统**：表达式只含 `> < >= <= == != && || !` 与括号；字段来源只有 `attributes.toml` + 插件 `condition_fields` + 引擎内置字段；`premise(X)` 引用的前提已注册（未注册 = 加载期 error）。
+
+**架构层**：`src/core/` 不含 mod/世界观专属属性名或玩法逻辑；插件 import 只指向已声明依赖（extends 优先走 `ctx.parent.api`）；插件代码中无中文属性名字符串；对外功能全部经 `ctx.api.register()` 注册；`npm run check:boundaries` 通过。
+
+### 响应式 UI
+
+PC 左右分栏，<768px 上下堆叠；按钮最小 44px 触摸目标；尺寸用相对单位或 CSS 变量。
+
+### 性能与存档
+
+NPC AI 全量分轮结算（玩家当前地点 + 相邻地点当轮优先），分帧调度每帧 ≤ 10ms，活跃度 < 0.3 降频。存档多槽位、命名空间隔离与迁移链验证见 `docs/save-system.md`。
+
+### 已知陷阱
+
+| 陷阱 | 预防 |
+|------|------|
+| 条件路径写死 `player.base.hp` 而非走绑定 | 代码里只用 `ctx.api.call('engine', 'bindings.get', ...)` |
+| 子插件绕过父插件 API 直接改内部状态 | 走 `ctx.parent.api`（import 限于类型/纯函数） |
+| TOML 嵌套数组写错格式 | 运行 `npm run validate` |
+| 事件名不遵循 `domain:action` | 事件总线 emit 时校验格式 |
+| 地图目录按三级分而非平铺 | 新建地图一律放 `mods/[模组]/maps/locations/` |
+| 角色不分三级全建文件夹 | 龙套用 roster.toml，路人用 npc.toml |
+| 静默 catch 不报错误 | 错误处理必须走 `errorReporter.report()` |
+| CSS 写死颜色而非走变量 | review 时检查所有 `color:` / `background:` |
+| 时间用 setInterval 而非行动驱动 | 时间只通过 `advanceTime(分钟)` 推进 |
+| 忘记错误报文件名+行号 | `errorReporter.report()` 必须含 file + line |
+| 硬编码主题变量名 | 只用已登记的主题变量（见 `src/ui/theme/theme-loader.ts` 的 `THEME_VAR_MAP`） |

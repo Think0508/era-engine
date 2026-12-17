@@ -27,6 +27,6 @@ npm run validate   # 独立校验模组数据
 ## 文档入口
 
 - `docs/README.md`：全部文档的索引（一个主题一份权威文档）
-- `AGENTS.md`：架构铁律与开发约定
+- `AGENTS.md`：开发约定（默认约定 / 参考 / 反例）
 - `docs/developer-handbook.md`：交接手册
 - `docs/master-todo.md`：当前待办

@@ -1,0 +1,12 @@
+# 通用袜类样式（owner: clothing-system）
+
+[styles."足袋"]
+name = "足袋"
+category = "socks"
+gender = "unisex"
+materials = ["纯棉", "麻布"]
+serious = 55
+erotic = 5
+transparency = 0.05
+silhouette = 0.1
+tags = ["socks", "tabi", "traditional", "kimono"]

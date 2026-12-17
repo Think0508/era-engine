@@ -260,6 +260,42 @@ silhouette = 0.25
 tags = ["martial", "uniform", "sport", "traditional", "kyudo", "hakama"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.85 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.75 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.90 }, lower_back = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 } }
 
+[styles."运动短裤"]
+name = "运动短裤"
+category = "outer_bottom"
+gender = "unisex"
+materials = ["纯棉", "冰丝", "通用聚酯纤维"]
+serious = 50
+erotic = 10
+transparency = 0.06
+silhouette = 0.30
+tags = ["shorts", "sport", "jersey", "gym"]
+cover = { lower_body = { coverage = 0.45 }, thigh = { coverage = 0.25 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.40 } }
+
+[styles."篮球背心"]
+name = "篮球背心"
+category = "outer_top"
+gender = "unisex"
+materials = ["纯棉", "冰丝", "通用聚酯纤维"]
+serious = 40
+erotic = 10
+transparency = 0.10
+silhouette = 0.25
+tags = ["shirt", "jersey", "sport", "basketball", "tank", "sleeveless"]
+cover = { upper_body = { coverage = 0.75 }, chest = { coverage = 0.65 } }
+
+[styles."球衣"]
+name = "球衣"
+category = "outer_top"
+gender = "unisex"
+materials = ["纯棉", "冰丝", "通用聚酯纤维", "网纱"]
+serious = 35
+erotic = 10
+transparency = 0.15
+silhouette = 0.55
+tags = ["shirt", "jersey", "sport", "street", "casual"]
+cover = { upper_body = { coverage = 0.75 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.50 }, abdomen = { coverage = 0.30 }, back = { coverage = 0.50 }, arm = { coverage = 0.10 } }
+
 [styles."睡衣套装"]
 name = "睡衣套装"
 category = "outer_full"

@@ -39,6 +39,21 @@ kind = "tag"
 group = "vibe"
 from_tags = ["tomboy", "sport"]
 
+[axes."vibe:sporty"]
+kind = "tag"
+group = "vibe"
+from_tags = ["sport", "jersey", "basketball", "sneakers"]
+
+[axes."vibe:martial"]
+kind = "tag"
+group = "vibe"
+from_tags = ["martial"]
+
+[axes."vibe:street"]
+kind = "tag"
+group = "vibe"
+from_tags = ["street", "jersey", "sport"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -98,6 +113,15 @@ trait = { aesthetics = 0.30, perversion = 0.20, shame = -0.15 }
 
 [derive."vibe:boyish"]
 trait = { activity = 0.30, courage = 0.20, playfulness = 0.20, flexibility = 0.10 }
+
+[derive."vibe:sporty"]
+trait = { activity = 0.30, courage = 0.15 }
+
+[derive."vibe:martial"]
+trait = { activity = 0.20, courage = 0.20, justice = 0.15, resolve = 0.15 }
+
+[derive."vibe:street"]
+trait = { aesthetics = 0.15, playfulness = 0.20, flexibility = 0.20 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

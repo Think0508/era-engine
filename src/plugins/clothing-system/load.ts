@@ -109,6 +109,10 @@ export function loadMaterials(rawTomlMap: RawTomlMap, modName: string): Map<stri
       continue
     }
     const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : key
+    if (raw.display !== undefined && typeof raw.display !== 'boolean') {
+      report(MATERIAL_FILE, `材质 '${key}' 的 display 必须是布尔值`, '默认 true；兜底材质可写 false（UI 不显示）')
+      continue
+    }
     // 材质修正是“差值”，可为负（更透明/更不显形的材质），只要求有限数字。
     const transparency = readDelta(raw.transparency, `材质 '${key}' 的 transparency`)
     if (transparency === null) continue
@@ -128,6 +132,7 @@ export function loadMaterials(rawTomlMap: RawTomlMap, modName: string): Map<stri
     out.set(key, {
       key,
       name,
+      display: raw.display === undefined ? true : raw.display,
       transparency,
       silhouette,
       thicknessTransparency,

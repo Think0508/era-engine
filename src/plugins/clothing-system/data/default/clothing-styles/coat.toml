@@ -44,7 +44,7 @@ cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.80 }, nipple 
 name = "雨衣"
 category = "coat"
 gender = "unisex"
-materials = ["冰丝", "乳胶"]
+materials = ["冰丝", "乳胶", "通用聚酯纤维"]
 serious = 55
 erotic = 5
 transparency = 0.08

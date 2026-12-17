@@ -33,6 +33,8 @@ export interface RegionDef {
 export interface MaterialDef {
   key: string
   name: string
+  /** UI 是否显示该材质名（通用聚酯纤维这类兜底材质不显示；缺省视为显示） */
+  display?: boolean
   /** 加到样式整体透明度（可为负） */
   transparency: number
   /** 加到样式整体轮廓度（可为负 = 更不显形） */

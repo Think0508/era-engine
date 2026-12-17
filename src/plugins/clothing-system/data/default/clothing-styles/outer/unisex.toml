@@ -312,7 +312,7 @@ cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 } }
 name = "连帽卫衣"
 category = "outer_top"
 gender = "unisex"
-materials = ["纯棉", "麻布"]
+materials = ["纯棉", "麻布", "抓绒"]
 serious = 40
 erotic = 8
 transparency = 0.05
@@ -412,7 +412,7 @@ cover = { lower_body = { coverage = 0.90 }, thigh = { coverage = 0.85 }, groin_f
 name = "运动裤"
 category = "outer_bottom"
 gender = "unisex"
-materials = ["纯棉", "麻布", "丝绸", "冰丝"]
+materials = ["纯棉", "麻布", "丝绸", "冰丝", "通用聚酯纤维", "抓绒"]
 serious = 55
 erotic = 15
 transparency = 0.08

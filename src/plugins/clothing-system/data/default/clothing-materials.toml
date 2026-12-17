@@ -175,3 +175,23 @@ thickness_transparency = -0.50
 thickness_silhouette = -0.40
 wet_transparency = 0.00
 durability_factor = 1.5
+
+# 聚酯纤维但没有被常叫的特定商品名时用这个；UI 不显示（display = false）。
+[materials."通用聚酯纤维"]
+name = "通用聚酯纤维"
+display = false
+transparency = 0.10
+silhouette = 0.10
+thickness_transparency = -0.15
+thickness_silhouette = -0.10
+wet_transparency = 0.05
+durability_factor = 1.2
+
+[materials."抓绒"]
+name = "抓绒"
+transparency = -0.05
+silhouette = -0.25
+thickness_transparency = -0.35
+thickness_silhouette = -0.30
+wet_transparency = 0.02
+durability_factor = 1.3

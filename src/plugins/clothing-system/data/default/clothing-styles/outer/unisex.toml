@@ -248,6 +248,18 @@ silhouette = 0.30
 tags = ["shirt"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 } }
 
+[styles."睡衣套装"]
+name = "睡衣套装"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 55
+erotic = 10
+transparency = 0.10
+silhouette = 0.35
+tags = ["sleepwear", "pajamas", "loungewear"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.90 }, back = { coverage = 0.70 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
+
 [styles."衬衫"]
 name = "衬衫"
 category = "outer_top"

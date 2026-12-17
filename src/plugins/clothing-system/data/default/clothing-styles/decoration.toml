@@ -35,6 +35,41 @@ silhouette = 0
 tags = ["sexy", "toy", "vibe:bitchy", "theme:exhibitionism"]
 placeable_on = ["abdomen"]
 
+[styles."唇环"]
+name = "唇环"
+category = "decoration"
+gender = "unisex"
+serious = 35
+erotic = 35
+transparency = 0
+silhouette = 0
+tags = ["jewelry", "piercing", "vibe:sultry", "gothic"]
+placeable_on = ["face"]
+
+[styles."葫芦酒壶"]
+name = "葫芦酒壶"
+category = "decoration"
+gender = "unisex"
+serious = 25
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "gourd", "sake", "drink"]
+default_layer = 30
+placeable_on = ["abdomen"]
+
+[styles."蕾丝颈链"]
+name = "蕾丝颈链"
+category = "decoration"
+gender = "female"
+serious = 30
+erotic = 45
+transparency = 0.1
+silhouette = 0
+tags = ["choker", "lace", "jewelry", "sexy"]
+default_layer = 75
+placeable_on = ["neck"]
+
 [styles."竖笛"]
 name = "竖笛"
 category = "decoration"

@@ -160,6 +160,30 @@ silhouette = 0.3
 tags = ["dress", "skirt", "hanfu", "traditional", "fantasy"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.65 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.60 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.60 } }
 
+[styles."秀華高等学校女子制服"]
+name = "秀華高等学校女子制服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 80
+erotic = 15
+transparency = 0.05
+silhouette = 0.35
+tags = ["uniform", "school", "skirt", "blazer", "named_uniform"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.80 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."吊带背心"]
+name = "吊带背心"
+category = "outer_top"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "雪纺"]
+serious = 45
+erotic = 15
+transparency = 0.08
+silhouette = 0.55
+tags = ["camisole", "tank", "sleeveless"]
+cover = { upper_body = { coverage = 0.75 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.85 }, back = { coverage = 0.30 } }
+
 [styles."水手服"]
 name = "水手服"
 category = "outer_full"

@@ -28,6 +28,18 @@ silhouette = 0.35
 tags = ["coat", "cardigan"]
 cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.50 }, back = { coverage = 0.40 } }
 
+[styles."运动外套"]
+name = "运动外套"
+category = "coat"
+gender = "unisex"
+materials = ["纯棉", "麻布"]
+serious = 45
+erotic = 10
+transparency = 0.08
+silhouette = 0.45
+tags = ["coat", "jacket", "jersey", "sport", "casual"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.60 }, back = { coverage = 0.50 }, arm = { coverage = 0.60 } }
+
 [styles."白大褂"]
 name = "白大褂"
 category = "coat"

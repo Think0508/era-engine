@@ -35,7 +35,7 @@ export function createPart(spec: CreatePartSpec): ClothingPart {
     category: style.category,
     layer: spec.layer ?? style.defaultLayer ?? DEFAULT_LAYER[style.category],
     material: spec.material,
-    thickness: noBodyShape ? undefined : (spec.thickness ?? 0.2),
+    thickness: noBodyShape ? undefined : (spec.thickness ?? 0.5),
     fit: noBodyShape ? undefined : (spec.fit ?? 50),
     durability: style.category === 'decoration' ? undefined : (spec.durability ?? 100),
     wetness: clamp01(spec.wetness ?? 0),

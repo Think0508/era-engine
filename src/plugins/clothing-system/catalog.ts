@@ -1,12 +1,13 @@
 // 服装定义只读访问（owner: clothing-system）
 import { getDefinition } from '../../core/definition-registry'
 import { DEFAULT_TUNING } from './load'
-import type { ClothingCatalog, MaterialDef, RegionDef, StyleDef, Tuning } from './types'
+import type { ClothingCatalog, MaterialDef, RegionDef, ScaleDef, StyleDef, Tuning } from './types'
 
 const EMPTY: ClothingCatalog = {
   regions: new Map(),
   materials: new Map(),
   styles: new Map(),
+  scales: new Map(),
   tuning: { ...DEFAULT_TUNING },
 }
 
@@ -36,6 +37,14 @@ export function getStyles(): StyleDef[] {
 
 export function getStyle(id: string): StyleDef | undefined {
   return getCatalog().styles.get(id)
+}
+
+export function getScales(): ScaleDef[] {
+  return [...getCatalog().scales.values()]
+}
+
+export function getScale(id: string): ScaleDef | undefined {
+  return getCatalog().scales.get(id)
 }
 
 export function getTuning(): Tuning {

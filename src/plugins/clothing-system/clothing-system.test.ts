@@ -17,7 +17,9 @@ import { getOutfit, resetClothingState } from './state'
 import { aggregate, contrast, summarizeOutfit } from './compute/outfit'
 import { effectivePart } from './compute/part'
 import { composeRegion } from './compute/region'
-import { loadMaterials, loadRegions, loadStyles } from './load'
+import { tierOf } from './compute/scale'
+import { loadMaterials, loadRegions, loadScales, loadStyles } from './load'
+import type { CenteredScale, OrderedScale } from './types'
 
 const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry }
 
@@ -350,5 +352,121 @@ describe('clothing-system · 前提与效果', () => {
     expect(getOutfit('c1').stashed).toEqual([bra.id])
     wearAll({}, { _targetIds: ['c1'] })
     expect(getOutfit('c1').worn).toEqual([bra.id])
+  })
+})
+
+describe('clothing-system · 参数刻度', () => {
+  const scaleRaw = (toml: string) => ({
+    '/src/plugins/clothing-system/data/default/clothing-scales.toml': toml,
+  })
+
+  it('ordered：按 min 排序读取；缺口被拒绝', () => {
+    const scales = loadScales(scaleRaw(`
+[scales.dur]
+kind = "ordered"
+min = 0
+max = 100
+[scales.dur.brackets.b]
+label = "B"
+min = 50
+max = 100
+[scales.dur.brackets.a]
+label = "A"
+min = 0
+max = 50
+`), 'test-mod')
+    const dur = scales.get('dur')
+    expect(dur?.kind).toBe('ordered')
+    if (dur?.kind === 'ordered') expect(dur.brackets.map(b => b.id)).toEqual(['a', 'b'])
+
+    const broken = loadScales(scaleRaw(`
+[scales.dur]
+kind = "ordered"
+min = 0
+max = 100
+[scales.dur.brackets.a]
+label = "A"
+min = 0
+max = 40
+[scales.dur.brackets.b]
+label = "B"
+min = 50
+max = 100
+`), 'test-mod')
+    expect(broken.has('dur')).toBe(false)
+  })
+
+  it('centered：距离必须递增、大于中性半径并覆盖端点', () => {
+    const ok = loadScales(scaleRaw(`
+[scales.fit]
+kind = "centered"
+min = 0
+max = 100
+center = 50
+neutral_label = "合身"
+neutral_radius = 10
+distances = [30, 50]
+low_labels = ["宽松"]
+high_labels = ["紧身"]
+`), 'test-mod')
+    expect(ok.get('fit')?.kind).toBe('centered')
+
+    const bad = loadScales(scaleRaw(`
+[scales.fit]
+kind = "centered"
+min = 0
+max = 100
+center = 50
+neutral_label = "合身"
+neutral_radius = 10
+distances = [5, 50]
+low_labels = ["宽松"]
+high_labels = ["紧身"]
+`), 'test-mod')
+    expect(bad.has('fit')).toBe(false)
+  })
+
+  it('tierOf ordered：min 闭 max 开，两端收边', () => {
+    const scale: OrderedScale = {
+      kind: 'ordered', id: 'dur', name: 'dur', min: 0, max: 100,
+      brackets: [
+        { id: 'a', label: 'A', min: 0, max: 50 },
+        { id: 'b', label: 'B', min: 50, max: 100 },
+      ],
+    }
+    expect((tierOf(scale, 0) as any).id).toBe('a')
+    expect((tierOf(scale, 49.9) as any).id).toBe('a')
+    expect((tierOf(scale, 50) as any).id).toBe('b')
+    expect((tierOf(scale, 100) as any).id).toBe('b')
+    expect((tierOf(scale, -5) as any).id).toBe('a')
+  })
+
+  it('tierOf centered：中性带、两侧、标签沿用', () => {
+    const scale: CenteredScale = {
+      kind: 'centered', id: 'fit', name: 'fit', min: 0, max: 100, center: 50,
+      neutralLabel: '合身', neutralRadius: 10, distances: [30, 50],
+      lowLabels: ['宽松', '大了一号'], highLabels: ['紧身', '紧绷'],
+    }
+    expect((tierOf(scale, 50) as any).neutral).toBe(true)
+    expect((tierOf(scale, 39) as any).side).toBe('low')
+    expect((tierOf(scale, 39) as any).label).toBe('宽松')
+    expect((tierOf(scale, 20) as any).label).toBe('大了一号')
+    expect((tierOf(scale, 90) as any).label).toBe('紧绷')
+
+    const oneSided: CenteredScale = {
+      ...scale, id: 'thickness', min: 0, max: 1, center: 0.5, neutralRadius: 0.1,
+      distances: [0.25, 0.4, 0.5], lowLabels: ['薄', '超薄', '透肉'], highLabels: ['厚'],
+    }
+    expect((tierOf(oneSided, 0.95) as any).label).toBe('厚')
+    expect((tierOf(oneSided, 0.05) as any).label).toBe('透肉')
+  })
+
+  it('API：getTier / getPartTier', () => {
+    const part = createPart({ styleId: '布衣', material: '棉' })
+    expect(apiSystem.callSync('clothing', 'getTier', 'durability', 65).id).toBe('holed')
+    expect(apiSystem.callSync('clothing', 'getTier', 'fit', 50).label).toBe('合身')
+    expect(apiSystem.callSync('clothing', 'getPartTier', part.id, 'durability').label).toBe('崭新')
+    expect(apiSystem.callSync('clothing', 'getPartTier', part.id, 'thickness').label).toBe('正常')
+    expect(apiSystem.callSync('clothing', 'getPartTier', part.id, 'fit').label).toBe('合身')
   })
 })

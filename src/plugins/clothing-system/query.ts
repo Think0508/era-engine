@@ -1,9 +1,11 @@
-// 服装派生查询（owner: clothing-system）：部位状态、着装汇总、条件路径。
+// 服装派生查询（owner: clothing-system）：部位状态、着装汇总、参数档位、条件路径。
 import { assembleCharacter } from './assemble'
-import { getRegion, getTuning } from './catalog'
+import { getRegion, getScale, getTuning } from './catalog'
 import { summarizeOutfit } from './compute/outfit'
 import { composeRegion } from './compute/region'
-import type { OutfitSummary, RegionState } from './types'
+import { tierOf } from './compute/scale'
+import { getPart } from './state'
+import type { OutfitSummary, RegionState, Tier } from './types'
 
 export function getRegionState(charId: string, regionId: string): RegionState {
   const region = getRegion(regionId)
@@ -23,6 +25,23 @@ export function getOutfitSummary(charId: string): OutfitSummary {
  *   clothing.{id|selected}.region.{region}.{visibility|silhouette|exposure}
  *   clothing.{id|selected}.outfit.{visible_serious|true_erotic|true_contrast|visible_erotic|visible_contrast}
  */
+/** 部件字段 → 可查询的刻度 id（scale id 与字段同名，外加 wetness）。 */
+const PART_SCALE_FIELDS: Record<string, 'durability' | 'thickness' | 'fit' | 'wetness'> = {
+  durability: 'durability',
+  thickness: 'thickness',
+  fit: 'fit',
+  wetness: 'wetness',
+}
+
+export function getPartTier(partId: string, scaleId: string): Tier | null {
+  const part = getPart(partId)
+  const scale = getScale(scaleId)
+  const field = PART_SCALE_FIELDS[scaleId]
+  if (!part || !scale || !field) return null
+  const value = part[field]
+  return typeof value === 'number' ? tierOf(scale, value) : null
+}
+
 const OUTFIT_FIELDS: Record<string, keyof OutfitSummary> = {
   visible_serious: 'visibleSerious',
   true_erotic: 'trueErotic',

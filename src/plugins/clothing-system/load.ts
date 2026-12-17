@@ -4,7 +4,10 @@ import { errorReporter } from '../../core/error-reporter'
 import { createLoadMerged, parseFile } from '../../core/mod-parse/shared'
 import { deepMerge } from '../../core/template'
 import type { RawTomlMap } from '../../core/mod-types'
-import type { ClothingCatalog, CoverDef, MaterialDef, RegionDef, StyleDef, Tuning } from './types'
+import type {
+  CenteredScale, ClothingCatalog, CoverDef, MaterialDef, OrderedBracket, RegionDef,
+  ScaleDef, StyleDef, Tuning,
+} from './types'
 
 const REGION_FILE = 'clothing-regions.toml'
 
@@ -285,6 +288,175 @@ function readCover(
   return out
 }
 
+const SCALE_FILE = 'clothing-scales.toml'
+
+export function loadScales(rawTomlMap: RawTomlMap, modName: string): Map<string, ScaleDef> {
+  const merged = createLoadMerged(rawTomlMap, modName)<Record<string, any>>(SCALE_FILE, 'scales') ?? {}
+  const out = new Map<string, ScaleDef>()
+  for (const [id, raw] of Object.entries(merged)) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      report(SCALE_FILE, `刻度 '${id}' 的定义必须是表`, `用 [scales.${id}] 写字段`)
+      continue
+    }
+    const kind = raw.kind
+    if (kind !== 'ordered' && kind !== 'centered') {
+      report(SCALE_FILE, `刻度 '${id}' 的 kind 无效（${String(kind)}）`, '可选：ordered（质量轴）/ centered（中性描述轴）')
+      continue
+    }
+    const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : id
+    const min = raw.min
+    const max = raw.max
+    if (typeof min !== 'number' || typeof max !== 'number'
+      || !Number.isFinite(min) || !Number.isFinite(max) || min >= max) {
+      report(SCALE_FILE, `刻度 '${id}' 的 min/max 必须是数字且 min < max`, '例如 min = 0, max = 100')
+      continue
+    }
+    if (kind === 'ordered') {
+      const brackets = readOrderedBrackets(id, raw.brackets, min, max)
+      if (brackets) out.set(id, { kind, id, name, min, max, brackets })
+    } else {
+      const scale = readCenteredScale(id, name, raw, min, max)
+      if (scale) out.set(id, scale)
+    }
+  }
+  return out
+}
+
+function readOrderedBrackets(
+  scaleId: string,
+  rawBrackets: unknown,
+  scaleMin: number,
+  scaleMax: number,
+): OrderedBracket[] | null {
+  if (!rawBrackets || typeof rawBrackets !== 'object' || Array.isArray(rawBrackets)) {
+    report(SCALE_FILE, `刻度 '${scaleId}' 缺少 brackets 表`, '用 [scales.xxx.brackets.档id] 定义每档')
+    return null
+  }
+  const list: OrderedBracket[] = []
+  for (const [bracketId, value] of Object.entries(rawBrackets as Record<string, any>)) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      report(SCALE_FILE, `刻度 '${scaleId}' 的档 '${bracketId}' 必须是表`, '写 label/min/max')
+      return null
+    }
+    const label = typeof value.label === 'string' && value.label.trim() ? value.label.trim() : ''
+    if (!label) {
+      report(SCALE_FILE, `刻度 '${scaleId}' 的档 '${bracketId}' 缺少 label`, '每档必须有显示名')
+      return null
+    }
+    const min = value.min
+    const max = value.max
+    if (typeof min !== 'number' || typeof max !== 'number'
+      || !Number.isFinite(min) || !Number.isFinite(max) || min >= max) {
+      report(SCALE_FILE, `刻度 '${scaleId}' 的档 '${bracketId}' min/max 必须是数字且 min < max`, 'min 闭 max 开')
+      return null
+    }
+    list.push({ id: bracketId, label, min, max })
+  }
+  if (!list.length) {
+    report(SCALE_FILE, `刻度 '${scaleId}' 没有任何档位`, '至少定义一档')
+    return null
+  }
+  list.sort((a, b) => a.min - b.min)
+  if (list[0].min > scaleMin) {
+    report(SCALE_FILE, `刻度 '${scaleId}' 首档从 ${list[0].min} 开始，未覆盖到 ${scaleMin}`, '首档 min 应 ≤ scale.min（更低的值收边到首档）')
+    return null
+  }
+  const last = list[list.length - 1]
+  if (last.max < scaleMax) {
+    report(SCALE_FILE, `刻度 '${scaleId}' 末档到 ${last.max} 结束，未覆盖到 ${scaleMax}`, '末档 max 应 ≥ scale.max（更高的值收边到末档）')
+    return null
+  }
+  for (let i = 1; i < list.length; i++) {
+    if (list[i].min !== list[i - 1].max) {
+      report(
+        SCALE_FILE,
+        `刻度 '${scaleId}' 的档 '${list[i - 1].id}' 与 '${list[i].id}' 不连续（${list[i - 1].max} vs ${list[i].min}）`,
+        '相邻档位必须首尾相接：不能有缺口，也不能重叠',
+      )
+      return null
+    }
+  }
+  return list
+}
+
+function readCenteredScale(
+  id: string,
+  name: string,
+  raw: Record<string, any>,
+  min: number,
+  max: number,
+): CenteredScale | null {
+  const center = raw.center
+  if (typeof center !== 'number' || !Number.isFinite(center) || center < min || center > max) {
+    report(SCALE_FILE, `刻度 '${id}' 的 center 必须是 ${min}-${max} 内的数字`, '中性值，例如 50 或 0.5')
+    return null
+  }
+  const maxDistance = Math.max(center - min, max - center)
+  const neutralRadius = raw.neutral_radius
+  if (typeof neutralRadius !== 'number' || !Number.isFinite(neutralRadius)
+    || neutralRadius <= 0 || neutralRadius >= maxDistance) {
+    report(SCALE_FILE, `刻度 '${id}' 的 neutral_radius 必须是 (0, ${maxDistance}) 内的数字`, '中性带半宽；必须小于到端点的最大距离')
+    return null
+  }
+  const neutralLabel = typeof raw.neutral_label === 'string' && raw.neutral_label.trim()
+    ? raw.neutral_label.trim()
+    : ''
+  if (!neutralLabel) {
+    report(SCALE_FILE, `刻度 '${id}' 缺少 neutral_label`, '中性档的显示名（UI 可隐藏）')
+    return null
+  }
+  const distances = raw.distances
+  if (!Array.isArray(distances) || !distances.length
+    || distances.some((v: unknown) => typeof v !== 'number' || !Number.isFinite(v))) {
+    report(SCALE_FILE, `刻度 '${id}' 的 distances 必须是非空数字数组`, '例如 distances = [30, 50]')
+    return null
+  }
+  for (let i = 0; i < distances.length; i++) {
+    if (distances[i] <= neutralRadius) {
+      report(SCALE_FILE, `刻度 '${id}' 的 distances[${i}] 必须大于 neutral_radius`, '距离从 neutral_radius 之后开始')
+      return null
+    }
+    if (i > 0 && distances[i] <= distances[i - 1]) {
+      report(SCALE_FILE, `刻度 '${id}' 的 distances 必须严格递增`, '低距离在前，高距离在后')
+      return null
+    }
+  }
+  if (distances[distances.length - 1] < maxDistance) {
+    report(
+      SCALE_FILE,
+      `刻度 '${id}' 的最后一个距离 ${distances[distances.length - 1]} 未覆盖到端点距离 ${maxDistance}`,
+      '最后一段距离必须 ≥ max(center-min, max-center)',
+    )
+    return null
+  }
+  const readLabels = (field: string): string[] | null => {
+    const value = raw[field]
+    if (!Array.isArray(value) || !value.length
+      || value.some((l: unknown) => typeof l !== 'string' || !l.trim())) {
+      report(SCALE_FILE, `刻度 '${id}' 的 ${field} 必须是非空字符串数组`, '每档一个标签；不足时沿用最后一个')
+      return null
+    }
+    return value.map((l: string) => l.trim())
+  }
+  const lowLabels = readLabels('low_labels')
+  if (!lowLabels) return null
+  const highLabels = readLabels('high_labels')
+  if (!highLabels) return null
+  return {
+    kind: 'centered',
+    id,
+    name,
+    min,
+    max,
+    center,
+    neutralLabel,
+    neutralRadius,
+    distances: [...distances] as number[],
+    lowLabels,
+    highLabels,
+  }
+}
+
 const TUNING_FILE = 'clothing-tuning.toml'
 
 const TUNING_KINDS: Record<keyof Tuning, 'number' | 'aggregate'> = {
@@ -332,6 +504,7 @@ export function loadClothingCatalog(rawTomlMap: RawTomlMap, modName: string): Cl
     regions,
     materials,
     styles,
+    scales: loadScales(rawTomlMap, modName),
     tuning: loadTuning(rawTomlMap, modName),
   }
 }

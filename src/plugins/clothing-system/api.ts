@@ -3,13 +3,14 @@ import { apiSystem } from '../../core/api'
 import { registerProxyDomain } from '../../core/condition-engine'
 import type { PluginContext } from '../../core/types'
 import { assembleCharacter } from './assemble'
-import { getMaterials, getRegions, getStyle, getStyles } from './catalog'
+import { getMaterials, getRegions, getScale, getScales, getStyle, getStyles } from './catalog'
+import { tierOf } from './compute/scale'
 import {
   addToWardrobe, createPart, removePart, stashFiltered, takeOff, unstashAll, wear,
 } from './instance'
-import { getOutfitSummary, getRegionState, resolvePath } from './query'
+import { getOutfitSummary, getPartTier, getRegionState, resolvePath } from './query'
 import { getOutfit, getPart } from './state'
-import type { ClothingPart } from './types'
+import type { ClothingPart, Tier } from './types'
 
 export function registerClothingApi(ctx: PluginContext): void {
   if (apiSystem.has('clothing', 'getRegionState')) return
@@ -27,6 +28,12 @@ export function registerClothingApi(ctx: PluginContext): void {
     listStyles: () => getStyles(),
     listMaterials: () => getMaterials(),
     listRegions: () => getRegions(),
+    listScales: () => getScales(),
+    getTier: (scaleId: string, value: number): Tier | null => {
+      const scale = getScale(scaleId)
+      return scale ? tierOf(scale, value) : null
+    },
+    getPartTier,
     createPart,
     wear,
     takeOff,

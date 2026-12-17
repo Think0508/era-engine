@@ -147,6 +147,28 @@ V   = Π (1 − o_i)                        // 直接可见度
 
 公式系数全部在 `clothing-tuning.toml`；v0 公式以单调性测试冻结（覆盖↑→暴露↓、透明↑→暴露↑、外层不透明→内层轮廓↓）。
 
+### 参数刻度（scale）
+
+连续数值是唯一权威；档位读取时派生，**永不存档**。`clothing-scales.toml` 支持两种刻度：
+
+- `ordered`：质量/状态轴（耐久度）。显式 `min/max`，min 闭 max 开；低于首档、高于末档收边。
+- `centered`：中性描述轴（厚度、合体度）。中心 + 对称距离；两侧标签独立，某侧标签不足时沿用最后一个；中性带 `neutral = true`，UI 不显示。
+
+```toml
+[scales.fit]
+kind = "centered"
+min = 0
+max = 100
+center = 50
+neutral_label = "合身"
+neutral_radius = 10
+distances = [30, 50]
+low_labels = ["宽松的", "大了一号的"]
+high_labels = ["紧身", "紧绷在身上的"]
+```
+
+耐久度用 `ordered`（0-100，七档：破到遮不住的 → 崭新）。厚度保持 0-1，合体度 0-100，二者用 `centered`。API：`getTier(scaleId, value)`、`getPartTier(partId, scaleId)`（见 plugin-author-guide）。逻辑用返回的 `id` / `side` / `band`，不要拿中文 `label` 当键。
+
 ## 六、与谁交互
 
 - **h-core**：旧服装前提名保留，读 clothing API；H 开始把内衣 stash，H 结束 `unstashAll`。

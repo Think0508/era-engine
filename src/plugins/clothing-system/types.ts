@@ -125,11 +125,70 @@ export interface Tuning {
   secondaryVisualWeight: number
 }
 
+// ── 参数刻度（scale）：连续数值 → 展示档位，档位不存档 ──────────────
+
+/** ordered：质量/状态轴（耐久度）——显式区间，允许语义上的不均匀。 */
+export interface OrderedBracket {
+  id: string
+  label: string
+  min: number
+  max: number
+}
+
+export interface OrderedScale {
+  kind: 'ordered'
+  id: string
+  name: string
+  min: number
+  max: number
+  brackets: OrderedBracket[]
+}
+
+/** centered：中性描述轴（厚度/合体度）——中心 + 对称距离，两侧标签独立。 */
+export interface CenteredScale {
+  kind: 'centered'
+  id: string
+  name: string
+  min: number
+  max: number
+  center: number
+  neutralLabel: string
+  neutralRadius: number
+  distances: number[]
+  lowLabels: string[]
+  highLabels: string[]
+}
+
+export type ScaleDef = OrderedScale | CenteredScale
+
+export interface OrderedTier {
+  kind: 'ordered'
+  scale: string
+  id: string
+  label: string
+  index: number
+  min: number
+  max: number
+}
+
+export interface CenteredTier {
+  kind: 'centered'
+  scale: string
+  label: string
+  side: 'low' | 'neutral' | 'high'
+  band: number
+  distance: number
+  neutral: boolean
+}
+
+export type Tier = OrderedTier | CenteredTier
+
 /** 全部服装定义（一个 definition-registry 类型）。 */
 export interface ClothingCatalog {
   regions: Map<string, RegionDef>
   materials: Map<string, MaterialDef>
   styles: Map<string, StyleDef>
+  scales: Map<string, ScaleDef>
   tuning: Tuning
 }
 

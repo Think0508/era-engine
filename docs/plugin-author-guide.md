@@ -874,6 +874,10 @@ ctx.api.call('clothing', 'getStyleTags', styleId)               // → string[]
 ctx.api.call('clothing', 'listStyles')                          // → StyleDef[]
 ctx.api.call('clothing', 'listMaterials')                       // → MaterialDef[]
 ctx.api.call('clothing', 'listRegions')                         // → RegionDef[]
+ctx.api.call('clothing', 'listScales')                          // → ScaleDef[]
+ctx.api.call('clothing', 'getTier', scaleId, value)
+//   → { kind:'ordered', id, label, index, min, max } | { kind:'centered', label, side, band, distance, neutral } | null
+ctx.api.call('clothing', 'getPartTier', partId, scaleId)        // → 同上（按部件字段取当前值）
 ctx.api.call('clothing', 'createPart', { styleId, material?, thickness?, fit?, durability?, layer?, wetness? })
 //   → ClothingPart（未知样式/材质/不允许的材质 → throw）
 ctx.api.call('clothing', 'wear', charId, partId)                // → boolean（槽位冲突 false）

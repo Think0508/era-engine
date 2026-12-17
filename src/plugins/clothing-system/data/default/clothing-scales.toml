@@ -1,0 +1,74 @@
+# 参数刻度（owner: clothing-system）
+# 连续数值是唯一权威；档位读取时派生，永不存档。
+#
+# ordered  ：质量/状态轴。显式 min/max，min 闭 max 开；低于首档收边、高于末档收边。
+# centered ：中性描述轴。中心 + 对称距离；距离相同则两侧区间等宽，两侧标签独立。
+#            第一个距离必须大于 neutral_radius；最后一个距离必须覆盖到 scale 端点。
+
+# ── 耐久度：0 最差 → 100 崭新 ──────────────────────────────
+[scales.durability]
+kind = "ordered"
+name = "耐久度"
+min = 0
+max = 100
+
+[scales.durability.brackets.unwearable]
+label = "破到遮不住的"
+min = 0
+max = 8
+
+[scales.durability.brackets.full_of_holes]
+label = "到处是破洞的"
+min = 8
+max = 20
+
+[scales.durability.brackets.major_damage]
+label = "破损大半的"
+min = 20
+max = 35
+
+[scales.durability.brackets.ragged]
+label = "破破烂烂的"
+min = 35
+max = 55
+
+[scales.durability.brackets.holed]
+label = "有几个破洞的"
+min = 55
+max = 70
+
+[scales.durability.brackets.worn]
+label = "半旧"
+min = 70
+max = 90
+
+[scales.durability.brackets.pristine]
+label = "崭新"
+min = 90
+max = 100
+
+# ── 厚度：0 薄 → 1 厚 ──────────────────────────────────────
+[scales.thickness]
+kind = "centered"
+name = "厚度"
+min = 0
+max = 1
+center = 0.5
+neutral_label = "正常"
+neutral_radius = 0.1
+distances = [0.25, 0.4, 0.5]
+low_labels = ["薄", "超薄", "透肉"]
+high_labels = ["厚"]
+
+# ── 合体度：0 松 → 100 紧 ──────────────────────────────────
+[scales.fit]
+kind = "centered"
+name = "合体度"
+min = 0
+max = 100
+center = 50
+neutral_label = "合身"
+neutral_radius = 10
+distances = [30, 50]
+low_labels = ["宽松的", "大了一号的"]
+high_labels = ["紧身", "紧绷在身上的"]

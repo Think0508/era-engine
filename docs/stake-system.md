@@ -18,7 +18,7 @@
 | `romantic` | number 0-100 | 浪漫 stake（显式角色语义与好感/情欲阈值共同推导） |
 | `sexual` | number 0-100 | 性 stake（情欲阈值与显式角色语义推导） |
 | `partner` | 0 \| 100 | 是否由显式角色声明为伴侣 |
-| `exclusiveExpectation` | 0 \| 100 | 是否由显式角色声明排他期待（当前不读取 agreement） |
+| `exclusiveExpectation` | 0 \| 100 | subject 自己的主观排他/优先期待（perceived claim，来自显式角色语义；不读取 agreement） |
 | `investment` | number 0-100 | 好感与情欲的均值（四舍五入；不受性取向因子缩放） |
 | `confidence` | 0 / 60 / 80 / 100 | 该画像的证据置信度档位（不受性取向因子缩放） |
 | `evidence` | string[] | 推导依据（`role:<id>`、达到阈值的数值、性取向因子 < 100 时的 `orientation:<factor>`） |
@@ -54,7 +54,7 @@
 - 只有数值、没有匹配显式角色时：`romantic > 0` 要求好感与情欲同时达到阈值；`sexual > 0` 只要求情欲达到阈值；两者再乘 `F` 并四舍五入。
 - `romanticRole` 或 `partnerRole` 为真时，`romantic` 下限为 `P`；`sexualRole` 为真时，`sexual` 下限为 `D`；`partner`/`exclusiveExpectation` 只由角色语义声明。**这些显式角色下限不受 `orientationFactor` 缩放**。
 - 性取向未知/未接入 → 中性因子 100，不伪造取向值。
-- agreement（排他/开放约定）暂未参与 `exclusiveExpectation`；该语义目前只来自显式角色，后续 NTR 违约判定再消费 agreement。
+- agreement（排他/开放约定）不参与 stake 推导：`exclusiveExpectation` 是 A 自己的 perceived claim；共同约定由 NTR 领域直接读取 `relationship.listAgreements` 并与 perceived claim 分开判定（见 `docs/ntr-system.md`）。
 
 ## 数据格式（stake.toml）
 
@@ -116,7 +116,7 @@ ctx.api.call('stake', 'get', charId, targetId) // → StakeProfile
 
 - 只支持两轴（好感/情欲）与四类角色布尔语义；`confidence`/`investment` 为简单启发式，未校准。
 - 不校验 `values` 的轴 ID / `roles` 的键在 `relationship.toml` 是否存在；拼写错误表现为数值恒 0 / 角色不命中。
-- agreement/consent/事件/个体值其余字段尚未接入 stake；`exclusiveExpectation` 仍来自角色语义。
+- agreement/consent/事件/个体值其余字段尚未接入 stake；`exclusiveExpectation` 仍只来自角色语义（不读取 agreement，见上）。
 - 不交叉校验 `roles` 角色是否在关系定义中存在。
 
 ## 测试

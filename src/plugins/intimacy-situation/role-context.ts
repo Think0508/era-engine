@@ -25,6 +25,14 @@ const STAKE_FIELDS = [
 
 const SAFE_SEGMENT = /^[A-Za-z][A-Za-z0-9_-]*$/
 
+const INTENT_CODES: Record<string, number> = {
+  intentional: 1,
+  accidental: 2,
+  induced: 3,
+  coerced: 4,
+  unconscious: 5,
+}
+
 function safe(value: string): boolean {
   return SAFE_SEGMENT.test(value)
 }
@@ -32,10 +40,13 @@ function safe(value: string): boolean {
 /**
  * 把已知角色位之间的关系/stake 展开成 `intimacy.*` 上下文字段。
  * 只使用焦点视角中已知且唯一持有人的角色位；多持有人或未知角色位不生成歧义字段。
+ * 提供 focusEventId 时，额外把焦点角色对焦点事件行动者的意图归因编码为
+ * `intimacy.intent.<actorRole>`（intentional=1 / accidental=2 / induced=3 / coerced=4 / unconscious=5）。
  */
 export function deriveRoleContextValues(
   perspective: SituationPerspective,
   deps: RoleContextDeps,
+  focusEventId?: string,
 ): Record<string, number> {
   const singleHolders: Array<{ role: string; characterId: string }> = []
   for (const entry of perspective.roles) {
@@ -46,6 +57,16 @@ export function deriveRoleContextValues(
 
   const activeAgreements = deps.relationship.listAgreements({ status: 'active' })
   const values: Record<string, number> = {}
+  if (focusEventId !== undefined) {
+    for (const attribution of perspective.intentAttributions) {
+      if (attribution.eventId !== focusEventId) continue
+      const code = INTENT_CODES[attribution.intent]
+      if (code === undefined) continue
+      const matchingRoles = singleHolders.filter(item => item.characterId === attribution.actorId)
+      if (matchingRoles.length !== 1) continue
+      values[`intimacy.intent.${matchingRoles[0].role}`] = code
+    }
+  }
   for (const from of singleHolders) {
     for (const to of singleHolders) {
       if (from.role === to.role) continue

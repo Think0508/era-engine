@@ -1,22 +1,29 @@
 # ntr-system 域默认规则包（schema v3）
-# 原 response-system 的 6 个行动家族（hide_deny / observe_probe / tease / confront / arrange_encourage / leave）
-# 迁入 NTR 域并按 v3 重写，另保留 NTR 对质/倾诉；行动 id 统一 ntr_* 前缀，mod 可在 definitions/interaction.toml 覆盖。
+# 行动仅由结构 context 门控（ntr.role.* / ntr.pair.*），不读取 bss/绿帽等派生标签。
+# 规则只定义「可能采取什么行动」；角色是否采取由评价维度、trait/experience/skill/talent、
+# response/stake/ntr 结构上下文共同评分决定。行动结果只记录事实/信念，不直接写目标关系或内心。
+# 行动 id 统一 ntr_* 前缀，mod 可在 definitions/interaction.toml 覆盖/扩展。
 
 schema_version = 3
 
 [rule_packs.ntr]
-label = "关系/NTR 反应"
+label = "NTR 反应"
 situations = ["event"]
-match = { facets_any = ["infidelity", "betrayal", "partner_arousal", "violation"] }
+when = "ntr.involvement.realized == 1 || ntr.involvement.attempt == 1"
+
+# ---------------- stakeholder（投入被第三方卷入的一方） ----------------
 
 [rule_packs.ntr.actions.ntr_confront]
 label = "对质、摊牌"
 executor = "wait_for_target"
+outcome = { visibility = "present", perception = { difficulty = 20 }, reveals = { source_event = true } }
 base = 5
 threshold = 35
+when = "ntr.role.stakeholder == 1"
+targeting = { mode = "single", when = "ntr.pair.bonded == 1 || ntr.pair.third == 1" }
 dimensions = { threat_loss = 0.2, attachment_love = 0.15, social_face = 0.15, norm_conflict = 0.1 }
 traits = { resolve = 0.2, self_esteem = 0.15, morality = 0.1 }
-context = { "stake.partner" = 0.15, "stake.romantic" = 0.1 }
+context = { "stake.partner" = 0.15, "stake.romantic" = 0.1, "ntr.subject.violation" = 8 }
 result_keys = ["ntr_confrontation"]
 narrative_event = "interaction:reaction"
 
@@ -25,6 +32,8 @@ label = "找人倾诉"
 executor = "share_information"
 base = 0
 threshold = 25
+when = "ntr.role.stakeholder == 1"
+targeting = { mode = "single", when = "ntr.pair.bonded == 1 || ntr.pair.third == 1" }
 dimensions = { attachment_love = 0.15, social_face = 0.1, curiosity_opportunity = 0.1 }
 traits = { playfulness = 0.2, shame = -0.1 }
 context = { "stake.romantic" = 0.1, "stake.investment" = 0.1 }
@@ -33,11 +42,14 @@ narrative_event = "interaction:reaction"
 
 [rule_packs.ntr.actions.ntr_hide_deny]
 label = "隐藏、否认、装不知道"
-executor = "wait_for_target"
+executor = "ntr_complete"
 base = 5
 threshold = 30
+when = "(ntr.role.stakeholder == 1 || ntr.role.bonded == 1)"
+targeting = { mode = "self" }
 dimensions = { norm_conflict = 0.4, social_face = 0.3, threat_loss = 0.2, arousal = -0.1 }
-traits = { self_esteem = 0.15, shame = 0.1 }
+traits = { self_esteem = 0.15, shame = 0.35 }
+context = { "ntr.knowledge.level" = 2 }
 result_keys = ["ntr_hide_deny"]
 narrative_event = "interaction:reaction"
 
@@ -46,6 +58,8 @@ label = "观察、试探、求证"
 executor = "wait_for_target"
 base = 10
 threshold = 30
+when = "ntr.role.stakeholder == 1"
+targeting = { mode = "single", when = "ntr.pair.bonded == 1 || ntr.pair.third == 1" }
 dimensions = { curiosity_opportunity = 0.5, threat_loss = 0.1 }
 traits = { observation = 0.3, playfulness = 0.15 }
 result_keys = ["ntr_observe_probe"]
@@ -54,8 +68,11 @@ narrative_event = "interaction:reaction"
 [rule_packs.ntr.actions.ntr_tease]
 label = "挑逗、试探性满足"
 executor = "wait_for_target"
+outcome = { visibility = "present", perception = { difficulty = 20 }, reveals = { source_event = true } }
 base = 5
 threshold = 35
+when = "(ntr.role.stakeholder == 1 || ntr.role.bonded == 1)"
+targeting = { mode = "single", when = "ntr.pair.bonded == 1 || ntr.pair.third == 1 || ntr.pair.partner == 1" }
 dimensions = { curiosity_opportunity = 0.3, arousal = 0.3, attachment_love = 0.1 }
 traits = { playfulness = 0.25, perversion = 0.25 }
 result_keys = ["ntr_tease"]
@@ -64,19 +81,106 @@ narrative_event = "interaction:reaction"
 [rule_packs.ntr.actions.ntr_arrange_encourage]
 label = "安排、鼓励、参与"
 executor = "wait_for_target"
+outcome = { visibility = "present", perception = { difficulty = 20 }, reveals = { source_event = true } }
 base = 0
 threshold = 40
+when = "ntr.role.stakeholder == 1"
+targeting = { mode = "single", when = "ntr.pair.bonded == 1 || ntr.pair.third == 1" }
 dimensions = { curiosity_opportunity = 0.2, arousal = 0.25, attachment_love = 0.15, threat_loss = -0.1 }
 traits = { perversion = 0.3, playfulness = 0.2, self_esteem = 0.05 }
+context = { "stake.sexual" = 0.1 }
 result_keys = ["ntr_arrange_encourage"]
 narrative_event = "interaction:reaction"
 
 [rule_packs.ntr.actions.ntr_leave]
 label = "回避、离开"
-executor = "wait_for_target"
+executor = "ntr_complete"
 base = 5
 threshold = 35
+when = "ntr.role.stakeholder == 1"
+targeting = { mode = "self" }
 dimensions = { threat_loss = 0.3, norm_conflict = 0.2, attachment_love = -0.2 }
 traits = { resolve = 0.1 }
 result_keys = ["ntr_leave"]
+narrative_event = "interaction:reaction"
+
+# ---------------- bonded（卷入第三方的一方） ----------------
+
+[rule_packs.ntr.actions.ntr_confess]
+label = "向伴侣坦白"
+executor = "ntr_disclose"
+outcome = { visibility = "present", perception = { difficulty = 20 }, reveals = { source_event = true } }
+base = 5
+threshold = 35
+when = "ntr.role.bonded == 1"
+targeting = { mode = "single", when = "ntr.pair.partner == 1" }
+dimensions = { norm_conflict = 0.35, attachment_love = 0.25, social_face = 0.15, threat_loss = 0.1 }
+traits = { resolve = 0.2, morality = 0.2 }
+context = { "stake.partner" = 0.15, "ntr.subject.violation" = 5 }
+result_keys = ["ntr_confessed"]
+narrative_event = "interaction:reaction"
+
+[rule_packs.ntr.actions.ntr_report]
+label = "主动告知、炫耀（寝取报告）"
+executor = "ntr_disclose"
+outcome = { visibility = "present", perception = { difficulty = 20 }, reveals = { source_event = true } }
+base = 0
+threshold = 40
+when = "(ntr.role.bonded == 1 || ntr.role.third == 1)"
+targeting = { mode = "single" }
+dimensions = { arousal = 0.3, social_face = 0.2, curiosity_opportunity = 0.2, threat_loss = -0.1 }
+traits = { playfulness = 0.25, perversion = 0.2, self_esteem = 0.1 }
+result_keys = ["ntr_reported"]
+narrative_event = "interaction:reaction"
+
+[rule_packs.ntr.actions.ntr_continue]
+label = "继续现有关系"
+executor = "ntr_complete"
+base = 10
+threshold = 30
+when = "ntr.role.bonded == 1"
+targeting = { mode = "single", when = "ntr.pair.involved == 1" }
+dimensions = { arousal = 0.3, curiosity_opportunity = 0.2, norm_conflict = -0.2 }
+traits = { perversion = 0.2, self_control = -0.1 }
+context = { "stake.sexual" = 0.15, "stake.romantic" = 0.1 }
+result_keys = ["ntr_continued"]
+narrative_event = "interaction:reaction"
+
+[rule_packs.ntr.actions.ntr_end]
+label = "结束现有关系"
+executor = "ntr_complete"
+base = 10
+threshold = 32
+when = "ntr.role.bonded == 1"
+targeting = { mode = "single", when = "ntr.pair.involved == 1" }
+dimensions = { norm_conflict = 0.3, threat_loss = 0.2, agency = 0.2, attachment_love = 0.1 }
+traits = { resolve = 0.2, self_control = 0.2 }
+result_keys = ["ntr_ended"]
+narrative_event = "interaction:reaction"
+
+# ---------------- third（第三方） ----------------
+
+[rule_packs.ntr.actions.ntr_pursue]
+label = "继续追求、接近"
+executor = "wait_for_target"
+base = 5
+threshold = 35
+when = "ntr.role.third == 1"
+targeting = { mode = "single", when = "ntr.pair.involved == 1" }
+dimensions = { arousal = 0.25, curiosity_opportunity = 0.2, attachment_love = 0.1 }
+traits = { perversion = 0.2, playfulness = 0.2 }
+context = { "stake.sexual" = 0.1 }
+result_keys = ["ntr_pursued"]
+narrative_event = "interaction:reaction"
+
+[rule_packs.ntr.actions.ntr_withdraw]
+label = "收手、退出"
+executor = "ntr_complete"
+base = 5
+threshold = 35
+when = "ntr.role.third == 1"
+targeting = { mode = "self" }
+dimensions = { threat_loss = 0.25, norm_conflict = 0.15, agency = 0.2 }
+traits = { resolve = 0.2, self_control = 0.15 }
+result_keys = ["ntr_withdrew"]
 narrative_event = "interaction:reaction"

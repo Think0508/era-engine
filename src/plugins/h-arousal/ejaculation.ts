@@ -18,18 +18,13 @@ import { narrativeLog } from '../../core/narrative-log'
 import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
 import { getDefinition } from '../../core/definition-registry'
 import { patchHState } from '../h-core/h-state'
-import { insertPositionToBodyCid } from '../h-core/settle/orgasm'
+import {
+  insertPositionToBodyCid, getBodyPartMaxVolume, getBodyPartShowerKeepRate, getAbsorbingBodyPartIds,
+} from '../h-core/body-part-catalog'
 import { removeCondom } from '../h-core/effects/body-item-effects'
 import { getHConfig } from '../h-core/load-config'
-import { BODY_PART_CID } from './body-parts'
 import { getEjaculationLimit, hasPenis, startRefractory } from './erection'
 import type { ArousalParams } from './types'
-
-// 身体部位最大容量(ml)——对齐 erArk config_body_part
-const BODY_PART_MAX_VOLUME: Record<number, number> = {
-  8: 200,   // 肛
-  15: 500,  // 胃/体内
-}
 
 /** 玩家实体——玩家 id 由 meta.toml player_character 决定，禁止硬编码 '0'/'player' */
 function getPlayerEntity(): any {
@@ -88,7 +83,7 @@ function setPenisSemenDirty(char: any, dirty: boolean): void {
 function recalcSemenLevel(char: any, positionId: number): void {
   if (!char.body_semen?.[positionId]) return
   const currentMl = char.body_semen[positionId][1] ?? 0
-  const maxVol = BODY_PART_MAX_VOLUME[positionId] ?? 100
+  const maxVol = getBodyPartMaxVolume(positionId)
   char.body_semen[positionId][2] = calcSemenLevel(currentMl, maxVol)
 }
 
@@ -334,10 +329,6 @@ export function registerEjaculationEffects(): void {
       const ch = entitySystem.get('character', id) as any
       if (!ch?.body_semen) continue
       if (partId !== undefined) {
-        // 注释：同时删除中文别名（如 阴道、后穴 等）
-        for (const [name, cid] of Object.entries(BODY_PART_CID)) {
-          if (cid === partId) delete ch.body_semen[name]
-        }
         delete ch.body_semen[partId]
       } else {
         ch.body_semen = {}
@@ -352,20 +343,20 @@ export function registerEjaculationEffects(): void {
   // - 保留后 <5ml 归零；等级用 calcSemenLevel 重算
   // - 其他 body_semen / cloth_semen / penis_dirty_dict / a_clean / enema_capacity 清零
   effectTypeRegistry.register('dirty_reset_in_shower', (_p: any, execCtx: any) => {
-    const keepRate: Record<number, number> = { 6: 0.2, 7: 0.7, 8: 0.3, 15: 1 }
     const seen = new Set<any>()
     const resetBodySemen = (container: any): void => {
       if (!container) return
       for (const [key, arr] of Object.entries(container) as [string, any][]) {
+        // 只保留数字 surface_id；旧存档的非数字别名键直接丢弃（不再解释别名）
+        const partId = Number(key)
+        if (!Number.isInteger(partId)) { delete container[key]; continue }
         if (!Array.isArray(arr) || seen.has(arr)) continue
         seen.add(arr)
-        const numericKey = Number(key)
-        const partId = Number.isFinite(numericKey) ? numericKey : BODY_PART_CID[key]
-        const rate = partId !== undefined ? keepRate[partId] : undefined
-        if (rate !== undefined) {
+        const rate = getBodyPartShowerKeepRate(partId)
+        if (rate > 0) {
           const kept = (arr[1] ?? 0) * rate
           arr[1] = kept < 5 ? 0 : kept
-          arr[2] = calcSemenLevel(arr[1], BODY_PART_MAX_VOLUME[partId] ?? 100)
+          arr[2] = calcSemenLevel(arr[1], getBodyPartMaxVolume(partId))
         } else {
           arr[1] = 0
           arr[2] = 0
@@ -496,7 +487,7 @@ function deductSemen(char: any, amount: number): void {
 // 注释：无意识期间射精部位记录（erArk ejaculation_panel.py:263-273——目标无意识
 // （unconscious_h>=1，含睡奸1/时停3/醉酒2/催眠4-7）时，射精部位追加进
 // dirty.body_semen_in_unconscious，醒来由 h-npc-ai settle_unconscious_semen_and_cloth
-// 触发专属口上（in_unconscious_cum_on_body_*）后清空。部位编号 = 引擎 BODY_PART_CID 体系
+// 触发专属口上（in_unconscious_cum_on_body_*）后清空。部位编号 = 部位目录 surface_id
 function recordUnconsciousSemen(targetChar: any, positionId: number): void {
   if (!targetChar) return
   if ((targetChar.sp_flag?.unconscious_h ?? 0) < 1) return
@@ -520,13 +511,6 @@ function trackSemen(char: any, positionId: number, amount: number): void {
     existing[3] = (existing[3] ?? 0) + amount
   } else {
     char.body_semen[positionId] = [0, amount, 0, amount]
-    // 注释：同时注册中文名别名（如 body_semen['阴道'] = body_semen[6]）
-    for (const [name, cid] of Object.entries(BODY_PART_CID)) {
-      if (cid === positionId) {
-        char.body_semen[name] = char.body_semen[positionId]
-        break
-      }
-    }
   }
   // 注释：等级用 erArk 百分位公式（含阈值 L1=1% L5=20%+每15%+1）
   recalcSemenLevel(char, positionId)
@@ -538,10 +522,10 @@ function trackSemen(char: any, positionId: number, amount: number): void {
  *  每 5 分钟 1ml 或当前量 1% 取较大值，剩余 <3ml 清零。 */
 export function absorbSemenOf(char: any, addTime: number = 10): void {
   if (!char?.body_semen) return
-  for (const partId of [8, 15]) {
+  for (const partId of getAbsorbingBodyPartIds()) {
     const currentMl = char.body_semen[partId]?.[1] ?? 0
     if (currentMl <= 0) continue
-    const maxVol = BODY_PART_MAX_VOLUME[partId] ?? 100
+    const maxVol = getBodyPartMaxVolume(partId)
     const hunger = char.base?.[ATTR.HUNGER] ?? 0
     const result = calcSemenAbsorb(currentMl, addTime, maxVol, hunger)
     if (!result) continue

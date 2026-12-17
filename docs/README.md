@@ -38,8 +38,11 @@
 | 事件评价系统（evaluation-system v4；EvaluationSubject 多对象 + 上下文提供者化） | [evaluation-system.md](evaluation-system.md) |
 | 响应状态系统（response-system 2.0：状态存储 + 状态规则服务 + response provider） | [response-system.md](response-system.md) |
 | 通用交互解析框架（时间驱动后台模拟/感知信念/内部行动；可调用 `evaluate`/`decide`/`execute`/`attempt`/`ingest` + schema v3 多默认层规则包） | [interaction-framework.md](interaction-framework.md) |
+| 通用情境感知编排（situation-awareness 1.0：活动源、进入地点观察、知识显示泄漏、自动感知编排） | [situation-awareness.md](situation-awareness.md) |
 | 亲密情境层（设计契约 + 核心实现：人数无关的角色化情境、焦点视角、角色相对上下文与按角色位行动） | [intimacy-situation.md](intimacy-situation.md) |
-| NTR 只读视图（ntr-system 4.0，stake/第三方卷入） | [ntr-system.md](ntr-system.md) |
+| NTR 领域模型（ntr-system 5.0：只读情境/长期报告 + 结构 context provider + 反应闭环；无存储） | [ntr-system.md](ntr-system.md) |
+| NTR 玩法内容现状与分组设计（内容/接线缺口、C0–C6 分组与完成定义） | [ntr-content-plan.md](ntr-content-plan.md) |
+| NTR 作者指南（角色卡/场景初始状态提示词） | [ntr-authoring.md](ntr-authoring.md) |
 | 跟随系统（follow-system）使用手册 | [follow-system.md](follow-system.md) |
 | npc-ai-system — NPC 行为系统使用手册 | [npc-ai-system.md](npc-ai-system.md) |
 | **世界与玩法系统** | |

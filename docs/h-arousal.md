@@ -128,7 +128,7 @@ h-arousal 只通过 body-shape 公共 API `getSnapshot` 读取，不拥有数值
 - **shoot 是唯一射精实现**（合并原 `eja_climax` / `eja_shoot` 的重复后处理）：精液量计算 → 部位/被射者 → 避孕套或精液追踪 → `h:shoot`（await）→ h_state 更新 → 精液扣减/首射标记 → 射精欲归零、兴奋度削减、不应期。
 - **射精部位**：优先被射者 `h_state.insert_position`（经 `insertPositionToBodyCid` 映射），无目标回退自己，再回退 6（阴道）。
 - **精液量公式**：基础 small/normal/strong = 10/20/50 × 随机 0.8–1.2；normal/strong 再 ×（忍耐次数+1），small 不乘；再乘榨精能力、每日首射 ×2、精力剂 ×2、积攒精液 ×2、浓厚精液 ×2，且不超过剩余精液；精液 ≤ 2ml 只流前列腺液、不走射精流程（也不进入忍耐判定）。
-- **体表精液**：`body_semen[部位id] = [0, 当前ml, 等级, 总ml]`，同时注册中文部位名别名；等级按 erArk 百分位阈值。肛/胃的吸收在 H 场景每次行动结束（`game:execution_end`）按行动耗时结算，时停冻结的角色跳过（不是全局每 5 分钟 tick）。
+- **体表精液**：`body_semen[surface_id] = [0, 当前ml, 等级, 总ml]`（只存数字键；部位定义/容量/淋浴保留/吸收见 h-core 的 `body-parts.toml`），等级按百分位阈值。可吸收部位在 H 场景每次行动结束（`game:execution_end`）按行动耗时结算，时停冻结的角色跳过（不是全局每 5 分钟 tick）。
 - **避孕套**：槽位 13 有效时精液记入 `h_state.condom_count` 并清槽（与 `take_condom_off` 共用 `removeCondom`）。
 - **事件**：`h:shoot` `{ character, target, amount, position, condom }`（await 后才返回）。
 - **睡眠**：每个角色睡醒时射精欲清零、`day_first_shoot_semen = true`（见 `docs/sleep-system.md`）。

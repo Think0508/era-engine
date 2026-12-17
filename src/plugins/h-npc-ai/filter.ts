@@ -21,11 +21,9 @@ import { getInstructions } from '../h-core/instruction-load'
 export const PART_TAGS = ['breast', 'clit', 'mouth', 'vagina', 'anus', 'urethra', 'womb', 'hand', 'penis', 'worship'] as const
 export const FLAG_TAGS = ['first-time', 'no-active', 'control'] as const
 
-// 注释：逆推部位 → 匹配的 part: tag（erArk part_id 0-7：0=N 乳/1=B 胸/2=C 阴蒂/
-// 4=V 阴道/5=A 肛门/6=U 尿道/7=W 子宫；3=阴茎强制排除）
-// 本引擎乳/胸合一（BODY_PART_CID 3=胸/乳房）→ 0 和 1 都映射 part:breast
+// 注释：逆推部位（部位目录 feel_id）→ 匹配的 part: tag
+// 1=胸部 2=阴蒂 4=阴道 5=后穴 6=尿道 7=子宫（3=阴茎强制排除；0=皮肤不参与）
 export const PART_ID_TO_TAGS: Record<number, string[]> = {
-  0: ['part:breast'],
   1: ['part:breast'],
   2: ['part:clit'],
   4: ['part:vagina'],

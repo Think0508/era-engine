@@ -1,0 +1,13 @@
+[meta]
+id = "h-scene-source"
+name = "H 场景活动源"
+version = "1.0.0"
+description = "H 领域适配：把 h:start/h:end 与隐藏/露出模式语义转换为通用位置可见性活动与带 locationId 的 h_scene 事件，交给 situation-awareness 做观察编排"
+dependencies = [
+  { plugin = "event-fact-system", version = "^2.0.0" },
+  { plugin = "situation-awareness", version = "^1.0.0" },
+]
+
+[data_dependencies]
+provides = ["h-scene-source:ready"]
+depends_on = ["situation-awareness:ready"]

@@ -1,0 +1,11 @@
+# ntr-system 领域定义（插件默认层；mod 可在 definitions/ntr.toml 覆盖/追加）
+# 本文件只描述「什么算卷入」，不定义 NTR 状态、进度或角色卡字段。
+schema_version = 1
+
+[involvement]
+# 事件 facets 命中任意一项 → 既成卷入（realized）
+realized_facets = ["sexual", "intimacy", "romantic", "affair", "infidelity"]
+# 事件 facets 命中任意一项且未命中 realized → 未成事试探（attempt）
+attempt_facets = ["flirt", "attempt"]
+# 持续涉及关系：bonded → third 的 active 显式角色命中任意一项 → 既成卷入（关系来源）
+roles = ["lover", "paramour", "fwb"]

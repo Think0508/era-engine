@@ -1,13 +1,13 @@
 // 注释：erArk 成长数据转换脚本——Juel.csv / AbilityUp.csv / TalentGain.csv → h-core 默认层 TOML
 // 用法：node scripts/convert-erark-growth.cjs
-// 输入：复刻攻略-猥亵-H系统专用/src/data/csv/ 下四个 CSV（含 Ability.csv 名称映射）
+// 输入：本地 erArk 蓝本 data/csv/ 下四个 CSV（含 Ability.csv 名称映射；蓝本不入库）
 // 输出：src/plugins/h-core/data/default/ 下 juels.toml / ability-upgrades.toml / talent-gains.toml
 // 生成结果提交入库；脚本本身可重复运行（幂等覆盖）
 
 const fs = require('fs')
 const path = require('path')
 
-const SRC = path.join(__dirname, '..', '复刻攻略-猥亵-H系统专用', 'src', 'data', 'csv')
+const SRC = path.join(__dirname, '..', '用来复刻的蓝本游戏 erArk 不要commit', 'data', 'csv')
 const OUT = path.join(__dirname, '..', 'src', 'plugins', 'h-core', 'data', 'default')
 
 // ═══ CSV 解析（erArk 格式：4 行元数据 + 空行 + 表名行 + 数据行）═══

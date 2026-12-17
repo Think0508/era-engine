@@ -19,7 +19,7 @@ import {
   serializeResponseStates,
   setResponseState,
 } from './state'
-import type { ResponseState, ResponseStateInput } from './types'
+import type { ResponseState, ResponseStateInput, ResponseStateValues } from './types'
 
 interface EvaluationApi {
   evaluate: (subject: EvaluationSubject) => EvaluationResult
@@ -61,7 +61,7 @@ export function onEnable(ctx: PluginContext): void {
   const evaluation = ctx.api.bindSync<EvaluationApi>('evaluation')
 
   ctx.api.register('response', {
-    deriveState: (raw: EvaluationSubject): ResponseState => {
+    deriveState: (raw: EvaluationSubject, overrides?: Partial<ResponseStateValues>): ResponseState => {
       const input = requireObject(raw, 'deriveState')
       requireId(input.characterId, 'deriveState', 'characterId')
       if (typeof input.situation !== 'object' || input.situation === null || Array.isArray(input.situation)) {
@@ -73,7 +73,7 @@ export function onEnable(ctx: PluginContext): void {
         throw new Error('response.deriveState: 评价未返回画像')
       }
       const profile = result.profiles.find(item => item.counterpartId !== null) ?? result.profiles[0]
-      const values = deriveResponseStateValues(profile, definitions.state)
+      const values = deriveResponseStateValues(profile, definitions.state, overrides)
       return {
         characterId: profile.characterId,
         targetId: profile.counterpartId,

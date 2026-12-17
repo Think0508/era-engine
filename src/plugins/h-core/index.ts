@@ -19,6 +19,7 @@ import type { CommandDef } from '../../core/command-registry'
 import { errorReporter } from '../../core/error-reporter'
 import { registerDefinitionLoader } from '../../core/definition-registry'
 import { loadHConfig, getHConfig } from './load-config'
+import { loadBodyParts } from './body-part-catalog'
 import { registerHPremises } from './premise/premise-h'
 import { registerTargetPremises } from './premise/premise-target'
 import { registerFallPremises, getFallLevel } from './premise/premise-fall'
@@ -32,7 +33,7 @@ import { calcTrust } from './settle/trust'
 import { calcJudge } from './settle/judge'
 import { settleOneState, clearStateWriteHooks } from './settle/state-settle'
 import {
-  addFavoriteScore, INSERT_POSITION_TO_PART_KEY, getFavoriteConfig,
+  addFavoriteScore, favoriteKeyFromInsertPosition, getFavoriteConfig,
   recordPartUseAndScore, getPositionDisplayName, getPartDisplayName,
   describeFavorites as describeFavoriteText,
 } from './settle/favorite'
@@ -123,6 +124,12 @@ export function onLoad(_ctx: PluginContext): void {
     owner: 'h-core',
     load: (raw) => loadHConfig(raw),
   })
+  // 注释：部位目录（单一来源）——身体表面/快感/插入位/容量等 facet 全在此
+  registerDefinitionLoader({
+    type: 'body_part',
+    owner: 'h-core',
+    load: (raw, _mod, modName) => loadBodyParts(raw, modName),
+  })
   // 注释：指令 + effect_blocks 定义（owner: h-core）——runtime-data 不再解析
   registerDefinitionLoader({
     type: 'instruction',
@@ -186,8 +193,8 @@ async function handleExecutionEnd(): Promise<void> {
       addFavoriteScore(partner, 'positions', String(pos))
     }
     const partCode = ch.h_state.insert_position
-    if (typeof partCode === 'number' && INSERT_POSITION_TO_PART_KEY[partCode]) {
-      const partKey = INSERT_POSITION_TO_PART_KEY[partCode]
+    const partKey = typeof partCode === 'number' ? favoriteKeyFromInsertPosition(partCode) : null
+    if (partKey) {
       const partNum = Number(partKey)
       // 统一走 recordPartUseAndScore：双方分数 +1 + h:part_use 事件（按性别取向记账）
       await recordPartUseAndScore(id, partnerId, partKey, partNum)

@@ -52,6 +52,36 @@ function defaultTrait() {
   }, 'test-mod')
 }
 
+function registerNtrStub(): void {
+  registerContextProvider('ntr', (request) => ({
+    'role.stakeholder': 1,
+    'role.bonded': 0,
+    'role.third': 0,
+    'involvement.realized': 1,
+    'involvement.attempt': 0,
+    'involvement.actorCount': 2,
+    'knowledge.level': 3,
+    'event.voluntary': 1,
+    'subject.violation': 0,
+    'subject.permitted': 0,
+    ...(request.otherId
+      ? {
+          'pair.bonded': 1,
+          'pair.third': 0,
+          'pair.partner': 1,
+          'pair.involved': 1,
+          'pair.agreement.exclusive': 1,
+          'pair.agreement.open': 0,
+          'pair.agreement.permission': 0,
+          'pair.violation': 0,
+          'pair.permitted': 0,
+          'pair.perceivedClaim': 0.3,
+          'pair.voluntary': 1,
+        }
+      : {}),
+  }))
+}
+
 function dims(overrides: Record<string, number> = {}): Record<string, number> {
   return {
     threat_loss: 20,
@@ -160,20 +190,22 @@ describe('interaction-system 域默认规则包（多默认层）与样例迁移
     expect(allActions).toEqual(expect.arrayContaining([
       'confront', 'gossip', 'offer_accept', 'offer_decline', 'offer_negotiate',
       'ntr_confront', 'ntr_confide', 'ntr_hide_deny', 'ntr_observe_probe', 'ntr_tease', 'ntr_arrange_encourage', 'ntr_leave',
+      'ntr_confess', 'ntr_report', 'ntr_continue', 'ntr_end', 'ntr_pursue', 'ntr_withdraw',
       'exposure_confront', 'exposure_spread', 'exposure_probe', 'exposure_tease', 'exposure_join',
       'threat_defy', 'threat_seek_help', 'threat_comply', 'leverage_comply', 'leverage_defy', 'leverage_expose',
       'deception_believe', 'deception_doubt', 'deception_verify',
     ]))
     expect(() => validateInteractionCrossReferences(defs, defaultEvaluation(), defaultTrait())).not.toThrow()
     const issues = validateInteractionRuntimeReferences(defs, {
-      hasExecutor: id => ['wait_for_target', 'share_information'].includes(id),
+      hasExecutor: id => ['wait_for_target', 'share_information', 'ntr_complete', 'ntr_disclose'].includes(id),
       narrativeEventIds: new Set(['interaction:reaction']),
-      hasContextProvider: id => ['stake', 'evidence', 'leverage', 'response'].includes(id),
+      hasContextProvider: id => ['stake', 'evidence', 'leverage', 'response', 'ntr'].includes(id),
       hasContextField: (provider, field) => {
         if (provider === 'stake') return ['romantic', 'sexual', 'partner', 'exclusiveExpectation', 'investment', 'confidence'].includes(field)
         if (provider === 'leverage') return ['total', 'proof', 'exposure', 'count', 'incomingTotal', 'incomingProof', 'incomingExposure', 'incomingCount'].includes(field)
         if (provider === 'evidence') return ['count', 'strength', 'exposure'].includes(field) || field.startsWith('kind.') || field.startsWith('proposition.')
         if (provider === 'response') return ['pain', 'comfort', 'arousal', 'acceptance', 'selfAwareness', 'externalDisplay'].includes(field)
+        if (provider === 'ntr') return true
         return false
       },
       hasFieldRange: (provider, field) => {
@@ -210,10 +242,11 @@ describe('interaction-system 域默认规则包（多默认层）与样例迁移
     expect(other.options.map(o => o.actionId).sort()).toEqual(['confront', 'gossip'])
   })
 
-  it('NTR 域默认包：facets 命中 ntr_* 行动并使用 stake provider 加权', () => {
+  it('NTR 域默认包：结构 context 门控 ntr_* 行动并使用 stake provider 加权', () => {
     registerContextProvider('stake', () => ({
       romantic: 80, sexual: 40, partner: 60, exclusiveExpectation: 30, investment: 50, confidence: 60,
     }))
+    registerNtrStub()
     const defs = loadAll()
     const event = eventFact({ facets: ['infidelity'] })
     const decision = decide(defs, event)
@@ -292,6 +325,7 @@ describe('interaction-system 域默认规则包（多默认层）与样例迁移
   })
 
   it('mod 层可覆盖域规则字段/新增行动；shame 样例已迁移为 schema v3', () => {
+    registerNtrStub()
     const defs = loadAll(`
 schema_version = 3
 [rule_packs.ntr.actions.ntr_confront]

@@ -23,17 +23,7 @@ import {
 } from './favorite'
 import { BAD_STATES, MENTAL_STATES } from './state'
 import { getHConfig } from '../load-config'
-
-// 部位状态ID → 属性名（attributes.toml 的 parameter 命名；erArk 22=兽部 未实现已移除）
-export const ORGASM_PART_ATTR: Record<number, string> = {
-  0: ATTR.SKIN, 1: ATTR.BREAST, 2: ATTR.CLITORIS, 3: ATTR.PENIS, 4: ATTR.VAGINA, 5: ATTR.ANUS,
-  6: ATTR.URETHRA, 7: ATTR.WOMB, 21: ATTR.THROAT, 23: ATTR.MIND,
-}
-
-// 属性名 → 部位状态ID（反向映射，供 settle_state/tech_adjust 累积快感变化用）
-export const ORGASM_ATTR_TO_PART: Record<string, number> = Object.fromEntries(
-  Object.entries(ORGASM_PART_ATTR).map(([id, name]) => [name, Number(id)]),
-)
+import { resolveBodyPart } from '../body-part-catalog'
 
 /**
  * 累积本次指令的快感变化量到 h_state.pending_orgasm_feel
@@ -46,12 +36,9 @@ export function accumulateOrgasmFeel(char: any, partId: number, delta: number): 
   char.h_state.pending_orgasm_feel[partId] = (char.h_state.pending_orgasm_feel[partId] ?? 0) + delta
 }
 
-// 部位属性名 → 感度能力名（tech_adjust 查目标感度等级用）
-// erArk：feel_ability_id = state_id（0=皮肤感度…23=心理感度102）
-export const PART_ABILITY: Record<string, string> = {
-  [ATTR.SKIN]: '皮肤感度', [ATTR.BREAST]: '胸部感度', [ATTR.CLITORIS]: '阴蒂感度', [ATTR.VAGINA]: '阴道感度',
-  [ATTR.ANUS]: '后穴感度', [ATTR.URETHRA]: '尿道感度', [ATTR.WOMB]: '子宫感度', [ATTR.THROAT]: '口喉感度',
-  [ATTR.MIND]: '心理感度', [ATTR.PENIS]: '阴茎感度',
+// 部位属性名 → 感度能力名（tech_adjust 查目标感度等级用）——来自部位目录
+export function getPartAbility(part: string): string | undefined {
+  return resolveBodyPart(part)?.sensitivity
 }
 
 // 快感状态附加修正（erArk chara_feel_state_adjust，common_default.py:300-347）
@@ -153,7 +140,7 @@ function settleInnerMind(
   const converted = Math.floor(Math.max(0, innerAdjust) * innerBase * innerContinuous)
   if (converted > 0) {
     applyStateChange(ctx, ch, id, ATTR.MIND, converted)
-    const partId = ORGASM_ATTR_TO_PART[ATTR.MIND]
+    const partId = resolveBodyPart(ATTR.MIND)?.feelId
     if (partId !== undefined) accumulateOrgasmFeel(ch, partId, converted)
   }
 }
@@ -212,15 +199,15 @@ export function settleOneState(
   const tbl = hc.ability_lv_adjust ?? [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.4, 2.8, 3.2, 4.0]
   const base = timeCost + baseValue
   // 确定使用哪个能力等级——优先显式 ability_level（erArk 参数），
-  // 其次查 hConfig.state_ability 映射，快感状态 → 部位感度能力（PART_ABILITY），最后兜底 state 同名
+  // 其次查 hConfig.state_ability 映射，快感状态 → 部位感度能力（部位目录 sensitivity），最后兜底 state 同名
   const stateAbility = (hc.state_ability as Record<string, string>) ?? {}
-  const feelAbility = PART_ABILITY[state]
+  const feelAbility = getPartAbility(state)
   const abilityKey = abilityKeyOverride ?? stateAbility[state] ?? feelAbility ?? state
   // 无意识/时停门控 per-id（erArk common_default.py:196-208）——心智状态与心理快感不结算
   // 睡眠/无意识系统未实装（L1.7），目前仅时停可判（sp_flag.unconscious_h===3）
   const isMental = MENTAL_STATES.has(state)
   const isBad = BAD_STATES.has(state)
-  const isFeelState = ORGASM_ATTR_TO_PART[state] !== undefined
+  const isFeelState = resolveBodyPart(state)?.feelId !== undefined
   // 死亡 → 不结算（erArk common_default.py:180-181）
   if (ch?.dead) return
   if (ch?.sp_flag?.unconscious_h === 3 && (isMental || state === ATTR.MIND)) return
@@ -281,7 +268,7 @@ export function settleOneState(
     const finalDelta = typeof beforeRaw === 'number' && typeof afterRaw === 'number' ? afterRaw - beforeRaw : fv
     notifyStateWrite(ch, state, finalDelta)
     // 部位快感变化量 → 二段结算累积（extra 高潮用，对齐 erArk change_data.status_data）
-    const partId = ORGASM_ATTR_TO_PART[state]
+    const partId = resolveBodyPart(state)?.feelId
     if (partId !== undefined) accumulateOrgasmFeel(ch, partId, fv)
     // 注释：射精欲积累已移出本管线——对齐 erArk 二段结算 ADD_SMALL_P_FEEL
     // （Second_effect.py:657-679：每次 P 部位快感产生时 eja_point += 100 + int(eja_point×0.4)），

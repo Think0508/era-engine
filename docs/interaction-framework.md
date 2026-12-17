@@ -93,13 +93,13 @@
   - `[rule_packs.<id>]`：`label?`、`situations`（非空，五类联合数组）、`match?`（`kinds / facets_all / facets_any / intents（任一 actor）/ roles（任一 actor）/ claim_truths` AND）、`when?`、`enabled?`、`actions`（非空）。命中包的行动按声明顺序取并集；行动 id 全局唯一。
   - 行动：`label? / executor / base? / threshold? / enabled? / when? / targeting? / outcome? / dimensions? / traits? / context? / considerations? / modifiers? / result_keys? / narrative_event?`。
     - `targeting = { mode: self|single|all, aggregate?: max|mean|min|sum, when? }`（aggregate 仅 mode=all；默认 mode single）。
-    - `outcome = { kind?, facets?, visibility?: private|present|public|secret, perception?: { difficulty? }, payload?, results? }`；默认 kind `action`、facets `['action', <actionId>]`、visibility `private`、difficulty 50；`present` 用行动者同地点他人作为 witnessed 候选，`public` 同地点候选可感知，`private/secret` 不触发 outcome 感知回环。
+    - `outcome = { kind?, facets?, visibility?: private|present|public|secret, perception?: { difficulty? }, payload?, results?, reveals?: { source_event?: boolean } }`；默认 kind `action`、facets `['action', <actionId>]`、visibility `private`、difficulty 50；`present` 用行动者同地点他人作为 witnessed 候选，`public` 同地点候选可感知，`private/secret` 不触发 outcome 感知回环。`reveals.source_event = true`（TOML：`reveals = { source_event = true }`）表示行动被感知时向观察者揭示“行动者知道源事件”：kernel 经 `proposition-system/meta.ts` 写入元知识 `knowledge:<actor>:event:<sourceEventId>`（`believe/inference`，source=行动事实 id），不再硬编码具体 action id。
     - `considerations` 无显式 `range` 取字段元数据（`situation.*` 数值字段按 event-fact 目录；`dim.*` 0..100；provider 字段需声明 min/max；动态 `situation.payload.*` 等需显式 range）。
     - `result_keys` 非空去重；`narrative_event` 默认 `interaction:reaction`。
   - 三层校验：loader 结构/格式/`when` 语法（错误前缀 `interaction.toml:`）→ post-definition 跨定义（dim/trait/situation 字段/source 引用）→ `game:plugins_loaded` 运行期引用（executor 已注册、narrative 事件已声明（narrative 未启用时跳过）、context provider/字段存在、considerations 归一化范围；经 `errorReporter` 报错）。
   - 默认数据：
     - `interaction-system`：`default`（`confront` / `gossip`）与通用 `offer`（`offer_accept / offer_decline / offer_negotiate`）；
-    - `ntr-system`：`ntr`（`ntr_confront / ntr_confide / ntr_hide_deny / ntr_observe_probe / ntr_tease / ntr_arrange_encourage / ntr_leave`）；
+    - `ntr-system`：`ntr`（stakeholder：`ntr_confront / ntr_confide / ntr_hide_deny / ntr_observe_probe / ntr_tease / ntr_arrange_encourage / ntr_leave`；bonded：`ntr_confess / ntr_report / ntr_continue / ntr_end`；third：`ntr_pursue / ntr_report / ntr_withdraw`；按 `ntr.role.*` / `ntr.pair.*` 结构 context 门控，执行器 `ntr_complete / ntr_disclose`）；
     - `h-exposure`：`exposure`（`exposure_confront / exposure_spread / exposure_probe / exposure_tease / exposure_join`）；
     - `evidence-system`：`threat`（`threat_defy / threat_seek_help / threat_comply`）、`leverage`（`leverage_comply / leverage_defy / leverage_expose`）、`deception`（`deception_believe / deception_doubt / deception_verify`）；
     - `data/samples/shame.toml` 保留为 v3 样例（不随默认加载）。

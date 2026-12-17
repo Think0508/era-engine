@@ -21,23 +21,22 @@ import { filterInstructions, partTagsOfPartId } from './filter'
 import { ATTR } from '../../core/entity-utils'
 
 // 注释：部位权重映射——经验权重 1 + 性技能力权重 10（erArk evaluate_npc_body_part_prefs）
-// 性技能力映射为近似（erArk config_ability 表未随提取目录提供，见 复刻攻略/README）：
-//   乳/胸 ← 胸技；阴蒂/尿道 ← 指技；阴道/子宫 ← 膣技；肛门 ← 肛技
-// 部位经验（char.experience[0..7]，erArk 原 id）权重 1——精确
+// 键 = 部位目录 feel_id（与 experience 0-7 同一编号）：
+//   胸部 ← 胸技；阴蒂/尿道 ← 指技；阴道/子宫 ← 膣技；后穴 ← 肛技
 export const PART_TECHNIQUE: Record<number, string> = {
-  0: '胸技', 1: '胸技', 2: '指技',
+  1: '胸技', 2: '指技',
   4: '膣技', 5: '肛技', 6: '指技', 7: '膣技',
 }
 
 import { weightedRandom } from '../../utils/weighted-random'
 
 // 注释：部位喜好加权随机（erArk :390-458）
-// 部位 0-7（0=乳 1=胸 2=阴蒂 3=阴茎(强制排除) 4=阴道 5=肛门 6=尿道 7=子宫）
+// feel_id：1=胸部 2=阴蒂 4=阴道 5=后穴 6=尿道 7=子宫（3=阴茎强制排除；0=皮肤不参与）
 // 权重 = 1 + 部位经验 + 对应性技能力等级×10
 export function evaluateBodyPartPrefs(charId: string): number {
   const char = entitySystem.get('character', charId) as any
   if (!char) return 0
-  const partIds = [0, 1, 2, 4, 5, 6, 7]
+  const partIds = [1, 2, 4, 5, 6, 7]
   const weights: number[] = []
   for (const partId of partIds) {
     let w = 1

@@ -46,7 +46,7 @@ function getConfinementTag(char: any): { text: string; cls: string } | null {
   return null
 }
 
-// 注释：时停状态标记（复刻攻略-09 §6——时停中全场角色标签变「时停」；erArk <停>
+// 注释：时停状态标记（时停中全场角色标签变「时停」；erArk <停>
 // 浅天蓝标记，character_info_head.py:270-279。unconscious_h==3 = 时停冻结
 // （h-time-stop 全图覆写），读实体字段直判，不依赖插件 API）
 function getTimeStopTag(char: any): boolean {

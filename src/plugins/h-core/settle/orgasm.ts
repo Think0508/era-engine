@@ -14,12 +14,10 @@
 //      ——erArk candidate = 自己累计 + 本次全部部位高潮数，crossed = 本次高潮部位数
 //
 // 机制：每次 H 内指令执行后，对 H 中角色自动检测各部位快感等级变化 → 触发对应部位绝顶
-// 部位状态ID（CharacterState.csv cid，type=0 的快感属性）：
-//   0=皮肤(s) 1=胸部(b) 2=阴蒂(c) 3=阴茎(p,射精槽跳过) 4=阴道(v) 5=肛肠(a)
-//   6=尿道(u) 7=子宫(w) 21=口喉(m) 23=心理(h)
-// 注：erArk 的 22=兽部(f) 未实现已移除（全砍决策：无属性/无感度/遇兽部 warning）；
-//     尿道(u) 引擎泛化支持（方案A：默认数据无感度能力/无指令 → 游戏内不可见，mod 可加）
-//     5=肛肠(a) 在我们引擎中属性名为"后穴"
+// 部位 feel_id 与属性/感度/经验 id 全部来自 h-core 部位目录
+// （data/default/body-parts.toml；单一来源，不在代码里另写表）：
+//   0=皮肤 1=胸部 2=阴蒂 3=阴茎（射精槽跳过）4=阴道 5=后穴 6=尿道 7=子宫 21=口喉 23=心理
+// 注：尿道默认数据不定义感度能力/无指令（ADR-0004），mod 可通过部位目录与 abilities 启用。
 // 2026-08-08 追加：尿道绝顶特有附加（u_orgasm_to_pee 漏尿，Second_effect.py:3126）→ TODO：
 //   依赖排尿系统未实装（同 spec §5.3 处理）；尿道绝顶的通用附加（润滑/体力/气力/欲情/快乐）
 //   走 ORGASM_SIDE_EFFECTS 自动生效
@@ -28,45 +26,12 @@ import { getEntityAttr, ATTR } from '../../../core/entity-utils'
 import { entitySystem } from '../../../core/entity-system'
 import { gameContext, isPlayerChar } from '../../../core/game-context'
 import { getContinuousAdjust } from '../../../core/command-executor'
-import { settleOneState, ORGASM_PART_ATTR, applyStateChange } from './state-settle'
+import { settleOneState, applyStateChange } from './state-settle'
 import { calcHpMpChange, type HpMpInput } from './hp-mp'
 import { getEja, addEja, getEjaLimit } from './eja'
+import { getBodyPartByFeelId, getFeelParts } from '../body-part-catalog'
 
-// 部位状态ID → 属性名（与 state-settle 同源；外部兼容导出）
-export { ORGASM_PART_ATTR, ORGASM_ATTR_TO_PART, accumulateOrgasmFeel } from './state-settle'
-
-// 注释：插入位置 → 射精部位 body_part cid（erArk 射精部位由 UI 面板选择；
-// 我们无射精面板，默认射在当前插入部位。insert_position: -1=无 0=V 1=A 2=U 3=W 4=M）
-// body_part cid: 2=口 6=阴道 7=子宫 8=肛 10=尿道 15=胃
-export function insertPositionToBodyCid(insertPosition: number): number {
-  const map: Record<number, number> = {
-    0: 6,  // V → 阴道
-    1: 8,  // A → 肛
-    2: 10, // U → 尿道
-    3: 7,  // W → 子宫
-    4: 2,  // M → 口
-    // wait_upon 侍奉位（BodyPart.csv cid；发/腋已删）
-    6: 1,  // 脸 → 脸部
-    7: 3,  // 胸 → 胸部
-    9: 5,  // 手 → 手部
-    10: 10, // 腿 → 腿部
-    11: 11, // 足 → 脚部
-    12: 15, // 深喉 → 胃部（吞精结算位置）
-  }
-  return map[insertPosition] ?? 6
-}
-
-// 部位 → 感度能力名（强绝顶/超强绝顶需要对应感度等级）
-export const ORGASM_PART_SENSITIVITY: Record<number, string> = {
-  0: '皮肤感度', 1: '胸部感度', 2: '阴蒂感度', 3: '阴茎感度', 4: '阴道感度',
-  5: '后穴感度', 6: '尿道感度', 7: '子宫感度', 21: '口喉感度', 23: '心理感度',
-}
-
-// erArk part_dict：部位状态ID → 二段行为前缀
-const PART_PREFIX: Record<number, string> = {
-  0: 's', 1: 'b', 2: 'c', 3: 'p', 4: 'v', 5: 'a', 6: 'u', 7: 'w',
-  21: 'm', 23: 'h',
-}
+export { accumulateOrgasmFeel } from './state-settle'
 
 // 状态等级阈值（Character_State_Level.csv：0→100, 1→500, ... 10→100000）
 const STATUS_LEVEL_THRESHOLDS = [0, 100, 500, 1000, 2500, 6000, 12000, 30000, 50000, 75000, 100000]
@@ -339,7 +304,8 @@ export function settleOrgasm(
 
   // 注释：本次有高潮的部位列表（寸止判定用——erArk candidate 含全部部位、crossed 取全部数）
   const workingParts: number[] = []
-  for (const partId of Object.keys(PART_PREFIX).map(Number)) {
+  for (const feelPart of getFeelParts()) {
+    const partId = feelPart.feelId as number
     if (partId === 3) continue
     const n = normalOrgasm[partId] ?? 0
     const e = extraOrgasm[partId] ?? 0
@@ -378,7 +344,8 @@ export function settleOrgasm(
     }
   }
 
-  for (const partId of Object.keys(PART_PREFIX).map(Number)) {
+  for (const feelPart of getFeelParts()) {
+    const partId = feelPart.feelId as number
     const orgasm = partId
     if (orgasm === 3) continue // 跳过射精槽
 
@@ -424,16 +391,13 @@ export function settleOrgasm(
     //     原 id 照加）
     // 2026-08-08 修复：原只写 orgasm_count，绝顶经验从无写入 → h-mark 快乐/无觉刻印累计分支与
     // talk-common 绝顶经验条件静默失效
-    const PART_EXP_ID: Record<number, number> = {
-      0: 10, 1: 11, 2: 12, 4: 14, 5: 15, 6: 16, 7: 17, 21: 156, 23: 158,
-    }
     const recordOrgasmCount = (): void => {
       if (!hs.orgasm_count) hs.orgasm_count = {}
       if (!hs.orgasm_count[orgasm]) hs.orgasm_count[orgasm] = [0, 0]
       hs.orgasm_count[orgasm][0] = (hs.orgasm_count[orgasm][0] ?? 0) + 1
       hs.orgasm_count[orgasm][1] = (hs.orgasm_count[orgasm][1] ?? 0) + 1
       if (!char.experience) char.experience = {}
-      const partExpId = PART_EXP_ID[orgasm]
+      const partExpId = getBodyPartByFeelId(orgasm)?.expId
       const unconscious = (char.sp_flag?.unconscious_h ?? 0) >= 1 || !!hs.time_stop_release
       if (partExpId !== undefined) {
         char.experience[String(partExpId)] = (char.experience[String(partExpId)] ?? 0) + 1
@@ -454,7 +418,7 @@ export function settleOrgasm(
 
       // 强绝顶需要该部位感度 ≥ 3 级
       if (degree >= 2) {
-        const sensName = ORGASM_PART_SENSITIVITY[orgasm]
+        const sensName = getBodyPartByFeelId(orgasm)?.sensitivity
         const sensLv = sensName ? getSensitivityLevel(char, sensName) : 0
         if (sensLv < 3) degree = 1
       }
@@ -474,7 +438,7 @@ export function settleOrgasm(
     // 解放状态且次数 ≥ 3 → 超强绝顶（erArk：感度 < 6 → 降为强）
     if (releaseFlag && climaxCount >= 3) {
       let degree = 3
-      const sensName = ORGASM_PART_SENSITIVITY[orgasm]
+      const sensName = getBodyPartByFeelId(orgasm)?.sensitivity
       const sensLv = sensName ? getSensitivityLevel(char, sensName) : 0
       if (sensLv < 6) degree = 2
       result.orgasms.push({
@@ -599,9 +563,10 @@ export async function orgasmJudge(charId: string, opts?: OrgasmSettleOptions): P
   const extraOrgasm: Record<number, number> = {}
   const unCountOrgasm: Record<number, number> = {}
 
-  for (const partId of Object.keys(PART_PREFIX).map(Number)) {
+  for (const feelPart of getFeelParts()) {
+    const partId = feelPart.feelId as number
     if (partId === 3) continue
-    const attrName = ORGASM_PART_ATTR[partId]
+    const attrName = getBodyPartByFeelId(partId)?.feelAttr
     if (!attrName) continue
 
     const nowLevel = getStatusLevel(getEntityAttr(char, attrName))

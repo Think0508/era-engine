@@ -13,7 +13,7 @@ import { apiSystem } from '../../../core/api'
 import { errorReporter } from '../../../core/error-reporter'
 import { getContinuousAdjust } from '../../../core/command-executor'
 import { getEntityAttr, ATTR } from '../../../core/entity-utils'
-import { settleOneState, PART_ABILITY } from './state-settle'
+import { settleOneState, getPartAbility } from './state-settle'
 import { getStatusLevel } from './orgasm'
 import { getHConfig } from '../load-config'
 
@@ -188,7 +188,7 @@ export async function runFeelBySex(execCtx: any, part: string): Promise<boolean>
     // 快感（sqrt(目标感度 × 发起者技巧)，base=50）
     settleOneState(execCtx, target, id, part, 50, tc, null, null, isGroupSex, continuous, false, true, extraAdjust, techLv)
     // 欲情（目标部位感度系数；A/后穴 extra 只用 size_adjust——erArk :8552）
-    const sensLv = getAbilityLv(target, PART_ABILITY[part] ?? part)
+    const sensLv = getAbilityLv(target, getPartAbility(part) ?? part)
     const lustExtra = part === ATTR.ANUS ? sizeAdjust : extraAdjust
     settleOneState(execCtx, target, id, ATTR.AROUSAL, 50, tc, sensLv, null, isGroupSex, continuous, false, true, lustExtra)
   }

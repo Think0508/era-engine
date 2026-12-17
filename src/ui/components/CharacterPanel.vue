@@ -206,7 +206,7 @@ const isFollowing = computed(() => {
   return (ch?.sp_flag?.is_follow ?? 0) !== 0
 })
 
-// 注释：时停标记（复刻攻略-09 §6——时停中全场角色标签变「时停」；
+// 注释：时停标记（时停中全场角色标签变「时停」；
 // unconscious_h==3 = 时停冻结，h-time-stop 全图覆写，读实体字段直判）
 const isTimeStopped = computed(() => {
   const ch = character.value as any

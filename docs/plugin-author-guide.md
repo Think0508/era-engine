@@ -319,7 +319,7 @@ ctx.api.call('relationship', 'resetToInitial')                            // →
 ctx.api.call('stake', 'get', charId, targetId) // → StakeProfile
 ```
 
-- `StakeProfile`：`romantic / sexual / partner / exclusiveExpectation / investment / confidence / evidence / roles`。
+- `StakeProfile`：`romantic / sexual / partner / exclusiveExpectation / investment / confidence / evidence / roles`。`exclusiveExpectation` 是 subject 自己的主观排他/优先期待（perceived claim），不等于共同 `agreement`（约定由 NTR 领域直接消费）。
 - 由 `relationship.get` 的四轴与 active 显式角色、以及 `stake.toml` 的角色语义推导；不存储、不写关系。
 - 性取向因子：读取 `trait.get(charId, 'same_sex_orientation')` 与双方 `character.getSex`；`trait.get` 返回 `null`（无 canonical 属性且未绑定）或性别未知 → 因子 100，同性 → 取向值，异性 → `100 - 取向值`。因子只缩放好感/情欲推导的 base，显式角色下限不受缩放；`evidence` 在因子 < 100 时追加 `orientation:<因子>`。见 `docs/trait-system.md`。
 - `stake-system` 仅消费关系系统的四轴/显式角色与性别/性取向；同时在 `onEnable` 向 core `context-registry` 注册 `stake` 上下文提供者（数值字段 `romantic/sexual/partner/exclusiveExpectation/investment/confidence`），供评价规则的 `context = { "stake.partner" = ... }` 使用；评价系统不硬依赖 stake。
@@ -411,14 +411,14 @@ ctx.api.call('evaluation', 'evaluate', subject) // → EvaluationResult
 #### response — 响应状态（response-system 2.0）
 
 ```typescript
-ctx.api.call('response', 'deriveState', subject)              // → ResponseState（不写 store）
+ctx.api.call('response', 'deriveState', subject, overrides?)  // → ResponseState（不写 store）
 ctx.api.call('response', 'setState', input)                   // → ResponseState
 ctx.api.call('response', 'getState', characterId, targetId?)  // → ResponseState | null
 ctx.api.call('response', 'listStates', characterId?)          // → ResponseState[]
 ```
 
 - **不再提供** `getOptions` / `choose`、行动家族或行动写入；`response.toml` 只保留 `[state]`（旧 `families` 明确报迁移错误）；原 6 行动家族已迁入 `ntr-system` 域规则包。
-- `deriveState(subject: EvaluationSubject)`：调用 `evaluation.evaluate(subject)` 取首个非 null counterpart 画像（否则第一个）按 `[state]` 推导 `pain/comfort/arousal`（`clamp(round(Σ weight×dim),0,100)`）与 `acceptance`（`comfort-pain` 对照 encourage/accept/endure 阈值，默认 50/20/-10），默认 `selfAwareness=unknown`、`externalDisplay=unspoken`；返回 `{ characterId, targetId, sourceEventId, ...values }`；不写 store。
+- `deriveState(subject: EvaluationSubject, overrides?: Partial<ResponseStateValues>)`：调用 `evaluation.evaluate(subject)` 取首个非 null counterpart 画像（否则第一个）按 `[state]` 推导 `pain/comfort/arousal`（`clamp(round(Σ weight×dim),0,100)`）与 `acceptance`（`comfort-pain` 对照 encourage/accept/endure 阈值，默认 50/20/-10），默认 `selfAwareness=unknown`、`externalDisplay=unspoken`；`overrides` 可覆盖任意状态值键（校验失败抛 `response: 状态覆盖 ...`）；返回 `{ characterId, targetId, sourceEventId, ...values }`；不写 store。
 - `setState/getState/listStates`：按 `(characterId,targetId)` 存取、校验与深拷贝（错误前缀 `response:` / `response.getState:` / `response.listStates:`）。
 - 上下文提供者 `response`：字段 `pain/comfort/arousal`（0..100）、`acceptance`（0..3：oppose/endure/accept/encourage）、`selfAwareness`（0..2：unknown/recognized/denied）、`externalDisplay`（0..3：unspoken/hint/deny/state），带字段元数据与 `resolveField` 按 `(subject,other)` 读状态；无状态返回 null/缺失。
 - 存档 provider `response-system` `{ states }`；resettable `plugin:response-system`；依赖仅 `evaluation-system`。完整说明见 `docs/response-system.md`。
@@ -452,12 +452,30 @@ ctx.api.call('interaction', 'registerExecutor', id, executor) // → void
 - **结果事实与回环**：`outcome = { kind?, facets?, visibility?: private|present|public|secret, perception?: { difficulty? }, payload?, results? }`；结果事实 actors = actor + targets、perception 由 outcome 派生、payload/results 合并、causality 从源事件派生、occurredAt=now；outcome 可感知（present/public）时对候选观察者 `perceiveEvent` → 写信念/结构化主张信念 → 排期后续待办。循环防护：`MAX_CAUSAL_DEPTH=3`、`MAX_CAUSAL_CHAIN=8`、`REACTION_COOLDOWN_MINUTES=10` 与同角色待办去重。
 - **规则包 schema v3 多默认层**：加载顺序 `interaction-system/data/default/interaction.toml` → 域插件 `data/default/interaction.toml`（按路径排序）→ `mods/<mod>/definitions/interaction.toml`；每层必须 `schema_version = 3`（v1/v2 报迁移错误）；跨默认层规则包/行动 id 冲突报错；mod 深合并覆盖（数组替换、`null` 删除）并可新增。
   - `[rule_packs.<id>]`：`label? / situations（非空五类数组）/ match?（kinds/facets_all/facets_any/intents/roles/claim_truths）/ when? / enabled? / actions`。
-  - 行动：`label? / executor / base? / threshold? / enabled? / when? / targeting? / outcome? / dimensions? / traits? / context? / considerations? / modifiers? / result_keys? / narrative_event?`；considerations 无 range 取字段元数据（`situation.*` 新目录、`dim.*`、provider 字段 min/max；动态 `payload.*` 等需显式 range）。
+  - 行动：`label? / executor / base? / threshold? / enabled? / when? / targeting? / outcome? / dimensions? / traits? / context? / considerations? / modifiers? / result_keys? / narrative_event?`；considerations 无 range 取字段元数据（`situation.*` 新目录、`dim.*`、provider 字段 min/max；动态 `payload.*` 等需显式 range）。`outcome` 支持 `kind/facets/visibility/perception/payload/results/reveals`；`reveals = { source_event = true }` 表示行动被感知时向观察者揭示“行动者知道源事件”（由 kernel 写通用元知识）。
   - 三层校验：loader（`interaction.toml:` 前缀）→ post-definition（dim/trait/新 situation 字段/source）→ `game:plugins_loaded` 运行期引用（executor/narrative 事件/provider 字段/范围；经 `errorReporter`）。
-  - 默认数据：`interaction-system` default(confront/gossip)+offer(`offer_accept/offer_decline/offer_negotiate`)；`ntr-system` `ntr_*`（含原 6 行动家族）；`h-exposure` `exposure_*`；`evidence-system` `threat_*/leverage_*/deception_*`；`data/samples/shame.toml` 为保留的 v3 样例。
-- **执行器契约**：`context = { actionId, rule, pending, actorId, targetIds, primaryTargetId, sourceEvent, situation, profile, targetProfiles, now, services }`；返回 `{status:'wait'}` / `{status:'cancel'}` / `{status:'done', targetIds?, summary?, results?, payload?, narrate?, narrativeParams?}`；内置 `wait_for_target`（等待全部目标同地点）/ `share_information`（告知并排期）；自定义执行器经 `registerExecutor` 注册。
+  - 默认数据：`interaction-system` default(confront/gossip)+offer(`offer_accept/offer_decline/offer_negotiate`)；`ntr-system` `ntr_*`（stakeholder/bonded/third 角色门控）；`h-exposure` `exposure_*`；`evidence-system` `threat_*/leverage_*/deception_*`；`data/samples/shame.toml` 为保留的 v3 样例。
+- **执行器契约**：`context = { actionId, rule, pending, actorId, targetIds, primaryTargetId, sourceEvent, situation, profile, targetProfiles, now, services }`；返回 `{status:'wait'}` / `{status:'cancel'}` / `{status:'done', targetIds?, summary?, results?, payload?, narrate?, narrativeParams?}`；内置 `wait_for_target`（等待全部目标同地点）/ `share_information`（告知并排期）；`ntr-system` 注册领域执行器 `ntr_complete`（立即完成自我行动）/ `ntr_disclose`（定向告知 `targetIds` 并排期反应）；自定义执行器经 `registerExecutor` 注册。
 - **待办与驱动**：`PendingReaction = { id, characterId, sourceEventId, targetIds, situationType, dueAt, reactionDelayMinutes, actionId, rootEventId, causalDepth, createdAt, contextValues? }`；监听 `game:time_advanced`（priority 100）与 `location:enter`，按 `dueAt+id` 排序处理；单条异常上报隔离；存档 provider `interaction-system` `{ pending }`；resettable `plugin:interaction-system`。
 - 依赖：`event-fact-system ^2` / `observation-system ^2` / `proposition-system ^2` / `evaluation-system ^4` / `trait-system ^1`；`narrative` 与 `talents` 为软依赖。完整架构与 trace 说明见 `docs/interaction-framework.md` 与 ADR-0040/0041/0042。
+
+#### situation-awareness — 通用情境感知编排（situation-awareness 1.0）
+
+```typescript
+ctx.api.call('situation-awareness', 'registerActivitySource', source)          // → boolean
+ctx.api.call('situation-awareness', 'observeEventAtLocation', eventId, locationId, excludeIds?) // → string[]
+ctx.api.call('situation-awareness', 'observeActivityForObserver', eventId, observerId) // → void
+ctx.api.call('situation-awareness', 'runKnowledgeDisplayPass')                 // → void
+```
+
+- 通用自动感知/知识传播编排层（不依赖 H/NTR）：
+  - `registerActivitySource({ id, listActiveAtLocation(locationId) => [{ eventId, locationId }] })`：领域活动源只读查询，不复制领域状态；
+  - `observeEventAtLocation`：让同地点非参与者/非排除/非离线角色经 `interaction.ingest` 观察事件（`observation.perceiveEvent` 观察力 vs 难度）；`observeActivityForObserver` 指定单个观察者；
+  - 自动监听：`location:enter`（priority 200，玩家进入者）与 `npc:arrived` 查询活动源并观察进行中活动；`game:time_advanced`（priority 200）和进入地点时运行 `runKnowledgeDisplayPass`；
+  - 知识显示/泄漏：对 `event:<id>` 已知情者 A，同地点观察者经 `observation.perceiveCue` 察觉其神态；难度 `clamp(30,95,70+round((self_control-50)*0.5))`；元命题 id `knowledge:<A>:event:<id>`（`proposition-system/meta.ts`：category `meta.knowledge`、truth `true`、显式二层）。
+- 公开行动揭示知识归 `interaction`：`outcome.reveals = { source_event = true }`（TOML 内 `reveals = { source_event = true }`）→ 观察者感知行动事实后自动得到“行动者知道源事件”的元知识（`believe/inference`）。
+- H 领域适配器 `h-scene-source`：`h:start` 写带顶层 `locationId` 的 `h_scene`（difficulty 非隐藏 30/隐奸 80；target intent 由 `sp_flag.unconscious_h/sleeping` 推断）并调用 `observeEventAtLocation`；注册活动源（参与者仍 `h_state.is_h`）。NTR 不监听 H/时间/地点事件。
+- 依赖 `event-fact-system / proposition-system / observation-system / interaction-system / trait-system`；无存档状态。完整说明见 `docs/situation-awareness.md`，决策见 ADR-0047。
 
 #### intimacy — 亲密情境层（intimacy-situation 1.0）
 
@@ -471,18 +489,29 @@ ctx.api.call('intimacy', 'execute', input)                           // → Prom
 
 - `compose(input)`：`input = { roles, occurrences?, focusEventId?, roleAwareness?, intentAttributions?, phase?, locationId?, at? }`。`roles` 为 `角色位 → 角色 ID[]`（至少一个角色位；角色位须为英文/拼音标识符；持有人数组可为空；人数不触发特殊路径）；`occurrences` 支持事件、命题、状态断言；`focusEventId` 必须是 occurrences 中的事件发生项；`roleAwareness` 按角色位声明 `public/revealedByEventIds/revealedByPropositionIds`；`intentAttributions` 声明某角色对事件参与者意图的归因（可不同于客观意图）。组合时校验引用存在与重复；错误前缀 `intimacy.compose:`。返回独立的 `SituationFrame`，不存储、不写存档。
 - `getPerspective(frame, characterId)`：按 `observation.getEventKnowledge` 与 `proposition.getKnower` 裁剪焦点视角，返回 `{ characterId, roles, events, propositions, states, intentAttributions }`。角色位按 self/public/揭示证据裁剪已知持有人（未知时 `known:false`、`holders:[]`）；事件/命题仅在实际知情时进入；状态断言在主体知情（`knownBySubject` 缺省 true）或揭示证据实际知道时进入；只返回该角色自己的意图归因。错误前缀 `intimacy.getPerspective:`。
-- `evaluate/decide/execute`：`input = { frame, characterId, counterpartRoles?/targetRoles?, detail? }`（execute 另有 `actionId`）；以 `frame.focusEventId` 为锚点调用 evaluation/interaction。只有焦点视角知道焦点事件时才评价/决策；`counterpartRoles/targetRoles` 按已知角色位解析为角色 ID（未知角色位不泄露持有人）。`evaluate` 返回 `{ frame, characterId, perspective, focusEventId, known, counterpartIds, contextValues, evaluation|null }`；`decide` 同形含 `decision|null`；`execute` 先按目标角色位决策，再调用 interaction 执行。评价与决策附带角色相对上下文 `intimacy.relation.<from>.<to>.<axis>` / `intimacy.consent.<from>.<to>.<act>`（allow=1/deny=0）/ `intimacy.agreement.<from>.<to>.<type>`（active=1）/ `intimacy.stake.<from>.<to>.<field>`，仅由已知且唯一持有人的角色位派生；`contextValues` 随 interaction 执行和延迟待办保留。
+- `evaluate/decide/execute`：`input = { frame, characterId, counterpartRoles?/targetRoles?, detail? }`（execute 另有 `actionId`）；以 `frame.focusEventId` 为锚点调用 evaluation/interaction。只有焦点视角知道焦点事件时才评价/决策；`counterpartRoles/targetRoles` 按已知角色位解析为角色 ID（未知角色位不泄露持有人）。`evaluate` 返回 `{ frame, characterId, perspective, focusEventId, known, counterpartIds, contextValues, evaluation|null }`；`decide` 同形含 `decision|null`；`execute` 先按目标角色位决策，再调用 interaction 执行。评价与决策附带角色相对上下文 `intimacy.relation.<from>.<to>.<axis>` / `intimacy.consent.<from>.<to>.<act>`（allow=1/deny=0）/ `intimacy.agreement.<from>.<to>.<type>`（active=1）/ `intimacy.stake.<from>.<to>.<field>`，以及焦点事件意图归因 `intimacy.intent.<actorRole>`（`intentional=1/accidental=2/induced=3/coerced=4/unconscious=5`，仅焦点事件、已知且唯一持有人角色位），仅由已知且唯一持有人的角色位派生；`contextValues` 随 interaction 执行和延迟待办保留。
 - 依赖 `event-fact-system` / `observation-system` / `proposition-system` / `evaluation-system` / `interaction-system` / `relationship-system` / `stake-system`；无状态、无存档 provider；注册 `intimacy` 上下文 provider 用于字段校验（值由上述 API 注入）。完整说明见 `docs/intimacy-situation.md`。
 
-#### ntr — NTR 只读视图与域规则（ntr-system 4.0）
+#### ntr — NTR 领域模型（ntr-system 5.0）
 
 ```typescript
-ctx.api.call('ntr', 'getView', stakeholderId, bondedId, otherId, propositionId?) // → NtrView
+ctx.api.call('ntr', 'inspectSituation', input) // → NtrSituationReport
+//   input = { frame, characterId, bondedId?, objective? }
+ctx.api.call('ntr', 'inspectBond', input)      // → NtrBondReport
+//   input = { characterId, bondedId, propositionIds?, includeEndedAgreements? }
+ctx.api.call('ntr', 'react', input)            // → NtrReactionResult
+//   input = { frame, characterId, bondedId?, counterpartRoles?, persist? }
 ```
 
-- 返回：`ntrFamily / bss / breach / mutualPartner / objective / subjective / awareness / stakeholderStake / involvement`；由 `stake` + `intimacy` 视角派生（`getView` 用 `intimacy.compose` 构造角色位与命题发生项，再从焦点视角读取 `awareness`）；不存 NTR 线/角色位/进度/知情或标签；`propositionId` 缺省时知情按 `unknown`；传入的命题引用由 `intimacy.compose` 校验存在。
-- 域默认交互规则包 `data/default/interaction.toml`（schema v3）提供 `ntr_*` 行动（原 response 6 家族 + ntr_confide）；`data/default/narrative/blocks/ntr-reactions.toml` 提供口上。
-- 完整说明见 `docs/ntr-system.md` 与 `docs/intimacy-situation.md`。
+- 领域契约：NTR 是只读视角家族，不存 NTR 线/进度/阶段/角色位/标签。卷入来自事件（`ntr.toml` 配置的 `realized_facets/attempt_facets`、actors、intent、constraints）+ 关系持续角色（默认 `lover/paramour/fwb`）；stake 的 `exclusiveExpectation` 是 perceived claim，`agreement` 是唯一共同规范来源（`terms`: `mode/scope/acts/partners/exceptions/disclosure/arranged`）。判断正交：`ntrFamily / exclusiveViolation / voluntaryInfidelity / permitted / arranged / bss / rival / undisclosed / halfDiscovered / confirmed / attemptOnly / multipleThirds`（详见 `docs/ntr-system.md`）。
+- `inspectSituation`：帧角色位约定 `stakeholder`（含 `characterId`）、`bonded`（唯一持有人或显式 `bondedId`）、可选 `third`（可多持有人/未知/缺席）等，不要求三个角色互不相同；默认焦点视角（`intimacy.getPerspective`，未知第三方不泄露），`objective: true` 才给全知结构（供叙事/调试，不用于角色反应）。
+- `inspectBond`：无帧长期报告（事件扫描 + 关系卷入 + 可选 `propositionIds` 知情 + 响应状态 + `history`）；`includeEndedAgreements` 控制是否含已结束协议。
+- `react`：`intimacy.evaluate` → 对每个 counterpart `response.deriveState(..., overrides 保留已有 selfAwareness/externalDisplay)` → 默认 `response.setState`；返回 `{ report, evaluation, responses, persisted }`；焦点未知焦点事件时 `evaluation.known=false`、`responses=[]`。
+- 上下文 provider `ntr`（数值结构字段，不暴露 bss/绿帽标签）：`role.stakeholder/bonded/third`、`involvement.realized/attempt/actorCount`、`knowledge.level`、`event.voluntary`、`subject.violation/permitted`、`pair.bonded/third/partner/involved`、`pair.agreement.exclusive/open/permission`、`pair.violation/permitted`、`pair.perceivedClaim`、`pair.voluntary`（详见 `docs/ntr-system.md`）。
+- 域默认规则包 `data/default/interaction.toml`（schema v3）按 `ntr.role.*`/`ntr.pair.*` 门控：stakeholder 行动（`ntr_confront/ntr_confide/ntr_hide_deny/ntr_observe_probe/ntr_tease/ntr_arrange_encourage/ntr_leave`）、bonded 行动（`ntr_confess/ntr_report/ntr_continue/ntr_end`）、third 行动（`ntr_pursue/ntr_report/ntr_withdraw`）；领域执行器 `ntr_complete`（即时完成自我行动）与 `ntr_disclose`（定向告知 `targetIds` 并排期反应）。口上见 `data/default/narrative/blocks/ntr-reactions.toml`。
+- `data/default/ntr.toml`（mod 可覆盖 `definitions/ntr.toml`）：`schema_version = 1`；`[involvement] realized_facets / attempt_facets / roles`。
+- 内容接入：自动发现/进入地点观察/二阶知情/公开行动揭示已属通用层（`situation-awareness` + `h-scene-source` + `interaction.outcome.reveals`，见 ADR-0047）；`ntr-system` 不再监听 `h:start/location:enter/npc:arrived/game:time_advanced`。NTR 保留：参与者过滤（忽略 `witness/present/observer/audience`）、NTR 规则公开行动声明 `outcome.reveals.source_event`、手动内容指令 `data/default/instructions/ntr-actions.toml` 的 `ntr_flirt / ntr_investigate / ntr_collect_evidence / ntr_threaten / ntr_disclose`（效果与叙事见 `docs/ntr-system.md`）。现状与分组见 `docs/ntr-content-plan.md`。
+- 依赖 `intimacy-situation / proposition-system / stake-system / relationship-system / event-fact-system / observation-system / response-system / interaction-system / evidence-system`；无状态、无存档 provider。作者提示词见 `docs/ntr-authoring.md`，完整契约见 `docs/ntr-system.md`。
 
 #### body-shape — 身体特征（2026-11）
 

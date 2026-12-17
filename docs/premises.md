@@ -38,7 +38,7 @@ premises = ["NOT_H", "HAVE_TARGET"]
 condition = "premise(high_1) && premise(sys_0)"
 
 # 混写（前提 + 数据条件）
-condition = "premise(high_1) && selected.body_semen.阴道.1 > 0"
+condition = "premise(high_1) && selected.body_semen.6.1 > 0"
 ```
 
 ## 路径、数组与默认值

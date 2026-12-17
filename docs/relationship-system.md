@@ -106,7 +106,7 @@ interface Agreement {
 ```
 
 - 约定是**各方共同的记录**；单方面「我以为我们约好了」不是 agreement（属于该角色的立场/命题或感知，归别的层）。
-- 默认类型：`exclusive`（排他约定）/ `open`（开放约定）/ `permission`（许可）；mod 可扩展。核心不解释 `terms`；创建方保证术语形状，领域规则消费。
+- 默认类型：`exclusive`（排他约定）/ `open`（开放约定）/ `permission`（许可）；mod 可扩展。核心不解释 `terms`；创建方保证术语形状，领域规则消费。NTR 领域解释的 `terms` 字段（`mode/scope/acts/partners/exceptions/disclosure/arranged`）、覆盖判定与长期玩法边界见 `docs/ntr-system.md`；自定义 type 若需 NTR 语义须写 `terms.mode`。
 - 违约/出轨**不存储**：由规则读取 active agreement + 事件事实（+ 知情/响应）推导。`endAgreement` 保留 ended 记录。
 - `listAgreements({ party?, otherParty?, type?, status? })`：`otherParty` 需同时提供 `party` 且两者都在 parties 中。
 - 初始数据中声明的 agreement 在启动/新游戏重放时以 `origin='initial'`、`since=0`（或作者指定）创建。
@@ -253,6 +253,17 @@ relationship.<actor>.<target>.agreement.<typeId> # 双方之间存在 active 约
 - `registerResettable('plugin:relationship-system')` 在测试/mod-switch 域清空。
 - 启动 `onEnable` 重放种子；`src/ui/services/character-creation.ts` 的新游戏流程调用 `relationship.resetToInitial`，防止旧会话关系残留。
 - 旧关系 v2 的 `character.relations` 字段不再读取；旧存档中的该字段会被忽略，不会自动迁移。
+
+## 当前落地边界（对照关系领域设计稿）
+
+当前 `relationship-system` 是**关系源数据层**，不是完整社会关系类型系统。对照关系领域设计稿（`关系字段.md` / 旧稿 `关系种类.md`），现状是：
+
+- **已落地**：四轴数值、默认 `spouse / lover / paramour / fwb` 四个显式角色、mod 自定义显式角色 ID、明示持续合意、共享统计、共享约定、初始数据编译/校验、查询 API、条件与上下文 provider。
+- **可手写但无自动语义**：父母子女、祖孙、兄弟姐妹、义父母、师徒、主仆、主人/奴隶、同门、结义等，只能由 mod 先定义角色 ID 后作为显式角色写入；需要自行处理两侧不一致/大小端，没有血缘或势力系统投影、自动对称镜像、槽位/互斥组、契约档位或 `on_remove`。
+- **只有数值、未实现完整派生**：单恋/暗恋、有好感/互有好感、挚友、仇人/互仇、恩人/亏欠等可由 `affection / desire / grudge / favor` 表达并参与条件和 stake；尚无完整四态好感矩阵、`love_declared` 等 flags、正反向视图或自动关系标签。
+- **未落地**：情敌（需对同一对象的第三方 stake 查询）、后宫关系结构；NTR/绿帽/绿奴/NTRS 等按设计不是关系类型，见 [ntr-system.md](ntr-system.md) 的当前现状。
+
+因此，按现有提示词与默认定义写角色卡时，能直接生成并正常加载的主要是四个默认情爱角色 + 四轴数值 + 合意 + 共享约定/统计；其他显式角色必须先补充 `definitions/relationship.toml` 并提供给提示词的“已定义角色”列表。提示词会要求用数值表达单恋、暗恋、互有好感、好友、仇人、情敌、前任等，不把它们写成关系 ID；这些状态的完整派生视图也不在当前实现中。
 
 ## 与其他系统的边界
 

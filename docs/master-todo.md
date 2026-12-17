@@ -6,6 +6,32 @@
 
 ## 待办（原 L2 未完成项）
 
+### ~~NTR 领域级设计梳理~~（已完成，2026-12-16）
+
+权威契约见 `docs/ntr-system.md`、决策见 `ADR-0046`、作者提示词见 `docs/ntr-authoring.md`；`ntr-system` 5.0 实现只读情境/长期报告、`ntr` 结构上下文 provider、按角色门控的默认规则包与 `inspectSituation / inspectBond / react` API（旧 `getView` 移除）。
+
+### NTR 玩法内容（逐组实现/接线）
+
+现状矩阵、内容分组（C0–C6）、绑定形态（指令/自行行动）与完成定义见 `docs/ntr-content-plan.md`。**不再以“领域 API/测试通过”作为完成标准**。
+
+- [ ] **C0 事件发生与接入**：H 场景事件接入（已移至 `h-scene-source`）、`ntr_flirt` 试探指令；待补隐奸/露出端到端、胁迫/欺骗/诱导/催眠/把柄事件模板、群交多人事件（依赖重做）
+- [ ] **C1 发现与知情**：自动发现/进入地点观察/二阶知情已移入通用层 `situation-awareness` + `h-scene-source`；剩余 `peek/inquire/gossip` 等主动指令、误认/错误信念、玩家/角色知识差展示、擦边挑逗内容
+- [ ] **C2 反应与行动**：stakeholder/bonded/third/audience 的玩家指令绑定 + NPC 自主行动 + 响应/口上内容
+- [ ] **C3 约定与长期玩法**：协商/建立/结束协议，开放/NTRS/送妻/夫公认/寝取报告/淫妻/绿主/单男/夫妻交换/后宫内容
+- [ ] **C4 绿帽/觉醒/调教开发/成长**：觉醒响应更新、绿帽开发/调教序列、D/s 与绿奴路径、NTR 经验/技术/天赋数据、破鞋控
+- [ ] **C5 多人/露出/后宫**：依赖 `h-group-sex` / `h-exposure` / 服装系统重做并接入，补群体/露出/后宫内容
+- [ ] **C6 场景/作者/展示/AI**：通用场景种子加载器（事件/命题/响应状态）、报告展示/面板、变体查询 helper、NPC AI 自主倾向、错误持有人信念/部分事件认知
+
+### 通用自动机制（来自机制调研；见 `docs/reference/mechanism-research.md`、ADR-0047）
+
+- [ ] 自动 response 推导：新知情/目击后经 `evaluation → response.deriveState/setState` 自动落响应（按配置启用）
+- [ ] facet 级知识 / 部分观察 / 误认（事件知情从整事件级升级）
+- [ ] 逐观察者 awareness 累积与衰减（取代单次观察力判定与 `h-hidden` 发现度，统一可见性包络）
+- [ ] 证词/流言传播（可信度/亲密度/复述强化/失真/衰减）与局部声誉
+- [ ] 知识显示策略按领域/命题声明（不再所有事件统一泄漏）；response.externalDisplay/多轴响应（双控、wanting/liking、嫉妒-compersion、aftercare）
+- [ ] 位置作用域可见性（替代 h_scene 的 `public` 近似）；活动源生命周期/存档恢复；性能 LOD 与知识检查器
+- [ ] 协议条款扩展（duration/thirdPartyAwareness/publicity/watcher/veto/safeWord/aftercare/review 等）与报告剧披露协议
+
 ### @命令调试工具
 
 - [ ] `@attrs`：显示选中角色完整属性
@@ -65,8 +91,6 @@ talk-common 及其纸娃娃数据已删除，本项不再需要迁移。现行�
 - NPC H AI → H 内自动行动
 - 二段行为 → 绝顶/射精后连锁
 - 宝珠系统 → 23 种宝珠睡眠结算
-- `body_semen` 中文别名在 JSON 存档往返后与数字键失去共享引用（条件读到旧值）→ 改读时解析或在读档迁移中重建
-- 部位编号两套体系（`BODY_PART_CID` vs `insertPositionToBodyCid`）在腿/足/尿道等编号上不一致 → 统一为单一来源
 
 ### 引擎深化
 

@@ -1,6 +1,7 @@
 # 初始关系数据作者指南（含 AI 提示词）
 
 > 权威数据结构见 [relationship-system.md](relationship-system.md)。本页只讲**怎么写**初始关系；角色卡本身不写 `relations` 字段。
+> NTR 相关的角色卡倾向写法与场景中段初始状态提示词见 [ntr-authoring.md](ntr-authoring.md)；角色卡不写 NTR 状态/stake/知情/协议/标签。
 
 ## 目录
 

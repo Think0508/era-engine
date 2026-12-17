@@ -71,13 +71,13 @@ endure = -10
 ## API
 
 ```typescript
-ctx.api.call('response', 'deriveState', subject)                 // → ResponseState（不写 store）
+ctx.api.call('response', 'deriveState', subject, overrides?)     // → ResponseState（不写 store）
 ctx.api.call('response', 'setState', input)                     // → ResponseState
 ctx.api.call('response', 'getState', characterId, targetId?)    // → ResponseState | null
 ctx.api.call('response', 'listStates', characterId?)            // → ResponseState[]
 ```
 
-- `deriveState(subject: EvaluationSubject)`：`subject = { situation: { type, eventId }, characterId, counterpartIds? }`。校验 input 对象/characterId/situation 对象（前缀 `response.deriveState:`）；读取定义后调用 `evaluation.evaluate(subject)`，取首个 `counterpartId !== null` 的画像（否则第一个画像），按 `[state]` 推导；返回 `{ characterId, targetId: profile.counterpartId, sourceEventId: profile.situationId, ...values }`；不写 store。
+- `deriveState(subject: EvaluationSubject, overrides?: Partial<ResponseStateValues>)`：`subject = { situation: { type, eventId }, characterId, counterpartIds?, contextValues? }`。校验 input 对象/characterId/situation 对象（前缀 `response.deriveState:`）；读取定义后调用 `evaluation.evaluate(subject)`，取首个 `counterpartId !== null` 的画像（否则第一个画像），按 `[state]` 推导；`overrides` 可覆盖任意状态值键（复用 `deriveResponseStateValues` 校验，非法值抛 `response: 状态覆盖 ...`；NTR 再反应时用它保留已有 `selfAwareness/externalDisplay`）；返回 `{ characterId, targetId: profile.counterpartId, sourceEventId: profile.situationId, ...values }`；不写 store。
 - `setState(input: ResponseStateInput)`：归一化并覆盖同键（错误前缀 `response: ...`）：characterId trim 非空；targetId/sourceEventId 省略/null→null，否则 trim 非空；pain/comfort/arousal 0..100 有限数字；枚举合法；多余字段忽略。
 - `getState(characterId, targetId?)`：characterId 非空（前缀 `response.getState:`）；targetId 省略/null 表示无目标；未找到返回 `null`。
 - `listStates(characterId?)`：省略返回全部；按 characterId 精确过滤（前缀 `response.listStates:`）；按写入顺序返回深拷贝数组。

@@ -60,3 +60,97 @@ weight = 1
 lines = [
   { speaker = "actor", text = "……我先走了。" },
 ]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'ntr_confess'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "有件事，我不能再瞒着你了。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'ntr_report'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "有些事，我想你应该知道。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'ntr_continue'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "……我们就这样继续下去吧。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'ntr_end'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "到此为止吧。我不想再这样下去了。" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'ntr_pursue'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "（视线没有移开）……还愿意再见我吗？" },
+]
+
+[[blocks]]
+event = "interaction:reaction"
+when = "params.actionId == 'ntr_withdraw'"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "……就当我从来没出现过吧。" },
+]
+
+[[blocks]]
+event = "ntr:flirt"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "（试探性地靠近，语气里带着一点若有若无的意味）……" },
+]
+
+[[blocks]]
+event = "ntr:investigate"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "（不动声色地留意着一些细节……）" },
+]
+
+[[blocks]]
+event = "ntr:evidence"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "（把能作为凭据的东西收好。）" },
+]
+
+[[blocks]]
+event = "ntr:threaten"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "（压低声音）……你应该不想让这件事被更多人知道吧？" },
+]
+
+[[blocks]]
+event = "ntr:disclose"
+priority = 0
+weight = 1
+lines = [
+  { speaker = "actor", text = "（把话挑明）……这件事，我已经知道了。" },
+]

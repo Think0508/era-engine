@@ -1,0 +1,41 @@
+# ntr-system 叙事事件声明。
+
+[[events]]
+id = "ntr:flirt"
+owner = "ntr-system"
+description = "玩家对目标挑逗试探"
+roles = ["actor", "target"]
+params = []
+source = "ntr-system/data/default/instructions/ntr-actions.toml"
+
+[[events]]
+id = "ntr:investigate"
+owner = "ntr-system"
+description = "玩家暗中调查目标（观察力 vs 难度）"
+roles = ["actor", "target"]
+params = []
+source = "ntr-system/data/default/instructions/ntr-actions.toml"
+
+[[events]]
+id = "ntr:evidence"
+owner = "ntr-system"
+description = "玩家收集目标相关卷入事件的证据"
+roles = ["actor", "target"]
+params = []
+source = "ntr-system/data/default/instructions/ntr-actions.toml"
+
+[[events]]
+id = "ntr:threaten"
+owner = "ntr-system"
+description = "玩家以把柄/威胁要挟目标"
+roles = ["actor", "target"]
+params = []
+source = "ntr-system/data/default/instructions/ntr-actions.toml"
+
+[[events]]
+id = "ntr:disclose"
+owner = "ntr-system"
+description = "玩家向目标摊牌挑明已知的卷入事件"
+roles = ["actor", "target"]
+params = []
+source = "ntr-system/data/default/instructions/ntr-actions.toml"

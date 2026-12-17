@@ -74,6 +74,7 @@ describe('counter-system', () => {
     await onEnable(stubCtx)
     ejacOnLoad(stubCtx)   // 注册 ejaculate/ejaculation_check（真实链路测试用；effect 重复注册会抛错，只调一次）
     hCoreOnLoad(stubCtx)  // 注册 sex_insert/sex_position_set 等插入效果（h:insert 发射点）
+    modLoader.applyDefinitionLoaders() // h-core 的 body_part 等 loader 在 onLoad 才注册，补跑
     hCoreOnEnable(stubCtx) // 注册插体位前提；真实触发 sex_insert 需要 h-core 效果域
     entitySystem.register('character', 'girl', { id: 'girl', name: '测试女孩', base: { 性别: 2 } })
     entitySystem.register('character', 'guy', { id: 'guy', name: '测试男', base: { 性别: 1 } })

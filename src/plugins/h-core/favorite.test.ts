@@ -139,7 +139,7 @@ describe('favorite（喜欢的体位/部位）', () => {
     expect(r.reasonText).toContain('好感修正(')
     expect(r.reasonText).toContain('+信赖修正(')
     expect(r.reasonText).toContain('+喜欢背后位(30)')
-    expect(r.reasonText).toContain('+喜欢小穴(10)')
+    expect(r.reasonText).toContain('+喜欢阴道(10)')
     // 负值格式：-名称(数值)
     expect(r.reasonText).toContain('-处女(250)')
     // 完整文本尾部应包含总值与换行（erArk 原样）
@@ -178,20 +178,20 @@ describe('favorite（喜欢的体位/部位）', () => {
       { id: '2', name: '背后位', score: 100 },
     ])
     const parts = await apiSystem.call('h-core', 'getFavoriteList', 'npc_1', 'parts') as { id: string; name: string; score: number }[]
-    expect(parts).toEqual([{ id: '6', name: '小穴', score: 1000 }])
+    expect(parts).toEqual([{ id: '6', name: '阴道', score: 1000 }])
   })
 
   it('describeFavorites：面板列表文本（口语名 + 排序 + 空集）', async () => {
     const ch = npc('npc_1')
     ch.favorite = { positions: { '2': 200, '1': 100 }, parts: { '6': 1000, '3': 1100, 'mental': 1000 } }
     const text = await apiSystem.call('h-core', 'describeFavorites', 'npc_1') as string
-    expect(text).toBe('喜欢的体位：背后位、正常位；喜欢的部位：胸部、小穴、心理')
+    expect(text).toBe('喜欢的体位：背后位、正常位；喜欢的部位：胸部、阴道、心理')
 
     ch.favorite = { positions: {}, parts: {} }
     expect(await apiSystem.call('h-core', 'describeFavorites', 'npc_1') as string).toBe('暂无喜欢的体位/部位')
   })
 
   it('显示名 fallback：未知部位显示 部位{id}', () => {
-    expect(getPartDisplayName('11')).toBe('部位11')
+    expect(getPartDisplayName('99')).toBe('部位99')
   })
 })

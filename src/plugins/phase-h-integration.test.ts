@@ -1,8 +1,11 @@
 import { conditionEngine } from '../core/condition-engine'
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeAll } from 'vitest'
 import { getLevel } from '../core/entity-utils'
 import { entitySystem } from '../core/entity-system'
 import { apiSystem } from '../core/api'
+import { putDefinition } from '../core/definition-registry'
+import { loadBodyParts } from './h-core/body-part-catalog'
+import bodyPartsToml from './h-core/data/default/body-parts.toml?raw'
 
 // 注释：注册 h-arousal 最小 API stub——单测环境不启动插件，但射精欲读写已走
 // arousal API（C5：唯一写入口），stub 让 orgasm/sleep 的 API 链路可测
@@ -48,6 +51,14 @@ async function registerInstructionLoader(): Promise<void> {
 }
 
 describe('Phase H 集成测试', () => {
+  beforeAll(() => {
+    // 本文件多数用例不启动插件：直接注入插件默认部位目录（不复制数据，读同一份 TOML）
+    putDefinition('body_part', loadBodyParts(
+      { '/src/plugins/h-core/data/default/body-parts.toml': bodyPartsToml },
+      'test-mod',
+    ))
+  })
+
   it('G1 饥饿行动级结算：erArk 系数公式（2-hp/max × 2-mp/max），仅行动级增长', async () => {
     // G1 决策 2026-08-09：饥饿增长收敛到行动级（hunger-system hour_changed 增长已删——
     // 双轨=双倍）。公式对齐 erArk realtime_settle.py:126-135
@@ -113,17 +124,13 @@ describe('Phase H 集成测试', () => {
   })
 
   it('orgasm 二段结算——状态等级与普通高潮', async () => {
-    const { getStatusLevel, ORGASM_PART_ATTR } = await import('../plugins/h-core/settle/orgasm')
+    const { getStatusLevel } = await import('../plugins/h-core/settle/orgasm')
     // 状态等级阈值（Character_State_Level.csv）
     expect(getStatusLevel(0)).toBe(0)
     expect(getStatusLevel(99)).toBe(0)
     expect(getStatusLevel(100)).toBe(1)
     expect(getStatusLevel(499)).toBe(1)
     expect(getStatusLevel(100000)).toBe(10)
-    // 部位映射完整性（属性名以 attributes.toml 为准）
-    expect(ORGASM_PART_ATTR[0]).toBe('皮肤')
-    expect(ORGASM_PART_ATTR[5]).toBe('后穴')
-    expect(ORGASM_PART_ATTR[23]).toBe('心理')
   })
 
   it('orgasm 二段结算——settleOrgasm 触发绝顶并推进等级', async () => {

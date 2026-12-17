@@ -1,12 +1,18 @@
 [meta]
 id = "ntr-system"
-name = "NTR 关系视角"
-version = "4.0.0"
-description = "只读 NTR 家族视角：由一般关系、stake 与共享情境视角派生；不存 NTR 线；另提供 NTR 域默认交互规则包（data/default/interaction.toml）"
+name = "NTR 领域视角"
+version = "5.0.0"
+description = "只读 NTR 领域模型：情境/长期报告、结构上下文 provider、反应编排与默认规则包；不存 NTR 线、进度或标签"
 dependencies = [
   { plugin = "intimacy-situation", version = "^1.0.0" },
   { plugin = "proposition-system", version = "^2.0.0" },
   { plugin = "stake-system", version = "^2.0.0" },
+  { plugin = "relationship-system", version = "^1.0.0" },
+  { plugin = "event-fact-system", version = "^2.0.0" },
+  { plugin = "observation-system", version = "^2.0.0" },
+  { plugin = "response-system", version = "^2.0.0" },
+  { plugin = "interaction-system", version = "^4.0.0" },
+  { plugin = "evidence-system", version = "^1.0.0" },
 ]
 
 [data_dependencies]

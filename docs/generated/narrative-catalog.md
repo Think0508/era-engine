@@ -1,6 +1,6 @@
 # 叙事需求目录（生成物，勿手改）
 
-> 由 `npm run catalog:narrative` 生成。事件 24 个（131 个未声明·待补）。
+> 由 `npm run catalog:narrative` 生成。事件 29 个（131 个未声明·待补）。
 
 ## ⚠ 待补汇总（0 块事件）
 
@@ -304,16 +304,16 @@
 - 触发来源: interaction-system/index.ts#emitReactionNarrative
 - 上下文角色: actor, target
 - 参数: actionId, actionLabel, sourceEventId, outcomeEventId
-- 文本组: 26；块: 26（默认 26 / 通用 0 / 角色 0）
+- 文本组: 32；块: 32（默认 32 / 通用 0 / 角色 0）
 - 块文件: default: src/plugins/evidence-system/data/default/narrative/blocks/evidence-reactions.toml, src/plugins/h-exposure/data/default/narrative/blocks/exposure-reactions.toml, src/plugins/interaction-system/data/default/narrative/blocks/interaction-reaction.toml, src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml
 - 覆盖状态: 单层（无覆盖）
-- 条件维度: params.actionId(26)
+- 条件维度: params.actionId(32)
   - 「原来是这样……我信你。」 × 1
   - 「……你说的，怎么听着不太对劲。」 × 1
   - 「我得去查证一下。」 × 1
   - 「……你手里有那个，我还能说什么。」 × 1
   - 「就算你有证据，我也不会受你摆布。」 × 1
-  - …其余 21 组见 JSON
+  - …其余 27 组见 JSON
 
 ## location:enter ⚠ 待补
 
@@ -325,6 +325,76 @@
 - 参数: locationId
 - 文本组: 0；块: 0（默认 0 / 通用 0 / 角色 0）
 - 覆盖状态: 单层（无覆盖）
+
+## ntr:disclose ✓
+
+- owner: ntr-system
+- 说明: 玩家向目标摊牌挑明已知的卷入事件
+- 输出去向: narrative_log
+- 触发来源:
+  - instruction:ntr_disclose「摊牌挑明」(src/plugins/ntr-system/data/default/instructions/ntr-actions.toml)
+    - premises: HAVE_TARGET, NOT_H
+- 上下文角色: actor, target
+- 文本组: 1；块: 1（默认 1 / 通用 0 / 角色 0）
+- 块文件: default: src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「（把话挑明）……这件事，我已经知道了。」 × 1
+
+## ntr:evidence ✓
+
+- owner: ntr-system
+- 说明: 玩家收集目标相关卷入事件的证据
+- 输出去向: narrative_log
+- 触发来源:
+  - instruction:ntr_collect_evidence「收集证据」(src/plugins/ntr-system/data/default/instructions/ntr-actions.toml)
+    - premises: HAVE_TARGET, NOT_H
+- 上下文角色: actor, target
+- 文本组: 1；块: 1（默认 1 / 通用 0 / 角色 0）
+- 块文件: default: src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「（把能作为凭据的东西收好。）」 × 1
+
+## ntr:flirt ✓
+
+- owner: ntr-system
+- 说明: 玩家对目标挑逗试探
+- 输出去向: narrative_log
+- 触发来源:
+  - instruction:ntr_flirt「挑逗试探」(src/plugins/ntr-system/data/default/instructions/ntr-actions.toml)
+    - premises: HAVE_TARGET, NOT_H
+- 上下文角色: actor, target
+- 文本组: 1；块: 1（默认 1 / 通用 0 / 角色 0）
+- 块文件: default: src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「（试探性地靠近，语气里带着一点若有若无的意味）……」 × 1
+
+## ntr:investigate ✓
+
+- owner: ntr-system
+- 说明: 玩家暗中调查目标（观察力 vs 难度）
+- 输出去向: narrative_log
+- 触发来源:
+  - instruction:ntr_investigate「暗中调查」(src/plugins/ntr-system/data/default/instructions/ntr-actions.toml)
+    - premises: HAVE_TARGET, NOT_H
+- 上下文角色: actor, target
+- 文本组: 1；块: 1（默认 1 / 通用 0 / 角色 0）
+- 块文件: default: src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「（不动声色地留意着一些细节……）」 × 1
+
+## ntr:threaten ✓
+
+- owner: ntr-system
+- 说明: 玩家以把柄/威胁要挟目标
+- 输出去向: narrative_log
+- 触发来源:
+  - instruction:ntr_threaten「威胁要挟」(src/plugins/ntr-system/data/default/instructions/ntr-actions.toml)
+    - premises: HAVE_TARGET, NOT_H
+- 上下文角色: actor, target
+- 文本组: 1；块: 1（默认 1 / 通用 0 / 角色 0）
+- 块文件: default: src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml
+- 覆盖状态: 单层（无覆盖）
+  - 「（压低声音）……你应该不想让这件事被更多人知道吧？」 × 1
 
 ## h:anal_beads ⚠ 未声明（被 1 处引用）
 

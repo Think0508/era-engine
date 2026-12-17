@@ -1,5 +1,5 @@
 # 时停系指令（h-time-stop 插件默认层；mod 可覆盖）
-# 来源：erArk InstructConfig.csv 4005/4006/4113/4114/4115 + 5214（复刻攻略-09-时停系统.md）
+# 来源：erArk InstructConfig.csv 4005/4006/4113/4114/4115 + 5214
 # 行为：TIME_STOP_ON/OFF/CARRY_TARGET/STOP_CARRY_TARGET/时停奸（无意识奸的时停特化——
 #   erArk 5214 前提 T_UNCONSCIOUS_FLAG_3，叙事与睡奸区分）
 # 门槛：PRIMARY_TIME_STOP=窄域时停 / INTERMEDIATE_TIME_STOP=广域时停（h-time-stop 注册，

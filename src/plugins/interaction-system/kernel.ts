@@ -16,6 +16,7 @@ import {
 } from '../event-fact-system/situation'
 import type { LearnEventInput, PerceiveEventOptions, PerceiveEventResult } from '../observation-system/types'
 import type { KnowerState, Proposition, PropositionInput } from '../proposition-system/types'
+import { setMetaKnowledge } from '../proposition-system/meta'
 import { findAction } from './derive'
 import { BUILTIN_EXECUTORS } from './executors'
 import { getInteractionDefinitions } from './load'
@@ -714,6 +715,21 @@ export function createInteractionKernel(deps: InteractionKernelDeps): Interactio
       const perceived = deps.observation.perceiveEvent(fact.id, observerId)
       if (!perceived.perceived) continue
       handlePayloadBeliefs(fact, observerId, 'interaction')
+      if (rule.outcome?.reveals?.sourceEvent === true) {
+        const sourceEvent = deps.eventFact.get(pending.sourceEventId)
+        if (sourceEvent) {
+          const actor = entitySystem.get('character', actorId) as { name?: unknown } | undefined
+          const actorName = typeof actor?.name === 'string' && actor.name.trim() !== '' ? actor.name : actorId
+          setMetaKnowledge(
+            deps.proposition,
+            observerId,
+            actorId,
+            `event:${sourceEvent.id}`,
+            `${actorName} 知道「${sourceEvent.summary}」`,
+            { level: 'believe', basis: 'inference', source: fact.id },
+          )
+        }
+      }
       scheduleReactionGuarded({
         characterId: observerId,
         sourceEventId: fact.id,

@@ -239,6 +239,14 @@ function normalizeOccurredAt(raw: unknown): number | undefined {
   return raw
 }
 
+function normalizeLocationId(raw: unknown): string | undefined {
+  if (raw === undefined) return undefined
+  if (typeof raw !== 'string' || raw.trim() === '') {
+    throw new Error('event-fact: locationId 必须是非空字符串')
+  }
+  return raw.trim()
+}
+
 function normalizeEventFact(input: unknown): EventFact {
   if (!isPlainObject(input)) {
     throw new Error('event-fact: 事件必须是对象')
@@ -257,6 +265,7 @@ function normalizeEventFact(input: unknown): EventFact {
   const results = normalizePlainObject(raw.results, 'results')
   const relatedEventIds = normalizeRelatedEventIds(raw.relatedEventIds)
   const causality = normalizeCausality(raw.causality)
+  const locationId = normalizeLocationId(raw.locationId)
   const occurredAt = normalizeOccurredAt(raw.occurredAt)
 
   const fact: EventFact = {
@@ -274,6 +283,7 @@ function normalizeEventFact(input: unknown): EventFact {
   if (payload !== undefined) fact.payload = payload
   if (results !== undefined) fact.results = results
   if (causality !== undefined) fact.causality = causality
+  if (locationId !== undefined) fact.locationId = locationId
   if (occurredAt !== undefined) fact.occurredAt = occurredAt
   return fact
 }
@@ -316,6 +326,10 @@ export function listEventFacts(filter?: EventFactFilter): EventFact[] {
     if (filter.relatedEventId !== undefined) {
       const related = typeof filter.relatedEventId === 'string' ? filter.relatedEventId.trim() : ''
       result = result.filter(fact => fact.relatedEventIds.includes(related))
+    }
+    if (filter.locationId !== undefined) {
+      const locationId = typeof filter.locationId === 'string' ? filter.locationId.trim() : ''
+      result = result.filter(fact => fact.locationId === locationId)
     }
   }
   return result.map(clone)

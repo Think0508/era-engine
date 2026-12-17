@@ -60,9 +60,9 @@ erArk 的"成长"不是单一系统，而是多条独立机制（此前对账表
 
 ## 数据源
 
-- `AbilityUp.csv`/`TalentGain.csv`/`Juel.csv`/`Ability.csv`/`Talent.csv`/`Experience.csv` → `复刻攻略-猥亵-H系统专用/src/data/csv/`（提取）
+- `AbilityUp.csv`/`TalentGain.csv`/`Juel.csv`/`Ability.csv`/`Talent.csv`/`Experience.csv` → 本地 erArk 蓝本 `data/csv/`（不入库；迁移期提取目录已于 2026-12-17 删除）
 - 转换脚本 `scripts/convert-erark-growth.cjs`（幂等，产物入库）→ h-core 默认层 `ability-upgrades.toml`/`juels.toml`/`talent-gains.toml`
-- `talent_up_panel.py` → `复刻攻略-猥亵-H系统专用/src/UI/Panel/`（批 2 复刻依据）
+- `talent_up_panel.py` → 本地 erArk 蓝本 UI 源码（同上，已删除提取目录）
 
 ## 后续（批 2 / 排期）
 

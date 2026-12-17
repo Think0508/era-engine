@@ -1,0 +1,77 @@
+# ntr-system 内容指令（C0 起步：把 NTR 相关动作接入指令系统）
+# 指令数据由 h-core 的 instruction loader 统一加载；mod 可在 definitions/instructions/ 覆盖。
+
+[[instructions]]
+id = "ntr_flirt"
+label = "挑逗试探"
+category = "obscenity"
+sub_category = ""
+time_cost = 5
+priority = 50
+premises = ["HAVE_TARGET", "NOT_H"]
+condition = ""
+tags = ["kind:play", "system:ntr"]
+effects = [
+  { type = "interaction_attempt", params = { kind = "flirt", summary = "向目标试探性地挑逗。", facets = ["flirt", "attempt"], difficulty = 50, reactionDelayMinutes = 30, intent = "intentional", target = "selected" } },
+  { type = "narrative_emit", target = "selected", params = { event = "ntr:flirt" } },
+]
+
+[[instructions]]
+id = "ntr_investigate"
+label = "暗中调查"
+category = "daily"
+sub_category = ""
+time_cost = 10
+priority = 50
+premises = ["HAVE_TARGET", "NOT_H"]
+condition = ""
+tags = ["kind:play", "system:ntr"]
+effects = [
+  { type = "ntr_investigate", params = { difficulty = 50 } },
+  { type = "narrative_emit", target = "selected", params = { event = "ntr:investigate" } },
+]
+
+[[instructions]]
+id = "ntr_collect_evidence"
+label = "收集证据"
+category = "daily"
+sub_category = ""
+time_cost = 15
+priority = 50
+premises = ["HAVE_TARGET", "NOT_H"]
+condition = ""
+tags = ["kind:play", "system:ntr"]
+effects = [
+  { type = "ntr_collect_evidence", params = { difficulty = 50 } },
+  { type = "narrative_emit", target = "selected", params = { event = "ntr:evidence" } },
+]
+
+[[instructions]]
+id = "ntr_threaten"
+label = "威胁要挟"
+category = "daily"
+sub_category = ""
+time_cost = 5
+priority = 50
+premises = ["HAVE_TARGET", "NOT_H"]
+condition = ""
+tags = ["kind:play", "system:ntr"]
+effects = [
+  { type = "ntr_threaten", params = { demand = "按我说的做。", consequence = "把这件事公开。", difficulty = 10 } },
+  { type = "narrative_emit", target = "selected", params = { event = "ntr:threaten" } },
+]
+
+[[instructions]]
+id = "ntr_disclose"
+label = "摊牌挑明"
+category = "daily"
+sub_category = ""
+time_cost = 5
+priority = 50
+premises = ["HAVE_TARGET", "NOT_H"]
+condition = ""
+tags = ["kind:play", "system:ntr"]
+effects = [
+  { type = "ntr_disclose_latest", params = {} },
+  { type = "narrative_emit", target = "selected", params = { event = "ntr:disclose" } },
+]

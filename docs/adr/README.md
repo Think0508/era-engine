@@ -51,6 +51,8 @@
 | [0043-evidence-leverage-model.md](0043-evidence-leverage-model.md) | ADR-0043：证据/把柄/leverage 模型 —— 把柄只由持有证据 + 谁相信什么 + 能证明什么派生 | accepted |
 | [0044-relationship-model.md](0044-relationship-model.md) | ADR-0044：关系系统 v1 —— stance/pair/agreement 三层记录与作者层编译 | accepted |
 | [0045-intimacy-situation-layer.md](0045-intimacy-situation-layer.md) | ADR-0045：亲密情境层 —— 与人数无关的角色化情境、焦点视角与只读视图 | accepted |
+| [0046-ntr-domain-model.md](0046-ntr-domain-model.md) | ADR-0046：NTR 领域模型 —— 正交结构事实、视角派生与通用反应闭环 | accepted |
+| [0047-situation-awareness.md](0047-situation-awareness.md) | ADR-0047：通用情境感知编排层 —— 自动观察/知识传播归通用层，领域插件只做源与消费 | accepted |
 
 ## 说明
 

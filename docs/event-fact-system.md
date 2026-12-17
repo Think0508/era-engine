@@ -24,6 +24,7 @@
 | `results?` | plain object，深拷贝；行动结果等结果数据 |
 | `relatedEventIds?` | 非空字符串数组，trim 去重保序；默认 `[]` |
 | `causality?` | `{ rootEventId, parentEventId, depth, chain }`：`depth` 非负整数（根事件无 causality，直接派生 depth=1）；`chain` 非空字符串数组且末项必须等于 `parentEventId`（从根到父事件的 id 链） |
+| `locationId?` | 非空字符串（trim）；事件发生地点，供同地点观察/活动查询（通用位置字段，不再只藏在 payload） |
 | `occurredAt?` | 有限数字（游戏总分钟），用于冷却/追溯 |
 
 校验失败一律抛 `event-fact: ...`。`record` / `get` / `list` 返回深拷贝；`get`/`remove` 的 id 去空白，空 id 返回 `null`/`false`。
@@ -32,7 +33,7 @@
 
 API：`record / get / list / remove / canObserve / nextId`。
 
-- `list(filter?)` 支持 `{ actorId?, role?, kind?, facet?, relatedEventId? }` 组合过滤（`actorId` 匹配 actors 中任一角色；`role` 匹配任一 actor 角色；`relatedEventId` 匹配 `relatedEventIds`）。
+- `list(filter?)` 支持 `{ actorId?, role?, kind?, facet?, relatedEventId?, locationId? }` 组合过滤（`actorId` 匹配 actors 中任一角色；`role` 匹配任一 actor 角色；`relatedEventId` 匹配 `relatedEventIds`；`locationId` 精确匹配事件 locationId）。
 - `canObserve(id, charId)`：`private` = actors；`witnessed` = actors 或 `witnessIds`；`public` = 任意非空角色 id；`secret` = 恒 `false`；事件不存在或空 id → `false`。
 - `nextId(prefix)`：prefix 去空白后须非空；匹配 `^<prefix>:(\d+)$` 最大序号 +1；不修改 store、不预留 id。
 - 存档 provider `event-fact-system`：payload `{ events: EventFact[] }`；restore 缺失/无 `events` 清空，`events` 非数组抛 `event-fact: restore 数据必须是数组`，重复事件/非法条目先完整校验后原子替换；`onLoad` 注册 test 域 resettable `plugin:event-fact-system`。

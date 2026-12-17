@@ -47,6 +47,7 @@ describe('orgasm 释放与 roll_count 压缩（erArk orgasm_settle.py 对齐）'
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)
+    modLoader.applyDefinitionLoaders()
     hCoreOnEnable(stubCtx)
     const p = entitySystem.get('character', 'player') as any
     resetCharacterEntity(p, DEFAULT_PLAYER_BASE)

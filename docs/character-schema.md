@@ -102,7 +102,7 @@ entity
 
 | 属性 | 默认 | 读取方 | 缺失影响 | 可删性 |
 |------|------|--------|----------|--------|
-| 皮肤感度/胸部感度/阴蒂感度/阴茎感度/阴道感度/后穴感度/子宫感度/口喉感度/心理感度 | 0 | settle_state/tech_adjust（PART_ABILITY 系数 sqrt） | 感度等级恒 0（无系数） | 不可删（结算核心） |
+| 皮肤感度/胸部感度/阴蒂感度/阴茎感度/阴道感度/后穴感度/子宫感度/口喉感度/心理感度 | 0 | settle_state/tech_adjust（部位目录 `sensitivity` 系数 sqrt） | 感度等级恒 0（无系数） | 不可删（结算核心） |
 | 阴道扩张/后穴扩张/子宫扩张 | 0 | pain_by_part/扩张经验 | 扩张恒 0 | 不可删（pain 链） |
 | 技巧/顺从/亲密/欲望/露出/施虐/受虐 | 0 | calcJudge/state_ability 系数 | 判定/状态系数恒 0 | 不可删（判定核心） |
 | 话术技能 | 0 | talk_add_adjust（501） | 话术加成恒 0 | 可删（关话术加成） |
@@ -244,7 +244,7 @@ body_items: { 槽位string: { itemId: string, active: boolean, expiry?: number }
 
 | 命名空间 | 字段（与 erArk 同名） | 维护方 |
 |----------|----------------------|--------|
-| body_semen（顶层） | `{部位id: [0, 当前ml, 等级, 总ml]}`（权威容器；中文部位名为共享别名） | h-arousal |
+| body_semen（顶层） | `{surface_id: [0, 当前ml, 等级, 总ml]}`（权威容器；只存数字键，中文名仅显示） | h-arousal |
 | dirty.body_semen | 同上（兼容清理；权威容器是顶层 `body_semen`） | h-arousal（淋浴清理） |
 | dirty.cloth_semen | 同上（服装槽） | h-arousal（淋浴清理） |
 | dirty.penis_dirty_dict | `{semen, blood}` | h-arousal |

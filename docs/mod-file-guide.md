@@ -208,9 +208,12 @@ romantic = true
 | `stackable` / `max_stack` | boolean/number | — | 叠加规则（重新施加 = 刷新时长 + 叠加，上限 max_stack） |
 | `tick_effects` / `on_apply_effects` / `on_remove_effects` | 数组 | — | 效果列表（数值类 tick 效果自动 × 层数） |
 
-## 9. definitions/equipment.toml / items.toml
+## 9. definitions/equipment.toml / items.toml / body-parts.toml
 
 **equipment.toml**（槽位）：h-core 已提供 9 槽，一般不写。自定义槽位：`[[slots]]` `{ id, name, category, removable, auto_off }`。
+**body-parts.toml**（部位目录，可选）：h-core 已提供默认表，按 `[parts.<key>]` 覆盖/新增。字段见 `src/plugins/h-core/data/default/body-parts.toml`；常用：
+`name`（规范显示名）、`surface_id`（body_semen 数字键，唯一）、`feel_id`（快感编号，唯一）、
+`insert = { 插入键 = 插入位 }`、`max_volume`、`shower_keep_rate`、`absorb`。
 **items.toml**（物品）：h-core 不含物品，mod 内容需自写。字段：
 
 | 字段 | 说明 |

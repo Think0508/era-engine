@@ -23,12 +23,13 @@ import { calcFavorability } from '../settle/favorability'
 import { calcTrust } from '../settle/trust'
 import { calcJudge, mergeJudgeResult, type JudgeResult } from '../settle/judge'
 import { calcHpMpChange, type HpMpInput } from '../settle/hp-mp'
-import { settleOneState, PART_ABILITY, getFeelExtraAdjust, getFallLevel } from '../settle/state-settle'
+import { settleOneState, getPartAbility, getFeelExtraAdjust, getFallLevel } from '../settle/state-settle'
 import { getTalentStateAdjust } from '../settle/talent-adjust'
 import { runPainByLubrication, runPainByPart, runFeelBySex, runPainToH, getGroupSexActive } from '../settle/pain-adjust'
 import { addEja } from '../settle/eja'
-import { accumulateOrgasmFeel, ORGASM_ATTR_TO_PART } from '../settle/orgasm'
+import { accumulateOrgasmFeel } from '../settle/orgasm'
 import { resolvePartKey, recordPartUseAndScore } from '../settle/favorite'
+import { resolveBodyPart } from '../body-part-catalog'
 import { getHConfig } from '../load-config'
 import { getEffectBlocks } from '../instruction-load'
 
@@ -255,7 +256,7 @@ export function registerSettleEffects(): void {
         // 注释：无意识/时停——心理快感不结算（erArk common_default.py:198-199）
         if (_p.part === ATTR.MIND && target?.sp_flag?.unconscious_h === 3) continue
         // 注释：目标的部位感度 ability[part_id]（部位属性名 → 感度能力名，如 皮肤→皮肤感度）
-        const feelAbility = PART_ABILITY[_p.part] ?? _p.part
+        const feelAbility = getPartAbility(_p.part) ?? _p.part
         const feelLv = target?.abilities?.[feelAbility]?.level ?? 0
         const feelAdj = getAdj(feelLv)
         // 注释：连续重复指令减值——快感/欲情均非负面状态（erArk common_default.py:210-231）
@@ -285,7 +286,7 @@ export function registerSettleEffects(): void {
         if (!target.base) target.base = {}
         target.base[_p.part] = Math.min(99999, (target.base[_p.part] ?? 0) + feel)
         // 注释：部位快感变化量 → 二段结算累积（extra 高潮用）
-        const feelPartId = ORGASM_ATTR_TO_PART[_p.part]
+        const feelPartId = resolveBodyPart(_p.part)?.feelId
         if (feelPartId !== undefined) accumulateOrgasmFeel(target, feelPartId, feel)
         // 注释：射精欲积累已移出本效果——对齐 erArk 二段结算 ADD_SMALL_P_FEEL
         // （Second_effect.py:657-679：每次 P 部位快感产生时 eja_point += 100 + int(eja_point×0.4)），

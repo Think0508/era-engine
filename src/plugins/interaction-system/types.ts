@@ -83,6 +83,11 @@ export interface InteractionOutcome {
   perception?: { difficulty?: number }
   payload?: Record<string, unknown>
   results?: Record<string, unknown>
+  /** 行动被感知时向观察者揭示的行动者知识（通用推断，不针对具体 action id） */
+  reveals?: {
+    /** 行动公开暴露了行动者知道源事件（sourceEvent） */
+    sourceEvent?: boolean
+  }
 }
 
 export interface InteractionActionRule {

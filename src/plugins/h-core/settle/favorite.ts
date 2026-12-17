@@ -8,31 +8,16 @@
 //
 // 键约定：
 // - positions：体位 ID 数字转字符串（"1".."12"）
-// - parts：女体部位用 BODY_PART_CID 数字转字符串（"2"口/"3"胸/"4"阴蒂/"6"阴道/"7"子宫/
-//   "8"后穴/"9"脚/"13"臀），心理用虚拟键 "mental"
+// - parts：女体部位用部位目录 surface_id 数字转字符串（"2"口喉/"3"胸部/"4"阴蒂/"6"阴道/
+//   "7"子宫/"8"后穴/"9"脚/"13"臀部），心理用虚拟键 "mental"
 
 import { modLoader } from '../../../core/mod-loader'
 import { eventBus } from '../../../core/event-bus'
 import { entitySystem } from '../../../core/entity-system'
 import { getHConfig } from '../load-config'
-
-/** 默认可成为“喜欢的部位”的键集合（mod 可扩展，但扩展只影响 mod 数据/标签，不强制） */
-export const DEFAULT_FAVORITE_PARTS: ReadonlySet<string> = new Set([
-  '2', '3', '4', '6', '7', '8', '9', '13', 'mental',
-])
-
-/** 部位显示名（口语名；内部键仍为数字/mental） */
-export const PART_DISPLAY_NAMES: Record<string, string> = {
-  '2': '口',
-  '3': '胸部',
-  '4': '阴蒂',
-  '6': '小穴',
-  '7': '子宫',
-  '8': '后穴',
-  '9': '脚',
-  '13': '臀部',
-  'mental': '心理',
-}
+import {
+  getBodyPartByKey, getBodyPartBySurfaceId, getBodyPartByInsertPosition, resolveBodyPart,
+} from '../body-part-catalog'
 
 /** 体位 ID → 显示名（来自 hConfig.sex_positions，缺省 `体位${id}`） */
 export function getPositionDisplayName(positionId: number, _mod?: any): string {
@@ -41,72 +26,20 @@ export function getPositionDisplayName(positionId: number, _mod?: any): string {
   return posDef?.name ?? `体位${positionId}`
 }
 
-/** 部位键 → 显示名（缺省 `部位${key}`） */
+/** 部位键 → 显示名（规范中文名；缺省 `部位${key}`） */
 export function getPartDisplayName(partKey: string): string {
-  return PART_DISPLAY_NAMES[partKey] ?? (partKey === 'mental' ? '心理' : `部位${partKey}`)
+  if (partKey === 'mental') return getBodyPartByKey('mind')?.name ?? '心理'
+  const id = Number(partKey)
+  if (Number.isFinite(id)) return getBodyPartBySurfaceId(id)?.name ?? `部位${partKey}`
+  return `部位${partKey}`
 }
 
-/** part: 指令标签 → favorite.parts 键（与 h-npc-ai 词表对齐 + 预留扩展） */
-export const PART_TAG_TO_KEY: Record<string, string> = {
-  breast: '3',
-  clit: '4',
-  mouth: '2',
-  vagina: '6',
-  anus: '8',
-  womb: '7',
-  foot: '9',
-  butt: '13',
-  mental: 'mental',
-  // 尿道不在默认喜欢集，但 mod 扩展时可用
-  urethra: '10',
-}
-
-/** h_state.insert_position（0=V 1=A 2=U 3=W 4=M 5-12=侍奉位）→ favorite.parts 键 */
-export const INSERT_POSITION_TO_PART_KEY: Record<number, string> = {
-  0: '6',
-  1: '8',
-  2: '10',
-  3: '7',
-  4: '2',
-  6: '1',
-  7: '3',
-  9: '5',
-  10: '10',
-  11: '11',
-  12: '15',
-}
-
-/** 中文部位名/属性名 → favorite.parts 键（tech_adjust 的 part 参数用中文名） */
-export const PART_NAME_TO_KEY: Record<string, string> = {
-  皮肤: '0',
-  头发: '0',
-  面: '1',
-  脸: '1',
-  嘴: '2',
-  口腔: '2',
-  口: '2',
-  胸: '3',
-  胸部: '3',
-  乳房: '3',
-  阴蒂: '4',
-  手: '5',
-  阴道: '6',
-  穴: '6',
-  子宫: '7',
-  肛: '8',
-  后穴: '8',
-  脚: '9',
-  尿道: '10',
-  腿: '11',
-  腰: '12',
-  臀部: '13',
-  臀: '13',
-  背: '14',
-  胃: '15',
-  耳: '16',
-  腋: '17',
-  全身: '18',
-  心理: 'mental',
+/** h_state.insert_position → favorite.parts 键（来自部位目录；无映射 null） */
+export function favoriteKeyFromInsertPosition(position: number): string | null {
+  const part = getBodyPartByInsertPosition(position)
+  if (!part) return null
+  if (part.surfaceId !== undefined) return String(part.surfaceId)
+  return part.key === 'mind' ? 'mental' : null
 }
 
 export interface FavoriteConfig {
@@ -210,29 +143,31 @@ export function favoritePartApplies(_ch: any, _partKey: string): boolean {
   return true
 }
 
-/** 暴露给其他模块：把显式部位名/tag 归一化为 favorite.parts 键（解析不出返回 null） */
+/** 暴露给其他模块：把显式部位名/键/插入键归一化为 favorite.parts 键（解析不出返回 null） */
 export function resolvePartKey(input: string | number | undefined | null): string | null {
   if (input === undefined || input === null) return null
   if (typeof input === 'number') return String(input)
-  if (/^\d+$/.test(input) || input === 'mental') return input
-  const key = PART_NAME_TO_KEY[input] ?? PART_TAG_TO_KEY[input] ?? null
-  return key
+  if (input === 'mental') return 'mental'
+  if (/^\d+$/.test(input)) return input
+  const part = resolveBodyPart(input)
+  if (!part) return null
+  if (part.surfaceId !== undefined) return String(part.surfaceId)
+  return part.key === 'mind' ? 'mental' : null
 }
 
 /** 从 h_state 插入位置推断当前女体部位键（无插入 → null） */
 export function actionPartKeyFromHState(ch: any): string | null {
   const pos = ch?.h_state?.insert_position
-  if (typeof pos === 'number' && pos >= 0 && INSERT_POSITION_TO_PART_KEY[pos] !== undefined) {
-    return INSERT_POSITION_TO_PART_KEY[pos]
+  if (typeof pos === 'number' && pos >= 0) {
+    const key = favoriteKeyFromInsertPosition(pos)
+    if (key) return key
   }
   // 自己没记录插入位置时，回退看交互对象（解决“男角被女体部位服务”时男角 h_state 无插入位的场景）
   const partnerId = ch?.h_state?.target_character_id
   if (partnerId) {
     const partner = entitySystem.get('character', partnerId) as any
     const ppos = partner?.h_state?.insert_position
-    if (typeof ppos === 'number' && ppos >= 0 && INSERT_POSITION_TO_PART_KEY[ppos] !== undefined) {
-      return INSERT_POSITION_TO_PART_KEY[ppos]
-    }
+    if (typeof ppos === 'number' && ppos >= 0) return favoriteKeyFromInsertPosition(ppos)
   }
   return null
 }

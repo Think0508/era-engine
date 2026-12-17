@@ -10,25 +10,9 @@ import { effectTypeRegistry } from '../../../core/effect-type-registry'
 import { entitySystem } from '../../../core/entity-system'
 import { eventBus } from '../../../core/event-bus'
 import { errorReporter } from '../../../core/error-reporter'
-import { insertPositionToBodyCid } from '../settle/orgasm'
+import { insertPositionToBodyCid, getBodyPartByInsertKey, getBodyPartCatalog } from '../body-part-catalog'
 import { addEja, getEja } from '../settle/eja'
 import { getHConfig } from '../load-config'
-
-// 引擎插入码：0=V 1=A 2=U 3=W 4=M（h_state.insert_position）
-const INSERT_POSITION_MAP: Record<string, number> = {
-  vagina: 0,
-  anal: 1,
-  womb: 3,
-  urethral: 2,
-  mouth: 4,
-  // wait_upon 侍奉位（erArk insert_position 0/1/2/3/4/5/10/11/15 → 引擎码 5-12；发/腋已删）
-  face: 6,
-  breast: 7,
-  hand: 9,
-  leg: 10,
-  foot: 11,
-  deep_throat: 12,
-}
 
 function canApply(ctx: any): boolean {
   return !ctx?._judgeResult?.retreated
@@ -61,13 +45,14 @@ export function registerInsertEffects(): void {
       })
       return true
     }
-    const partCode = INSERT_POSITION_MAP[_p.part as string]
+    const partCode = getBodyPartByInsertKey(_p.part as string)?.position
     if (partCode === undefined) {
+      const supported = [...getBodyPartCatalog().byInsertKey.keys()].join(' / ')
       errorReporter.report({
         source: 'h-core',
         severity: 'warning',
         message: `sex_insert：未知部位 '${_p.part}'，效果跳过`,
-        suggestion: '支持 vagina / anal / womb / urethral / mouth',
+        suggestion: supported ? `body-parts.toml 已定义的插入键：${supported}` : 'body-parts.toml 未加载插入键',
       })
       return true
     }

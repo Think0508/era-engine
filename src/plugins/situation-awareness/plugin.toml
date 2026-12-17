@@ -1,0 +1,16 @@
+[meta]
+id = "situation-awareness"
+name = "通用情境感知编排"
+version = "1.0.0"
+description = "通用自动感知/知识传播编排：活动源、同地点进入观察、知识显示泄漏、自动响应钩子（不含 H/NTR 语义）"
+dependencies = [
+  { plugin = "event-fact-system", version = "^2.0.0" },
+  { plugin = "proposition-system", version = "^2.0.0" },
+  { plugin = "observation-system", version = "^2.0.0" },
+  { plugin = "interaction-system", version = "^4.0.0" },
+  { plugin = "trait-system", version = "^1.0.0" },
+]
+
+[data_dependencies]
+provides = ["situation-awareness:ready"]
+depends_on = []

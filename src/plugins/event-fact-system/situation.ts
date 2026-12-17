@@ -64,6 +64,7 @@ export interface SituationSnapshot {
   payload: Record<string, unknown>
   relatedEventIds: string[]
   causality?: EventCausality
+  locationId?: string
   occurredAt?: number
   claim?: ClaimPayload
   offer?: OfferPayload
@@ -186,6 +187,7 @@ export function createSituationSnapshot(
     relatedEventIds: [...event.relatedEventIds],
   }
   if (event.causality) snapshot.causality = clone(event.causality)
+  if (event.locationId !== undefined) snapshot.locationId = event.locationId
   if (event.occurredAt !== undefined) snapshot.occurredAt = event.occurredAt
   const claim = extractClaim(payload.claim)
   if (claim) snapshot.claim = claim

@@ -49,7 +49,7 @@ const MODIFIER_KEYS = ['when', 'add', 'mul'] as const
 const TARGETING_KEYS = ['mode', 'aggregate', 'when'] as const
 const TARGETING_MODES: readonly InteractionTargetingMode[] = ['self', 'single', 'all']
 const TARGET_AGGREGATES: readonly InteractionTargetAggregate[] = ['max', 'mean', 'min', 'sum']
-const OUTCOME_KEYS = ['kind', 'facets', 'visibility', 'perception', 'payload', 'results'] as const
+const OUTCOME_KEYS = ['kind', 'facets', 'visibility', 'perception', 'payload', 'results', 'reveals'] as const
 const OUTCOME_VISIBILITIES = ['private', 'present', 'public', 'secret'] as const
 const EVENT_INTENTS: readonly EventIntent[] = [
   'intentional',
@@ -550,6 +550,24 @@ function parseOutcome(value: unknown, fieldPath: string): InteractionOutcome | u
       throw new Error(`interaction.toml: ${fieldPath}.results 必须是表（对象）`)
     }
     outcome.results = JSON.parse(JSON.stringify(value.results)) as Record<string, unknown>
+  }
+  if (value.reveals !== undefined) {
+    if (!isPlainObject(value.reveals)) {
+      throw new Error(`interaction.toml: ${fieldPath}.reveals 必须是表（对象）`)
+    }
+    for (const key of Object.keys(value.reveals)) {
+      if (key !== 'source_event') {
+        throw new Error(`interaction.toml: ${fieldPath}.reveals 含未知字段 '${key}'（仅支持 source_event）`)
+      }
+    }
+    const reveals: NonNullable<InteractionOutcome['reveals']> = {}
+    if (value.reveals.source_event !== undefined) {
+      if (typeof value.reveals.source_event !== 'boolean') {
+        throw new Error(`interaction.toml: ${fieldPath}.reveals.source_event 必须是布尔值`)
+      }
+      reveals.sourceEvent = value.reveals.source_event
+    }
+    outcome.reveals = reveals
   }
   return outcome
 }

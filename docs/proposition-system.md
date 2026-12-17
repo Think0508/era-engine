@@ -76,7 +76,8 @@ ctx.api.call('proposition', 'listByCharacter', charId, opts?) // → CharacterBe
 - `observation-system`：写入事件/线索/证据/告知带来的命题与 `KnowerState`，修正信念，写 `acknowledgment`。
 - `evidence-system`：读取 `getKnower` 计算目标相信程度，派生 `leverage`。
 - `interaction-system`：attempt/ingest/outcome 流程为 claim/deception 写命题真值/证据引用与 `told` 信念。
-- `ntr-system`：`getView` 读取 `getKnower` 获取 stakeholder 知情程度。
+- `ntr-system`：`inspectSituation/inspectBond` 与 `ntr` provider 读取 `getKnower` 获取焦点角色知情程度（视角裁剪由 `intimacy.getPerspective` 完成）。
+- 通用元知识：`proposition-system/meta.ts` 导出 `META_KNOWLEDGE_CATEGORY = 'meta.knowledge'`、`metaKnowledgePropositionId(knowerId, targetPropositionId)`（`knowledge:<A>:<prop>`，如 `knowledge:<A>:event:<E>`）、`ensureMetaKnowledge`、`setMetaKnowledge`；供 `situation-awareness`（神态泄漏）与 `interaction-system`（`outcome.reveals.source_event`）复用；只显式到二层，不做递归共同知识。
 
 ## 测试
 

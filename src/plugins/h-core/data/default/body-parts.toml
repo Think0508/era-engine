@@ -1,0 +1,172 @@
+# 部位目录（单一来源）——owner: h-core
+#
+# 一个部位一个条目，按 key 合并（mod 可在 definitions/body-parts.toml 覆盖/新增）。
+# 各 facet 的编号空间互相独立，必须各自唯一：
+#   surface_id  身体表面编号 = body_semen 的键（只存数字，中文名只做显示）
+#   feel_id     快感/绝顶部位编号（h_state.pending_orgasm_feel、绝顶经验）
+#   insert.*    插入键 → h_state.insert_position（sex_insert 的 part 参数）
+#
+# 例：腿的插入位是 10，而尿道表面编号是 10——两者是不同编号空间，不要混用。
+
+# ── 身体表面 ──────────────────────────────────────────────
+
+[parts.hair]
+name = "头发"
+surface_id = 0
+
+[parts.face]
+name = "脸"
+surface_id = 1
+insert = { face = 6 }
+
+[parts.hand]
+name = "手"
+surface_id = 5
+insert = { hand = 9 }
+
+[parts.leg]
+name = "腿"
+surface_id = 11
+insert = { leg = 10 }
+
+[parts.foot]
+name = "脚"
+surface_id = 9
+insert = { foot = 11 }
+
+[parts.waist]
+name = "腰"
+surface_id = 12
+
+[parts.butt]
+name = "臀部"
+surface_id = 13
+
+[parts.back]
+name = "背"
+surface_id = 14
+
+[parts.ear]
+name = "耳"
+surface_id = 16
+
+[parts.armpit]
+name = "腋"
+surface_id = 17
+
+[parts.full_body]
+name = "全身"
+surface_id = 18
+
+[parts.inside_body]
+name = "体内"
+surface_id = 20
+
+# ── 表面 + 快感（同一部位）──────────────────────────────────
+
+[parts.mouth]
+name = "口喉"
+surface_id = 2
+feel_id = 21
+feel_attr = "口喉"
+sensitivity = "口喉感度"
+prefix = "m"
+exp_id = 156
+insert = { mouth = 4 }
+
+[parts.breast]
+name = "胸部"
+surface_id = 3
+feel_id = 1
+feel_attr = "胸部"
+sensitivity = "胸部感度"
+prefix = "b"
+exp_id = 11
+insert = { breast = 7 }
+
+[parts.clit]
+name = "阴蒂"
+surface_id = 4
+feel_id = 2
+feel_attr = "阴蒂"
+sensitivity = "阴蒂感度"
+prefix = "c"
+exp_id = 12
+
+[parts.vagina]
+name = "阴道"
+surface_id = 6
+feel_id = 4
+feel_attr = "阴道"
+sensitivity = "阴道感度"
+prefix = "v"
+exp_id = 14
+shower_keep_rate = 0.2
+insert = { vagina = 0 }
+
+[parts.womb]
+name = "子宫"
+surface_id = 7
+feel_id = 7
+feel_attr = "子宫"
+sensitivity = "子宫感度"
+prefix = "w"
+exp_id = 17
+shower_keep_rate = 0.7
+insert = { womb = 3 }
+
+[parts.anus]
+name = "后穴"
+surface_id = 8
+feel_id = 5
+feel_attr = "后穴"
+sensitivity = "后穴感度"
+prefix = "a"
+exp_id = 15
+max_volume = 200
+shower_keep_rate = 0.3
+absorb = true
+insert = { anal = 1 }
+
+[parts.urethra]
+name = "尿道"
+surface_id = 10
+feel_id = 6
+feel_attr = "尿道"
+sensitivity = "尿道感度"
+prefix = "u"
+exp_id = 16
+insert = { urethral = 2 }
+
+[parts.stomach]
+name = "胃"
+surface_id = 15
+max_volume = 500
+shower_keep_rate = 1.0
+absorb = true
+insert = { deep_throat = 12 }
+
+# ── 只有快感、没有身体表面 ──────────────────────────────────
+
+[parts.skin]
+name = "皮肤"
+feel_id = 0
+feel_attr = "皮肤"
+sensitivity = "皮肤感度"
+prefix = "s"
+exp_id = 10
+
+[parts.penis]
+name = "阴茎"
+feel_id = 3
+feel_attr = "阴茎"
+sensitivity = "阴茎感度"
+prefix = "p"
+
+[parts.mind]
+name = "心理"
+feel_id = 23
+feel_attr = "心理"
+sensitivity = "心理感度"
+prefix = "h"
+exp_id = 158

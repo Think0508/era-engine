@@ -32,9 +32,9 @@
 - **`intimacy.evaluate / decide / execute`**：以 `focusEventId` 为锚点接入现有 evaluation / interaction：
   - 只有焦点角色实际知道焦点事件时才评价/决策/执行；
   - `counterpartRoles` / `targetRoles` 按**焦点视角中已知的角色位**解析为角色 ID，越未知越不泄露；
-  - 评价与规则评分通过 `contextValues` 读取角色相对上下文：`intimacy.relation.<fromRole>.<toRole>.<axis>`、`intimacy.consent.<fromRole>.<toRole>.<act>`（allow=1/deny=0）、`intimacy.agreement.<fromRole>.<toRole>.<type>`（active=1）、`intimacy.stake.<fromRole>.<toRole>.<field>`。仅对焦点视角中已知且**唯一持有人**的角色位生成，避免多持有人聚合歧义；
+  - 评价与规则评分通过 `contextValues` 读取角色相对上下文：`intimacy.relation.<fromRole>.<toRole>.<axis>`、`intimacy.consent.<fromRole>.<toRole>.<act>`（allow=1/deny=0）、`intimacy.agreement.<fromRole>.<toRole>.<type>`（active=1）、`intimacy.stake.<fromRole>.<toRole>.<field>`，以及焦点事件的意图归因 `intimacy.intent.<actorRole>`（`intentional=1/accidental=2/induced=3/coerced=4/unconscious=5`）。仅对焦点视角中已知且**唯一持有人**的角色位生成，避免多持有人聚合歧义；
   - 执行时按角色位过滤候选目标，并将 `contextValues` 透传到 interaction 与延迟待办（待办存档携带，不因后台到期丢失）。
-- **`ntr-system`**：`getView` 已用 `intimacy.compose` 构造 `stakeholder / bonded / other` 角色位与命题发生项，并从 `intimacy.getPerspective` 读取知情；stake 画像仍由 `stake-system` 提供。
+- **`ntr-system`**：5.0 起用 `intimacy.compose / getPerspective` 构造焦点视角并派生只读报告（`inspectSituation / inspectBond`）；`react` 委托 `intimacy.evaluate` 与 `response` 推导/保存响应，默认规则包通过 `ntr` provider 读取结构字段。不再提供旧的三角色 `getView`；stake 画像仍由 `stake-system` 提供，agreement 由 `relationship-system` 直接读取。
 
 核心层之外属于后续领域接入的部分：`h-exposure`、`h-group-sex` 与服装系统均计划重做，重做时再分别产出状态断言/视图并接入共享层；当前不迁移其状态，也不要求保留兼容结构。这些不阻塞核心层使用。共享层自身保留的后续项：多持有人角色位的关系聚合语义、角色位错误认知（当前只区分已知/未知，不支持误认持有人）、完整 NTR 视图枚举（非目标，只按需派生查询目录）。
 
@@ -187,7 +187,7 @@
 | `interaction-system` | 仍是行动空间、评分与行动结果的唯一模型；支持 `contextValues` 并在待办中保留，供角色化情境的延迟行动保持一致。 |
 | `relationship-system` / `stake-system` | 提供关系、显式角色、约定、同意与 stake 输入；亲密情境层按已知角色位派生 `intimacy.*` 上下文值，不存 NTR 视图或情境状态。 |
 | 服装系统 / `h-core` / `h-exposure` / `h-group-sex` 等 | 持有各自领域状态并产生事件/状态断言。它们是情境来源或领域消费方，不是共享层的所有者。`h-exposure` 与 `h-group-sex` 计划重做，重做时再按本契约接入；现有模式不是基准，也不保留兼容包袱。 |
-| 视图（NTR / 露出 / 群交） | 读取情境帧/视角的只读查询；不驱动判定、不落库。`ntr-system` 已迁移到共享情境/视角；露出与群交视图随对应系统重做时实现。 |
+| 视图（NTR / 露出 / 群交） | 读取情境帧/视角的只读查询；不驱动判定、不落库。`ntr-system` 已迁移到共享情境/视角并扩展为领域报告（见 `docs/ntr-system.md`）；露出与群交视图随对应系统重做时实现。 |
 
 核心实现由 `intimacy-situation` 提供，不新增持久化状态；本契约不要求其他系统立即改造。
 

@@ -129,7 +129,7 @@ export function evaluateIntimacy(raw: unknown, deps: ReactionDeps): IntimacyEval
     prepared.characterId,
     prepared.requestedRoles,
   )
-  const contextValues = deriveRoleContextValues(prepared.perspective, deps)
+  const contextValues = deriveRoleContextValues(prepared.perspective, deps, prepared.focusEventId)
   const evaluation = prepared.known
     ? deps.evaluation.evaluate({
         situation: { type: 'event', eventId: prepared.focusEventId },
@@ -169,7 +169,7 @@ export function decideIntimacy(raw: unknown, deps: ReactionDeps): IntimacyDecisi
     prepared.characterId,
     prepared.requestedRoles,
   )
-  const contextValues = deriveRoleContextValues(prepared.perspective, deps)
+  const contextValues = deriveRoleContextValues(prepared.perspective, deps, prepared.focusEventId)
   const decision = prepared.known
     ? deps.interaction.decide(
         {
@@ -210,7 +210,7 @@ export async function executeIntimacy(raw: unknown, deps: ReactionDeps): Promise
     prepared.characterId,
     prepared.requestedRoles,
   )
-  const contextValues = deriveRoleContextValues(prepared.perspective, deps)
+  const contextValues = deriveRoleContextValues(prepared.perspective, deps, prepared.focusEventId)
   const decision = deps.interaction.decide({
     situation: { type: 'event', eventId: prepared.focusEventId },
     characterId: prepared.characterId,

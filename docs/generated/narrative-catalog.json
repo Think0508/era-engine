@@ -3419,6 +3419,136 @@
         "default"
       ],
       "triggers": []
+    },
+    {
+      "channel": "narrative_log",
+      "id": "ntr:disclose",
+      "owner": "ntr-system",
+      "description": "玩家向目标摊牌挑明已知的卷入事件",
+      "roles": [
+        "actor",
+        "target"
+      ],
+      "params": [],
+      "source": "ntr-system/data/default/instructions/ntr-actions.toml",
+      "file": "src/plugins/ntr-system/data/default/narrative/narrative-events.toml",
+      "layers": [
+        "default"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:ntr_disclose「摊牌挑明」(src/plugins/ntr-system/data/default/instructions/ntr-actions.toml)",
+          "instruction": "ntr_disclose",
+          "premises": [
+            "HAVE_TARGET",
+            "NOT_H"
+          ]
+        }
+      ]
+    },
+    {
+      "channel": "narrative_log",
+      "id": "ntr:evidence",
+      "owner": "ntr-system",
+      "description": "玩家收集目标相关卷入事件的证据",
+      "roles": [
+        "actor",
+        "target"
+      ],
+      "params": [],
+      "source": "ntr-system/data/default/instructions/ntr-actions.toml",
+      "file": "src/plugins/ntr-system/data/default/narrative/narrative-events.toml",
+      "layers": [
+        "default"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:ntr_collect_evidence「收集证据」(src/plugins/ntr-system/data/default/instructions/ntr-actions.toml)",
+          "instruction": "ntr_collect_evidence",
+          "premises": [
+            "HAVE_TARGET",
+            "NOT_H"
+          ]
+        }
+      ]
+    },
+    {
+      "channel": "narrative_log",
+      "id": "ntr:flirt",
+      "owner": "ntr-system",
+      "description": "玩家对目标挑逗试探",
+      "roles": [
+        "actor",
+        "target"
+      ],
+      "params": [],
+      "source": "ntr-system/data/default/instructions/ntr-actions.toml",
+      "file": "src/plugins/ntr-system/data/default/narrative/narrative-events.toml",
+      "layers": [
+        "default"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:ntr_flirt「挑逗试探」(src/plugins/ntr-system/data/default/instructions/ntr-actions.toml)",
+          "instruction": "ntr_flirt",
+          "premises": [
+            "HAVE_TARGET",
+            "NOT_H"
+          ]
+        }
+      ]
+    },
+    {
+      "channel": "narrative_log",
+      "id": "ntr:investigate",
+      "owner": "ntr-system",
+      "description": "玩家暗中调查目标（观察力 vs 难度）",
+      "roles": [
+        "actor",
+        "target"
+      ],
+      "params": [],
+      "source": "ntr-system/data/default/instructions/ntr-actions.toml",
+      "file": "src/plugins/ntr-system/data/default/narrative/narrative-events.toml",
+      "layers": [
+        "default"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:ntr_investigate「暗中调查」(src/plugins/ntr-system/data/default/instructions/ntr-actions.toml)",
+          "instruction": "ntr_investigate",
+          "premises": [
+            "HAVE_TARGET",
+            "NOT_H"
+          ]
+        }
+      ]
+    },
+    {
+      "channel": "narrative_log",
+      "id": "ntr:threaten",
+      "owner": "ntr-system",
+      "description": "玩家以把柄/威胁要挟目标",
+      "roles": [
+        "actor",
+        "target"
+      ],
+      "params": [],
+      "source": "ntr-system/data/default/instructions/ntr-actions.toml",
+      "file": "src/plugins/ntr-system/data/default/narrative/narrative-events.toml",
+      "layers": [
+        "default"
+      ],
+      "triggers": [
+        {
+          "source": "instruction:ntr_threaten「威胁要挟」(src/plugins/ntr-system/data/default/instructions/ntr-actions.toml)",
+          "instruction": "ntr_threaten",
+          "premises": [
+            "HAVE_TARGET",
+            "NOT_H"
+          ]
+        }
+      ]
     }
   ],
   "blocks": [
@@ -3995,6 +4125,20 @@
         },
         {
           "event": "interaction:reaction",
+          "when": "params.actionId == 'ntr_confess'",
+          "priority": 0,
+          "weight": 1,
+          "lines": [
+            {
+              "speaker": "actor",
+              "text": "有件事，我不能再瞒着你了。"
+            }
+          ],
+          "file": "src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml",
+          "layer": "default"
+        },
+        {
+          "event": "interaction:reaction",
           "when": "params.actionId == 'ntr_confide'",
           "priority": 0,
           "weight": 1,
@@ -4016,6 +4160,34 @@
             {
               "speaker": "actor",
               "text": "……这件事，你最好给我一个解释。"
+            }
+          ],
+          "file": "src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml",
+          "layer": "default"
+        },
+        {
+          "event": "interaction:reaction",
+          "when": "params.actionId == 'ntr_continue'",
+          "priority": 0,
+          "weight": 1,
+          "lines": [
+            {
+              "speaker": "actor",
+              "text": "……我们就这样继续下去吧。"
+            }
+          ],
+          "file": "src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml",
+          "layer": "default"
+        },
+        {
+          "event": "interaction:reaction",
+          "when": "params.actionId == 'ntr_end'",
+          "priority": 0,
+          "weight": 1,
+          "lines": [
+            {
+              "speaker": "actor",
+              "text": "到此为止吧。我不想再这样下去了。"
             }
           ],
           "file": "src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml",
@@ -4065,6 +4237,34 @@
         },
         {
           "event": "interaction:reaction",
+          "when": "params.actionId == 'ntr_pursue'",
+          "priority": 0,
+          "weight": 1,
+          "lines": [
+            {
+              "speaker": "actor",
+              "text": "（视线没有移开）……还愿意再见我吗？"
+            }
+          ],
+          "file": "src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml",
+          "layer": "default"
+        },
+        {
+          "event": "interaction:reaction",
+          "when": "params.actionId == 'ntr_report'",
+          "priority": 0,
+          "weight": 1,
+          "lines": [
+            {
+              "speaker": "actor",
+              "text": "有些事，我想你应该知道。"
+            }
+          ],
+          "file": "src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml",
+          "layer": "default"
+        },
+        {
+          "event": "interaction:reaction",
           "when": "params.actionId == 'ntr_tease'",
           "priority": 0,
           "weight": 1,
@@ -4072,6 +4272,110 @@
             {
               "speaker": "actor",
               "text": "（半真半假地）你就不怕我当真？"
+            }
+          ],
+          "file": "src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml",
+          "layer": "default"
+        },
+        {
+          "event": "interaction:reaction",
+          "when": "params.actionId == 'ntr_withdraw'",
+          "priority": 0,
+          "weight": 1,
+          "lines": [
+            {
+              "speaker": "actor",
+              "text": "……就当我从来没出现过吧。"
+            }
+          ],
+          "file": "src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml",
+          "layer": "default"
+        }
+      ]
+    },
+    {
+      "event": "ntr:disclose",
+      "blocks": [
+        {
+          "event": "ntr:disclose",
+          "priority": 0,
+          "weight": 1,
+          "lines": [
+            {
+              "speaker": "actor",
+              "text": "（把话挑明）……这件事，我已经知道了。"
+            }
+          ],
+          "file": "src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml",
+          "layer": "default"
+        }
+      ]
+    },
+    {
+      "event": "ntr:evidence",
+      "blocks": [
+        {
+          "event": "ntr:evidence",
+          "priority": 0,
+          "weight": 1,
+          "lines": [
+            {
+              "speaker": "actor",
+              "text": "（把能作为凭据的东西收好。）"
+            }
+          ],
+          "file": "src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml",
+          "layer": "default"
+        }
+      ]
+    },
+    {
+      "event": "ntr:flirt",
+      "blocks": [
+        {
+          "event": "ntr:flirt",
+          "priority": 0,
+          "weight": 1,
+          "lines": [
+            {
+              "speaker": "actor",
+              "text": "（试探性地靠近，语气里带着一点若有若无的意味）……"
+            }
+          ],
+          "file": "src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml",
+          "layer": "default"
+        }
+      ]
+    },
+    {
+      "event": "ntr:investigate",
+      "blocks": [
+        {
+          "event": "ntr:investigate",
+          "priority": 0,
+          "weight": 1,
+          "lines": [
+            {
+              "speaker": "actor",
+              "text": "（不动声色地留意着一些细节……）"
+            }
+          ],
+          "file": "src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml",
+          "layer": "default"
+        }
+      ]
+    },
+    {
+      "event": "ntr:threaten",
+      "blocks": [
+        {
+          "event": "ntr:threaten",
+          "priority": 0,
+          "weight": 1,
+          "lines": [
+            {
+              "speaker": "actor",
+              "text": "（压低声音）……你应该不想让这件事被更多人知道吧？"
             }
           ],
           "file": "src/plugins/ntr-system/data/default/narrative/blocks/ntr-reactions.toml",

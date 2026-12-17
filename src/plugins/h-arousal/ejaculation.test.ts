@@ -13,6 +13,8 @@ import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { putDefinition } from '../../core/definition-registry'
 import { registerBodySettleFreezeRule, clearBodySettleFreezeRules } from '../../core/realtime-settle'
 import { createHState } from '../h-core/types'
+import { loadBodyParts } from '../h-core/body-part-catalog'
+import bodyPartsToml from '../h-core/data/default/body-parts.toml?raw'
 import { onLoad, onEnable } from './index'
 import { shoot } from './ejaculation'
 
@@ -63,6 +65,11 @@ beforeEach(() => {
     arousal_max: 100, post_ejaculation_factor: 0.5,
     refractory_base_minutes: 10, refractory_range_minutes: 50, refractory_flaccid_start: 0.1,
   })
+  // 部位目录：直接注入插件默认数据（不复制表，读同一份 TOML）
+  putDefinition('body_part', loadBodyParts(
+    { '/src/plugins/h-core/data/default/body-parts.toml': bodyPartsToml },
+    'test-mod',
+  ))
 })
 
 describe('shoot 统一射精后处理', () => {

@@ -15,7 +15,7 @@ export interface StimulusInput {
   tags?: Record<string, string>
 }
 
-/** `tags.part` 的阴茎编号（与 h-core ORGASM_PART_ATTR 同一部位编号体系：3=阴茎）。 */
+/** `tags.part` 的阴茎编号（与 h-core 部位目录同一 feel_id 体系：3=阴茎）。 */
 const PENIS_PART_ID = '3'
 
 /** 兴奋度通道：linear = min(cap, scale×x)；saturate = cap×(1−e^(−x/half))。负强度按 0 处理；

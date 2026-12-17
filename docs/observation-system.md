@@ -43,6 +43,6 @@
 ## 与谁交互
 
 - 绑定 `event-fact.get/canObserve`、`proposition.get/upsert/setKnower/getKnower/revise/setAcknowledgment/list`、`trait.get(observerId,'observation')`。
-- 事件链：`event-fact` → `observation` → `evaluation` → `interaction`；`ntr.getView` 仍可读取 `proposition.getKnower`。
+- 事件链：`event-fact` → `observation` → `evaluation` → `interaction`；`ntr-system` 的 `inspectSituation/inspectBond` 与 `ntr` provider 仍通过 `getEventKnowledge/proposition.getKnower` 读取知情程度。
 - `interaction-system` 用 `perceiveEvent` 做行动尝试/outcome 感知，用 `learnEvent` 传播告知，用 `applyEvidence`（或由领域插件调用）做证据修正信念。
 - `h-exposure`/`h-hidden` 经 `interaction.ingest` 间接进入感知链。

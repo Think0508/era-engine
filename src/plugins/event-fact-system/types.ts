@@ -55,6 +55,8 @@ export interface EventFactInput {
   results?: Record<string, unknown>
   relatedEventIds?: string[]
   causality?: EventCausality
+  /** 事件发生地点 ID（通用位置字段；用于同地点观察/活动查询） */
+  locationId?: string
   /** 事件发生的游戏时间（总分钟）；由写入方提供，用于冷却等时间判定 */
   occurredAt?: number
 }
@@ -73,6 +75,7 @@ export interface EventFact {
   results?: Record<string, unknown>
   relatedEventIds: string[]
   causality?: EventCausality
+  locationId?: string
   occurredAt?: number
 }
 
@@ -82,4 +85,5 @@ export interface EventFactFilter {
   kind?: string
   facet?: string
   relatedEventId?: string
+  locationId?: string
 }

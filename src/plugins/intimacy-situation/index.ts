@@ -74,12 +74,14 @@ const AGREEMENT_FIELD_RE = new RegExp(`^agreement\\.${IDENT}\\.${IDENT}\\.${IDEN
 const STAKE_FIELD_RE = new RegExp(
   `^stake\\.${IDENT}\\.${IDENT}\\.(romantic|sexual|partner|exclusiveExpectation|investment|confidence)$`,
 )
+const INTENT_FIELD_RE = new RegExp(`^intent\\.${IDENT}$`)
 
 function isIntimacyContextField(field: string): boolean {
   return RELATION_FIELD_RE.test(field)
     || CONSENT_FIELD_RE.test(field)
     || AGREEMENT_FIELD_RE.test(field)
     || STAKE_FIELD_RE.test(field)
+    || INTENT_FIELD_RE.test(field)
 }
 
 export function onEnable(ctx: PluginContext): void {

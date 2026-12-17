@@ -282,60 +282,37 @@ condition = "premise(IN_SWORD_VALLEY)"
 检查角色身上是否有精液（量、等级等），用于口上条件分支：
 
 ```toml
-# 语法：selected.body_semen.{部位}.{索引} {运算符} {值}
+# 语法：selected.body_semen.{surface_id}.{索引} {运算符} {值}
+# body_semen 只存数字 surface_id；中文名不能写进条件。
 
-# 头发上有 > 1ml 精液
-condition = "selected.body_semen.头发.1 > 1"
+# 头发(0)上有 > 1ml 精液
+condition = "selected.body_semen.0.1 > 1"
 
-# 口内有 ≥ 350ml 精液
-condition = "selected.body_semen.口.1 >= 350"
+# 口喉/口(2) 内有 ≥ 350ml 精液
+condition = "selected.body_semen.2.1 >= 350"
 
-# 阴道内有精液（任意量）
-condition = "selected.body_semen.阴道.1 > 0"
+# 阴道(6) 内有精液（任意量）
+condition = "selected.body_semen.6.1 > 0"
 
-# 肛内有精液
-condition = "selected.body_semen.肛.1 > 0"
+# 后穴/肛(8) 内有精液
+condition = "selected.body_semen.8.1 > 0"
 
 # 精液等级 >= 3（1~10，百分位阈值）
-condition = "selected.body_semen.胃.2 >= 3"
-
-# 也可用数字编号（不推荐）：
-condition = "selected.body_semen.6.1 > 10"   # 6 = 阴道
+condition = "selected.body_semen.15.2 >= 3"
 ```
 
-**部位名称对照表**：
-
-| 中文名（别名） | 编号 | 说明 |
-|---------------|:----:|------|
-| 头发 | 0 | H 中沾到的精液 |
-| 面 / 脸 | 1 | 颜射 |
-| 口 / 嘴 / 口腔 | 2 | 口交/颜射后 |
-| 胸 / 胸部 / 乳房 / 乳 | 3 | 乳交/射在胸上 |
-| 阴蒂 / 蒂 | 4 | — |
-| 手 | 5 | — |
-| **阴道** / 穴 | **6** | 内射——最常见的检查 |
-| **子宫** / 宫 | **7** | 子宫内射 |
-| **肛** / 后穴 / 菊花 | **8** | 肛交内射（可被吸收→胃） |
-| 脚 | 9 | — |
-| 尿道 | 10 | — |
-| 腿 | 11 | — |
-| 腰 / 腰部 | 12 | — |
-| 臀部 / 臀 / 屁股 | 13 | — |
-| 背 | 14 | — |
-| **胃** / 肚子 / 腹 | **15** | 从肛流入/吞入（可被吸收） |
-| 耳 | 16 | — |
-| 腋 / 腋下 | 17 | — |
-| 全身 | 18 | 全身精液覆盖 |
-| 体内 | 20 | 体内总量（含胃+肛等内部） |
+**surface_id 一览**：唯一来源是 `src/plugins/h-core/data/default/body-parts.toml` 的 `surface_id` + `name`。
+常用：0 头发、1 脸、2 口喉、3 胸部、4 阴蒂、5 手、6 阴道、7 子宫、8 后穴、9 脚、
+10 尿道、11 腿、15 胃、20 体内。中文名只用于显示，不是条件键。
 
 **数组索引说明**：
 
 | 索引 | 含义 | 例子 |
 |:----:|------|------|
 | 0 | 未使用 | — |
-| **1** | **当前精液量(ml)** | `selected.body_semen.阴道.1 > 50` |
-| **2** | **精液等级 1~10** | `selected.body_semen.阴道.2 >= 3` |
-| 3 | 历史总量(ml) | `selected.body_semen.阴道.3 >= 500` |
+| **1** | **当前精液量(ml)** | `selected.body_semen.6.1 > 50` |
+| **2** | **精液等级 1~10** | `selected.body_semen.6.2 >= 3` |
+| 3 | 历史总量(ml) | `selected.body_semen.6.3 >= 500` |
 
 精液等级 = 当前量占该部位最大容量的百分比阈值：
 

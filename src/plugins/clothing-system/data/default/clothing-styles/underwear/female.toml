@@ -197,7 +197,7 @@ cover = { groin_front = { coverage = 0.80 }, vulva = { coverage = 0.75 }, groin_
 name = "牛仔丁字裤"
 category = "underwear_bottom"
 gender = "female"
-materials = ["牛仔"]
+fixed_material = "牛仔"
 serious = 35
 erotic = 50
 transparency = 0.05
@@ -401,7 +401,7 @@ cover = { groin_front = { coverage = 0.05 }, vulva = { coverage = 0.20 }, groin_
 name = "镶金流苏"
 category = "underwear_bottom"
 gender = "female"
-materials = ["丝绸", "蕾丝"]
+fixed_material = "金属"
 serious = 30
 erotic = 65
 transparency = 0.05
@@ -413,7 +413,7 @@ cover = { groin_front = { coverage = 0.20 }, vulva = { coverage = 0.15 }, groin_
 name = "银流苏"
 category = "underwear_bottom"
 gender = "female"
-materials = ["丝绸", "蕾丝"]
+fixed_material = "金属"
 serious = 30
 erotic = 65
 transparency = 0.05
@@ -425,7 +425,7 @@ cover = { groin_front = { coverage = 0.20 }, vulva = { coverage = 0.15 }, groin_
 name = "金铃铛流苏"
 category = "underwear_bottom"
 gender = "female"
-materials = ["丝绸", "蕾丝"]
+fixed_material = "金属"
 serious = 28
 erotic = 68
 transparency = 0.05
@@ -437,7 +437,7 @@ cover = { groin_front = { coverage = 0.20 }, vulva = { coverage = 0.15 }, groin_
 name = "银铃铛流苏"
 category = "underwear_bottom"
 gender = "female"
-materials = ["丝绸", "蕾丝"]
+fixed_material = "金属"
 serious = 28
 erotic = 68
 transparency = 0.05
@@ -449,7 +449,7 @@ cover = { groin_front = { coverage = 0.20 }, vulva = { coverage = 0.15 }, groin_
 name = "镶金链子"
 category = "underwear_bottom"
 gender = "female"
-materials = ["丝绸", "蕾丝"]
+fixed_material = "金属"
 serious = 30
 erotic = 65
 transparency = 0.05
@@ -461,7 +461,7 @@ cover = { groin_front = { coverage = 0.15 }, vulva = { coverage = 0.15 }, groin_
 name = "银链子"
 category = "underwear_bottom"
 gender = "female"
-materials = ["丝绸", "蕾丝"]
+fixed_material = "金属"
 serious = 30
 erotic = 65
 transparency = 0.05

@@ -24,17 +24,24 @@ export interface CreatePartSpec {
 export function createPart(spec: CreatePartSpec): ClothingPart {
   const style = getStyle(spec.styleId)
   if (!style) throw new Error(`未知服装样式 '${spec.styleId}'`)
-  if (spec.material && !getMaterial(spec.material)) throw new Error(`未知服装材质 '${spec.material}'`)
-  if (spec.material && style.materials && !style.materials.includes(spec.material)) {
-    throw new Error(`样式 '${style.id}' 不允许材质 '${spec.material}'`)
+  if (style.fixedMaterial) {
+    if (spec.material && spec.material !== style.fixedMaterial) {
+      throw new Error(`样式 '${style.id}' 固定材质为 '${style.fixedMaterial}'，不能指定 '${spec.material}'`)
+    }
+  } else if (spec.material) {
+    if (!getMaterial(spec.material)) throw new Error(`未知服装材质 '${spec.material}'`)
+    if (style.materials && !style.materials.includes(spec.material)) {
+      throw new Error(`样式 '${style.id}' 不允许材质 '${spec.material}'`)
+    }
   }
+  const material = style.fixedMaterial ?? spec.material
   const noBodyShape = style.category === 'shoes' || style.category === 'decoration'
   const part: ClothingPart = {
     id: createPartId(),
     styleId: style.id,
     category: style.category,
     layer: spec.layer ?? style.defaultLayer ?? DEFAULT_LAYER[style.category],
-    material: spec.material,
+    material,
     thickness: noBodyShape ? undefined : (spec.thickness ?? 0.5),
     fit: noBodyShape ? undefined : (spec.fit ?? 50),
     durability: style.category === 'decoration' ? undefined : (spec.durability ?? 100),

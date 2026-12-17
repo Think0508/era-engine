@@ -871,7 +871,9 @@ ctx.api.call('clothing', 'getWornParts', charId)                // → ClothingP
 ctx.api.call('clothing', 'getPart', partId)                     // → ClothingPart | undefined
 ctx.api.call('clothing', 'getStyle', styleId)                   // → StyleDef | undefined
 ctx.api.call('clothing', 'getStyleTags', styleId)               // → string[]
-ctx.api.call('clothing', 'listStyles')                          // → StyleDef[]
+ctx.api.call('clothing', 'listStyles', filter?)
+//   → StyleDef[]（filter: { category?, gender?, tag?, material? }；
+//      gender 按“可穿者”过滤，unisex 总匹配；material 考虑 fixed_material）
 ctx.api.call('clothing', 'listMaterials')                       // → MaterialDef[]
 ctx.api.call('clothing', 'listRegions')                         // → RegionDef[]
 ctx.api.call('clothing', 'listScales')                          // → ScaleDef[]

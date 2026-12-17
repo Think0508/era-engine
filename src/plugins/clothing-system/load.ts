@@ -206,6 +206,17 @@ export function loadStyles(
       report(STYLE_FILE_LABEL, `样式 '${id}' 引用了不存在的材质 '${missingMaterial}'`, '先在 clothing-materials.toml 定义该材质')
       continue
     }
+    const fixedMaterial = raw.fixed_material
+    if (fixedMaterial !== undefined) {
+      if (typeof fixedMaterial !== 'string' || !materials.has(fixedMaterial)) {
+        report(STYLE_FILE_LABEL, `样式 '${id}' 的 fixed_material 无效（${String(fixedMaterial)}）`, '必须是 clothing-materials.toml 已定义的材质')
+        continue
+      }
+      if (materialList && !materialList.includes(fixedMaterial)) {
+        report(STYLE_FILE_LABEL, `样式 '${id}' 的 fixed_material '${fixedMaterial}' 不在 materials 白名单里`, '把固定材质加进白名单，或删掉白名单')
+        continue
+      }
+    }
 
     const cover = readCover(id, raw.cover, regions)
     if (cover === null) continue
@@ -232,6 +243,7 @@ export function loadStyles(
       category: category as StyleDef['category'],
       gender: gender as StyleDef['gender'],
       materials: materialList ? [...materialList] : null,
+      fixedMaterial,
       serious,
       erotic,
       transparency: transparency ?? 0,

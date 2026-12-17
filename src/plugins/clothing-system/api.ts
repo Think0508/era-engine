@@ -3,7 +3,8 @@ import { apiSystem } from '../../core/api'
 import { registerProxyDomain } from '../../core/condition-engine'
 import type { PluginContext } from '../../core/types'
 import { assembleCharacter } from './assemble'
-import { getMaterials, getRegions, getScale, getScales, getStyle, getStyles } from './catalog'
+import { filterStyles, getMaterials, getRegions, getScale, getScales, getStyle } from './catalog'
+import type { StyleFilter } from './catalog'
 import { tierOf } from './compute/scale'
 import {
   addToWardrobe, createPart, removePart, stashFiltered, takeOff, unstashAll, wear,
@@ -25,7 +26,7 @@ export function registerClothingApi(ctx: PluginContext): void {
     getPart,
     getStyle,
     getStyleTags: (styleId: string): string[] => getStyle(styleId)?.tags ?? [],
-    listStyles: () => getStyles(),
+    listStyles: (filter?: StyleFilter) => filterStyles(filter),
     listMaterials: () => getMaterials(),
     listRegions: () => getRegions(),
     listScales: () => getScales(),

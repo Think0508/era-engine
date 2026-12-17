@@ -60,6 +60,8 @@ export interface StyleDef {
   gender: Gender
   /** null = 不限材质 */
   materials: string[] | null
+  /** 固定材质（牛仔丁字裤、皮鞋、金属流苏等自带材质的样式）；指定时 constraining 实例材质 */
+  fixedMaterial?: string
   serious: number
   erotic: number
   transparency: number

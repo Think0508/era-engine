@@ -74,9 +74,9 @@ const baseRegions = new Map([
 ])
 
 describe('clothing-system · 材质与样式', () => {
-  it('默认材质库：12 种材质全部加载', () => {
+  it('默认材质库：13 种材质全部加载', () => {
     expect(getMaterials().map(m => m.key).sort()).toEqual([
-      '纯棉', '麻布', '丝绸', '轻纱', '网纱', '蕾丝', '雪纺', '乳胶', '皮革', '帆布', '牛仔', '白纱',
+      '纯棉', '麻布', '丝绸', '轻纱', '网纱', '蕾丝', '雪纺', '乳胶', '皮革', '帆布', '牛仔', '白纱', '金属',
     ].sort())
   })
 
@@ -302,6 +302,14 @@ describe('clothing-system · 部件实例与槽位', () => {
     expect(getOutfit('c1').worn).toEqual([pants.id])
   })
 
+  it('固定材质：样式自带材质时拒绝其他材质', () => {
+    const denim = createPart({ styleId: '牛仔丁字裤' })
+    expect(denim.material).toBe('牛仔')
+    expect(() => createPart({ styleId: '牛仔丁字裤', material: '纯棉' })).toThrow()
+    const jewelry = createPart({ styleId: '镶金流苏' })
+    expect(jewelry.material).toBe('金属')
+  })
+
   it('性别限定：绑定 gender 后按 1 男 / 2 女 拒绝', () => {
     bindingResolver.loadBindings({ 'clothing-system': { gender: '性别' } })
     try {
@@ -340,6 +348,22 @@ describe('clothing-system · 装配 / API / 条件', () => {
   it('未覆盖的部位：可见度 1、暴露度 0', () => {
     expect(apiSystem.callSync('clothing', 'getRegionState', 'c1', 'face'))
       .toEqual({ visibility: 1, skinExposure: 0, silhouette: 0, exposure: 0 })
+  })
+
+  it('API：listStyles 过滤 category / gender / tag / material', () => {
+    const bottoms = apiSystem.callSync('clothing', 'listStyles', { category: 'outer_bottom' })
+    expect(bottoms.length).toBeGreaterThan(0)
+    expect(bottoms.every((s: any) => s.category === 'outer_bottom')).toBe(true)
+
+    const femaleSkirts = apiSystem.callSync('clothing', 'listStyles', { gender: 'female', tag: 'skirt' })
+    expect(femaleSkirts.length).toBeGreaterThan(0)
+    expect(femaleSkirts.every((s: any) => s.gender === 'female' || s.gender === 'unisex')).toBe(true)
+
+    const denim = apiSystem.callSync('clothing', 'listStyles', { material: '牛仔' })
+    expect(denim.some((s: any) => s.id === '牛仔裤')).toBe(true)
+    expect(denim.every((s: any) =>
+      s.fixedMaterial === '牛仔' || (s.fixedMaterial === undefined && (s.materials === null || s.materials.includes('牛仔'))),
+    )).toBe(true)
   })
 })
 

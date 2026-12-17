@@ -57,6 +57,8 @@ coverage = 0.9                # 缺省 1.0
 # layer = 20                 # 可选：该部位单独层序
 ```
 
+样式自带材质时写 `fixed_material = "牛仔"`（如牛仔丁字裤、皮鞋、金属流苏）：部件创建时自动采用该材质，并拒绝指定其他材质。`materials` 白名单与 `fixed_material` 同时存在时必须包含它。
+
 装饰可预设层：
 
 ```toml
@@ -84,7 +86,7 @@ clothing-system 在 onEnable 扫描角色；该角色已有 worn/wardrobe/stashe
 
 ## 三、怎么用
 
-- **API**：见 `docs/plugin-author-guide.md` 的 clothing-system 段（`getRegionState` / `getOutfitSummary` / `createPart` / `wear` / `takeOff` / `stashFiltered` / `unstashAll` …）。
+- **API**：见 `docs/plugin-author-guide.md` 的 clothing-system 段（`getRegionState` / `getOutfitSummary` / `createPart` / `wear` / `takeOff` / `stashFiltered` / `unstashAll` / `listStyles({ category?, gender?, tag?, material? })` …）。
 - **条件路径**：
   - `clothing.{id}.region.{region}.visibility | silhouette | exposure`
   - `clothing.{id}.outfit.visible_serious | true_erotic | true_contrast | visible_erotic | visible_contrast`

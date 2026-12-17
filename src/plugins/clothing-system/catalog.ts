@@ -1,7 +1,9 @@
 // 服装定义只读访问（owner: clothing-system）
 import { getDefinition } from '../../core/definition-registry'
 import { DEFAULT_TUNING } from './load'
-import type { ClothingCatalog, MaterialDef, RegionDef, ScaleDef, StyleDef, Tuning } from './types'
+import type {
+  ClothCategory, ClothingCatalog, Gender, MaterialDef, RegionDef, ScaleDef, StyleDef, Tuning,
+} from './types'
 
 const EMPTY: ClothingCatalog = {
   regions: new Map(),
@@ -37,6 +39,29 @@ export function getStyles(): StyleDef[] {
 
 export function getStyle(id: string): StyleDef | undefined {
   return getCatalog().styles.get(id)
+}
+
+/** 样式查询过滤：category 精确；gender 按“可穿者”（unisex 总匹配）；tag 包含；material 可用。 */
+export interface StyleFilter {
+  category?: ClothCategory
+  gender?: Gender
+  tag?: string
+  material?: string
+}
+
+export function filterStyles(filter: StyleFilter = {}): StyleDef[] {
+  return getStyles().filter(style => {
+    if (filter.category && style.category !== filter.category) return false
+    if (filter.gender && style.gender !== 'unisex' && style.gender !== filter.gender) return false
+    if (filter.tag && !style.tags.includes(filter.tag)) return false
+    if (filter.material) {
+      const usable = style.fixedMaterial === filter.material
+        || (style.fixedMaterial === undefined
+          && (style.materials === null || style.materials.includes(filter.material)))
+      if (!usable) return false
+    }
+    return true
+  })
 }
 
 export function getScales(): ScaleDef[] {

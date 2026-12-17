@@ -53,6 +53,7 @@
 | [0045-intimacy-situation-layer.md](0045-intimacy-situation-layer.md) | ADR-0045：亲密情境层 —— 与人数无关的角色化情境、焦点视角与只读视图 | accepted |
 | [0046-ntr-domain-model.md](0046-ntr-domain-model.md) | ADR-0046：NTR 领域模型 —— 正交结构事实、视角派生与通用反应闭环 | accepted |
 | [0047-situation-awareness.md](0047-situation-awareness.md) | ADR-0047：通用情境感知编排层 —— 自动观察/知识传播归通用层，领域插件只做源与消费 | accepted |
+| [0048-clothing-framework.md](0048-clothing-framework.md) | ADR-0048：服装系统框架 —— 部位覆盖/层序/外观参数归 clothing-system，直接替换旧 equipment 服装槽 | accepted |
 
 ## 说明
 

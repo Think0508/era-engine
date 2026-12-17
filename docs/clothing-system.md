@@ -1,222 +1,164 @@
-# 服装系统手册
+# 服装系统手册（clothing-system）
 
-## 一、概览
+> 最后核对：2026-12-17 · `src/plugins/clothing-system/`
 
-服装系统三层结构：
-- **物品层**（`items.toml`）：每件服装有 `cloth_tag` 标记类型
-- **槽位层**（`equipment.toml`）：定义角色身上 9 个槽位
-- **前提层**（`premise-clothing.ts`）：指令根据前提显隐
+## 一、是什么
 
-## 二、cloth_tag（7 种）
+通用服装框架：样式库定义“标准衣服”，落地为带材质/厚度/合体度/耐久/湿润的部件实例；部件按固定槽位与数值层序穿在角色身上；每个部位按从外到内的层序合成直接可见度、轮廓度、暴露度；全身再汇总为可见正经值、真实色情值、真实反差、可见色情值、可见反差。
 
-定义在衣物的 `items.toml` 中：
+它已替换旧的 equipment 服装槽（胸罩/内裤/上下装/外套/袜鞋/饰品）。`equipment` 现在只承载非服装装备（武器、护腕等）。
 
-```toml
-[items."裙子"]
-id = "裙子"
-type = "clothing"
-cloth_tag = 5   # ← 这里
-```
+## 二、数据怎么写
 
-| ID | 标签 | 影响 |
-|----|------|------|
-| 0 | 普通 | 默认，普通衣物/裤子 |
-| 1 | 童装 | 幼女尺寸 |
-| 2 | 情趣 | 性感内衣，H 相关 |
-| 3 | 泳装 | 游泳场景 |
-| 4 | 和服 | 浴衣/和服 |
-| 5 | 裙子 | 裙子（vs 裤子） |
-| 6 | 饰品 | H 中不自动脱 |
-
-### 饰品特殊规则
-`cloth_tag = 6` 的物品在 H 开始时**不会被自动脱下**——即使该槽位标注了 `auto_off = true`。对应 erArk 的「戴着饰品不妨碍 H」设定。
-
-## 三、槽位（9 Slots）
-
-定义在 `equipment.toml`：
+### 2.1 部位 `clothing-regions.toml`
 
 ```toml
-[[slots]]
-id = "bra"          # 代码里用的 ID
-name = "胸罩"        # 显示名
-category = "underwear"  # 分类
-removable = true     # H 中是否可手动脱
-semen_capacity = 1000  # 精液容量
-auto_off = true      # H 开始自动脱
+[regions.chest]
+name = "胸部"
+exposure = true        # 算暴露度
+silhouette = true      # 算轮廓度（只有 胸部/乳头/三角区前/三角区后/小穴）
+weight = 1.0           # 汇总权重
+# parent = "upper_body"  # 仅分组展示，不传播覆盖
+# h_parts = ["breast"]   # 可选：映射 h-core 部位 key，不产生代码依赖
 ```
 
-| 槽位 ID | 名称 | 可脱 | 自动脱 | 涉及前提 |
-|---------|------|------|--------|---------|
-| `head` | 头 | ✅ | — | HAT |
-| `upper` | 上身 | ✅ | — | IN_UP |
-| `coat` | 外套 | ✅ | — | IN_UP |
-| `bra` | 胸罩 | ✅ | ✅ | BRA |
-| `hand` | 手 | ❌ | — | GLOVES |
-| `panties` | 内裤 | ✅ | ✅ | PAN |
-| `lower` | 下身 | ✅ | — | IN_DOWN, TROUSERS, SKIRT |
-| `foot` | 脚 | ✅ | — | SOCKS, SHOES |
-| `accessory` | 饰品 | ❌ | — | IN_EAR, IN_NECK |
+`silhouette = true` 只允许出现在 `chest` / `nipple` / `groin_front` / `groin_back` / `vulva`。大部位不自动覆盖小部位，样式必须显式列出。
 
-`auto_off` 的槽位：H 开始自动移到 `equipment_off`，H 结束自动穿回。
-`removable = false` 的槽位不受 `cloth_remove_all` 影响。
-
-## 四、全部前提速查
-
-### 4.1 自己版（Self）——检查玩家自己
-
-| 前提名 | 逻辑 |
-|--------|------|
-| `WEAR_HAT` | 自己戴帽子 |
-| `WEAR_IN_EAR` | 自己戴耳饰 |
-| `WEAR_IN_NECK` | 自己戴脖饰 |
-| `WEAR_IN_UP` | 自己穿上身或外套 |
-| `WEAR_BRA` | 自己穿胸罩 |
-| `WEAR_GLOVES` | 自己戴手套 |
-| `WEAR_IN_DOWN` | 自己穿下装 |
-| `WEAR_TROUSERS` | 自己穿裤子（下身且非裙子） |
-| `WEAR_PAN` | 自己穿内裤 |
-| `WEAR_SOCKS` | 自己穿袜子 |
-| `WEAR_SHOES` | 自己穿鞋子 |
-| `WEAR_SKIRT` | 自己穿裙子（tag=5） |
-
-### 4.2 自己否定版
-
-| 前提名 | 逻辑 |
-|--------|------|
-| `NOT_WEAR_HAT` ~ `NOT_WEAR_SHOES` | 对应 WEAR_* 的否定 |
-| `NOT_WEAR_SKIRT` | 自己没穿裙子 |
-
-### 4.3 目标版（TARGET）——检查目标角色
-
-| 前提名 | 对应自己版 | 额外目标版 |
-|--------|-----------|-----------|
-| `TARGET_WEAR_HAT` ~ `TARGET_WEAR_SHOES` | 全部对应 | |
-| `TARGET_WEAR_GLASS` | — | 无对应槽位，始终 false |
-| `TARGET_WEAR_IN_MOUSE` | — | 无对应槽位，始终 false |
-
-### 4.4 目标否定版
-
-| 前提名 | 逻辑 |
-|--------|------|
-| `TARGET_NOT_WEAR_HAT` ~ `TARGET_NOT_WEAR_SHOES` | 对应 TARGET_WEAR_* 的否定 |
-| `TARGET_NOT_WEAR_GLASS` | 始终 true（没玻璃槽=没戴） |
-| `TARGET_NOT_WEAR_IN_MOUSE` | 始终 true |
-
-### 4.5 标签版（cloth_tag 检查）
-
-| 目标版本 | 自己版本 |
-|---------|---------|
-| `TARGET_WEAR_SWIM` (tag=3) | — |
-| `TARGET_WEAR_SKIRT` (tag=5) | `WEAR_SKIRT` |
-| `TARGET_WEAR_SEXY` (tag=2) | — |
-| `TARGET_WEAR_KIMONO` (tag=4) | — |
-| `TARGET_WEAR_CHILDISH` (tag=1) | — |
-
-标签版有对应的 `TARGET_NOT_WEAR_*` 否定版。
-
-### 4.6 复合状态
-
-| 前提名 | 目标/自己 | 逻辑 |
-|--------|----------|------|
-| `CLOTH_OFF` | 目标 | 全裸（所有可脱槽位空） |
-| `NOT_CLOTH_OFF` | 目标 | 不全裸 |
-| `CLOTH_MOST_OFF` | 目标 | 大部分裸（upper/bra/lower/panties 全空） |
-| `NOT_CLOTH_MOST_OFF` | 目标 | 非大部分裸 |
-| `NOW_WEAR_BRA_OR_PAN` | 自己 | 缺少胸罩或内裤 |
-
-### 4.7 旧版兼容前提
-
-| 前提名 | 说明 |
-|--------|------|
-| `CLOTH_WEAR` | 指定槽位穿着（参数：slotId） |
-| `BRA_VISIBLE` | 胸罩可见（已脱下或未穿） |
-| `PANTIES_VISIBLE` | 内裤可见 |
-| `NOT_WEAR_BRA` | 自己没穿胸罩（旧版，erArk 标准） |
-| `NOT_WEAR_PAN` | 自己没穿内裤（旧版，erArk 标准） |
-
-## 五、命名规范速查
-
-```
-前缀      含义              示例
-WEAR_     自己（玩家）穿     WEAR_BRA
-NOT_WEAR_ 自己（玩家）没穿   NOT_WEAR_BRA
-TARGET_WEAR_     目标穿              TARGET_WEAR_BRA
-TARGET_NOT_WEAR_ 目标没穿            TARGET_NOT_WEAR_BRA
-```
-
-## 六、在指令中使用
+### 2.2 材质 `clothing-materials.toml`
 
 ```toml
-[[commands]]
-id = "lift_skirt"
-label = "掀裙子"
-premises = ["HAVE_TARGET", "TARGET_WEAR_SKIRT"]
-
-[[commands]]
-id = "reach_into_bra"
-label = "伸入胸罩"
-premises = ["IS_H", "TARGET_WEAR_BRA"]
-
-[[commands]]
-id = "undress_pants"
-label = "脱裤子"
-premises = ["HAVE_TARGET", "TARGET_WEAR_TROUSERS"]
-
-[[commands]]
-id = "take_off_own_bra"
-label = "脱自己胸罩"
-premises = ["WEAR_BRA"]
+[materials."棉"]
+name = "棉"
+transparency = 0.05            # 加到整体透明度（可为负）
+silhouette = -0.05            # 加到整体轮廓度（可为负）
+thickness_transparency = -0.2 # 与厚度组合的修正
+wet_transparency = 0.25       # 湿润额外透明度系数
+durability_factor = 1.0
 ```
 
-## 七、H 中的衣服脱穿流程
+### 2.3 样式 `clothing-styles/*.toml`
+
+```toml
+[styles."蕾丝文胸"]
+name = "蕾丝文胸"
+category = "underwear_top"     # 见 §四
+gender = "female"              # male | female | unisex
+materials = ["棉", "丝", "蕾丝"] # 省略 = 不限
+serious = 35                   # 0-100，额定且固定
+erotic = 55                    # 0-100，额定，随后被透明度/轮廓度修正
+transparency = 0.35           # 0-1
+silhouette = 0.60             # 0-1
+tags = ["bra", "sexy"]
+
+[styles."蕾丝文胸".cover.chest]
+coverage = 0.9                # 缺省 1.0
+# transparency = 0.2         # 可选：绝对覆盖整体值
+# silhouette = 0.8
+# layer = 20                 # 可选：该部位单独层序
+```
+
+装饰可预设层：
+
+```toml
+[styles."珍珠项链"]
+category = "decoration"
+gender = "unisex"
+serious = 55
+erotic = 15
+transparency = 0
+silhouette = 0
+default_layer = 85            # 不写 = 贴肉层 0
+```
+
+### 2.4 调参 `clothing-tuning.toml`
+
+所有公式系数在数据里：`shape_weight`、`fit_silhouette`、`thickness_*`、`wet_*`、`damage_*`、`erotic_*`、`erotic_aggregate`（`average` | `soft_or`）、`secondary_visual_weight`。
+
+### 2.5 初始服装
+
+```toml
+starting_clothing = [{ style = "布衣", material = "棉" }, { style = "长裤", material = "棉" }]
+```
+
+clothing-system 在 onEnable 扫描角色；该角色已有 worn/wardrobe/stashed 时跳过（幂等）。
+
+## 三、怎么用
+
+- **API**：见 `docs/plugin-author-guide.md` 的 clothing-system 段（`getRegionState` / `getOutfitSummary` / `createPart` / `wear` / `takeOff` / `stashFiltered` / `unstashAll` …）。
+- **条件路径**：
+  - `clothing.{id}.region.{region}.visibility | silhouette | exposure`
+  - `clothing.{id}.outfit.visible_serious | true_erotic | true_contrast | visible_erotic | visible_contrast`
+  - `{id}` 可写角色 ID 或 `selected`。
+- **前提**：`CLOTHING_NUDE`、`CLOTHING_UNDERWEAR_TOP/BOTTOM/FULL`、`CLOTHING_OUTER_TOP/BOTTOM/FULL`、`CLOTHING_COAT`、`CLOTHING_SOCKS`、`CLOTHING_SHOES`、`CLOTHING_HAS_DECORATION`、`CLOTHING_SKIRT/SWIM/SEXY/KIMONO/CHILDISH`、`CHEST_EXPOSED`、`CROTCH_EXPOSED`、`ANUS_EXPOSED`。
+- **效果**：`clothing_wear`、`clothing_take_off`、`clothing_take_off_all`、`clothing_wear_all`。
+- **事件**：`clothing:part_worn`、`clothing:part_removed`、`clothing:changed`。
+
+## 四、槽位与层序
+
+| category | 槽位 | 默认层 |
+|----------|------|--------|
+| `underwear_top` 内衣·上 | underwear_top | 20 |
+| `underwear_bottom` 内衣·下 | underwear_bottom | 20 |
+| `underwear_full` 内衣·组合 | 上 + 下 | 20 |
+| `outer_top` 外衣·上 | outer_top | 50 |
+| `outer_bottom` 外衣·下 | outer_bottom | 50 |
+| `outer_full` 外衣·组合 | 上 + 下 | 50 |
+| `coat` 外套 | coat | 80 |
+| `socks` 袜 | socks | 10 |
+| `shoes` 鞋 | shoes | 90 |
+| `decoration` 装饰 | decoration（多件） | 0（可指定） |
+
+- 普通槽每槽 1 件；组合款占上下两槽并与同层上下装互斥。
+- 装饰不限件数，层序任意（0-100），同层按穿着顺序稳定排序。
+- 层序数值越大越外；`cover.layer` 可覆盖单个部位的层序。
+
+## 五、数值与公式
+
+数值尺度：正经/色情/耐久/合体度 `0-100`；覆盖度/透明度/轮廓度/厚度/湿润 `0-1`。
+
+**单件有效参数**
 
 ```
-H 开始
-  ├─ autoClothOff: 自动脱 auto_off 槽位（bra, panties）
-  │                 但跳过 cloth_tag=6（饰品）
-  ├─ 玩家可手动脱其他槽位 (cloth_remove effect)
-  ├─ 玩家可手动穿回 (cloth_wear effect)
-  └─ 可见性标记 (cloth_set_visible effect)
-
-H 结束
-  └─ cloth_wear_all: 所有 equipment_off 穿回
+T = clamp01(样式透明度 + 材质透明度 + 厚度×k + 湿润×材质湿润系数 + 破损×k)
+S = clamp01(样式轮廓度 + 材质轮廓度 + (合体度/100−0.5)×k + 厚度×k − 湿润×k − 破损×k)
+色情 = clamp(额定色情 + k×(T−参考) + k×(S−参考), 0, 100)
 ```
 
-## 八、添加新服装
+**单部位多层合成（外→内）**
 
-1. 在 `items.toml` 加条目，设 `cloth_tag`
-2. 角色 `roster.toml` 的 `equipment` 字段引用：`equipment = { upper = "新服装", lower = "..." }`
-3. 如需新前提 → 在 `premise-clothing.ts` 的 `registerClothingPremises` 中添加
+```
+o_i = 覆盖度 × (1 − 透明度)
+V   = Π (1 − o_i)                        // 直接可见度
+轮廓：remaining = 1
+      contrib_i = 轮廓度 × o_i × remaining
+      轮廓 = 1 − (1 − 轮廓) × (1 − contrib_i)
+      remaining ×= (1 − o_i)
+暴露度 = 1 − V × (1 − shape_weight × 轮廓)   // 只对需要轮廓的部位加轮廓项
+```
 
-## 九、添加新槽位
+**全身汇总**
 
-1. 在 `equipment.toml` 加 `[[slots]]` 条目
-2. 如需该槽位 H 自动脱，加 `auto_off = true`
-3. 如需该槽位 H 中不可脱，加 `removable = false`
-4. 如需对应的前提，在 `premise-clothing.ts` 加一行 `slotPremise('新槽位', targetId)` 等
+- 可见权重：每部位从外到内分配，内层只吃外层透射余量。
+- 真实权重：每件的覆盖质量（不看是否被遮住）。
+- `可见正经值 = 加权平均(正经值, 可见权重)`
+- `真实色情值 = 聚合(有效色情, 真实权重)`
+- `可见色情值 = 聚合(有效色情, 可见权重)`
+- `真实反差 = contrast(可见正经值, 真实色情值)`；`可见反差 = contrast(可见正经值, 可见色情值)`
 
-当前 9 槽之外，erArk 还有独立槽位：GLASS（眼镜）、IN_MOUSE（口饰）、socks 与 shoes 分立、weapon、extras。当前 MOD 如需，加槽 + 前提即可。
+公式系数全部在 `clothing-tuning.toml`；v0 公式以单调性测试冻结（覆盖↑→暴露↓、透明↑→暴露↑、外层不透明→内层轮廓↓）。
 
-## 十、场景服装 TODO
+## 六、与谁交互
 
-以下 erArk 前提尚未实现（需场景系统支持后补）：
+- **h-core**：旧服装前提名保留，读 clothing API；H 开始把内衣 stash，H 结束 `unstashAll`。
+- **h-exposure**：读 `getRegionState(...).exposure`。
+- **inventory-system**：`equipment` 继续管非服装装备；服装不再走装备槽。
+- **body-shape-system**：无硬依赖；`h_parts` 只是数据映射。
+- **save-system**：部件表 + 每角色着装表经 `GameStateProvider('clothing-system')` 存档。
+- **character-contract**：`starting_clothing` 是 L1 可写字段。
 
-| 前提名 | 含义 |
-|--------|------|
-| `SHOWER_CLOTH` / `NOT_SHOWER_CLOTH` | 穿着浴巾（浴室场景） |
-| `SLEEP_CLOTH` | 穿着睡衣（寝取场景） |
+## 七、内容作者注意
 
-实现方式：注册一个 item-set 检查（类似 `WEAR_SKIRT` 的 tag 检查），检测角色是否穿着对应 tag 或特定物品 ID。
-
-## 十一、文件索引
-
-| 文件 | 用途 |
-|------|------|
-| `mods/test-mod/definitions/equipment.toml` | 槽位定义 |
-| `mods/test-mod/definitions/items.toml` | 服装物品 + cloth_tag |
-| `mods/test-mod/characters/roster.toml` | 角色初始服装 |
-| `src/plugins/h-core/premise/premise-clothing.ts` | 全部服装前提（~80 个注册） |
-| `src/plugins/h-core/index.ts` | autoClothOff / cloth_remove / cloth_wear 效果 |
-| `src/plugins/inventory-system/index.ts` | 装备/卸下 API |
-
-前提注册在 `premise-clothing.ts:registerClothingPremises`，H 核心在 `h-core/index.ts:startHScene`/`endHScene`。
+- 同层只能穿一件上装/下装；组合款会同时占两个槽。
+- 装饰、袜、鞋可以只写 `serious/erotic` 不写 `cover`；不写覆盖就不参与部位暴露，但仍参与着装汇总（`secondary_visual_weight` 兜底）。
+- 鞋子不写 `thickness/fit`，装饰不写 `materials/thickness/fit/durability`（createPart 会忽略）。
+- 湿润/破损目前是部件级；`cover` 级覆盖字段已预留。

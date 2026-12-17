@@ -93,8 +93,28 @@ A global UI setting controlling how new narrative log entries appear: `'scroll'`
 _Avoid_: Per-entry display mode, hardcoded scroll-only
 
 **Equipment slot**:
-A body-part slot defined in `definitions/equipment.toml` (e.g. upper_body, lower_body, accessory). Each slot has id, name, and category. Character entities store current equipment in an `equipment` field mapping slot id to item id. Unlike era's cosmetic-only clothing, equipment in era-engine has real numeric significance (attack/defense bonuses) — read by combat and status systems. Phase 5 only displays equipment; equipping/unequipping is handled by inventory-system (Phase 9).
-_Avoid_: Cosmetic-only clothing, equipment without stats, engine-hardcoded slot names
+A body-part slot defined in `definitions/equipment.toml` (e.g. weapon, wrist, accessory). Each slot has id, name, and category. Character entities store current equipment in an `equipment` field mapping slot id to item id. Equipment is now only for non-clothing gear (weapons, armor, test fixtures) — clothing was moved to the clothing-system. Equipment can carry real numeric significance (attack/defense bonuses) read by combat and status systems.
+_Avoid_: Using equipment for clothing, cosmetic-only equipment, engine-hardcoded slot names
+
+**Clothing style**:
+A read-only garment template in `clothing-styles/*.toml`, owned by clothing-system. Fields: category (underwear/outer/coat/socks/shoes/decoration + top/bottom/full variants), gender restriction, allowed materials, rated 正经值 (seriousness) and 色情值 (eroticism), base overall transparency and silhouette, tags, and a cover table mapping body regions to coverage/transparency/silhouette/layer overrides.
+_Avoid_: Per-instance style values, style as an item stack, hardcoding style ids in engine code
+
+**Clothing part**:
+A concrete garment instance created from a clothing style, owned by clothing-system's runtime registry. Carries only per-instance deltas: material, thickness, fit, durability, wetness, layer and wear order. Its effective transparency/silhouette/eroticism are derived from style + part + tuning on demand, never persisted.
+_Avoid_: Storing the style's values on the part, treating a part as a body item, per-character ad-hoc garment fields
+
+**Body region**:
+A visual body zone defined in `clothing-regions.toml` (chest, vulva, thigh…), used for coverage/exposure/silhouette. Regions declare whether they compute exposure and/or silhouette, a summary weight, and optionally map to h-core body part keys via `h_parts`. Parent links are display-only; covering a parent does not cover its children.
+_Avoid_: Reusing h-core body parts as clothing regions, auto-inheriting parent coverage, silhouette on regions that don't need it
+
+**Layer**:
+A numeric 0–100 ordering of worn clothing from innermost to outermost (decoration default 0, socks 10, underwear 20, outer 50, coat 80, shoes 90; decorations may pick any value). Combined with wear order as a stable tiebreaker. Layer drives multi-layer visibility and silhouette composition per region.
+_Avoid_: Slot order as implicit layer, boolean “is outer”, per-region ad-hoc ordering
+
+**Outfit summary**:
+Derived whole-character clothing values (never persisted): visible seriousness, true eroticism (including hidden layers), visible eroticism, and the two contrast values (serious outside vs lewd true/visible). Exposed through the `clothing` API and condition proxy domain.
+_Avoid_: Storing summaries on the character, summing without weights, using only the outermost part for true values
 
 **Command system**:
 Hybrid interaction model with two-level visibility control. Mode level (coarse): commands are tagged with one or more `modes` (e.g. `exploration`, `combat`, `h_scene`, `dialogue`). When the game enters a mode, only commands tagged for that mode appear in the command bar. Condition level (fine): each command has a per-command `condition` expression checked against game state and selected character. Both levels are extensible — plugins register new modes and new commands. Commands can also be favorited (fixed to top), recently used highlighted, and filtered by text search. The command bar groups by source (location/character/global) with collapsible sections. Commands are declared in plugin.toml `[ui]` section as `location_commands` / `character_commands` / `main_menu` arrays. Each command has: `id` (stable string), `label`, `modes` (required), `condition` (optional), `priority` (optional, default 0), `effects` (array — for data-driven commands) or `handler` (JS script path — for complex commands). Grouping (location/character/global) affects UI display only, not condition scope. The `...` tag-check syntax is replaced by dot-path: `location.tags.has_gather == true`.

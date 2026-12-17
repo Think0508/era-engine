@@ -859,6 +859,38 @@ rand(min, max)                             // → number（[min, max] 闭区间�
 // 完整说明见 docs/quest-system.md「script 步骤（C3）」
 ```
 
+#### clothing-system — 服装框架（2026-12-17）
+
+```typescript
+ctx.api.call('clothing', 'getRegionState', charId, regionId)
+//   → { visibility, skinExposure, silhouette, exposure }（0-1）
+ctx.api.call('clothing', 'getOutfitSummary', charId)
+//   → { visibleSerious, trueErotic, trueContrast, visibleErotic, visibleContrast }
+ctx.api.call('clothing', 'assemble', charId)                    // → { views, regions }（调试/UI）
+ctx.api.call('clothing', 'getWornParts', charId)                // → ClothingPart[]
+ctx.api.call('clothing', 'getPart', partId)                     // → ClothingPart | undefined
+ctx.api.call('clothing', 'getStyle', styleId)                   // → StyleDef | undefined
+ctx.api.call('clothing', 'getStyleTags', styleId)               // → string[]
+ctx.api.call('clothing', 'listStyles')                          // → StyleDef[]
+ctx.api.call('clothing', 'listMaterials')                       // → MaterialDef[]
+ctx.api.call('clothing', 'listRegions')                         // → RegionDef[]
+ctx.api.call('clothing', 'createPart', { styleId, material?, thickness?, fit?, durability?, layer?, wetness? })
+//   → ClothingPart（未知样式/材质/不允许的材质 → throw）
+ctx.api.call('clothing', 'wear', charId, partId)                // → boolean（槽位冲突 false）
+ctx.api.call('clothing', 'takeOff', charId, partId, { stash? }?)// → boolean
+ctx.api.call('clothing', 'stashFiltered', charId, { categories?, excludeCategories?, tags?, excludeTags?, maxLayer? })
+//   → string[]（脱下并暂存的部件 id）
+ctx.api.call('clothing', 'unstashAll', charId)                  // → number（穿回数量）
+ctx.api.call('clothing', 'addToWardrobe', charId, partId)       // → void
+ctx.api.call('clothing', 'removePart', partId)                  // → void
+```
+
+- 条件代理域：`clothing.{id|selected}.region.{region}.{visibility|silhouette|exposure}`、`clothing.{id|selected}.outfit.{visible_serious|true_erotic|true_contrast|visible_erotic|visible_contrast}`。
+- 前提：`CLOTHING_NUDE`、`CLOTHING_UNDERWEAR_TOP/BOTTOM/FULL`、`CLOTHING_OUTER_TOP/BOTTOM/FULL`、`CLOTHING_COAT`、`CLOTHING_SOCKS`、`CLOTHING_SHOES`、`CLOTHING_HAS_DECORATION`、`CLOTHING_SKIRT/SWIM/SEXY/KIMONO/CHILDISH`、`CHEST_EXPOSED`、`CROTCH_EXPOSED`、`ANUS_EXPOSED`。
+- 效果：`clothing_wear`、`clothing_take_off`、`clothing_take_off_all`、`clothing_wear_all`。
+- 事件：`clothing:part_worn`、`clothing:part_removed`、`clothing:changed`。
+- 数据与公式详见 `docs/clothing-system.md`。
+
 ### H 系统插件
 
 #### h-core — H 核心

@@ -2,7 +2,7 @@
 
 ## 做什么
 
-管理角色的物品背包：增加、移除、使用、装备/卸下。物品定义见 `docs/item-system.md`，本系统只负责运行时存取和执行物品 effects。支持装备槽（slot）和 H 身体部位物品。发出 `item:added`、`item:removed`、`item:used` 事件。
+管理角色的物品背包：增加、移除、使用、装备/卸下。物品定义见 `docs/item-system.md`，本系统只负责运行时存取和执行物品 effects。支持非服装装备槽（slot）和 H 身体部位物品。服装/衣物归 `clothing-system`（`docs/clothing-system.md`），不再占用 equipment 槽。发出 `item:added`、`item:removed`、`item:used` 事件。
 
 ## 数据格式
 
@@ -10,7 +10,7 @@
 
 ```json
 { "inventory": [{ "itemId": "大还丹", "count": 3 }],
-  "equipment": { "weapon": "长剑", "body": "布衣" } }
+  "equipment": { "weapon": "长剑", "wrist": "测试护腕" } }
 ```
 
 > `inventory` 运行时为**数组**格式 `[{itemId, count}]`；mod 数据写对象写法 `{ 物品ID = 数量 }` 加载时自动转换（normalizeInventoryToArray，幂等）。
@@ -47,4 +47,4 @@ ctx.api.call('inventory', 'unequip', charId, slot)                  → void
 
 ## Override 规则
 
-物品定义遵循三层 override（`docs/mod-override.md`）。插件提供默认物品数据（h-core 的 `data/default/items/*.toml`），mod definitions/ 覆盖或新增物品。装备槽部位在 `definitions/equipment.toml` 中定义。
+物品定义遵循三层 override（`docs/mod-override.md`）。插件提供默认物品数据（h-core 的 `data/default/items/*.toml`），mod definitions/ 覆盖或新增物品。非服装装备槽在 `definitions/equipment.toml` 中定义；服装由 `clothing-system` 的样式库定义。

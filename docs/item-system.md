@@ -10,8 +10,10 @@
 | 层 | 位置 | 内容 |
 |----|------|------|
 | 插件默认层 | `src/plugins/h-core/data/default/items/*.toml` | H 原生物品（药物/玩具/避孕套）——"原生通用"，mod 可 override |
-| mod 定义层 | `mods/[模组]/definitions/items/*.toml` | 按类别分文件（武器/服装/材料…），推荐目录拆分 |
+| mod 定义层 | `mods/[模组]/definitions/items/*.toml` | 按类别分文件（武器/材料/消耗品…），推荐目录拆分 |
 | 单文件兼容 | `mods/[模组]/definitions/items.toml` | 旧式单文件写法，与目录拆分并存，加载时合并 |
+
+> 服装不是物品：衣物、装饰、鞋袜由 `clothing-system` 管理（样式库 + 部件实例，见 `docs/clothing-system.md`）。本手册只覆盖物品与身体道具。
 
 加载器（`mod-loader.ts` `loadItemDefs`）：
 
@@ -53,7 +55,7 @@ defense_bonus = 3         # 可选：防御加值
 | type | 语义 | 示例 |
 |------|------|------|
 | `consumable` | 消耗品（药物/礼物） | 回血丹、媚药、玉佩 |
-| `equipment` | 可装备/占槽（服装、玩具） | 布衣、V震动棒 |
+| `equipment` | 可装备/占槽（玩具、护具） | V震动棒、测试护腕 |
 | `tool` | 工具（无标准使用流） | 绳子 |
 | `material` | 材料（无 use） | 草药 |
 | `key` | 钥匙/任务物品（无标准使用流） | 山门钥匙 |
@@ -66,7 +68,7 @@ defense_bonus = 3         # 可选：防御加值
 |-----|--------|------|------|
 | `self` | 内置 | 探索→背包 | 对自己用（回血药等） |
 | `target` | 内置 | 探索→目标交互 | 对目标用（改造药/礼物） |
-| `equip` | 内置 | 背包→装备 | 穿到服装/武器槽 |
+| `equip` | 内置 | 背包→装备 | 装到非服装装备槽（武器/护具等） |
 | `gift` | 内置 | 送礼 | 走 give_gift 礼物效果（见 §八） |
 | `key` | 内置 | 特殊 | 钥匙/任务物品 |
 | `h_drug` | h-core onLoad 注册 | H 模式→药物菜单 | H 中药物（润滑/媚药/避孕药），body_slot=-1 即时生效，>0 占槽位 |
@@ -160,7 +162,7 @@ body_items: {
 
 ```
 H 开始
-  ├─ autoClothOff（脱胸罩/内裤，跳过饰品 cloth_tag=6）
+  ├─ autoClothOff（脱内衣，暂存到 clothing-system 的 stash；装饰不脱）
   └─ body_item 不受影响
 
 H 中
@@ -181,7 +183,7 @@ H 中
        每个有 tick_part 的物品按公式产生部位快感
 
 H 结束（endHScene）
-  ├─ 释放寸止累计 → 上限成长 → 穿回衣服（equipment_off → equipment）
+  ├─ 释放寸止累计 → 上限成长 → 穿回衣服（clothing stash → worn）
   └─ 遍历 body_items，清除 body_auto_remove=h_end 的项（归还背包 +1）
 ```
 
@@ -261,7 +263,7 @@ effects = [{ type = "give_gift", params = { mode = "apology", target = "selected
 | `src/plugins/h-core/data/default/items/h-drugs.toml` | H 原生药物（润滑液/媚药/跳蛋/灌肠液/利尿剂/安眠药/排卵促进药/避孕药） |
 | `src/plugins/h-core/data/default/items/h-toys.toml` | H 原生玩具（乳头夹/阴蒂夹/V震动棒/A震动棒/挤奶器/眼罩/肛门拉珠/口球） |
 | `src/plugins/h-core/data/default/items/h-special.toml` | H 原生特殊（避孕套） |
-| `mods/test-mod/definitions/items.toml` | 测试物品：回血丹/绳子/服装 8 件/玉佩/道歉信 |
+| `mods/test-mod/definitions/items.toml` | 测试物品：回血丹/绳子/测试护腕/玉佩/道歉信 |
 | `src/core/use-registry.ts` | use 注册表（BUILTIN_USE_TYPES + 插件注册） |
 | `src/core/mod-loader.ts` | loadItemDefs：目录拆分加载 + 重复校验 + 字段校验 |
 | `src/plugins/inventory-system/index.ts` | useItem/removeItem/addItem（消耗语义） |

@@ -19,7 +19,7 @@
 - [ ] **C2 反应与行动**：stakeholder/bonded/third/audience 的玩家指令绑定 + NPC 自主行动 + 响应/口上内容
 - [ ] **C3 约定与长期玩法**：协商/建立/结束协议，开放/NTRS/送妻/夫公认/寝取报告/淫妻/绿主/单男/夫妻交换/后宫内容
 - [ ] **C4 绿帽/觉醒/调教开发/成长**：觉醒响应更新、绿帽开发/调教序列、D/s 与绿奴路径、NTR 经验/技术/天赋数据、破鞋控
-- [ ] **C5 多人/露出/后宫**：依赖 `h-group-sex` / `h-exposure` / 服装系统重做并接入，补群体/露出/后宫内容
+- [ ] **C5 多人/露出/后宫**：依赖 `h-group-sex` / `h-exposure` / 服装系统（框架已落地，内容与露出接线待补），补群体/露出/后宫内容
 - [ ] **C6 场景/作者/展示/AI**：通用场景种子加载器（事件/命题/响应状态）、报告展示/面板、变体查询 helper、NPC AI 自主倾向、错误持有人信念/部分事件认知
 
 ### 通用自动机制（来自机制调研；见 `docs/reference/mechanism-research.md`、ADR-0047）
@@ -69,7 +69,7 @@
   - 数据结构 `ch.cloth_semen[slotId] = [0, current_ml, level, total_ml]`（同 `body_semen`）
   - 条件路径 `selected.cloth_semen.{slotName}.{索引} > N`
   - 入口：射精时按部位关联的服装槽位增加精液；`update_semen_dirty` 对齐 erArk
-  - 前置：clothing-system 完整（24 槽位）、服装精液扩散（`settle_semen_flow`）
+  - 前置：clothing-system 已落地（部位/层序/部件实例）；剩余是把服装精液映射到部件湿润度与 `settle_semen_flow`
   - 背景：旧纸娃娃地文曾有 40 条 `CVP_A2_Dirty` 检查（数据已删除）；MVP 先做全身污染计数（角色 `semen` 数字字段），成熟后再拆 `body_semen[部位]` / `cloth_semen[槽位]`
 
 ### ~~talk-common 天赋条件迁移~~（已关闭，2026-12-11）

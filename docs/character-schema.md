@@ -37,14 +37,15 @@ entity
 ├── hypnosis: { … }                   # 催眠（hypnosis_degree/increase_body_sensitivity/…）
 ├── action_info: { … }                # 行动记录（talk_count/talk_time/day_first_shoot_semen/…）
 ├── inventory: [{ itemId: string, count: number }]  # 背包（数组格式；对象写法 { 物品ID: count } 加载时自动转换）
-├── equipment: { 槽位: 物品ID }       # 装备/服装（h-core 换装 + inventory-system）
+├── equipment: { 槽位: 物品ID }       # 非服装装备（武器/护具；inventory-system）
+├── starting_clothing: [{ style, material? }]  # 初始服装规格（clothing-system 初始化时消费）
 ├── assets: { portrait: string, … }  # 立绘/素材引用（可选）
 ├── achievement: { … }                # 成就（h-hidden/h-group-sex 记录）
 ├── behavior: { … }                   # 行为状态（移动/等待）
 ├── current_location: string          # 运行时位置（存档权威）
 └── dead: boolean                     # 死亡（undefined=存活）
 ```
-> 注：`cloth` 是早期文档中的过时命名空间，实际实现为 `equipment`（2026-08-09 分层审查修正）。
+> 注：`cloth` 是早期文档中的过时命名空间。服装现由 `clothing-system` 管理（部件与着装表经存档 provider 持久，不在角色实体上）；`equipment` 只承载非服装装备。
 
 **写字段的合法路径**（引擎 API）：
 - 属性：`ctx.api.call('engine', 'bindings.get/set', …)` 或 `ATTR` 常量 + `getEntityAttr/setEntityAttr`（禁止裸写中文属性名）
@@ -225,7 +226,7 @@ entity
 | sleeping | boolean | 正在睡眠（2026-08-11 睡眠系统：玩家睡觉指令/NPC 睡眠行为期间） | T_ACTION_SLEEP 前提/sleep-system |
 | unnormal_flag | number | 位掩码：bit5=0x10 意识模糊/弱交互、bit6=0x20 完全意识不清醒（睡眠中置位；11-睡眠与无意识H.md §6） | sleep-system/h-npc-ai |
 | sleep_h_awake | boolean | 睡奸中醒来标记（醒来后装睡/结束判定） | 睡奸指令前提/h-npc-ai |
-| pajamas | boolean | 穿着睡衣（睡觉效果链 634 设置） | 服装系统 |
+| pajamas | boolean | 穿着睡衣（睡觉效果链 634 设置） | 服装系统 / clothing tags |
 | shower_state | number | 淋浴状态（睡觉效果链 301 清零） | 前提 |
 | tired | boolean | 疲劳标记（体力≤1 时置位；睡觉效果链 31 NOT_TIRED 清除） | follow-system/h-npc-ai |
 | masturebate_before_sleep | boolean | 睡前自慰标记（睡觉效果链 457 清零） | 前提 |
@@ -246,7 +247,7 @@ body_items: { 槽位string: { itemId: string, active: boolean, expiry?: number }
 |----------|----------------------|--------|
 | body_semen（顶层） | `{surface_id: [0, 当前ml, 等级, 总ml]}`（权威容器；只存数字键，中文名仅显示） | h-arousal |
 | dirty.body_semen | 同上（兼容清理；权威容器是顶层 `body_semen`） | h-arousal（淋浴清理） |
-| dirty.cloth_semen | 同上（服装槽） | h-arousal（淋浴清理） |
+| dirty.cloth_semen | 同上（旧服装槽；新模型待映射到 clothing 部件湿润度） | h-arousal（淋浴清理） |
 | dirty.penis_dirty_dict | `{semen, blood}` | h-arousal |
 | dirty.absorbed_total_semen | number（保留字段，当前无写入方） | — |
 | dirty.a_clean / enema_capacity / semen_flow | 灌肠相关 | h-core（B3 灌肠指令） |
@@ -441,7 +442,7 @@ h_state: 全部（H 会话内由引擎创建）
 | `abilities` | 能力等级（简写 `{ 华山剑法 = 3 }` 或 `{level, xp}`），**刻印也写这里**（`快乐刻印 = 2`） |
 | `talents` / `experience`（仅 erArk 已知 id） | 天赋；经验数值初始（键名禁改是文档约定） |
 | `first_times.virgin_*` | 非处女设定（预置 true 后引擎尊重；详见 §4.4 预置缺口） |
-| `status_effects`（初始）/ `inventory` / `equipment` / `assets` | 初始状态/背包/装备/立绘（关系初始数据在模组 relationships/ 目录） |
+| `status_effects`（初始）/ `inventory` / `equipment`（非服装）/ `starting_clothing` / `assets` | 初始状态/背包/装备/初始服装/立绘（关系初始数据在模组 relationships/ 目录） |
 | `behavior` / `current_location`（初始，运行时权威）/ `dead` | 行为/初始位置/死亡 |
 | `pregnancy.*`（初始） | 孕妇设定有意义（审计确认：h-pregnancy 不重置初始值，只累加） |
 | `body_shape` | 身体特征初值（**统一 canonical 通用身材字段**：定型基准身高/体重/体脂率/肩宽/**定型基准腿长**/相对硬度/阴茎初始量：定型基准长度/围度、两系数、最大硬度、持久度、恢复力；**形状分类**：`形状.胸型/八字奶/阴唇形状`（生成即定、无成长、写实/ACG 共用）；女性阴道五个初始量：定型基准静息深度/腔径、三系数、状态；**围度**：`围度.定型基准` 的下胸围/罩杯差/腰围/臀围/大腿围/臀凸比；**ACG 额外算法特征量**：`模式`（写实/ACG）、`发育偏移`、`胸臀偏移`；**锚点/成长策略**：`定型年龄`（缺省 18）、`成长模式`（跟随/封顶/定格）、`成年上限`（按通道覆盖可信上限））。`定型基准*` 是 `定型年龄` 上的快照：当前值 = 快照 × f(生长年龄)/f(定型年龄)（派生）；成年投影只读（`body_shape.{id}.成年投影.*`），永不写回。旧 `胸围/臀围` 静态数值字段、旧胸/臀档位/天赋已于 2026-11 全部删除；胸/臀唯一来源 = `围度.胸围/罩杯差/臀围` 当前值，“大/小/高/矮”由内容直接对 canonical 数值做区间比较。**2026-10 起从 L3 降为 L1**：数值是 authored 数据（角色设计/导入），作者可写；运行时系统仍独占派生字段（缺失 fallback 补齐、当前值重算；档名不写回 `base` 或天赋）。孩子当前疲软用 `setPenisFlaccid` 反算成定型基准值存储；女性孩子当前静息用 `setVaginaResting` 反算；孩子当前身高用 `setHeightCurrent` 反算定型基准身高；孩子当前体重用 `setWeightCurrent` 反算定型基准体重；孩子当前体脂率用 `setBodyFatCurrent` 反算定型基准体脂率；孩子当前肩宽用 `setShoulderCurrent` 反算定型基准肩宽；孩子当前围度用 `setCircumferenceCurrent` 反算 `围度.定型基准`；孩子当前腿长用 `setLegLengthCurrent` 反算定型基准腿长；**男性四量**（身高/体重/体脂率/肩宽）与女性共用 `定型基准身高/体重/体脂率/肩宽` 字段，数据在 `[body_shape.male.*]`，按角色 `性别` 分派；`generateMaleInitials` 组合生成四量并做 BMI/BFP 软校验；**ACG 女角色**与写实共用同一套 canonical 字段，数据在 `[body_shape.acg.*]`，按 `模式` 分派；成长读 `base.年龄`（16 岁成年），早熟用 `发育偏移`/`胸臀偏移`（只提前、不延长）；9 类人设（固有随机 30% + 8 类各 8.75%）用生成偏置区间，默认关闭；`generateAcgInitials` 联合生成，`applyAcgDesign` 导入（原样落库 + 设锚点）；体重/体脂率不耦合身高/BMI（体成分/BMI 后续 feature）；肩宽不耦合身高（肩宽比派生）；腿长以身高为锚点、腿长比派生；年龄读 `base.年龄`（成长模块维护）。参考角色见 `docs/reference/acg-female-body-reference.md`；详见 `docs/body-shape-system.md` 与 ADR-0029/0030/0035 |
@@ -458,7 +459,7 @@ h_state: 全部（H 会话内由引擎创建）
 
 ```
 h_state / body_items / first_records / dirty / hypnosis / action_info
-achievement / equipment_off / equipment_visible / equipment_blood
+achievement / equipment_off / equipment_visible / equipment_blood（后三者仅非服装装备）
 ```
 
 - 这些命名空间由对应系统（h-core/h-arousal/h-pregnancy/h-hypnosis/h-first-time…）运行时管理

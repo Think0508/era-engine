@@ -7,7 +7,7 @@ materials = ["纯棉", "麻布", "皮革", "帆布", "牛仔"]
 serious = 70
 erotic = 10
 transparency = 0.05
-silhouette = 0.3
+silhouette = 0.4
 tags = ["coat"]
 
 [styles."长外套".cover.upper_body]

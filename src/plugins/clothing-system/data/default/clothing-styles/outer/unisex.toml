@@ -36,7 +36,7 @@ materials = ["纯棉", "麻布", "丝绸"]
 serious = 75
 erotic = 10
 transparency = 0.08
-silhouette = 0.15
+silhouette = 0.3
 tags = ["robe", "traditional", "religious"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.80 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
 
@@ -48,7 +48,7 @@ materials = ["纯棉", "麻布"]
 serious = 78
 erotic = 8
 transparency = 0.08
-silhouette = 0.15
+silhouette = 0.3
 tags = ["robe", "traditional", "religious"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.80 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
 
@@ -60,7 +60,7 @@ materials = ["纯棉", "麻布"]
 serious = 85
 erotic = 5
 transparency = 0.05
-silhouette = 0.1
+silhouette = 0.2
 tags = ["robe", "religious", "uniform"]
 cover = { upper_body = { coverage = 0.95 }, chest = { coverage = 0.90 }, lower_body = { coverage = 0.95 }, thigh = { coverage = 0.85 }, groin_front = { coverage = 0.95 }, groin_back = { coverage = 0.95 }, vulva = { coverage = 0.90 }, anus = { coverage = 0.80 } }
 
@@ -72,7 +72,7 @@ materials = ["纯棉", "丝绸", "雪纺"]
 serious = 70
 erotic = 10
 transparency = 0.10
-silhouette = 0.15
+silhouette = 0.3
 tags = ["robe", "fantasy"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
 
@@ -84,7 +84,7 @@ materials = ["纯棉", "麻布", "丝绸"]
 serious = 70
 erotic = 10
 transparency = 0.08
-silhouette = 0.15
+silhouette = 0.3
 tags = ["robe", "traditional"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.80 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
 
@@ -108,7 +108,7 @@ materials = ["纯棉", "麻布"]
 serious = 68
 erotic = 10
 transparency = 0.08
-silhouette = 0.2
+silhouette = 0.4
 tags = ["martial", "uniform", "sport"]
 cover = { upper_body = { coverage = 0.70 }, chest = { coverage = 0.50 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
 
@@ -144,7 +144,7 @@ materials = ["纯棉", "麻布", "丝绸", "皮革"]
 serious = 60
 erotic = 15
 transparency = 0.10
-silhouette = 0.15
+silhouette = 0.3
 tags = ["cloak"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.60 }, back = { coverage = 0.70 }, lower_body = { coverage = 0.70 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 } }
 
@@ -156,7 +156,7 @@ materials = ["纯棉", "麻布", "丝绸"]
 serious = 70
 erotic = 10
 transparency = 0.08
-silhouette = 0.15
+silhouette = 0.3
 tags = ["robe", "traditional"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
 
@@ -168,7 +168,7 @@ materials = ["纯棉", "麻布", "丝绸"]
 serious = 72
 erotic = 10
 transparency = 0.08
-silhouette = 0.15
+silhouette = 0.3
 tags = ["robe", "traditional"]
 cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.78 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
 
@@ -180,7 +180,7 @@ materials = ["纯棉", "麻布", "丝绸"]
 serious = 72
 erotic = 10
 transparency = 0.08
-silhouette = 0.15
+silhouette = 0.3
 tags = ["robe", "traditional"]
 cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.78 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
 
@@ -192,7 +192,7 @@ materials = ["纯棉", "麻布", "丝绸", "皮革"]
 serious = 65
 erotic = 10
 transparency = 0.08
-silhouette = 0.15
+silhouette = 0.3
 tags = ["cloak", "traditional"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.60 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 } }
 
@@ -204,7 +204,7 @@ materials = ["纯棉", "丝绸", "雪纺", "皮革"]
 serious = 55
 erotic = 15
 transparency = 0.15
-silhouette = 0.15
+silhouette = 0.3
 tags = ["cloak"]
 cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.40 }, back = { coverage = 0.60 }, lower_body = { coverage = 0.50 }, thigh = { coverage = 0.30 } }
 

@@ -212,6 +212,39 @@ describe('clothing-system · 单件有效参数', () => {
     expect(values.silhouette).toBeLessThan(0.9)
     expect(values.silhouette).toBeGreaterThanOrEqual(0)
   })
+
+  it('修正有符号：皮革降透明度、金属降轮廓度', () => {
+    const t = getTuning()
+    const leather = {
+      ...mat, transparency: -0.1, silhouette: 0.15,
+      thicknessTransparency: -0.3, thicknessSilhouette: -0.18,
+    }
+    const metal = {
+      ...mat, transparency: -0.1, silhouette: -0.2,
+      thicknessTransparency: -0.2, thicknessSilhouette: -0.3,
+    }
+    const p = { ...part, thickness: 0.8, wetness: 0, fit: 50 }
+    expect(effectivePart(p, style, leather, t).transparency).toBeLessThan(style.transparency)
+    expect(effectivePart(p, style, metal, t).silhouette).toBeLessThan(style.silhouette)
+  })
+
+  it('薄丝绸与厚丝绸都是正修正，但厚丝绸更小', () => {
+    const t = getTuning()
+    const silk = {
+      ...mat, transparency: 0.15, silhouette: 0.10,
+      thicknessTransparency: -0.15, thicknessSilhouette: -0.08,
+    }
+    const thin = { ...part, thickness: 0.1, wetness: 0, fit: 50 }
+    const thick = { ...part, thickness: 0.9, wetness: 0, fit: 50 }
+    const thinEff = effectivePart(thin, style, silk, t)
+    const thickEff = effectivePart(thick, style, silk, t)
+    expect(thinEff.transparency).toBeGreaterThan(style.transparency)
+    expect(thickEff.transparency).toBeGreaterThan(style.transparency)
+    expect(thickEff.transparency).toBeLessThan(thinEff.transparency)
+    expect(thinEff.silhouette).toBeGreaterThan(style.silhouette)
+    expect(thickEff.silhouette).toBeGreaterThan(style.silhouette)
+    expect(thickEff.silhouette).toBeLessThan(thinEff.silhouette)
+  })
 })
 
 describe('clothing-system · 部位合成', () => {

@@ -153,6 +153,18 @@ silhouette = 0.65
 tags = ["bra"]
 cover = { chest = { coverage = 0.85 }, nipple = { coverage = 0.70 } }
 
+[styles."运动内衣"]
+name = "运动内衣"
+category = "underwear_top"
+gender = "female"
+materials = ["纯棉", "丝绸", "网纱"]
+serious = 40
+erotic = 20
+transparency = 0.10
+silhouette = 0.80
+tags = ["bra", "sport"]
+cover = { chest = { coverage = 0.95 }, nipple = { coverage = 0.90 } }
+
 # ════════════════════════════════════════════════
 # 内衣（下）
 # ════════════════════════════════════════════════

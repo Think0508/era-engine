@@ -160,6 +160,18 @@ silhouette = 0.3
 tags = ["dress", "skirt", "hanfu", "traditional", "fantasy"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.65 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.60 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.60 } }
 
+[styles."睡裙"]
+name = "睡裙"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "丝绸", "蕾丝"]
+serious = 50
+erotic = 20
+transparency = 0.10
+silhouette = 0.30
+tags = ["sleepwear", "dress"]
+cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.50 }, lower_body = { coverage = 0.60 }, thigh = { coverage = 0.30 }, groin_front = { coverage = 0.50 }, groin_back = { coverage = 0.50 }, vulva = { coverage = 0.40 }, anus = { coverage = 0.30 } }
+
 [styles."素色长裙"]
 name = "素色长裙"
 category = "outer_full"

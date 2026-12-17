@@ -105,6 +105,14 @@ describe('clothing-system · 材质与样式', () => {
     expect(ids.size).toBeGreaterThan(120)
   })
 
+  it('装饰样式：全部带 tags', () => {
+    const decorations = getStyles().filter(s => s.category === 'decoration')
+    expect(decorations.length).toBeGreaterThan(0)
+    for (const decoration of decorations) {
+      expect(decoration.tags.length).toBeGreaterThan(0)
+    }
+  })
+
   it('样式：读取 cover，并拒绝未知部位/种类', () => {
     const materials = loadMaterials({
       '/src/plugins/clothing-system/data/default/clothing-materials.toml':

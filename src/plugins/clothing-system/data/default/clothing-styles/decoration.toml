@@ -9,7 +9,7 @@ serious = 55
 erotic = 15
 transparency = 0
 silhouette = 0
-tags = ["necklace"]
+tags = ["necklace", "vibe:elegant"]
 default_layer = 85
 placeable_on = ["neck"]
 
@@ -21,7 +21,7 @@ serious = 40
 erotic = 45
 transparency = 0
 silhouette = 0
-tags = ["jewelry", "piercing"]
+tags = ["jewelry", "piercing", "vibe:sultry"]
 placeable_on = ["abdomen"]
 
 [styles."避孕套腰带"]
@@ -32,7 +32,7 @@ serious = 10
 erotic = 85
 transparency = 0
 silhouette = 0
-tags = ["sexy", "toy"]
+tags = ["sexy", "toy", "vibe:bitchy", "theme:exhibitionism"]
 placeable_on = ["abdomen"]
 
 [styles."竖笛"]
@@ -54,5 +54,5 @@ serious = 50
 erotic = 5
 transparency = 0
 silhouette = 0
-tags = ["prop", "bag"]
+tags = ["prop", "bag", "vibe:cute"]
 placeable_on = ["back"]

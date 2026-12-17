@@ -8,7 +8,7 @@ serious = 15
 erotic = 80
 transparency = 0
 silhouette = 0
-tags = ["sticker", "qos", "sexy"]
+tags = ["sticker", "qos", "sexy", "vibe:bitchy"]
 placeable_on = ["face", "chest", "abdomen", "groin_back", "penis"]
 
 [styles."黑色花纹纹身贴纸"]
@@ -74,7 +74,7 @@ serious = 10
 erotic = 80
 transparency = 0
 silhouette = 0
-tags = ["sticker", "sexy", "freeuse"]
+tags = ["sticker", "sexy", "freeuse", "vibe:bitchy"]
 placeable_on = ["face", "chest", "abdomen", "groin_front", "groin_back", "penis"]
 
 [styles."一大一小阴茎图案贴纸"]

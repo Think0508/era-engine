@@ -535,11 +535,13 @@ describe('clothing-system · 风格偏好', () => {
     expect(styleAxisVector(bra).exposure_comfort).toBeGreaterThan(0)
   })
 
-  it('派生权重：系数求和并钳制到 -1..1', () => {
-    const shy = derivePreferenceWeights({ shame: 100, chastity: 100, courage: 0 })
-    expect(shy.exposure_comfort).toBe(-1)
-    const bold = derivePreferenceWeights({ shame: 0, chastity: 0, courage: 0 })
-    expect(bold.exposure_comfort).toBe(0)
+  it('派生权重：个体值归一化后求和并钳制到 -1..1', () => {
+    const shy = derivePreferenceWeights({ shame: 100, chastity: 100, courage: 50 })
+    expect(shy.exposure_comfort).toBeLessThan(0)
+    const neutral = derivePreferenceWeights({ shame: 50, chastity: 50, courage: 50 })
+    expect(neutral.exposure_comfort).toBe(0)
+    const clamped = derivePreferenceWeights({ shame: 100, chastity: 100, courage: 0 })
+    expect(clamped.exposure_comfort).toBeGreaterThanOrEqual(-1)
   })
 
   it('排序：偏好优雅且不喜暴露时，和服高于兔女郎服', () => {

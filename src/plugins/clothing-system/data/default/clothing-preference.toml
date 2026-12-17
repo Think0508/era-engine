@@ -29,6 +29,16 @@ kind = "tag"
 group = "vibe"
 from_tags = ["bunny"]
 
+[axes."vibe:gothic"]
+kind = "tag"
+group = "vibe"
+from_tags = ["gothic", "lolita", "veil"]
+
+[axes."vibe:boyish"]
+kind = "tag"
+group = "vibe"
+from_tags = ["tomboy", "sport"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -61,32 +71,39 @@ group = "erotic"
 source = "style_erotic"
 
 # ── 从个体值派生 ────────────────────────────────────────
+# 个体值先按 (值-50)/50 归一化到 -1..1，再乘系数；结果 clamp -1..1。
 [derive.exposure_comfort]
-trait = { shame = -0.012, chastity = -0.008, courage = 0.004 }
+trait = { shame = -0.30, chastity = -0.20, courage = 0.10 }
 
 [derive.formality_preference]
-trait = { morality = 0.004, self_esteem = 0.005 }
+trait = { morality = 0.10, self_esteem = 0.10 }
 
 [derive.erotic_preference]
-trait = { perversion = 0.008, chastity = -0.006 }
+trait = { perversion = 0.30, chastity = -0.20 }
 
 [derive."vibe:elegant"]
-trait = { aesthetics = 0.010, self_esteem = 0.004 }
+trait = { aesthetics = 0.30, self_esteem = 0.20 }
 
 [derive."vibe:cute"]
-trait = { playfulness = 0.008, self_esteem = -0.003 }
+trait = { playfulness = 0.30, self_esteem = -0.10 }
 
 [derive."vibe:sultry"]
-trait = { shame = -0.008, chastity = -0.010, aesthetics = 0.003 }
+trait = { shame = -0.25, chastity = -0.20, aesthetics = 0.10 }
 
 [derive."vibe:bitchy"]
-trait = { perversion = 0.006, morality = -0.006, shame = -0.008, self_esteem = 0.003 }
+trait = { perversion = 0.20, morality = -0.20, shame = -0.25, self_esteem = 0.10 }
+
+[derive."vibe:gothic"]
+trait = { aesthetics = 0.30, perversion = 0.20, shame = -0.15 }
+
+[derive."vibe:boyish"]
+trait = { activity = 0.30, courage = 0.20, playfulness = 0.20, flexibility = 0.10 }
 
 [derive."theme:bdsm"]
-trait = { perversion = 0.010, morality = -0.006, shame = -0.004 }
+trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }
 
 [derive."theme:exhibitionism"]
-trait = { perversion = 0.008, shame = -0.010, courage = 0.004 }
+trait = { perversion = 0.25, shame = -0.30, courage = 0.10 }
 
 [derive."motif:religious"]
-trait = { morality = 0.006, resolve = 0.004 }
+trait = { morality = 0.20, resolve = 0.15 }

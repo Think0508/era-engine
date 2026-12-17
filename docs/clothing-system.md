@@ -198,7 +198,7 @@ high_labels = ["紧身", "紧绷在身上的"]
 - `clothing-preference.toml` 定义轴：
   - `tag` 轴：样式 tags 提供 0/1（`from_tags` 是迁移期别名）。
   - `numeric` 轴：从样式数值取 0/1（`region_exposure` / `style_serious` / `style_erotic`）。
-- `[derive.<axis>]` 从 trait 语义角色派生权重：`clamp(Σ 系数 × 个体值, -1, 1)`。
+- `[derive.<axis>]` 从 trait 语义角色派生权重：先把个体值按 `(值 − 50) / 50` 归一化到 -1..1，再 `clamp(Σ 系数 × 归一值, -1, 1)`。
 - 角色偏好存 `OutfitState.preferences`（随存档）。
 - `scoreStyle = Σ 权重 × 样式轴值 × 情境倍率`；`rankStyles` 排序；`suggestStyle` 优先用显式偏好，缺失时从 trait 派生。
 - 优先级：显式权重 > 风格原型 > 个体值派生。

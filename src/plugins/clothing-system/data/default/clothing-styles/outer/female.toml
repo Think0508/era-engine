@@ -576,6 +576,54 @@ silhouette = 0.30
 tags = ["skirt", "long"]
 cover = { lower_body = { coverage = 0.90 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
 
+[styles."系带比基尼上衣"]
+name = "系带比基尼上衣"
+category = "outer_top"
+gender = "female"
+materials = ["纯棉", "丝绸", "冰丝", "乳胶"]
+serious = 15
+erotic = 55
+transparency = 0.05
+silhouette = 0.75
+tags = ["bikini", "sexy", "revealing", "tank", "sleeveless"]
+cover = { upper_body = { coverage = 0.25 }, chest = { coverage = 0.60 }, nipple = { coverage = 0.50 }, abdomen = { coverage = 0.05 }, back = { coverage = 0.10 } }
+
+[styles."高叉连衣裙"]
+name = "高叉连衣裙"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "蕾丝", "天鹅绒", "雪纺"]
+serious = 40
+erotic = 60
+transparency = 0.12
+silhouette = 0.65
+tags = ["dress", "evening", "slit", "backless", "sexy", "gothic"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.25 }, lower_body = { coverage = 0.85 }, lower_back = { coverage = 0.50 }, thigh = { coverage = 0.25 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
+
+[styles."晚礼服"]
+name = "晚礼服"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "雪纺", "蕾丝", "天鹅绒"]
+serious = 72
+erotic = 15
+transparency = 0.12
+silhouette = 0.45
+tags = ["dress", "skirt", "formal", "gown", "evening"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, back = { coverage = 0.60 }, arm = { coverage = 0.40 }, lower_body = { coverage = 0.95 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
+
+[styles."宫廷礼服"]
+name = "宫廷礼服"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "雪纺", "蕾丝", "天鹅绒", "白纱"]
+serious = 70
+erotic = 25
+transparency = 0.08
+silhouette = 0.55
+tags = ["dress", "gown", "court", "formal", "luxury"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, vulva = { coverage = 0.85 }, anus = { coverage = 0.75 } }
+
 # ── 命名校服（特殊外衣组合样式，独立于普通校服）──────────────
 # 具体学校的制服是强身份样式；与“普通校服”分开，便于前提/过滤按校名查询。
 [styles."总武高等学校女子制服"]

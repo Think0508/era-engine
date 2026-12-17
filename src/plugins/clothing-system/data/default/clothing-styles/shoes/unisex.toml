@@ -45,6 +45,17 @@ transparency = 0.02
 silhouette = 0.05
 tags = ["shoes", "geta", "traditional", "sandal"]
 
+[styles."长靴"]
+name = "长靴"
+category = "shoes"
+gender = "unisex"
+materials = ["皮革", "帆布"]
+serious = 55
+erotic = 25
+transparency = 0.0
+silhouette = 0.25
+tags = ["shoes", "boots"]
+
 [styles."室内鞋"]
 name = "室内鞋"
 category = "shoes"

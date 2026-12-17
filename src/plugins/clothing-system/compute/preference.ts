@@ -39,6 +39,15 @@ export function styleAxisVector(
   return out
 }
 
+// 个体值先围绕中性值归一化，避免“所有系数为正 → 所有角色都偏高”的偏置。
+// 软区间大部分是 0-100，中心 50、半幅 50；有符号个体值被钳制到 -1..1。
+const TRAIT_CENTER = 50
+const TRAIT_HALF_RANGE = 50
+
+export function normalizeTrait(value: number): number {
+  return clamp((value - TRAIT_CENTER) / TRAIT_HALF_RANGE, -1, 1)
+}
+
 /** 从 trait 语义角色派生角色权重；结果钳制在 -1..1。 */
 export function derivePreferenceWeights(
   traits: Record<string, number | null | undefined>,
@@ -49,7 +58,7 @@ export function derivePreferenceWeights(
     let sum = 0
     for (const [role, coefficient] of Object.entries(rule.coefficients)) {
       const value = traits[role]
-      if (typeof value === 'number') sum += value * coefficient
+      if (typeof value === 'number') sum += normalizeTrait(value) * coefficient
     }
     out[rule.axis] = clamp(sum, -1, 1)
   }

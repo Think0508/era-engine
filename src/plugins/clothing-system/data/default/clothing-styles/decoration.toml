@@ -70,6 +70,18 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."黑纱面纱"]
+name = "黑纱面纱"
+category = "decoration"
+gender = "female"
+serious = 75
+erotic = 20
+transparency = 0.60
+silhouette = 0
+tags = ["veil", "mourning", "witch", "gothic"]
+default_layer = 85
+placeable_on = ["face"]
+
 [styles."竖笛"]
 name = "竖笛"
 category = "decoration"

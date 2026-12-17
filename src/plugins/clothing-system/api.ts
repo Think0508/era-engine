@@ -67,7 +67,18 @@ export function registerClothingApi(ctx: PluginContext): void {
       const weights = Object.keys(outfit.preferences).length
         ? outfit.preferences
         : deriveFor(charId)
-      return rankStylesImpl(weights, filter, context)[0] ?? null
+      const owned = new Set(
+        [...outfit.worn, ...outfit.wardrobe]
+          .map(id => getPart(id)?.styleId)
+          .filter((v): v is string => typeof v === 'string'),
+      )
+      const stickiness = outfit.stickiness ?? 0.5
+      return rankStylesImpl(weights, filter, context, style => (owned.has(style.id) ? stickiness : 0))[0] ?? null
+    },
+    getStickiness: (charId: string): number => getOutfit(charId).stickiness,
+    setStickiness: (charId: string, value: number): void => {
+      getOutfit(charId).stickiness = Math.max(0, Math.min(1, value))
+      bumpRevision(charId)
     },
     createPart,
     wear,

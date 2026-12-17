@@ -73,14 +73,18 @@ export function scoreStyle(
   return score
 }
 
-/** 按偏好从高到低排序；同分按 id 稳定排序。 */
+/**
+ * 按偏好从高到低排序；同分按 id 稳定排序。
+ * bonus 是选择层加项（如熟悉度 × 粘性），不进入偏好点积本身。
+ */
 export function rankStyles(
   weights: Record<string, number>,
   filter: StyleFilter = {},
   context: Record<string, number> = {},
+  bonus?: (style: StyleDef) => number,
 ): StyleDef[] {
   return filterStyles(filter)
-    .map(style => ({ style, score: scoreStyle(style, weights, context) }))
+    .map(style => ({ style, score: scoreStyle(style, weights, context) + (bonus ? bonus(style) : 0) }))
     .sort((a, b) => b.score - a.score || a.style.id.localeCompare(b.style.id))
     .map(entry => entry.style)
 }

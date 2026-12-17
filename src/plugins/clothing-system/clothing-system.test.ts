@@ -483,6 +483,19 @@ describe('clothing-system · 风格偏好', () => {
     expect(apiSystem.callSync('clothing', 'getPreferences', 'c1')).toEqual({ 'vibe:elegant': 1 })
     expect(apiSystem.callSync('clothing', 'suggestStyle', 'c1')).not.toBeNull()
   })
+
+  it('排序加项：熟悉度 × 粘性可压过偏好', () => {
+    const ranked = rankStyles({ 'vibe:sultry': 1 }, { category: 'underwear_top' }, {},
+      style => (style.id === '裹胸布' ? 2 : 0))
+    expect(ranked[0]?.id).toBe('裹胸布')
+  })
+
+  it('API：stickiness 存取并钳制', () => {
+    apiSystem.callSync('clothing', 'setStickiness', 'c1', 0.8)
+    expect(apiSystem.callSync('clothing', 'getStickiness', 'c1')).toBe(0.8)
+    apiSystem.callSync('clothing', 'setStickiness', 'c1', 9)
+    expect(apiSystem.callSync('clothing', 'getStickiness', 'c1')).toBe(1)
+  })
 })
 
 describe('clothing-system · 前提与效果', () => {

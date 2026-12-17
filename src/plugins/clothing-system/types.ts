@@ -102,6 +102,8 @@ export interface OutfitState {
   wardrobe: string[]
   stashed: string[]
   preferences: Record<string, number>
+  /** 0-1：越接近 1 越倾向熟悉的默认套装/部件（0 = 总想换新的） */
+  stickiness: number
 }
 
 /** 单部位派生状态。 */

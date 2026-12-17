@@ -889,6 +889,8 @@ ctx.api.call('clothing', 'scoreStyle', styleId, weights, context?)
 //   → number | null
 ctx.api.call('clothing', 'rankStyles', weights, filter?, context?)  // → StyleDef[]（按分数降序）
 ctx.api.call('clothing', 'suggestStyle', charId, filter?, context?) // → StyleDef | null
+ctx.api.call('clothing', 'getStickiness', charId)                // → number 0-1
+ctx.api.call('clothing', 'setStickiness', charId, value)         // → void（钳制 0-1）
 ctx.api.call('clothing', 'createPart', { styleId, material?, thickness?, fit?, durability?, layer?, wetness? })
 //   → ClothingPart（未知样式/材质/不允许的材质 → throw）
 ctx.api.call('clothing', 'wear', charId, partId)                // → boolean（槽位冲突 false）

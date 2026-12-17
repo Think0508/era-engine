@@ -52,7 +52,7 @@ H 4 项 `-100..100`（负值 = 性质反转，不是简单"更低"）。
 
 `h-core/data/default/attributes.toml` 移除原「人设」3 项（坚定度/道德感/贞操观）；这 3 项与新增的
 `羞耻心` 一起统一由 trait-system 提供，避免属性 id 重复定义；显示分组由「人设」改为「个体值」。
-`docs/persona-attributes.md` 保留为 3 项的历史裁定记录。
+`docs/archive/persona-attributes.md` 保留为 3 项的历史裁定记录。
 
 ### 5. `same_sex_orientation` 保持无默认属性
 

@@ -93,5 +93,5 @@ ctx.api.call('trait', 'listRoles')           // → string[]
 - `docs/trait-system.md` — 20 个语义角色表、`attr` 校验、绑定优先级、错误语义
 - `docs/attributes-system.md` — 属性定义/有效值/绑定全链路
 - `docs/bindings.md` — 何时需要 bindings（个体值默认不需要）
-- `docs/persona-attributes.md` — 原 3 项人设属性的历史裁定记录
+- `docs/archive/persona-attributes.md` — 原 3 项人设属性的历史裁定记录
 - `docs/adr/0037-universal-individual-values.md` — 为什么 19 项归 trait-system 默认层

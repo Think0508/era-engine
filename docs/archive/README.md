@@ -14,3 +14,19 @@
 | `2026-07-04-h-hypnosis-design.md` | 同上 |
 | `2026-08-07-instruction-replication-design.md` | 复刻流程已由 `instruction-replication/migration-workflow.md` + `skills/` 承接 |
 | `map-editor-design.md` | 早期设计稿；实际工具见 `tools/map-editor/` |
+| `superpowers-plans/2026-12-11-narrative-text-system.md` | 已执行完的实施计划；现行系统见 ADR-0034 与 `narrative-system.md` |
+| `superpowers-plans/2026-12-11-body-shape-anchor-growth-policy.md` | 已执行完的实施计划；现行决策见 ADR-0035 |
+| `superpowers-plans/2026-12-12-arousal-pipeline.md` | 已执行完的实施计划；现行文档见 `h-arousal.md` |
+| `superpowers-plans/2026-12-15-callable-interaction-model-api.md` | 已执行完的实施计划；现行决策见 ADR-0040 |
+| `superpowers-plans/2026-12-15-evaluation-context-providers.md` | 已执行完的实施计划；现行决策见 ADR-0039 |
+| `superpowers-plans/2026-12-15-ntr-event-chain-phase2b.md` | 已执行完的实施计划；现行系统见 `ntr-system.md`、`response-system.md` |
+| `superpowers-plans/2026-12-15-ntr-event-chain-phase3.md` | 已执行完的实施计划；现行系统见 `ntr-system.md` |
+| `superpowers-plans/2026-12-15-relationship-substrate-phase1.md` | 已执行完的实施计划；现行决策见 ADR-0044 |
+| `superpowers-plans/2026-12-15-time-driven-interaction-slice.md` | 已执行完的实施计划；现行决策见 ADR-0038 |
+| `superpowers-plans/2026-12-15-trait-binding-phase2a.md` | 已执行完的实施计划；现行文档见 `trait-system.md` |
+| `superpowers-plans/2026-12-15-universal-individual-values-phase2c.md` | 已执行完的实施计划；现行决策见 ADR-0037 |
+| `superpowers-specs/2026-12-08-remaining-structural-work.md` | 状态表 A–G 全部完成，无现行引用 |
+| `superpowers-specs/2026-12-11-narrative-text-system-design.md` | 仅被已归档 plan 引用；现行契约见 ADR-0034 与 `narrative-system.md` |
+| `superpowers-specs/2026-12-11-body-shape-anchor-growth-policy-design.md` | 仅被已归档 plan 引用；现行决策见 ADR-0035 |
+| `superpowers-specs/2026-12-12-arousal-pipeline-design.md` | 无引用；现行文档见 `h-arousal.md` |
+| `persona-attributes.md` | 历史裁定记录；现行个体值见 `individual-value-system.md` 与 ADR-0037 |

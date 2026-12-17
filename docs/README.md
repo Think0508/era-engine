@@ -80,7 +80,6 @@
 | h-time-stop — 时停系统 | [h-time-stop.md](h-time-stop.md) |
 | h-npc-ai —— H 内 NPC AI 系统 | [h-npc-ai.md](h-npc-ai.md) |
 | 紧缚系统手册（h-bondage） | [bondage-system.md](bondage-system.md) |
-| 人设三属性（历史裁定记录；现行 19 项个体值见 individual-value-system.md） | [persona-attributes.md](persona-attributes.md) |
 
 ## 子目录
 
@@ -91,6 +90,7 @@
 | `instruction-replication/` | 指令复刻的规划、状态与 SOP |
 | `agents/` | 代理配置说明（issue tracker / triage labels / domain docs） |
 | `reference/` | 外部参考资料 |
+| `generated/` | 自动生成的产物（如叙事目录），**生成，勿手改**，由脚本重新生成 |
 | `superpowers/specs/` | 设计规格存档（仍被 ADR/代码引用的保留） |
 | `archive/` | **非权威**：历史/派生/未引用文档，不要作为开发依据（见 `archive/README.md`） |
 

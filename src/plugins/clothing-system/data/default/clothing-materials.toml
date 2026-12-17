@@ -30,8 +30,8 @@ thickness_silhouette = -0.08
 wet_transparency = 0.20
 durability_factor = 0.8
 
-[materials."轻纱"]
-name = "轻纱"
+[materials."丝纱"]
+name = "丝纱"
 transparency = 0.45
 silhouette = 0.05
 thickness_transparency = -0.08
@@ -130,23 +130,24 @@ thickness_silhouette = -0.10
 wet_transparency = 0.05
 durability_factor = 1.2
 
-[materials."尼龙"]
-name = "尼龙"
-transparency = 0.20
-silhouette = 0.20
+# 商品名型材质：本质是合成纤维，但服装商品名里就这么叫。
+[materials."冰丝"]
+name = "冰丝"
+transparency = 0.25
+silhouette = 0.15
 thickness_transparency = -0.10
 thickness_silhouette = 0.02
 wet_transparency = 0.10
-durability_factor = 1.3
+durability_factor = 1.2
 
-[materials."氨纶"]
-name = "氨纶"
+[materials."莱卡"]
+name = "莱卡"
 transparency = 0.10
 silhouette = 0.35
 thickness_transparency = -0.08
 thickness_silhouette = 0.15
 wet_transparency = 0.05
-durability_factor = 1.1
+durability_factor = 1.2
 
 [materials."天鹅绒"]
 name = "天鹅绒"

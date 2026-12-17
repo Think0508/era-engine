@@ -102,7 +102,7 @@ durability_factor = 0.5
 [materials."金属"]
 name = "金属"
 transparency = -0.10
-silhouette = 0.30
+silhouette = 0.05
 thickness_transparency = -0.20
 wet_transparency = 0.00
 durability_factor = 2.0

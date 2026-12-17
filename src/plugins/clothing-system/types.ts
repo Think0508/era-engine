@@ -62,9 +62,13 @@ export interface StyleDef {
   materials: string[] | null
   /** 固定材质（牛仔丁字裤、皮鞋、金属流苏等自带材质的样式）；指定时 constraining 实例材质 */
   fixedMaterial?: string
+  /** 0-100：多纯洁/正式（衣服本身的身份、场合、情景意义；高中校服高） */
   serious: number
+  /** 0-100：同种类内、主观感受上的“下流”程度——不看露出度（泳装露出高但不淫猥；乳贴当内衣则很下流） */
   erotic: number
+  /** 0-1：不考虑材质时，这种衣服天然的透明程度 */
   transparency: number
+  /** 0-1：不考虑材质时，这种衣服天然凸显轮廓的程度（可对部位单独覆盖） */
   silhouette: number
   tags: string[]
   defaultLayer?: number

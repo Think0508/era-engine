@@ -81,3 +81,10 @@ exposure = true
 [regions.arm]
 name = "手臂"
 exposure = true
+
+# 男性部位：隆起的轮廓本身就是“显形”，所以开 silhouette。
+[regions.penis]
+name = "阴茎"
+exposure = true
+silhouette = true
+h_parts = ["penis"]

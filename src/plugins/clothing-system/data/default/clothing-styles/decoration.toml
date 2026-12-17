@@ -1,5 +1,6 @@
 # 装饰样式（owner: clothing-system）
-# 装饰暂不写 cover：不参与部位合成；正经/色情值仍参与汇总。
+# 装饰暂不写 cover：不参与部位合成；正经/色情/文字仍参与汇总。
+# placeable_on = 可放置部位；text_template = 动态文字（{key} 由 getDecorationText 的 vars 替换）。
 [styles."珍珠项链"]
 name = "珍珠项链"
 category = "decoration"
@@ -10,3 +11,48 @@ transparency = 0
 silhouette = 0
 tags = ["necklace"]
 default_layer = 85
+placeable_on = ["neck"]
+
+[styles."脐钉"]
+name = "脐钉"
+category = "decoration"
+gender = "female"
+serious = 40
+erotic = 45
+transparency = 0
+silhouette = 0
+tags = ["jewelry", "piercing"]
+placeable_on = ["abdomen"]
+
+[styles."避孕套腰带"]
+name = "避孕套腰带"
+category = "decoration"
+gender = "female"
+serious = 10
+erotic = 85
+transparency = 0
+silhouette = 0
+tags = ["sexy", "toy"]
+placeable_on = ["abdomen"]
+
+[styles."竖笛"]
+name = "竖笛"
+category = "decoration"
+gender = "female"
+serious = 50
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "instrument"]
+placeable_on = ["neck", "arm"]
+
+[styles."红色小背包"]
+name = "红色小背包"
+category = "decoration"
+gender = "female"
+serious = 50
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "bag"]
+placeable_on = ["back"]

@@ -19,6 +19,8 @@ export interface CreatePartSpec {
   durability?: number
   layer?: number
   wetness?: number
+  /** 仅装饰：放置部位（region key） */
+  placement?: string
 }
 
 export function createPart(spec: CreatePartSpec): ClothingPart {
@@ -35,6 +37,18 @@ export function createPart(spec: CreatePartSpec): ClothingPart {
     }
   }
   const material = style.fixedMaterial ?? spec.material
+  let placement: string | undefined
+  if (style.category === 'decoration') {
+    placement = spec.placement ?? (style.placeableOn?.length === 1 ? style.placeableOn[0] : undefined)
+    if (style.placeableOn?.length) {
+      if (!placement) {
+        throw new Error(`装饰样式 '${style.id}' 需要指定 placement（可选：${style.placeableOn.join(' / ')}）`)
+      }
+      if (!style.placeableOn.includes(placement)) {
+        throw new Error(`装饰样式 '${style.id}' 不能放在部位 '${placement}'`)
+      }
+    }
+  }
   const noBodyShape = style.category === 'shoes' || style.category === 'decoration'
   const part: ClothingPart = {
     id: createPartId(),
@@ -47,6 +61,7 @@ export function createPart(spec: CreatePartSpec): ClothingPart {
     durability: style.category === 'decoration' ? undefined : (spec.durability ?? 100),
     wetness: clamp01(spec.wetness ?? 0),
     order: 0,
+    placement,
   }
   putPart(part)
   return part

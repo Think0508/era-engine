@@ -22,7 +22,7 @@ weight = 1.0           # 汇总权重
 # h_parts = ["breast"]   # 可选：映射 h-core 部位 key，不产生代码依赖
 ```
 
-`silhouette = true` 只允许出现在 `chest` / `nipple` / `groin_front` / `groin_back` / `vulva`。大部位不自动覆盖小部位，样式必须显式列出。
+`silhouette = true` 只允许出现在 `chest` / `nipple` / `groin_front` / `groin_back` / `vulva`，以及男性的 `penis`（隆起本身就是显形）。大部位不自动覆盖小部位，样式必须显式列出。
 
 ### 2.2 材质 `clothing-materials.toml`
 
@@ -77,7 +77,11 @@ erotic = 15
 transparency = 0
 silhouette = 0
 default_layer = 85            # 不写 = 贴肉层 0
+placeable_on = ["neck"]       # 可放置部位；多部位时 createPart 必须指定 placement
+# text_template = "值 {value}" # 动态文字：getDecorationText(partId, { value = 3 })
 ```
+
+装饰部件带 `placement`（放置部位），由 `createPart` 的 `placement` 指定；装饰没有 `cover`，不参与部位暴露，只参与汇总与文字展示。
 
 ### 2.4 调参 `clothing-tuning.toml`
 
@@ -101,7 +105,8 @@ clothing-system 在 onEnable 扫描角色；该角色已有 worn/wardrobe/stashe
 - **前提**：`CLOTHING_NUDE`、`CLOTHING_UNDERWEAR_TOP/BOTTOM/FULL`、`CLOTHING_OUTER_TOP/BOTTOM/FULL`、`CLOTHING_COAT`、`CLOTHING_SOCKS`、`CLOTHING_SHOES`、`CLOTHING_HAS_DECORATION`、`CLOTHING_SKIRT/SWIM/SEXY/KIMONO/CHILDISH`、`CHEST_EXPOSED`、`CROTCH_EXPOSED`、`ANUS_EXPOSED`。
 - **效果**：`clothing_wear`、`clothing_take_off`、`clothing_take_off_all`、`clothing_wear_all`。
 - **事件**：`clothing:part_worn`、`clothing:part_removed`、`clothing:changed`。
-- **风格偏好**：`getAxes` / `getPreferences` / `setPreferences` / `derivePreferences` / `scoreStyle` / `rankStyles` / `suggestStyle`（见 plugin-author-guide）。
+- **装饰文字**：`getDecorationText(partId, vars)` 渲染 `text_template`（如 `"插入 {value} 次"`）。
+- **风格偏好**：`getAxes` / `getPreferences` / `setPreferences` / `derivePreferences` / `scoreStyle` / `rankStyles` / `suggestStyle` / `getStickiness` / `setStickiness`（见 plugin-author-guide）。
 
 ## 四、槽位与层序
 

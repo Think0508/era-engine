@@ -1,0 +1,133 @@
+# 绿奴/绿帽贴纸与涂鸦（owner: clothing-system）
+# 贴纸一般在脸/阴茎边；涂鸦一般在脸/腹部。{value} / {other} 由调用方提供。
+[styles."绿奴贴纸：自我性癖暴露"]
+name = "绿奴贴纸：自我性癖暴露"
+category = "decoration"
+gender = "male"
+serious = 10
+erotic = 75
+transparency = 0
+silhouette = 0
+tags = ["sticker", "cuckold", "humiliation"]
+placeable_on = ["face", "penis"]
+text_template = "我是绿奴"
+
+[styles."绿奴贴纸：送妻"]
+name = "绿奴贴纸：送妻"
+category = "decoration"
+gender = "male"
+serious = 10
+erotic = 75
+transparency = 0
+silhouette = 0
+tags = ["sticker", "cuckold", "humiliation"]
+placeable_on = ["face", "penis"]
+text_template = "欢迎来搞"
+
+[styles."绿奴贴纸：愚夫"]
+name = "绿奴贴纸：愚夫"
+category = "decoration"
+gender = "male"
+serious = 10
+erotic = 75
+transparency = 0
+silhouette = 0
+tags = ["sticker", "cuckold", "humiliation"]
+placeable_on = ["face", "penis"]
+text_template = "不知道老婆出轨的王八"
+
+[styles."绿奴贴纸：淫妻"]
+name = "绿奴贴纸：淫妻"
+category = "decoration"
+gender = "male"
+serious = 10
+erotic = 80
+transparency = 0
+silhouette = 0
+tags = ["sticker", "cuckold", "humiliation"]
+placeable_on = ["face", "penis"]
+text_template = "我老婆是骚货碧池"
+
+[styles."绿奴贴纸：自我贬低"]
+name = "绿奴贴纸：自我贬低"
+category = "decoration"
+gender = "male"
+serious = 10
+erotic = 70
+transparency = 0
+silhouette = 0
+tags = ["sticker", "cuckold", "humiliation"]
+placeable_on = ["face", "penis"]
+text_template = "小鸡巴"
+
+[styles."绿帽贴纸"]
+name = "绿帽贴纸"
+category = "decoration"
+gender = "male"
+serious = 15
+erotic = 65
+transparency = 0
+silhouette = 0
+tags = ["sticker", "cuckold"]
+placeable_on = ["face", "penis"]
+text_template = "绿帽"
+
+[styles."涂鸦：配偶出轨次数"]
+name = "涂鸦：配偶出轨次数"
+category = "decoration"
+gender = "male"
+serious = 10
+erotic = 70
+transparency = 0
+silhouette = 0
+tags = ["graffiti", "cuckold", "counter"]
+placeable_on = ["face", "abdomen"]
+text_template = "配偶出轨 {value} 次"
+
+[styles."涂鸦：配偶被插入人数"]
+name = "涂鸦：配偶被插入人数"
+category = "decoration"
+gender = "male"
+serious = 10
+erotic = 70
+transparency = 0
+silhouette = 0
+tags = ["graffiti", "cuckold", "counter"]
+placeable_on = ["face", "abdomen"]
+text_template = "配偶被 {value} 人插入"
+
+[styles."涂鸦：配偶被射入精液"]
+name = "涂鸦：配偶被射入精液"
+category = "decoration"
+gender = "male"
+serious = 10
+erotic = 70
+transparency = 0
+silhouette = 0
+tags = ["graffiti", "cuckold", "counter"]
+placeable_on = ["face", "abdomen"]
+text_template = "配偶被射入 {value} ml"
+
+[styles."涂鸦：刷锅性交次数"]
+name = "涂鸦：刷锅性交次数"
+category = "decoration"
+gender = "male"
+serious = 10
+erotic = 70
+transparency = 0
+silhouette = 0
+tags = ["graffiti", "cuckold", "counter"]
+placeable_on = ["face", "abdomen"]
+text_template = "刷锅 {value} 次"
+
+[styles."涂鸦：后宫与被人操过数"]
+name = "涂鸦：后宫与被人操过数"
+category = "decoration"
+gender = "male"
+serious = 10
+erotic = 70
+transparency = 0
+silhouette = 0
+tags = ["graffiti", "cuckold", "counter"]
+placeable_on = ["face", "abdomen"]
+text_template = "后宫 {value}，被操 {other}"

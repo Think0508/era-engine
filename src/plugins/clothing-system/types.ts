@@ -80,6 +80,10 @@ export interface StyleDef {
   defaultLayer?: number
   visualWeight?: number
   cover: CoverDef[]
+  /** 仅装饰：可以出现在哪些部位（region key） */
+  placeableOn?: string[]
+  /** 仅装饰：动态文字模板，`{key}` 由 getDecorationText 的 vars 替换 */
+  textTemplate?: string
 }
 
 /** 服装部件实例：样式 + 本件的材质/厚度/合体度/耐久/湿润。 */
@@ -94,6 +98,8 @@ export interface ClothingPart {
   durability?: number
   wetness: number
   order: number
+  /** 仅装饰：放置部位（region key） */
+  placement?: string
 }
 
 /** 角色着装表 + 风格偏好权重（axis id → -1..1）。 */

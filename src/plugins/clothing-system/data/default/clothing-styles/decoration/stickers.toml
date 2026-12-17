@@ -1,0 +1,89 @@
+# 贴纸样式（owner: clothing-system）
+# 同一个贴纸可以放在多个部位；具体落在哪由部件实例的 placement 决定。
+[styles."QoS 图案贴纸"]
+name = "QoS 图案贴纸"
+category = "decoration"
+gender = "unisex"
+serious = 15
+erotic = 80
+transparency = 0
+silhouette = 0
+tags = ["sticker", "qos", "sexy"]
+placeable_on = ["face", "chest", "abdomen", "groin_back", "penis"]
+
+[styles."黑色花纹纹身贴纸"]
+name = "黑色花纹纹身贴纸"
+category = "decoration"
+gender = "unisex"
+serious = 30
+erotic = 50
+transparency = 0
+silhouette = 0
+tags = ["sticker", "tattoo"]
+placeable_on = ["face", "neck", "arm", "back", "chest", "abdomen", "thigh", "groin_back", "penis"]
+
+[styles."魅魔纹贴纸"]
+name = "魅魔纹贴纸"
+category = "decoration"
+gender = "female"
+serious = 20
+erotic = 70
+transparency = 0
+silhouette = 0
+tags = ["sticker", "tattoo", "succubus"]
+placeable_on = ["abdomen", "groin_back", "chest", "thigh"]
+
+[styles."精子图案贴纸"]
+name = "精子图案贴纸"
+category = "decoration"
+gender = "unisex"
+serious = 15
+erotic = 75
+transparency = 0
+silhouette = 0
+tags = ["sticker", "sexy"]
+placeable_on = ["face", "chest", "abdomen", "thigh", "groin_front", "penis"]
+
+[styles."BBC 贴纸"]
+name = "BBC 贴纸"
+category = "decoration"
+gender = "unisex"
+serious = 10
+erotic = 85
+transparency = 0
+silhouette = 0
+tags = ["sticker", "sexy", "raceplay"]
+placeable_on = ["face", "chest", "abdomen", "groin_back", "penis"]
+
+[styles."阴茎图案贴纸"]
+name = "阴茎图案贴纸"
+category = "decoration"
+gender = "unisex"
+serious = 15
+erotic = 75
+transparency = 0
+silhouette = 0
+tags = ["sticker", "sexy"]
+placeable_on = ["face", "chest", "abdomen", "thigh", "groin_back", "penis"]
+
+[styles."freeuse 贴纸"]
+name = "freeuse 贴纸"
+category = "decoration"
+gender = "unisex"
+serious = 10
+erotic = 80
+transparency = 0
+silhouette = 0
+tags = ["sticker", "sexy", "freeuse"]
+placeable_on = ["face", "chest", "abdomen", "groin_front", "groin_back", "penis"]
+
+[styles."一大一小阴茎图案贴纸"]
+name = "一大一小阴茎图案贴纸"
+category = "decoration"
+gender = "unisex"
+serious = 10
+erotic = 80
+transparency = 0
+silhouette = 0
+tags = ["sticker", "sexy", "raceplay"]
+placeable_on = ["face", "abdomen", "groin_back", "penis"]

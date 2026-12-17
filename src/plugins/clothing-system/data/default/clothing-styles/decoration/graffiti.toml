@@ -1,0 +1,98 @@
+# 计数涂鸦样式（owner: clothing-system）
+# 文字是模板：{value} 由调用方（H / 计数系统）通过 getDecorationText(partId, vars) 提供。
+# 放置部位对应你给的映射：嘴 → face；小穴 → thigh / groin_front / abdomen；后穴 → groin_back；男 → penis。
+[styles."插入计数涂鸦"]
+name = "插入计数涂鸦"
+category = "decoration"
+gender = "unisex"
+serious = 10
+erotic = 70
+transparency = 0
+silhouette = 0
+tags = ["graffiti", "counter"]
+placeable_on = ["face", "thigh", "groin_front", "abdomen", "groin_back", "penis"]
+text_template = "插入 {value} 次"
+
+[styles."插入计数涂鸦（总计）"]
+name = "插入计数涂鸦（总计）"
+category = "decoration"
+gender = "unisex"
+serious = 10
+erotic = 70
+transparency = 0
+silhouette = 0
+tags = ["graffiti", "counter"]
+placeable_on = ["face", "thigh", "groin_front", "abdomen", "groin_back", "penis"]
+text_template = "总插入 {value} 次"
+
+[styles."精液计数涂鸦"]
+name = "精液计数涂鸦"
+category = "decoration"
+gender = "unisex"
+serious = 10
+erotic = 70
+transparency = 0
+silhouette = 0
+tags = ["graffiti", "counter"]
+placeable_on = ["face", "thigh", "groin_front", "abdomen", "groin_back", "penis"]
+text_template = "精液 {value} ml"
+
+[styles."精液计数涂鸦（总计）"]
+name = "精液计数涂鸦（总计）"
+category = "decoration"
+gender = "unisex"
+serious = 10
+erotic = 70
+transparency = 0
+silhouette = 0
+tags = ["graffiti", "counter"]
+placeable_on = ["face", "thigh", "groin_front", "abdomen", "groin_back", "penis"]
+text_template = "总精液 {value} ml"
+
+[styles."高潮次数涂鸦"]
+name = "高潮次数涂鸦"
+category = "decoration"
+gender = "unisex"
+serious = 10
+erotic = 70
+transparency = 0
+silhouette = 0
+tags = ["graffiti", "counter"]
+placeable_on = ["face", "thigh", "groin_front", "abdomen", "groin_back", "penis"]
+text_template = "高潮 {value} 次"
+
+[styles."高潮次数涂鸦（总计）"]
+name = "高潮次数涂鸦（总计）"
+category = "decoration"
+gender = "unisex"
+serious = 10
+erotic = 70
+transparency = 0
+silhouette = 0
+tags = ["graffiti", "counter"]
+placeable_on = ["face", "thigh", "groin_front", "abdomen", "groin_back", "penis"]
+text_template = "总高潮 {value} 次"
+
+[styles."经验人数涂鸦"]
+name = "经验人数涂鸦"
+category = "decoration"
+gender = "unisex"
+serious = 10
+erotic = 70
+transparency = 0
+silhouette = 0
+tags = ["graffiti", "counter"]
+placeable_on = ["face", "thigh", "groin_front", "abdomen", "groin_back", "penis"]
+text_template = "经验 {value} 人"
+
+[styles."经验人数涂鸦（总计）"]
+name = "经验人数涂鸦（总计）"
+category = "decoration"
+gender = "unisex"
+serious = 10
+erotic = 70
+transparency = 0
+silhouette = 0
+tags = ["graffiti", "counter"]
+placeable_on = ["face", "thigh", "groin_front", "abdomen", "groin_back", "penis"]
+text_template = "总经验 {value} 人"

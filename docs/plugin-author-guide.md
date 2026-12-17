@@ -880,6 +880,7 @@ ctx.api.call('clothing', 'listScales')                          // → ScaleDef[
 ctx.api.call('clothing', 'getTier', scaleId, value)
 //   → { kind:'ordered', id, label, index, min, max } | { kind:'centered', label, side, band, distance, neutral } | null
 ctx.api.call('clothing', 'getPartTier', partId, scaleId)        // → 同上（按部件字段取当前值）
+ctx.api.call('clothing', 'getDecorationText', partId, vars?)    // → string | null（渲染装饰的 text_template）
 ctx.api.call('clothing', 'getAxes')                              // → AxisDef[]（偏好轴注册表）
 ctx.api.call('clothing', 'getDerivations')                       // → DerivationRule[]（trait → 权重）
 ctx.api.call('clothing', 'getPreferences', charId)               // → Record<axis, number>

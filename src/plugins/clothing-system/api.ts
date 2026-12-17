@@ -47,6 +47,16 @@ export function registerClothingApi(ctx: PluginContext): void {
       return scale ? tierOf(scale, value) : null
     },
     getPartTier,
+    // ── 装饰文字 ──────────────────────────────────────────
+    getDecorationText: (partId: string, vars: Record<string, string | number> = {}): string | null => {
+      const part = getPart(partId)
+      const style = part ? getStyle(part.styleId) : undefined
+      if (!style?.textTemplate) return null
+      return style.textTemplate.replace(/\{(\w+)\}/g, (_match, key: string) => {
+        const value = vars[key]
+        return value === undefined ? `{${key}}` : String(value)
+      })
+    },
     // ── 风格偏好 ──────────────────────────────────────────
     getAxes: () => [...getCatalog().preference.axes.values()],
     getDerivations: () => getCatalog().preference.derivations,

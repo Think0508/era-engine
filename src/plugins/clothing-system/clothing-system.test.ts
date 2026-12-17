@@ -141,6 +141,52 @@ coverage = 1
     expect(styles.has('bad_style')).toBe(false)
   })
 
+  it('装饰：placeable_on 必须引用部位，text_template 只允许装饰', () => {
+    const regions = new Map([
+      ...baseRegions,
+      ['face', { key: 'face', name: '脸', exposure: true, silhouette: false, weight: 1, hParts: [] }],
+    ])
+    const styles = loadStyles({
+      '/src/plugins/clothing-system/data/default/clothing-styles/decoration.toml': `
+[styles.ok_sticker]
+name = "ok_sticker"
+category = "decoration"
+gender = "unisex"
+serious = 10
+erotic = 50
+transparency = 0
+silhouette = 0
+placeable_on = ["face"]
+text_template = "值 {value}"
+
+[styles.bad_region]
+name = "bad_region"
+category = "decoration"
+gender = "unisex"
+serious = 10
+erotic = 50
+transparency = 0
+silhouette = 0
+placeable_on = ["no_such_region"]
+
+[styles.bad_non_decoration]
+name = "bad_non_decoration"
+category = "outer_top"
+gender = "unisex"
+serious = 10
+erotic = 50
+transparency = 0
+silhouette = 0
+placeable_on = ["face"]
+`,
+    }, 'test-mod', regions, new Map())
+
+    expect(styles.get('ok_sticker')?.placeableOn).toEqual(['face'])
+    expect(styles.get('ok_sticker')?.textTemplate).toBe('值 {value}')
+    expect(styles.has('bad_region')).toBe(false)
+    expect(styles.has('bad_non_decoration')).toBe(false)
+  })
+
   it('样式：mod 层跨文件重复 id 报错，插件默认层可被 mod 覆盖', () => {
     const materials = new Map()
     const raw = {
@@ -370,6 +416,23 @@ describe('clothing-system · 部件实例与槽位', () => {
     expect(() => createPart({ styleId: '牛仔丁字裤', material: '纯棉' })).toThrow()
     const jewelry = createPart({ styleId: '镶金流苏' })
     expect(jewelry.material).toBe('金属')
+  })
+
+  it('装饰放置：单部位默认；多部位必须指定且必须合法', () => {
+    const piercing = createPart({ styleId: '脐钉' })
+    expect(piercing.placement).toBe('abdomen')
+    expect(() => createPart({ styleId: 'QoS 图案贴纸' })).toThrow()
+    const sticker = createPart({ styleId: 'QoS 图案贴纸', placement: 'face' })
+    expect(sticker.placement).toBe('face')
+    expect(() => createPart({ styleId: 'QoS 图案贴纸', placement: 'neck' })).toThrow()
+  })
+
+  it('装饰文字模板：静态与动态变量', () => {
+    const graffiti = createPart({ styleId: '插入计数涂鸦', placement: 'thigh' })
+    expect(apiSystem.callSync('clothing', 'getDecorationText', graffiti.id, { value: 12 }))
+      .toBe('插入 12 次')
+    const sticker = createPart({ styleId: '绿奴贴纸：自我性癖暴露', placement: 'face' })
+    expect(apiSystem.callSync('clothing', 'getDecorationText', sticker.id)).toBe('我是绿奴')
   })
 
   it('性别限定：绑定 gender 后按 1 男 / 2 女 拒绝', () => {

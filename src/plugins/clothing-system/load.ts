@@ -235,6 +235,36 @@ export function loadStyles(
       continue
     }
 
+    let placeableOn: string[] | undefined
+    if (raw.placeable_on !== undefined) {
+      if (category !== 'decoration') {
+        report(STYLE_FILE_LABEL, `样式 '${id}' 不是装饰，不能写 placeable_on`, '装饰用 placeable_on 声明可放置部位')
+        continue
+      }
+      if (!Array.isArray(raw.placeable_on)
+        || raw.placeable_on.some((r: unknown) => typeof r !== 'string')) {
+        report(STYLE_FILE_LABEL, `样式 '${id}' 的 placeable_on 必须是字符串数组`, '例如 ["face", "abdomen"]')
+        continue
+      }
+      const missingRegion = (raw.placeable_on as string[]).find(r => !regions.has(r))
+      if (missingRegion) {
+        report(STYLE_FILE_LABEL, `样式 '${id}' 的 placeable_on 引用了不存在的部位 '${missingRegion}'`, '先在 clothing-regions.toml 定义该部位')
+        continue
+      }
+      placeableOn = [...raw.placeable_on]
+    }
+    const textTemplate = raw.text_template
+    if (textTemplate !== undefined) {
+      if (category !== 'decoration') {
+        report(STYLE_FILE_LABEL, `样式 '${id}' 不是装饰，不能写 text_template`, '装饰可用 {key} 模板做动态文字')
+        continue
+      }
+      if (typeof textTemplate !== 'string' || !textTemplate.trim()) {
+        report(STYLE_FILE_LABEL, `样式 '${id}' 的 text_template 必须是非空字符串`, '例如 "插入 {value} 次"')
+        continue
+      }
+    }
+
     out.set(id, {
       id,
       name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : id,
@@ -250,6 +280,8 @@ export function loadStyles(
       defaultLayer,
       visualWeight,
       cover,
+      placeableOn,
+      textTemplate,
     })
   }
   return out

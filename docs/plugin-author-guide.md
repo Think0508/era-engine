@@ -880,6 +880,15 @@ ctx.api.call('clothing', 'listScales')                          // → ScaleDef[
 ctx.api.call('clothing', 'getTier', scaleId, value)
 //   → { kind:'ordered', id, label, index, min, max } | { kind:'centered', label, side, band, distance, neutral } | null
 ctx.api.call('clothing', 'getPartTier', partId, scaleId)        // → 同上（按部件字段取当前值）
+ctx.api.call('clothing', 'getAxes')                              // → AxisDef[]（偏好轴注册表）
+ctx.api.call('clothing', 'getDerivations')                       // → DerivationRule[]（trait → 权重）
+ctx.api.call('clothing', 'getPreferences', charId)               // → Record<axis, number>
+ctx.api.call('clothing', 'setPreferences', charId, profile)      // → void
+ctx.api.call('clothing', 'derivePreferences', charId)            // → Record<axis, number>（trait 派生；无 trait API 时 {}）
+ctx.api.call('clothing', 'scoreStyle', styleId, weights, context?)
+//   → number | null
+ctx.api.call('clothing', 'rankStyles', weights, filter?, context?)  // → StyleDef[]（按分数降序）
+ctx.api.call('clothing', 'suggestStyle', charId, filter?, context?) // → StyleDef | null
 ctx.api.call('clothing', 'createPart', { styleId, material?, thickness?, fit?, durability?, layer?, wetness? })
 //   → ClothingPart（未知样式/材质/不允许的材质 → throw）
 ctx.api.call('clothing', 'wear', charId, partId)                // → boolean（槽位冲突 false）

@@ -1,0 +1,92 @@
+# 风格偏好轴与派生规则（owner: clothing-system）
+#
+# 轴 = 样式描述 × 角色权重 的共同坐标系：
+#   tag 轴     ：样式 tags 提供 0/1；from_tags 是迁移期别名（旧功能 tags）
+#   numeric 轴 ：由样式的数值字段取值 0-1（暴露度 / 正经值 / 色情值）
+#
+# derive：从 trait 语义角色（不是 mod 属性名）派生角色权重。
+#   weight = clamp(Σ 系数 × 个体值, -1, 1)
+#   系数按个体值原始尺度给（多数 0-100，部分 -100..100）。
+
+# ── tag 轴 ──────────────────────────────────────────────
+[axes."vibe:elegant"]
+kind = "tag"
+group = "vibe"
+from_tags = ["traditional", "formal", "cheongsam", "hanfu", "lace"]
+
+[axes."vibe:cute"]
+kind = "tag"
+group = "vibe"
+from_tags = ["cute", "pattern"]
+
+[axes."vibe:sultry"]
+kind = "tag"
+group = "vibe"
+from_tags = ["sexy", "sheer"]
+
+[axes."vibe:bitchy"]
+kind = "tag"
+group = "vibe"
+from_tags = ["bunny"]
+
+[axes."theme:bdsm"]
+kind = "tag"
+group = "theme"
+from_tags = ["garter", "fishnet"]
+
+[axes."theme:exhibitionism"]
+kind = "tag"
+group = "theme"
+from_tags = ["backless", "revealing"]
+
+[axes."motif:religious"]
+kind = "tag"
+group = "motif"
+from_tags = ["religious"]
+
+# ── numeric 轴 ─────────────────────────────────────────
+[axes.exposure_comfort]
+kind = "numeric"
+group = "modesty"
+source = "region_exposure"
+
+[axes.formality_preference]
+kind = "numeric"
+group = "formality"
+source = "style_serious"
+
+[axes.erotic_preference]
+kind = "numeric"
+group = "erotic"
+source = "style_erotic"
+
+# ── 从个体值派生 ────────────────────────────────────────
+[derive.exposure_comfort]
+trait = { shame = -0.012, chastity = -0.008, courage = 0.004 }
+
+[derive.formality_preference]
+trait = { morality = 0.004, self_esteem = 0.005 }
+
+[derive.erotic_preference]
+trait = { perversion = 0.008, chastity = -0.006 }
+
+[derive."vibe:elegant"]
+trait = { aesthetics = 0.010, self_esteem = 0.004 }
+
+[derive."vibe:cute"]
+trait = { playfulness = 0.008, self_esteem = -0.003 }
+
+[derive."vibe:sultry"]
+trait = { shame = -0.008, chastity = -0.010, aesthetics = 0.003 }
+
+[derive."vibe:bitchy"]
+trait = { perversion = 0.006, morality = -0.006, shame = -0.008, self_esteem = 0.003 }
+
+[derive."theme:bdsm"]
+trait = { perversion = 0.010, morality = -0.006, shame = -0.004 }
+
+[derive."theme:exhibitionism"]
+trait = { perversion = 0.008, shame = -0.010, courage = 0.004 }
+
+[derive."motif:religious"]
+trait = { morality = 0.006, resolve = 0.004 }

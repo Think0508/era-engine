@@ -47,7 +47,7 @@ export function removePart(id: string): void {
 export function getOutfit(charId: string): OutfitState {
   let outfit = outfits.get(charId)
   if (!outfit) {
-    outfit = { worn: [], wardrobe: [], stashed: [] }
+    outfit = { worn: [], wardrobe: [], stashed: [], preferences: {} }
     outfits.set(charId, outfit)
   }
   return outfit
@@ -87,6 +87,7 @@ export function registerClothingSave(): void {
           worn: [...(outfit.worn ?? [])],
           wardrobe: [...(outfit.wardrobe ?? [])],
           stashed: [...(outfit.stashed ?? [])],
+          preferences: { ...(outfit.preferences ?? {}) },
         })
       }
     },

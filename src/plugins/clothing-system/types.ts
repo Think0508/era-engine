@@ -96,11 +96,12 @@ export interface ClothingPart {
   order: number
 }
 
-/** 角色着装表。 */
+/** 角色着装表 + 风格偏好权重（axis id → -1..1）。 */
 export interface OutfitState {
   worn: string[]
   wardrobe: string[]
   stashed: string[]
+  preferences: Record<string, number>
 }
 
 /** 单部位派生状态。 */
@@ -190,12 +191,41 @@ export interface CenteredTier {
 
 export type Tier = OrderedTier | CenteredTier
 
+// ── 风格偏好轴：样式描述 × 角色权重 ─────────────────────────
+
+export type AxisKind = 'tag' | 'numeric'
+
+/** 数值轴的取值来源。 */
+export type AxisSource = 'region_exposure' | 'style_serious' | 'style_erotic'
+
+export interface AxisDef {
+  id: string
+  kind: AxisKind
+  group: string
+  /** 仅 numeric 轴：从样式的哪个数值取轴值 0-1 */
+  source?: AxisSource
+  /** 仅 tag 轴：除轴 id 本身外，还从这些旧样式 tags 取值（迁移期别名） */
+  fromTags?: string[]
+}
+
+/** 从 trait 语义角色派生偏好权重：weight = clamp(Σ 系数 × 个体值, -1, 1)。 */
+export interface DerivationRule {
+  axis: string
+  coefficients: Record<string, number>
+}
+
+export interface PreferenceCatalog {
+  axes: Map<string, AxisDef>
+  derivations: DerivationRule[]
+}
+
 /** 全部服装定义（一个 definition-registry 类型）。 */
 export interface ClothingCatalog {
   regions: Map<string, RegionDef>
   materials: Map<string, MaterialDef>
   styles: Map<string, StyleDef>
   scales: Map<string, ScaleDef>
+  preference: PreferenceCatalog
   tuning: Tuning
 }
 

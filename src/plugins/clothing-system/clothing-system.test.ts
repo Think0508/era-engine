@@ -9,7 +9,8 @@ import { eventBus } from '../../core/event-bus'
 import { modLoader } from '../../core/mod-loader'
 import { conditionEngine } from '../../core/condition-engine'
 import { clearAssembleCache } from './assemble'
-import { getMaterials, getStyles, getTuning } from './catalog'
+import { getCatalog, getMaterials, getStyle, getStyles, getTuning } from './catalog'
+import { derivePreferenceWeights, rankStyles, styleAxisVector } from './compute/preference'
 import { onEnable, onLoad } from './index'
 import { applyStartingClothing, createPart, stashFiltered, takeOff, unstashAll, wear } from './instance'
 import { resolvePath } from './query'
@@ -443,6 +444,44 @@ describe('clothing-system · 初始服装', () => {
     } finally {
       entitySystem.unregister('character', 'npc_start_cloth')
     }
+  })
+})
+
+describe('clothing-system · 风格偏好', () => {
+  it('默认轴：tag 轴带迁移别名，numeric 轴有 source', () => {
+    const axes = getCatalog().preference.axes
+    expect(axes.get('vibe:sultry')).toMatchObject({ kind: 'tag', group: 'vibe' })
+    expect(axes.get('vibe:sultry')?.fromTags).toContain('sexy')
+    expect(axes.get('exposure_comfort')).toMatchObject({ kind: 'numeric', source: 'region_exposure' })
+  })
+
+  it('样式轴向量：旧 tags 经别名命中，暴露度是 cover 平均不透明度', () => {
+    const bra = getStyle('蕾丝文胸')!
+    const trousers = getStyle('长裤')!
+    expect(styleAxisVector(bra)['vibe:sultry']).toBe(1)
+    expect(styleAxisVector(trousers)['vibe:sultry']).toBe(0)
+    expect(styleAxisVector(bra).exposure_comfort).toBeGreaterThan(0)
+  })
+
+  it('派生权重：系数求和并钳制到 -1..1', () => {
+    const shy = derivePreferenceWeights({ shame: 100, chastity: 100, courage: 0 })
+    expect(shy.exposure_comfort).toBe(-1)
+    const bold = derivePreferenceWeights({ shame: 0, chastity: 0, courage: 0 })
+    expect(bold.exposure_comfort).toBe(0)
+  })
+
+  it('排序：偏好优雅且不喜暴露时，和服高于兔女郎服', () => {
+    const ranked = rankStyles({ 'vibe:elegant': 1, exposure_comfort: -1 })
+    const index = (id: string) => ranked.findIndex(s => s.id === id)
+    expect(index('和服')).toBeGreaterThanOrEqual(0)
+    expect(index('兔女郎服')).toBeGreaterThanOrEqual(0)
+    expect(index('和服')).toBeLessThan(index('兔女郎服'))
+  })
+
+  it('API：偏好存取与 suggestStyle', () => {
+    apiSystem.callSync('clothing', 'setPreferences', 'c1', { 'vibe:elegant': 1 })
+    expect(apiSystem.callSync('clothing', 'getPreferences', 'c1')).toEqual({ 'vibe:elegant': 1 })
+    expect(apiSystem.callSync('clothing', 'suggestStyle', 'c1')).not.toBeNull()
   })
 })
 

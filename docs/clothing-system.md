@@ -101,6 +101,7 @@ clothing-system 在 onEnable 扫描角色；该角色已有 worn/wardrobe/stashe
 - **前提**：`CLOTHING_NUDE`、`CLOTHING_UNDERWEAR_TOP/BOTTOM/FULL`、`CLOTHING_OUTER_TOP/BOTTOM/FULL`、`CLOTHING_COAT`、`CLOTHING_SOCKS`、`CLOTHING_SHOES`、`CLOTHING_HAS_DECORATION`、`CLOTHING_SKIRT/SWIM/SEXY/KIMONO/CHILDISH`、`CHEST_EXPOSED`、`CROTCH_EXPOSED`、`ANUS_EXPOSED`。
 - **效果**：`clothing_wear`、`clothing_take_off`、`clothing_take_off_all`、`clothing_wear_all`。
 - **事件**：`clothing:part_worn`、`clothing:part_removed`、`clothing:changed`。
+- **风格偏好**：`getAxes` / `getPreferences` / `setPreferences` / `derivePreferences` / `scoreStyle` / `rankStyles` / `suggestStyle`（见 plugin-author-guide）。
 
 ## 四、槽位与层序
 
@@ -184,6 +185,19 @@ high_labels = ["紧身", "紧绷在身上的"]
 ```
 
 耐久度用 `ordered`（0-100，七档：破到遮不住的 → 崭新）。厚度保持 0-1，合体度 0-100，二者用 `centered`。API：`getTier(scaleId, value)`、`getPartTier(partId, scaleId)`（见 plugin-author-guide）。逻辑用返回的 `id` / `side` / `band`，不要拿中文 `label` 当键。
+
+### 风格偏好
+
+样式是“描述”，角色是“权重”，选择是两者点积：
+
+- `clothing-preference.toml` 定义轴：
+  - `tag` 轴：样式 tags 提供 0/1（`from_tags` 是迁移期别名）。
+  - `numeric` 轴：从样式数值取 0/1（`region_exposure` / `style_serious` / `style_erotic`）。
+- `[derive.<axis>]` 从 trait 语义角色派生权重：`clamp(Σ 系数 × 个体值, -1, 1)`。
+- 角色偏好存 `OutfitState.preferences`（随存档）。
+- `scoreStyle = Σ 权重 × 样式轴值 × 情境倍率`；`rankStyles` 排序；`suggestStyle` 优先用显式偏好，缺失时从 trait 派生。
+- 优先级：显式权重 > 风格原型 > 个体值派生。
+- 套装是“当前/默认快照”，不是限制；替换时在同槽的任意部件里按偏好选，或购买新样式。
 
 ## 六、与谁交互
 

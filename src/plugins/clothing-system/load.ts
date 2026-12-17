@@ -5,8 +5,8 @@ import { createLoadMerged, parseFile } from '../../core/mod-parse/shared'
 import { deepMerge } from '../../core/template'
 import type { RawTomlMap } from '../../core/mod-types'
 import type {
-  CenteredScale, ClothingCatalog, CoverDef, MaterialDef, OrderedBracket, RegionDef,
-  ScaleDef, StyleDef, Tuning,
+  AxisDef, AxisSource, CenteredScale, ClothingCatalog, CoverDef, DerivationRule, MaterialDef,
+  OrderedBracket, PreferenceCatalog, RegionDef, ScaleDef, StyleDef, Tuning,
 } from './types'
 
 const REGION_FILE = 'clothing-regions.toml'
@@ -298,6 +298,85 @@ function readCover(
   return out
 }
 
+const PREFERENCE_FILE = 'clothing-preference.toml'
+const AXIS_KINDS = new Set(['tag', 'numeric'])
+const AXIS_SOURCES = new Set(['region_exposure', 'style_serious', 'style_erotic'])
+
+export function loadPreferenceCatalog(rawTomlMap: RawTomlMap, modName: string): PreferenceCatalog {
+  const axesRaw = createLoadMerged(rawTomlMap, modName)<Record<string, any>>(PREFERENCE_FILE, 'axes') ?? {}
+  const axes = new Map<string, AxisDef>()
+  for (const [id, raw] of Object.entries(axesRaw)) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      report(PREFERENCE_FILE, `偏好轴 '${id}' 的定义必须是表`, `用 [axes."${id}"] 写 kind/group`)
+      continue
+    }
+    const kind = raw.kind
+    if (typeof kind !== 'string' || !AXIS_KINDS.has(kind)) {
+      report(PREFERENCE_FILE, `偏好轴 '${id}' 的 kind 无效（${String(kind)}）`, '可选：tag / numeric')
+      continue
+    }
+    const group = typeof raw.group === 'string' && raw.group.trim() ? raw.group.trim() : ''
+    if (!group) {
+      report(PREFERENCE_FILE, `偏好轴 '${id}' 缺少 group`, '例如 vibe / modesty / formality / theme')
+      continue
+    }
+    if (kind === 'tag') {
+      if (raw.source !== undefined) {
+        report(PREFERENCE_FILE, `偏好轴 '${id}' 是 tag 轴，不能写 source`, 'tag 轴的取值来自样式 tags')
+        continue
+      }
+      const fromTagsRaw = raw.from_tags
+      if (fromTagsRaw !== undefined
+        && (!Array.isArray(fromTagsRaw) || fromTagsRaw.some((t: unknown) => typeof t !== 'string'))) {
+        report(PREFERENCE_FILE, `偏好轴 '${id}' 的 from_tags 必须是字符串数组`, '例如 from_tags = ["traditional", "formal"]')
+        continue
+      }
+      axes.set(id, {
+        id, kind: 'tag', group,
+        fromTags: fromTagsRaw === undefined ? undefined : [...fromTagsRaw],
+      })
+    } else {
+      const source = raw.source
+      if (typeof source !== 'string' || !AXIS_SOURCES.has(source)) {
+        report(PREFERENCE_FILE, `偏好轴 '${id}' 的 source 无效（${String(source)}）`, `可选：${[...AXIS_SOURCES].join(' / ')}`)
+        continue
+      }
+      axes.set(id, { id, kind: 'numeric', group, source: source as AxisSource })
+    }
+  }
+
+  const deriveRaw = createLoadMerged(rawTomlMap, modName)<Record<string, any>>(PREFERENCE_FILE, 'derive') ?? {}
+  const derivations: DerivationRule[] = []
+  for (const [axis, raw] of Object.entries(deriveRaw)) {
+    if (!axes.has(axis)) {
+      report(PREFERENCE_FILE, `derive '${axis}' 没有对应的偏好轴`, '先在 [axes] 里定义该轴')
+      continue
+    }
+    const traitRaw = raw?.trait
+    if (!traitRaw || typeof traitRaw !== 'object' || Array.isArray(traitRaw)) {
+      report(PREFERENCE_FILE, `derive '${axis}' 缺少 trait 表`, '写 trait = { shame = -0.008, ... }')
+      continue
+    }
+    const coefficients: Record<string, number> = {}
+    let bad = false
+    for (const [role, value] of Object.entries(traitRaw as Record<string, any>)) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) {
+        report(PREFERENCE_FILE, `derive '${axis}' 的 trait.${role} 必须是数字`, '系数按原始个体值尺度给')
+        bad = true
+        break
+      }
+      coefficients[role] = value
+    }
+    if (bad) continue
+    if (!Object.keys(coefficients).length) {
+      report(PREFERENCE_FILE, `derive '${axis}' 没有任何系数`, '至少写一个 trait 角色')
+      continue
+    }
+    derivations.push({ axis, coefficients })
+  }
+  return { axes, derivations }
+}
+
 const SCALE_FILE = 'clothing-scales.toml'
 
 export function loadScales(rawTomlMap: RawTomlMap, modName: string): Map<string, ScaleDef> {
@@ -510,6 +589,7 @@ export function loadClothingCatalog(rawTomlMap: RawTomlMap, modName: string): Cl
     materials,
     styles,
     scales: loadScales(rawTomlMap, modName),
+    preference: loadPreferenceCatalog(rawTomlMap, modName),
     tuning: loadTuning(rawTomlMap, modName),
   }
 }

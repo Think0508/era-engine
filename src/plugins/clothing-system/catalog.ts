@@ -10,6 +10,7 @@ const EMPTY: ClothingCatalog = {
   materials: new Map(),
   styles: new Map(),
   scales: new Map(),
+  preference: { axes: new Map(), derivations: [] },
   tuning: { ...DEFAULT_TUNING },
 }
 

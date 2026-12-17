@@ -149,15 +149,6 @@ thickness_silhouette = 0.02
 wet_transparency = 0.10
 durability_factor = 1.2
 
-[materials."莱卡"]
-name = "莱卡"
-transparency = 0.10
-silhouette = 0.35
-thickness_transparency = -0.08
-thickness_silhouette = 0.15
-wet_transparency = 0.05
-durability_factor = 1.2
-
 [materials."天鹅绒"]
 name = "天鹅绒"
 transparency = 0.05

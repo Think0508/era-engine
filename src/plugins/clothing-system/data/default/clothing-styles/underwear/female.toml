@@ -9,7 +9,7 @@
 name = "死库水（学校泳衣）"
 category = "underwear_full"
 gender = "female"
-materials = ["纯棉", "丝绸", "网纱", "冰丝", "莱卡"]
+materials = ["纯棉", "丝绸", "网纱", "冰丝"]
 serious = 50
 erotic = 25
 transparency = 0.15
@@ -158,7 +158,7 @@ cover = { chest = { coverage = 0.85 }, nipple = { coverage = 0.70 } }
 name = "运动内衣"
 category = "underwear_top"
 gender = "female"
-materials = ["纯棉", "丝绸", "网纱", "莱卡"]
+materials = ["纯棉", "丝绸", "网纱", "冰丝"]
 serious = 40
 erotic = 20
 transparency = 0.10

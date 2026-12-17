@@ -30,6 +30,15 @@ thickness_silhouette = -0.08
 wet_transparency = 0.20
 durability_factor = 0.8
 
+[materials."轻纱"]
+name = "轻纱"
+transparency = 0.48
+silhouette = 0.02
+thickness_transparency = -0.06
+thickness_silhouette = -0.01
+wet_transparency = 0.12
+durability_factor = 0.4
+
 [materials."丝纱"]
 name = "丝纱"
 transparency = 0.45

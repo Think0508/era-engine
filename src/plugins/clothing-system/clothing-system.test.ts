@@ -75,9 +75,9 @@ const baseRegions = new Map([
 ])
 
 describe('clothing-system · 材质与样式', () => {
-  it('默认材质库：19 种材质全部加载', () => {
+  it('默认材质库：20 种材质全部加载', () => {
     expect(getMaterials().map(m => m.key).sort()).toEqual([
-      '纯棉', '麻布', '丝绸', '丝纱', '网纱', '蕾丝', '雪纺', '乳胶', '皮革', '帆布', '牛仔', '白纱', '金属',
+      '纯棉', '麻布', '丝绸', '轻纱', '丝纱', '网纱', '蕾丝', '雪纺', '乳胶', '皮革', '帆布', '牛仔', '白纱', '金属',
       '羊毛', '冰丝', '莱卡', '天鹅绒', '灯芯绒', '羽绒',
     ].sort())
   })
@@ -506,7 +506,7 @@ describe('clothing-system · 初始服装', () => {
     entitySystem.register('character', 'npc_start_cloth', {
       id: 'npc_start_cloth',
       name: 'npc',
-      starting_clothing: [{ style: '蕾丝文胸', material: '纯棉' }],
+      starting_clothing: [{ style: '蕾丝文胸', material: '蕾丝' }],
     })
     try {
       applyStartingClothing()

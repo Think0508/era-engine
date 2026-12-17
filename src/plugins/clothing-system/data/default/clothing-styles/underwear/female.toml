@@ -50,6 +50,7 @@ name = "蕾丝文胸"
 category = "underwear_top"
 gender = "female"
 materials = ["纯棉", "丝绸", "蕾丝"]
+fixed_material = "蕾丝"
 serious = 35
 erotic = 55
 transparency = 0.35

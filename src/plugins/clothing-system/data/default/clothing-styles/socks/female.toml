@@ -39,6 +39,7 @@ name = "渔网袜"
 category = "socks"
 gender = "female"
 materials = ["网纱", "冰丝"]
+fixed_material = "网纱"
 serious = 30
 erotic = 60
 transparency = 0.50

@@ -1,0 +1,37 @@
+# 通用内衣样式（owner: clothing-system）
+
+[styles."内裤"]
+name = "内裤"
+category = "underwear_bottom"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 45
+erotic = 25
+transparency = 0.15
+silhouette = 0.50
+tags = ["panties"]
+cover = { groin_front = { coverage = 0.90 }, vulva = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, anus = { coverage = 0.50 } }
+
+[styles."三角内裤"]
+name = "三角内裤"
+category = "underwear_bottom"
+gender = "unisex"
+materials = ["纯棉", "丝绸", "蕾丝"]
+serious = 45
+erotic = 25
+transparency = 0.15
+silhouette = 0.55
+tags = ["panties", "briefs"]
+cover = { groin_front = { coverage = 0.90 }, vulva = { coverage = 0.80 }, groin_back = { coverage = 0.70 }, anus = { coverage = 0.40 } }
+
+[styles."四角内裤"]
+name = "四角内裤"
+category = "underwear_bottom"
+gender = "unisex"
+materials = ["纯棉", "麻布"]
+serious = 48
+erotic = 15
+transparency = 0.10
+silhouette = 0.35
+tags = ["panties", "boxers"]
+cover = { groin_front = { coverage = 0.95 }, vulva = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, anus = { coverage = 0.60 }, thigh = { coverage = 0.20 } }

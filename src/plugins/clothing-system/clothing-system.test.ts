@@ -9,7 +9,7 @@ import { eventBus } from '../../core/event-bus'
 import { modLoader } from '../../core/mod-loader'
 import { conditionEngine } from '../../core/condition-engine'
 import { clearAssembleCache } from './assemble'
-import { getMaterials, getTuning } from './catalog'
+import { getMaterials, getStyles, getTuning } from './catalog'
 import { onEnable, onLoad } from './index'
 import { applyStartingClothing, createPart, stashFiltered, takeOff, unstashAll, wear } from './instance'
 import { resolvePath } from './query'
@@ -78,6 +78,29 @@ describe('clothing-system · 材质与样式', () => {
     expect(getMaterials().map(m => m.key).sort()).toEqual([
       '纯棉', '麻布', '丝绸', '轻纱', '网纱', '蕾丝', '雪纺', '乳胶', '皮革', '帆布', '牛仔', '白纱',
     ].sort())
+  })
+
+  it('默认样式库：各品类代表样式全部加载', () => {
+    const ids = new Set(getStyles().map(s => s.id))
+    expect(ids.has('死库水')).toBe(true)
+    expect(ids.has('胸罩')).toBe(true)
+    expect(ids.has('丁字裤')).toBe(true)
+    expect(ids.has('内裤')).toBe(true)
+    expect(ids.has('旗袍')).toBe(true)
+    expect(ids.has('JK制服')).toBe(true)
+    expect(ids.has('西服')).toBe(true)
+    expect(ids.has('和服')).toBe(true)
+    expect(ids.has('热裤')).toBe(true)
+    expect(ids.has('瑜伽裤')).toBe(true)
+    expect(ids.has('迷你裙')).toBe(true)
+    expect(ids.has('丝袜')).toBe(true)
+    expect(ids.has('过膝袜')).toBe(true)
+    expect(ids.has('小皮鞋')).toBe(true)
+    expect(ids.has('皮鞋')).toBe(true)
+    expect(ids.has('珍珠项链')).toBe(true)
+    expect(ids.has('长外套')).toBe(true)
+    // loader 对坏条目逐条跳过；数量下限防止大面积静默丢失
+    expect(ids.size).toBeGreaterThan(120)
   })
 
   it('样式：读取 cover，并拒绝未知部位/种类', () => {

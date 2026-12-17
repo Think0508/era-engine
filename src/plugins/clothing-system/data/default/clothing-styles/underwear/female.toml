@@ -1,0 +1,554 @@
+# 女性内衣样式（owner: clothing-system）
+# 数值为 v0 内容值，可按玩法调；cover 用内联表保持紧凑。
+
+# ════════════════════════════════════════════════
+# 内衣（上下）
+# ════════════════════════════════════════════════
+
+[styles."死库水"]
+name = "死库水（学校泳衣）"
+category = "underwear_full"
+gender = "female"
+materials = ["纯棉", "丝绸", "网纱"]
+serious = 50
+erotic = 45
+transparency = 0.15
+silhouette = 0.80
+tags = ["swimsuit", "school", "tight"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.95 }, nipple = { coverage = 0.95 }, lower_body = { coverage = 0.80 }, groin_front = { coverage = 0.95 }, vulva = { coverage = 0.95 }, groin_back = { coverage = 0.90 }, anus = { coverage = 0.60 } }
+
+[styles."肚兜"]
+name = "肚兜"
+category = "underwear_full"
+gender = "female"
+materials = ["纯棉", "丝绸", "蕾丝"]
+serious = 45
+erotic = 45
+transparency = 0.15
+silhouette = 0.50
+tags = ["traditional", "sexy"]
+cover = { upper_body = { coverage = 0.40 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.60 }, abdomen = { coverage = 0.50 } }
+
+# ════════════════════════════════════════════════
+# 内衣（上）
+# ════════════════════════════════════════════════
+
+[styles."胸罩"]
+name = "胸罩"
+category = "underwear_top"
+gender = "female"
+materials = ["纯棉", "丝绸", "蕾丝", "网纱"]
+serious = 40
+erotic = 35
+transparency = 0.20
+silhouette = 0.70
+tags = ["bra"]
+cover = { chest = { coverage = 0.85 }, nipple = { coverage = 0.75 } }
+
+[styles."蕾丝文胸"]
+name = "蕾丝文胸"
+category = "underwear_top"
+gender = "female"
+materials = ["纯棉", "丝绸", "蕾丝"]
+serious = 35
+erotic = 55
+transparency = 0.35
+silhouette = 0.60
+tags = ["bra", "sexy", "lace"]
+cover = { chest = { coverage = 0.90 }, nipple = { coverage = 0.60 } }
+
+[styles."镂空胸罩"]
+name = "镂空胸罩"
+category = "underwear_top"
+gender = "female"
+materials = ["丝绸", "蕾丝", "网纱"]
+serious = 30
+erotic = 55
+transparency = 0.35
+silhouette = 0.70
+tags = ["bra", "sexy", "lace"]
+cover = { chest = { coverage = 0.60 }, nipple = { coverage = 0.40 } }
+
+[styles."裹胸布"]
+name = "裹胸布"
+category = "underwear_top"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 45
+erotic = 30
+transparency = 0.10
+silhouette = 0.50
+tags = ["bra", "traditional"]
+cover = { chest = { coverage = 0.90 }, nipple = { coverage = 0.85 } }
+
+[styles."乳贴"]
+name = "乳贴"
+category = "underwear_top"
+gender = "female"
+materials = ["乳胶", "纯棉"]
+serious = 40
+erotic = 50
+transparency = 0.05
+silhouette = 0.30
+tags = ["bra", "sexy", "minimal"]
+cover = { chest = { coverage = 0.10 }, nipple = { coverage = 0.40 } }
+
+[styles."十字形乳贴"]
+name = "十字形乳贴"
+category = "underwear_top"
+gender = "female"
+materials = ["乳胶", "纯棉"]
+serious = 38
+erotic = 52
+transparency = 0.05
+silhouette = 0.30
+tags = ["bra", "sexy", "minimal"]
+cover = { chest = { coverage = 0.08 }, nipple = { coverage = 0.35 } }
+
+[styles."心形乳贴"]
+name = "心形乳贴"
+category = "underwear_top"
+gender = "female"
+materials = ["乳胶", "纯棉"]
+serious = 38
+erotic = 52
+transparency = 0.05
+silhouette = 0.30
+tags = ["bra", "sexy", "minimal"]
+cover = { chest = { coverage = 0.08 }, nipple = { coverage = 0.35 } }
+
+[styles."创可贴（乳）"]
+name = "创可贴（乳）"
+category = "underwear_top"
+gender = "female"
+materials = ["乳胶", "纯棉"]
+serious = 45
+erotic = 45
+transparency = 0.05
+silhouette = 0.20
+tags = ["bra", "minimal"]
+cover = { chest = { coverage = 0.05 }, nipple = { coverage = 0.35 } }
+
+[styles."胸罩（露出乳首）"]
+name = "胸罩（露出乳首）"
+category = "underwear_top"
+gender = "female"
+materials = ["丝绸", "蕾丝", "网纱"]
+serious = 25
+erotic = 65
+transparency = 0.30
+silhouette = 0.70
+tags = ["bra", "sexy"]
+cover = { chest = { coverage = 0.80 }, nipple = { coverage = 0.20 } }
+
+[styles."抹胸"]
+name = "抹胸"
+category = "underwear_top"
+gender = "female"
+materials = ["纯棉", "丝绸", "蕾丝", "雪纺"]
+serious = 40
+erotic = 35
+transparency = 0.20
+silhouette = 0.65
+tags = ["bra"]
+cover = { chest = { coverage = 0.85 }, nipple = { coverage = 0.70 } }
+
+# ════════════════════════════════════════════════
+# 内衣（下）
+# ════════════════════════════════════════════════
+
+[styles."棉内裤"]
+name = "棉内裤"
+category = "underwear_bottom"
+gender = "unisex"
+materials = ["纯棉"]
+serious = 45
+erotic = 30
+transparency = 0.10
+silhouette = 0.45
+tags = ["panties"]
+cover = { groin_front = { coverage = 0.95 }, vulva = { coverage = 0.90 }, groin_back = { coverage = 0.80 }, anus = { coverage = 0.50 } }
+
+[styles."安全裤"]
+name = "安全裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 50
+erotic = 20
+transparency = 0.08
+silhouette = 0.40
+tags = ["panties", "shorts"]
+cover = { groin_front = { coverage = 0.95 }, vulva = { coverage = 0.95 }, groin_back = { coverage = 0.95 }, anus = { coverage = 0.80 }, thigh = { coverage = 0.30 } }
+
+[styles."丁字裤"]
+name = "丁字裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉", "丝绸", "蕾丝"]
+serious = 30
+erotic = 55
+transparency = 0.20
+silhouette = 0.60
+tags = ["panties", "sexy", "thong"]
+cover = { groin_front = { coverage = 0.80 }, vulva = { coverage = 0.75 }, groin_back = { coverage = 0.15 }, anus = { coverage = 0.10 } }
+
+[styles."牛仔丁字裤"]
+name = "牛仔丁字裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["牛仔"]
+serious = 35
+erotic = 50
+transparency = 0.05
+silhouette = 0.55
+tags = ["panties", "sexy", "thong", "denim"]
+cover = { groin_front = { coverage = 0.80 }, vulva = { coverage = 0.75 }, groin_back = { coverage = 0.15 }, anus = { coverage = 0.10 } }
+
+[styles."C 字裤"]
+name = "C 字裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["乳胶", "丝绸"]
+serious = 20
+erotic = 75
+transparency = 0.10
+silhouette = 0.70
+tags = ["panties", "sexy", "minimal"]
+cover = { groin_front = { coverage = 0.50 }, vulva = { coverage = 0.55 }, groin_back = { coverage = 0.00 }, anus = { coverage = 0.00 } }
+
+[styles."裙裤"]
+name = "裙裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 45
+erotic = 30
+transparency = 0.10
+silhouette = 0.50
+tags = ["panties", "shorts", "skirt"]
+cover = { groin_front = { coverage = 0.90 }, vulva = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, anus = { coverage = 0.70 }, thigh = { coverage = 0.30 } }
+
+[styles."开裆内裤"]
+name = "开裆内裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉", "丝绸", "蕾丝"]
+serious = 20
+erotic = 70
+transparency = 0.20
+silhouette = 0.60
+tags = ["panties", "sexy", "open"]
+cover = { groin_front = { coverage = 0.70 }, vulva = { coverage = 0.20 }, groin_back = { coverage = 0.70 }, anus = { coverage = 0.20 } }
+
+[styles."开洞内裤"]
+name = "开洞内裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉", "丝绸", "蕾丝"]
+serious = 25
+erotic = 65
+transparency = 0.20
+silhouette = 0.60
+tags = ["panties", "sexy", "open"]
+cover = { groin_front = { coverage = 0.60 }, vulva = { coverage = 0.40 }, groin_back = { coverage = 0.60 }, anus = { coverage = 0.40 } }
+
+[styles."一根线勒阴 T 裤"]
+name = "一根线勒阴 T 裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["乳胶", "丝绸"]
+serious = 18
+erotic = 80
+transparency = 0.10
+silhouette = 0.70
+tags = ["panties", "sexy", "minimal"]
+cover = { groin_front = { coverage = 0.40 }, vulva = { coverage = 0.50 }, groin_back = { coverage = 0.10 }, anus = { coverage = 0.10 } }
+
+[styles."系带内裤"]
+name = "系带内裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["丝绸", "蕾丝", "网纱"]
+serious = 28
+erotic = 60
+transparency = 0.25
+silhouette = 0.60
+tags = ["panties", "sexy"]
+cover = { groin_front = { coverage = 0.80 }, vulva = { coverage = 0.75 }, groin_back = { coverage = 0.60 }, anus = { coverage = 0.30 } }
+
+[styles."细绳内裤"]
+name = "细绳内裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["丝绸", "蕾丝"]
+serious = 25
+erotic = 65
+transparency = 0.15
+silhouette = 0.65
+tags = ["panties", "sexy", "minimal"]
+cover = { groin_front = { coverage = 0.50 }, vulva = { coverage = 0.50 }, groin_back = { coverage = 0.30 }, anus = { coverage = 0.15 } }
+
+[styles."超小内裤"]
+name = "超小内裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉", "丝绸", "蕾丝"]
+serious = 30
+erotic = 55
+transparency = 0.15
+silhouette = 0.60
+tags = ["panties", "sexy"]
+cover = { groin_front = { coverage = 0.70 }, vulva = { coverage = 0.65 }, groin_back = { coverage = 0.40 }, anus = { coverage = 0.20 } }
+
+[styles."低腰内裤"]
+name = "低腰内裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉", "丝绸", "蕾丝"]
+serious = 42
+erotic = 35
+transparency = 0.15
+silhouette = 0.50
+tags = ["panties"]
+cover = { groin_front = { coverage = 0.85 }, vulva = { coverage = 0.80 }, groin_back = { coverage = 0.70 }, anus = { coverage = 0.40 } }
+
+[styles."露臀内裤"]
+name = "露臀内裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["丝绸", "蕾丝", "网纱"]
+serious = 25
+erotic = 65
+transparency = 0.20
+silhouette = 0.60
+tags = ["panties", "sexy"]
+cover = { groin_front = { coverage = 0.85 }, vulva = { coverage = 0.80 }, groin_back = { coverage = 0.25 }, anus = { coverage = 0.15 } }
+
+[styles."珍珠勒带内裤"]
+name = "珍珠勒带内裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["丝绸", "蕾丝"]
+serious = 22
+erotic = 70
+transparency = 0.10
+silhouette = 0.65
+tags = ["panties", "sexy", "jewelry"]
+cover = { groin_front = { coverage = 0.70 }, vulva = { coverage = 0.65 }, groin_back = { coverage = 0.50 }, anus = { coverage = 0.30 } }
+
+[styles."镂空三角内裤"]
+name = "镂空三角内裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["丝绸", "蕾丝", "网纱"]
+serious = 28
+erotic = 60
+transparency = 0.30
+silhouette = 0.55
+tags = ["panties", "sexy", "lace"]
+cover = { groin_front = { coverage = 0.60 }, vulva = { coverage = 0.55 }, groin_back = { coverage = 0.50 }, anus = { coverage = 0.30 } }
+
+[styles."污字内裤"]
+name = "污字内裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉", "丝绸"]
+serious = 30
+erotic = 55
+transparency = 0.15
+silhouette = 0.50
+tags = ["panties", "sexy", "print"]
+cover = { groin_front = { coverage = 0.90 }, vulva = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, anus = { coverage = 0.50 } }
+
+[styles."高叉内裤"]
+name = "高叉内裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉", "丝绸", "蕾丝"]
+serious = 35
+erotic = 45
+transparency = 0.15
+silhouette = 0.55
+tags = ["panties", "sexy"]
+cover = { groin_front = { coverage = 0.85 }, vulva = { coverage = 0.75 }, groin_back = { coverage = 0.70 }, anus = { coverage = 0.40 }, thigh = { coverage = 0.10 } }
+
+[styles."兜裆布"]
+name = "兜裆布"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 40
+erotic = 35
+transparency = 0.10
+silhouette = 0.40
+tags = ["panties", "traditional"]
+cover = { groin_front = { coverage = 0.90 }, vulva = { coverage = 0.85 }, groin_back = { coverage = 0.60 }, anus = { coverage = 0.40 } }
+
+[styles."创可贴（阴）"]
+name = "创可贴（阴）"
+category = "underwear_bottom"
+gender = "female"
+materials = ["乳胶", "纯棉"]
+serious = 45
+erotic = 50
+transparency = 0.05
+silhouette = 0.20
+tags = ["panties", "minimal"]
+cover = { groin_front = { coverage = 0.05 }, vulva = { coverage = 0.20 }, groin_back = { coverage = 0.00 }, anus = { coverage = 0.00 } }
+
+[styles."镶金流苏"]
+name = "镶金流苏"
+category = "underwear_bottom"
+gender = "female"
+materials = ["丝绸", "蕾丝"]
+serious = 30
+erotic = 65
+transparency = 0.05
+silhouette = 0.50
+tags = ["panties", "sexy", "jewelry"]
+cover = { groin_front = { coverage = 0.20 }, vulva = { coverage = 0.15 }, groin_back = { coverage = 0.10 }, anus = { coverage = 0.05 } }
+
+[styles."银流苏"]
+name = "银流苏"
+category = "underwear_bottom"
+gender = "female"
+materials = ["丝绸", "蕾丝"]
+serious = 30
+erotic = 65
+transparency = 0.05
+silhouette = 0.50
+tags = ["panties", "sexy", "jewelry"]
+cover = { groin_front = { coverage = 0.20 }, vulva = { coverage = 0.15 }, groin_back = { coverage = 0.10 }, anus = { coverage = 0.05 } }
+
+[styles."金铃铛流苏"]
+name = "金铃铛流苏"
+category = "underwear_bottom"
+gender = "female"
+materials = ["丝绸", "蕾丝"]
+serious = 28
+erotic = 68
+transparency = 0.05
+silhouette = 0.50
+tags = ["panties", "sexy", "jewelry"]
+cover = { groin_front = { coverage = 0.20 }, vulva = { coverage = 0.15 }, groin_back = { coverage = 0.10 }, anus = { coverage = 0.05 } }
+
+[styles."银铃铛流苏"]
+name = "银铃铛流苏"
+category = "underwear_bottom"
+gender = "female"
+materials = ["丝绸", "蕾丝"]
+serious = 28
+erotic = 68
+transparency = 0.05
+silhouette = 0.50
+tags = ["panties", "sexy", "jewelry"]
+cover = { groin_front = { coverage = 0.20 }, vulva = { coverage = 0.15 }, groin_back = { coverage = 0.10 }, anus = { coverage = 0.05 } }
+
+[styles."镶金链子"]
+name = "镶金链子"
+category = "underwear_bottom"
+gender = "female"
+materials = ["丝绸", "蕾丝"]
+serious = 30
+erotic = 65
+transparency = 0.05
+silhouette = 0.50
+tags = ["panties", "sexy", "jewelry"]
+cover = { groin_front = { coverage = 0.15 }, vulva = { coverage = 0.15 }, groin_back = { coverage = 0.10 }, anus = { coverage = 0.05 } }
+
+[styles."银链子"]
+name = "银链子"
+category = "underwear_bottom"
+gender = "female"
+materials = ["丝绸", "蕾丝"]
+serious = 30
+erotic = 65
+transparency = 0.05
+silhouette = 0.50
+tags = ["panties", "sexy", "jewelry"]
+cover = { groin_front = { coverage = 0.15 }, vulva = { coverage = 0.15 }, groin_back = { coverage = 0.10 }, anus = { coverage = 0.05 } }
+
+[styles."蓝白碗"]
+name = "蓝白碗"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉"]
+serious = 55
+erotic = 20
+transparency = 0.10
+silhouette = 0.45
+tags = ["panties", "pattern", "cute"]
+cover = { groin_front = { coverage = 0.90 }, vulva = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, anus = { coverage = 0.50 } }
+
+[styles."草莓内裤"]
+name = "草莓内裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉", "丝绸"]
+serious = 50
+erotic = 25
+transparency = 0.10
+silhouette = 0.45
+tags = ["panties", "pattern", "cute"]
+cover = { groin_front = { coverage = 0.90 }, vulva = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, anus = { coverage = 0.50 } }
+
+[styles."小熊内裤"]
+name = "小熊内裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉", "丝绸"]
+serious = 50
+erotic = 25
+transparency = 0.10
+silhouette = 0.45
+tags = ["panties", "pattern", "cute"]
+cover = { groin_front = { coverage = 0.90 }, vulva = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, anus = { coverage = 0.50 } }
+
+[styles."苹果内裤"]
+name = "苹果内裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉", "丝绸"]
+serious = 50
+erotic = 25
+transparency = 0.10
+silhouette = 0.45
+tags = ["panties", "pattern", "cute"]
+cover = { groin_front = { coverage = 0.90 }, vulva = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, anus = { coverage = 0.50 } }
+
+[styles."玫瑰内裤"]
+name = "玫瑰内裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉", "丝绸", "蕾丝"]
+serious = 45
+erotic = 30
+transparency = 0.10
+silhouette = 0.45
+tags = ["panties", "pattern", "cute"]
+cover = { groin_front = { coverage = 0.90 }, vulva = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, anus = { coverage = 0.50 } }
+
+[styles."蝴蝶内裤"]
+name = "蝴蝶内裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉", "丝绸", "蕾丝"]
+serious = 45
+erotic = 30
+transparency = 0.10
+silhouette = 0.45
+tags = ["panties", "pattern", "cute"]
+cover = { groin_front = { coverage = 0.90 }, vulva = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, anus = { coverage = 0.50 } }
+
+[styles."皮卡丘内裤"]
+name = "皮卡丘内裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉", "丝绸"]
+serious = 50
+erotic = 25
+transparency = 0.10
+silhouette = 0.45
+tags = ["panties", "pattern", "cute"]
+cover = { groin_front = { coverage = 0.90 }, vulva = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, anus = { coverage = 0.50 } }

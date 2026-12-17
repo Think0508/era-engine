@@ -1,0 +1,361 @@
+# 通用外衣样式（owner: clothing-system）
+
+# ════════════════════════════════════════════════
+# 外衣（上下）
+# ════════════════════════════════════════════════
+
+[styles."西服"]
+name = "西服"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸", "皮革"]
+serious = 75
+erotic = 10
+transparency = 0.05
+silhouette = 0.40
+tags = ["suit", "formal", "trousers"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.60 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 } }
+
+[styles."小西服"]
+name = "小西服"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 70
+erotic = 12
+transparency = 0.05
+silhouette = 0.45
+tags = ["suit", "formal"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, lower_body = { coverage = 0.50 }, thigh = { coverage = 0.30 }, groin_front = { coverage = 0.60 }, groin_back = { coverage = 0.60 }, vulva = { coverage = 0.50 }, anus = { coverage = 0.40 } }
+
+[styles."道袍"]
+name = "道袍"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 75
+erotic = 10
+transparency = 0.08
+silhouette = 0.30
+tags = ["robe", "traditional", "religious"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.80 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
+
+[styles."僧袍"]
+name = "僧袍"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布"]
+serious = 78
+erotic = 8
+transparency = 0.08
+silhouette = 0.30
+tags = ["robe", "traditional", "religious"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.80 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
+
+[styles."修女服"]
+name = "修女服"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布"]
+serious = 85
+erotic = 5
+transparency = 0.05
+silhouette = 0.20
+tags = ["robe", "religious", "uniform"]
+cover = { upper_body = { coverage = 0.95 }, chest = { coverage = 0.90 }, lower_body = { coverage = 0.95 }, thigh = { coverage = 0.85 }, groin_front = { coverage = 0.95 }, groin_back = { coverage = 0.95 }, vulva = { coverage = 0.90 }, anus = { coverage = 0.80 } }
+
+[styles."魔法袍"]
+name = "魔法袍"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "丝绸", "雪纺"]
+serious = 70
+erotic = 10
+transparency = 0.10
+silhouette = 0.30
+tags = ["robe", "fantasy"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
+
+[styles."长袍"]
+name = "长袍"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 70
+erotic = 10
+transparency = 0.08
+silhouette = 0.30
+tags = ["robe", "traditional"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.80 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
+
+[styles."练功服"]
+name = "练功服"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 65
+erotic = 10
+transparency = 0.08
+silhouette = 0.45
+tags = ["martial", "sport"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.70 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."空手道服"]
+name = "空手道服"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布"]
+serious = 68
+erotic = 10
+transparency = 0.08
+silhouette = 0.40
+tags = ["martial", "uniform", "sport"]
+cover = { upper_body = { coverage = 0.70 }, chest = { coverage = 0.50 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."浴衣"]
+name = "浴衣"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 60
+erotic = 20
+transparency = 0.10
+silhouette = 0.35
+tags = ["kimono", "traditional"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.70 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.40 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.50 } }
+
+[styles."和服"]
+name = "和服"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "丝绸", "麻布"]
+serious = 70
+erotic = 15
+transparency = 0.08
+silhouette = 0.30
+tags = ["kimono", "traditional"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
+
+[styles."斗篷"]
+name = "斗篷"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸", "皮革"]
+serious = 60
+erotic = 15
+transparency = 0.10
+silhouette = 0.30
+tags = ["cloak"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.60 }, back = { coverage = 0.70 }, lower_body = { coverage = 0.70 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 } }
+
+[styles."长衫"]
+name = "长衫"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 70
+erotic = 10
+transparency = 0.08
+silhouette = 0.30
+tags = ["robe", "traditional"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
+
+[styles."直裰"]
+name = "直裰"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 72
+erotic = 10
+transparency = 0.08
+silhouette = 0.30
+tags = ["robe", "traditional"]
+cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.78 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
+
+[styles."圆领袍"]
+name = "圆领袍"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 72
+erotic = 10
+transparency = 0.08
+silhouette = 0.30
+tags = ["robe", "traditional"]
+cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.78 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
+
+[styles."大氅"]
+name = "大氅"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸", "皮革"]
+serious = 65
+erotic = 10
+transparency = 0.08
+silhouette = 0.30
+tags = ["cloak", "traditional"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.60 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 } }
+
+[styles."披风"]
+name = "披风"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "丝绸", "雪纺", "皮革"]
+serious = 55
+erotic = 15
+transparency = 0.15
+silhouette = 0.30
+tags = ["cloak"]
+cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.40 }, back = { coverage = 0.60 }, lower_body = { coverage = 0.50 }, thigh = { coverage = 0.30 } }
+
+[styles."（中国）小学校服"]
+name = "（中国）小学校服"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布"]
+serious = 65
+erotic = 10
+transparency = 0.08
+silhouette = 0.40
+tags = ["uniform", "school"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.40 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."（中国）中学校服"]
+name = "（中国）中学校服"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布"]
+serious = 68
+erotic = 10
+transparency = 0.08
+silhouette = 0.40
+tags = ["uniform", "school"]
+cover = { upper_body = { coverage = 0.82 }, chest = { coverage = 0.75 }, lower_body = { coverage = 0.82 }, thigh = { coverage = 0.45 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+# ════════════════════════════════════════════════
+# 外衣（上）
+# ════════════════════════════════════════════════
+
+[styles."布衣"]
+name = "布衣"
+category = "outer_top"
+gender = "unisex"
+materials = ["纯棉", "麻布"]
+serious = 60
+erotic = 10
+transparency = 0.05
+silhouette = 0.30
+tags = ["shirt"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 } }
+
+# ════════════════════════════════════════════════
+# 外衣（下）
+# ════════════════════════════════════════════════
+
+[styles."长裤"]
+name = "长裤"
+category = "outer_bottom"
+gender = "unisex"
+materials = ["纯棉", "麻布", "皮革", "牛仔", "帆布"]
+serious = 55
+erotic = 10
+transparency = 0.05
+silhouette = 0.45
+tags = ["trousers"]
+cover = { lower_body = { coverage = 0.90 }, thigh = { coverage = 0.85 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, vulva = { coverage = 0.85 }, anus = { coverage = 0.60 } }
+
+[styles."短裤"]
+name = "短裤"
+category = "outer_bottom"
+gender = "unisex"
+materials = ["纯棉", "麻布", "牛仔"]
+serious = 50
+erotic = 25
+transparency = 0.08
+silhouette = 0.50
+tags = ["shorts", "trousers"]
+cover = { lower_body = { coverage = 0.50 }, thigh = { coverage = 0.30 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.40 } }
+
+[styles."五分裤"]
+name = "五分裤"
+category = "outer_bottom"
+gender = "unisex"
+materials = ["纯棉", "麻布", "牛仔"]
+serious = 55
+erotic = 15
+transparency = 0.08
+silhouette = 0.45
+tags = ["shorts", "trousers"]
+cover = { lower_body = { coverage = 0.70 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.50 } }
+
+[styles."七分裤"]
+name = "七分裤"
+category = "outer_bottom"
+gender = "unisex"
+materials = ["纯棉", "麻布", "牛仔"]
+serious = 58
+erotic = 12
+transparency = 0.06
+silhouette = 0.45
+tags = ["trousers"]
+cover = { lower_body = { coverage = 0.80 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.82 }, anus = { coverage = 0.55 } }
+
+[styles."牛仔裤"]
+name = "牛仔裤"
+category = "outer_bottom"
+gender = "unisex"
+materials = ["牛仔"]
+serious = 55
+erotic = 20
+transparency = 0.02
+silhouette = 0.60
+tags = ["trousers", "denim"]
+cover = { lower_body = { coverage = 0.90 }, thigh = { coverage = 0.85 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, vulva = { coverage = 0.85 }, anus = { coverage = 0.60 } }
+
+[styles."背带裤"]
+name = "背带裤"
+category = "outer_bottom"
+gender = "unisex"
+materials = ["纯棉", "麻布", "牛仔"]
+serious = 60
+erotic = 15
+transparency = 0.06
+silhouette = 0.45
+tags = ["trousers", "overalls"]
+cover = { upper_body = { coverage = 0.30 }, chest = { coverage = 0.20 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, vulva = { coverage = 0.85 }, anus = { coverage = 0.60 } }
+
+[styles."工装裤"]
+name = "工装裤"
+category = "outer_bottom"
+gender = "unisex"
+materials = ["纯棉", "麻布", "帆布", "牛仔"]
+serious = 58
+erotic = 12
+transparency = 0.05
+silhouette = 0.40
+tags = ["trousers", "work"]
+cover = { lower_body = { coverage = 0.90 }, thigh = { coverage = 0.85 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, vulva = { coverage = 0.85 }, anus = { coverage = 0.60 } }
+
+[styles."运动裤"]
+name = "运动裤"
+category = "outer_bottom"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 55
+erotic = 15
+transparency = 0.08
+silhouette = 0.45
+tags = ["trousers", "sport"]
+cover = { lower_body = { coverage = 0.90 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, vulva = { coverage = 0.85 }, anus = { coverage = 0.60 } }
+
+[styles."直筒裤"]
+name = "直筒裤"
+category = "outer_bottom"
+gender = "unisex"
+materials = ["纯棉", "麻布", "牛仔", "帆布"]
+serious = 58
+erotic = 12
+transparency = 0.05
+silhouette = 0.40
+tags = ["trousers"]
+cover = { lower_body = { coverage = 0.90 }, thigh = { coverage = 0.85 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, vulva = { coverage = 0.85 }, anus = { coverage = 0.60 } }

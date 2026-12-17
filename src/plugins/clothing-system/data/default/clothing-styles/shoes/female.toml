@@ -1,0 +1,13 @@
+# 女性鞋类样式（owner: clothing-system）
+# 鞋类当前为占位简化：不写 cover，不参与部位暴露；正经/色情值仍参与着装汇总。
+
+[styles."小皮鞋"]
+name = "小皮鞋"
+category = "shoes"
+gender = "female"
+materials = ["皮革"]
+serious = 55
+erotic = 10
+transparency = 0.0
+silhouette = 0.30
+tags = ["shoes", "leather"]

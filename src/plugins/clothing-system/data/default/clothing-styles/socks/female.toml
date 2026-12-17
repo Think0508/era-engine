@@ -1,0 +1,134 @@
+# 女性袜类样式（owner: clothing-system）
+# 袜类当前为占位简化：不写 cover，不参与部位暴露；正经/色情值仍参与着装汇总。
+
+[styles."吊带袜"]
+name = "吊带袜"
+category = "socks"
+gender = "female"
+materials = ["丝绸", "网纱", "蕾丝"]
+serious = 25
+erotic = 65
+transparency = 0.30
+silhouette = 0.70
+tags = ["socks", "stockings", "sexy", "garter"]
+
+[styles."丝袜"]
+name = "丝袜"
+category = "socks"
+gender = "female"
+materials = ["丝绸", "雪纺", "网纱"]
+serious = 40
+erotic = 45
+transparency = 0.35
+silhouette = 0.60
+tags = ["socks", "stockings"]
+
+[styles."连裤袜"]
+name = "连裤袜"
+category = "socks"
+gender = "female"
+materials = ["丝绸", "雪纺", "网纱"]
+serious = 40
+erotic = 40
+transparency = 0.30
+silhouette = 0.70
+tags = ["socks", "stockings", "pantyhose"]
+
+[styles."渔网袜"]
+name = "渔网袜"
+category = "socks"
+gender = "female"
+materials = ["网纱"]
+serious = 30
+erotic = 60
+transparency = 0.50
+silhouette = 0.50
+tags = ["socks", "stockings", "fishnet", "sexy"]
+
+[styles."肉丝袜"]
+name = "肉丝袜"
+category = "socks"
+gender = "female"
+materials = ["丝绸", "雪纺", "网纱"]
+serious = 40
+erotic = 45
+transparency = 0.30
+silhouette = 0.60
+tags = ["socks", "stockings", "sheer"]
+
+[styles."黑丝袜"]
+name = "黑丝袜"
+category = "socks"
+gender = "female"
+materials = ["丝绸", "雪纺", "网纱"]
+serious = 38
+erotic = 50
+transparency = 0.25
+silhouette = 0.65
+tags = ["socks", "stockings", "sheer"]
+
+[styles."白丝袜"]
+name = "白丝袜"
+category = "socks"
+gender = "female"
+materials = ["纯棉", "丝绸", "雪纺"]
+serious = 45
+erotic = 40
+transparency = 0.25
+silhouette = 0.60
+tags = ["socks", "stockings", "sheer"]
+
+[styles."长筒袜"]
+name = "长筒袜"
+category = "socks"
+gender = "female"
+materials = ["纯棉", "丝绸", "麻布"]
+serious = 45
+erotic = 40
+transparency = 0.20
+silhouette = 0.50
+tags = ["socks", "stockings"]
+
+[styles."短袜"]
+name = "短袜"
+category = "socks"
+gender = "female"
+materials = ["纯棉", "麻布"]
+serious = 50
+erotic = 10
+transparency = 0.10
+silhouette = 0.30
+tags = ["socks"]
+
+[styles."船袜"]
+name = "船袜"
+category = "socks"
+gender = "female"
+materials = ["纯棉", "麻布"]
+serious = 50
+erotic = 10
+transparency = 0.10
+silhouette = 0.20
+tags = ["socks"]
+
+[styles."过膝袜"]
+name = "过膝袜"
+category = "socks"
+gender = "female"
+materials = ["纯棉", "丝绸", "雪纺", "网纱"]
+serious = 40
+erotic = 45
+transparency = 0.15
+silhouette = 0.50
+tags = ["socks", "stockings", "thigh_high"]
+
+[styles."堆堆袜"]
+name = "堆堆袜"
+category = "socks"
+gender = "female"
+materials = ["纯棉", "麻布"]
+serious = 48
+erotic = 15
+transparency = 0.10
+silhouette = 0.30
+tags = ["socks"]

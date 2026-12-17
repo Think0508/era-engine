@@ -30,8 +30,9 @@ weight = 1.0           # 汇总权重
 [materials."纯棉"]
 name = "纯棉"
 transparency = 0.05            # 加到整体透明度（可为负）
-silhouette = -0.05            # 加到整体轮廓度（可为负）
-thickness_transparency = -0.2 # 与厚度组合的修正
+silhouette = -0.05            # 加到整体轮廓度（可为负 = 更不显形）
+thickness_transparency = -0.2 # 厚度 → 透明度（材质系数）
+thickness_silhouette = -0.15  # 厚度 → 轮廓度（刚性材质为负，贴身为正）
 wet_transparency = 0.25       # 湿润额外透明度系数
 durability_factor = 1.0
 ```
@@ -80,7 +81,7 @@ default_layer = 85            # 不写 = 贴肉层 0
 
 ### 2.4 调参 `clothing-tuning.toml`
 
-所有公式系数在数据里：`shape_weight`、`fit_silhouette`、`thickness_*`、`wet_*`、`damage_*`、`erotic_*`、`erotic_aggregate`（`average` | `soft_or`）、`secondary_visual_weight`。
+所有公式系数在数据里：`shape_weight`、`fit_silhouette`、`erotic_*`、`erotic_aggregate`（`average` | `soft_or`）、`secondary_visual_weight`。材质/厚度/湿润相关的系数在材质库（每个材质自己的 `thickness_*` / `wet_transparency`）。
 
 ### 2.5 初始服装
 
@@ -124,13 +125,20 @@ clothing-system 在 onEnable 扫描角色；该角色已有 worn/wardrobe/stashe
 
 数值尺度：正经/色情/耐久/合体度 `0-100`；覆盖度/透明度/轮廓度/厚度/湿润 `0-1`。
 
-**单件有效参数**
+**单件有效参数（统一规则）**
 
 ```
-T = clamp01(样式透明度 + 材质透明度 + 厚度×k + 湿润×材质湿润系数 + 破损×k)
-S = clamp01(样式轮廓度 + 材质轮廓度 + (合体度/100−0.5)×k + 厚度×k − 湿润×k − 破损×k)
+透明度修正 = 材质透明度 + 厚度 × 材质厚度透明系数 + 湿润 × 材质湿润系数
+轮廓度修正 = 材质轮廓度 + 厚度 × 材质厚度轮廓系数 + (合体度/100 − 0.5) × 合体系数
+
+T = clamp01(样式透明度 + 透明度修正)
+S = clamp01(样式轮廓度 + 轮廓度修正)
 色情 = clamp(额定色情 + k×(T−参考) + k×(S−参考), 0, 100)
 ```
+
+- 样式值是基准；`cover` 的部位值是“样式在该部位的值”，材质修正仍叠加在它上面。
+- 湿润**只**影响透明度；合体度**只**影响轮廓度。
+- 破损不进入这两条公式：耐久度是独立状态（档位展示；以后按部位降低覆盖度）。
 
 **单部位多层合成（外→内）**
 

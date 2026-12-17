@@ -60,7 +60,7 @@ materials = ["纯棉", "丝绸", "麻布"]
 serious = 65
 erotic = 20
 transparency = 0.10
-silhouette = 0.40
+silhouette = 0.25
 tags = ["dress", "skirt", "hanfu", "traditional"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.70 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.60 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
 
@@ -72,7 +72,7 @@ materials = ["纯棉", "丝绸", "麻布", "雪纺"]
 serious = 62
 erotic = 25
 transparency = 0.12
-silhouette = 0.35
+silhouette = 0.2
 tags = ["dress", "skirt", "hanfu", "traditional"]
 cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.60 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.60 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
 
@@ -144,7 +144,7 @@ materials = ["丝绸", "雪纺", "轻纱"]
 serious = 70
 erotic = 15
 transparency = 0.15
-silhouette = 0.30
+silhouette = 0.15
 tags = ["dress", "skirt", "hanfu", "traditional", "fantasy"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.70 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
 
@@ -156,7 +156,7 @@ materials = ["丝绸", "雪纺", "轻纱", "白纱"]
 serious = 68
 erotic = 20
 transparency = 0.20
-silhouette = 0.30
+silhouette = 0.15
 tags = ["dress", "skirt", "hanfu", "traditional", "fantasy"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.65 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.60 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.60 } }
 
@@ -392,7 +392,7 @@ materials = ["轻纱", "网纱", "雪纺", "白纱"]
 serious = 50
 erotic = 35
 transparency = 0.50
-silhouette = 0.30
+silhouette = 0.2
 tags = ["skirt", "sheer"]
 cover = { lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.45 } }
 
@@ -404,7 +404,7 @@ materials = ["轻纱", "网纱", "白纱", "丝绸"]
 serious = 50
 erotic = 35
 transparency = 0.30
-silhouette = 0.50
+silhouette = 0.2
 tags = ["skirt", "puffy"]
 cover = { lower_body = { coverage = 0.85 }, thigh = { coverage = 0.60 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
 

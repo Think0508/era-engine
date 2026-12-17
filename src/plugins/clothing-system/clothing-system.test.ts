@@ -15,7 +15,7 @@ import { applyStartingClothing, createPart, stashFiltered, takeOff, unstashAll, 
 import { resolvePath } from './query'
 import { getOutfit, resetClothingState } from './state'
 import { aggregate, contrast, summarizeOutfit } from './compute/outfit'
-import { effectivePart } from './compute/part'
+import { effectiveCover, effectivePart } from './compute/part'
 import { composeRegion } from './compute/region'
 import { tierOf } from './compute/scale'
 import { loadMaterials, loadRegions, loadScales, loadStyles } from './load'
@@ -159,7 +159,8 @@ describe('clothing-system · 单件有效参数', () => {
   }
   const mat = {
     key: 'm', name: 'm', transparency: 0.1, silhouette: 0.1,
-    thicknessTransparency: -0.2, wetTransparency: 0.5, durabilityFactor: 1,
+    thicknessTransparency: -0.2, thicknessSilhouette: -0.2,
+    wetTransparency: 0.5, durabilityFactor: 1,
   }
   const part = {
     id: 'p', styleId: 's', category: 'outer_top' as const, layer: 50,
@@ -184,6 +185,32 @@ describe('clothing-system · 单件有效参数', () => {
     expect(very.transparency).toBeGreaterThanOrEqual(0)
     expect(very.transparency).toBeLessThanOrEqual(1)
     expect(very.erotic).toBeLessThanOrEqual(100)
+  })
+
+  it('湿润只影响透明度，不影响轮廓度', () => {
+    const t = getTuning()
+    const dry = effectivePart({ ...part, wetness: 0 }, style, mat, t)
+    const wet = effectivePart({ ...part, wetness: 0.8 }, style, mat, t)
+    expect(wet.transparency).toBeGreaterThan(dry.transparency)
+    expect(wet.silhouette).toBeCloseTo(dry.silhouette)
+  })
+
+  it('材质决定厚度对轮廓的方向：金属减，丝绸加', () => {
+    const t = getTuning()
+    const metal = { ...mat, silhouette: -0.2, thicknessSilhouette: -0.3 }
+    const silk = { ...mat, silhouette: 0.1, thicknessSilhouette: 0.1 }
+    const base = { ...part, thickness: 0.8, fit: 50 }
+    expect(effectivePart(base, style, metal, t).silhouette)
+      .toBeLessThan(effectivePart(base, style, silk, t).silhouette)
+  })
+
+  it('部位级 cover 值是样式基准，材质修正仍叠加', () => {
+    const t = getTuning()
+    const cover = { region: 'chest', coverage: 1, silhouette: 0.9 }
+    const metal = { ...mat, silhouette: -0.2, thicknessSilhouette: -0.3 }
+    const values = effectiveCover(cover, part, style, metal, t)
+    expect(values.silhouette).toBeLessThan(0.9)
+    expect(values.silhouette).toBeGreaterThanOrEqual(0)
   })
 })
 

@@ -213,7 +213,7 @@ materials = ["乳胶", "丝绸"]
 serious = 20
 erotic = 80
 transparency = 0.10
-silhouette = 0.70
+silhouette = 0.4
 tags = ["panties", "sexy", "minimal"]
 cover = { groin_front = { coverage = 0.50 }, vulva = { coverage = 0.55 }, groin_back = { coverage = 0.00 }, anus = { coverage = 0.00 } }
 
@@ -261,7 +261,7 @@ materials = ["乳胶", "丝绸"]
 serious = 18
 erotic = 85
 transparency = 0.10
-silhouette = 0.70
+silhouette = 0.4
 tags = ["panties", "sexy", "minimal"]
 cover = { groin_front = { coverage = 0.40 }, vulva = { coverage = 0.50 }, groin_back = { coverage = 0.10 }, anus = { coverage = 0.10 } }
 
@@ -273,7 +273,7 @@ materials = ["丝绸", "蕾丝", "网纱"]
 serious = 28
 erotic = 60
 transparency = 0.25
-silhouette = 0.60
+silhouette = 0.35
 tags = ["panties", "sexy"]
 cover = { groin_front = { coverage = 0.80 }, vulva = { coverage = 0.75 }, groin_back = { coverage = 0.60 }, anus = { coverage = 0.30 } }
 
@@ -285,7 +285,7 @@ materials = ["丝绸", "蕾丝"]
 serious = 25
 erotic = 70
 transparency = 0.15
-silhouette = 0.65
+silhouette = 0.3
 tags = ["panties", "sexy", "minimal"]
 cover = { groin_front = { coverage = 0.50 }, vulva = { coverage = 0.50 }, groin_back = { coverage = 0.30 }, anus = { coverage = 0.15 } }
 
@@ -333,7 +333,7 @@ materials = ["丝绸", "蕾丝"]
 serious = 22
 erotic = 70
 transparency = 0.10
-silhouette = 0.65
+silhouette = 0.25
 tags = ["panties", "sexy", "jewelry"]
 cover = { groin_front = { coverage = 0.70 }, vulva = { coverage = 0.65 }, groin_back = { coverage = 0.50 }, anus = { coverage = 0.30 } }
 

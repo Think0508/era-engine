@@ -1,7 +1,7 @@
 // 角色着装装配（owner: clothing-system）：把穿着的部件展开为逐部位层列表。
 // 结果按角色 revision 缓存；任何穿脱/读档/换 mod 都会失效。
 import { getMaterial, getRegions, getStyle, getTuning } from './catalog'
-import { effectivePart } from './compute/part'
+import { effectiveCover, effectivePart } from './compute/part'
 import { getOutfit, getPart, getRevision } from './state'
 import type { CoverLayer, OutfitPartView, RegionLayers } from './types'
 
@@ -28,7 +28,7 @@ export function assembleCharacter(charId: string): AssembledCharacter {
     const style = getStyle(part.styleId)
     if (!style) continue
     const material = part.material ? getMaterial(part.material) : undefined
-    views.push({ part, style, effective: effectivePart(part, style, material, getTuning()) })
+    views.push({ part, style, material, effective: effectivePart(part, style, material, getTuning()) })
   }
 
   const regions: RegionLayers[] = []
@@ -37,13 +37,14 @@ export function assembleCharacter(charId: string): AssembledCharacter {
     for (const view of views) {
       const cover = view.style.cover.find(c => c.region === region.key)
       if (!cover) continue
+      const values = effectiveCover(cover, view.part, view.style, view.material, getTuning())
       layers.push({
         partId: view.part.id,
         layer: cover.layer ?? view.part.layer,
         order: view.part.order,
         coverage: cover.coverage,
-        transparency: cover.transparency ?? view.effective.transparency,
-        silhouette: cover.silhouette ?? view.effective.silhouette,
+        transparency: values.transparency,
+        silhouette: values.silhouette,
       })
     }
     regions.push({ region, layers })

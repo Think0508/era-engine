@@ -1,12 +1,8 @@
 # 公式系数（owner: clothing-system）——全部可调，不改代码。
+# 材质/厚度/湿润/合体度的修正系数在材质库；这里只放跨材质的合成与汇总系数。
 [tuning]
 shape_weight = 0.5
 fit_silhouette = 0.3
-thickness_silhouette = -0.25
-thickness_transparency = -0.2
-wet_silhouette = 0.1
-damage_transparency = 0.4
-damage_silhouette = 0.2
 erotic_transparency = 30
 erotic_silhouette = 20
 erotic_transparency_ref = 0.3

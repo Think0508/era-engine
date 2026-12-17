@@ -8,6 +8,7 @@ name = "纯棉"
 transparency = 0.05
 silhouette = -0.05
 thickness_transparency = -0.20
+thickness_silhouette = -0.15
 wet_transparency = 0.25
 durability_factor = 1.0
 
@@ -16,6 +17,7 @@ name = "麻布"
 transparency = 0.10
 silhouette = -0.10
 thickness_transparency = -0.25
+thickness_silhouette = -0.2
 wet_transparency = 0.10
 durability_factor = 1.1
 
@@ -24,6 +26,7 @@ name = "丝绸"
 transparency = 0.15
 silhouette = 0.10
 thickness_transparency = -0.15
+thickness_silhouette = 0.05
 wet_transparency = 0.20
 durability_factor = 0.8
 
@@ -32,6 +35,7 @@ name = "轻纱"
 transparency = 0.45
 silhouette = 0.05
 thickness_transparency = -0.08
+thickness_silhouette = 0.05
 wet_transparency = 0.15
 durability_factor = 0.5
 
@@ -40,6 +44,7 @@ name = "网纱"
 transparency = 0.55
 silhouette = 0.00
 thickness_transparency = -0.05
+thickness_silhouette = 0
 wet_transparency = 0.10
 durability_factor = 0.5
 
@@ -48,6 +53,7 @@ name = "蕾丝"
 transparency = 0.35
 silhouette = 0.05
 thickness_transparency = -0.10
+thickness_silhouette = 0
 wet_transparency = 0.10
 durability_factor = 0.6
 
@@ -56,6 +62,7 @@ name = "雪纺"
 transparency = 0.50
 silhouette = 0.10
 thickness_transparency = -0.08
+thickness_silhouette = 0.1
 wet_transparency = 0.20
 durability_factor = 0.6
 
@@ -64,6 +71,7 @@ name = "乳胶"
 transparency = -0.15
 silhouette = 0.25
 thickness_transparency = -0.30
+thickness_silhouette = 0.3
 wet_transparency = 0.05
 durability_factor = 1.2
 
@@ -72,6 +80,7 @@ name = "皮革"
 transparency = -0.10
 silhouette = 0.15
 thickness_transparency = -0.30
+thickness_silhouette = 0.15
 wet_transparency = 0.05
 durability_factor = 1.4
 
@@ -80,6 +89,7 @@ name = "帆布"
 transparency = -0.05
 silhouette = -0.20
 thickness_transparency = -0.40
+thickness_silhouette = -0.35
 wet_transparency = 0.05
 durability_factor = 1.6
 
@@ -88,6 +98,7 @@ name = "牛仔"
 transparency = 0.00
 silhouette = -0.15
 thickness_transparency = -0.35
+thickness_silhouette = -0.3
 wet_transparency = 0.05
 durability_factor = 1.8
 
@@ -96,13 +107,15 @@ name = "白纱"
 transparency = 0.40
 silhouette = -0.05
 thickness_transparency = -0.10
+thickness_silhouette = -0.05
 wet_transparency = 0.15
 durability_factor = 0.5
 
 [materials."金属"]
 name = "金属"
 transparency = -0.10
-silhouette = 0.05
+silhouette = -0.20
 thickness_transparency = -0.20
+thickness_silhouette = -0.3
 wet_transparency = 0.00
 durability_factor = 2.0

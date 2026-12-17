@@ -33,9 +33,15 @@ export interface RegionDef {
 export interface MaterialDef {
   key: string
   name: string
+  /** 加到样式整体透明度（可为负） */
   transparency: number
+  /** 加到样式整体轮廓度（可为负 = 更不显形） */
   silhouette: number
+  /** 厚度 → 透明度的材质系数（通常为负：越厚越不透明） */
   thicknessTransparency: number
+  /** 厚度 → 轮廓度的材质系数（刚性材质为负，贴身材质为正） */
+  thicknessSilhouette: number
+  /** 湿润 → 额外透明度的系数 */
   wetTransparency: number
   durabilityFactor: number
 }
@@ -118,11 +124,6 @@ export interface OutfitSummary {
 export interface Tuning {
   shapeWeight: number
   fitSilhouette: number
-  thicknessSilhouette: number
-  thicknessTransparency: number
-  wetSilhouette: number
-  damageTransparency: number
-  damageSilhouette: number
   eroticTransparency: number
   eroticSilhouette: number
   eroticTransparencyRef: number
@@ -225,5 +226,6 @@ export interface PartEffective {
 export interface OutfitPartView {
   part: ClothingPart
   style: StyleDef
+  material?: MaterialDef
   effective: PartEffective
 }

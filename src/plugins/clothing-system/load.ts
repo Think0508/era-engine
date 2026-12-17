@@ -14,11 +14,6 @@ const REGION_FILE = 'clothing-regions.toml'
 export const DEFAULT_TUNING: Tuning = {
   shapeWeight: 0.5,
   fitSilhouette: 0.3,
-  thicknessSilhouette: -0.25,
-  thicknessTransparency: -0.2,
-  wetSilhouette: 0.1,
-  damageTransparency: 0.4,
-  damageSilhouette: 0.2,
   eroticTransparency: 30,
   eroticSilhouette: 20,
   eroticTransparencyRef: 0.3,
@@ -119,6 +114,8 @@ export function loadMaterials(rawTomlMap: RawTomlMap, modName: string): Map<stri
     if (transparency === null) continue
     const thicknessTransparency = readDelta(raw.thickness_transparency, `材质 '${key}' 的 thickness_transparency`)
     if (thicknessTransparency === null) continue
+    const thicknessSilhouette = readDelta(raw.thickness_silhouette, `材质 '${key}' 的 thickness_silhouette`)
+    if (thicknessSilhouette === null) continue
     const silhouette = readDelta(raw.silhouette, `材质 '${key}' 的 silhouette`)
     if (silhouette === null) continue
     const wetTransparency = readUnit(raw.wet_transparency, `材质 '${key}' 的 wet_transparency`, MATERIAL_FILE)
@@ -134,6 +131,7 @@ export function loadMaterials(rawTomlMap: RawTomlMap, modName: string): Map<stri
       transparency,
       silhouette,
       thicknessTransparency,
+      thicknessSilhouette,
       wetTransparency: wetTransparency ?? 0,
       durabilityFactor,
     })
@@ -474,11 +472,6 @@ const TUNING_FILE = 'clothing-tuning.toml'
 const TUNING_KINDS: Record<keyof Tuning, 'number' | 'aggregate'> = {
   shapeWeight: 'number',
   fitSilhouette: 'number',
-  thicknessSilhouette: 'number',
-  thicknessTransparency: 'number',
-  wetSilhouette: 'number',
-  damageTransparency: 'number',
-  damageSilhouette: 'number',
   eroticTransparency: 'number',
   eroticSilhouette: 'number',
   eroticTransparencyRef: 'number',

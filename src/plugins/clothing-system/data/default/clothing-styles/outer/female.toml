@@ -196,6 +196,114 @@ silhouette = 0.45
 tags = ["dress", "skirt", "gothic", "lolita", "costume"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.80 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
 
+[styles."城楠学院女子制服"]
+name = "城楠学院女子制服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 72
+erotic = 12
+transparency = 0.05
+silhouette = 0.35
+tags = ["uniform", "school", "skirt", "blazer", "named_uniform"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."希腊风长裙"]
+name = "希腊风长裙"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "雪纺", "麻布", "轻纱"]
+serious = 60
+erotic = 10
+transparency = 0.15
+silhouette = 0.50
+tags = ["dress", "greek", "ancient", "drape", "goddess", "elegant", "traditional", "long"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.75 }, abdomen = { coverage = 0.70 }, back = { coverage = 0.50 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.60 }, groin_back = { coverage = 0.60 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.50 } }
+
+[styles."纱丽"]
+name = "纱丽"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "雪纺", "轻纱", "麻布"]
+serious = 55
+erotic = 15
+transparency = 0.20
+silhouette = 0.45
+tags = ["dress", "sari", "indian", "traditional", "drape", "skirt"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.60 }, abdomen = { coverage = 0.20 }, back = { coverage = 0.40 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.50 } }
+
+[styles."石蕗高等学校女子制服"]
+name = "石蕗高等学校女子制服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 76
+erotic = 14
+transparency = 0.05
+silhouette = 0.35
+tags = ["uniform", "school", "skirt", "blazer", "named_uniform"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.80 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.30 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."衬衫连衣裙"]
+name = "衬衫连衣裙"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "雪纺"]
+serious = 60
+erotic = 12
+transparency = 0.08
+silhouette = 0.40
+tags = ["dress", "shirt_dress", "casual", "academic", "skirt"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.75 }, lower_body = { coverage = 0.75 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.60 }, groin_back = { coverage = 0.55 }, anus = { coverage = 0.45 } }
+
+[styles."空座高等学校女子制服"]
+name = "空座高等学校女子制服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 75
+erotic = 10
+transparency = 0.08
+silhouette = 0.40
+tags = ["uniform", "school", "skirt", "blazer", "named_uniform"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.78 }, abdomen = { coverage = 0.75 }, back = { coverage = 0.85 }, lower_back = { coverage = 0.70 }, arm = { coverage = 0.55 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.50 }, anus = { coverage = 0.35 } }
+
+[styles."死霸装"]
+name = "死霸装"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "通用聚酯纤维", "丝绸"]
+serious = 72
+erotic = 12
+transparency = 0.08
+silhouette = 0.35
+tags = ["uniform", "martial", "kimono", "traditional", "japanese"]
+cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.75 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.80 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.92 }, lower_back = { coverage = 0.80 }, thigh = { coverage = 0.65 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 }, leg = { coverage = 0.60 } }
+
+[styles."破面装束"]
+name = "破面装束"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "雪纺"]
+serious = 55
+erotic = 30
+transparency = 0.10
+silhouette = 0.45
+tags = ["uniform", "martial", "combat", "dress", "skirt", "desert", "tribal"]
+cover = { upper_body = { coverage = 0.55 }, chest = { coverage = 0.65 }, nipple = { coverage = 0.50 }, abdomen = { coverage = 0.20 }, back = { coverage = 0.40 }, lower_back = { coverage = 0.60 }, arm = { coverage = 0.10 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.60 } }
+
+[styles."穗见学园女子制服"]
+name = "穗见学园女子制服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 70
+erotic = 12
+transparency = 0.05
+silhouette = 0.35
+tags = ["uniform", "school", "skirt", "blazer", "named_uniform"]
+cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.82 }, nipple = { coverage = 0.80 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.55 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
 [styles."鬼杀队制服（女）"]
 name = "鬼杀队制服（女）"
 category = "outer_full"

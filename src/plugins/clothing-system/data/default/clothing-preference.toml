@@ -189,6 +189,11 @@ kind = "tag"
 group = "vibe"
 from_tags = ["maid"]
 
+[axes."vibe:gyaru"]
+kind = "tag"
+group = "vibe"
+from_tags = ["gyaru", "gal", "platform", "mini"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -338,6 +343,9 @@ trait = { perversion = 0.10, shame = -0.08, self_esteem = -0.05 }
 
 [derive."vibe:maid"]
 trait = { playfulness = 0.10, self_control = 0.10, aesthetics = 0.10 }
+
+[derive."vibe:gyaru"]
+trait = { playfulness = 0.15, self_esteem = 0.10, aesthetics = 0.10 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

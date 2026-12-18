@@ -1,6 +1,17 @@
 # 女性鞋类样式（owner: clothing-system）
 # 鞋类当前为占位简化：不写 cover，不参与部位暴露；正经/色情值仍参与着装汇总。
 
+[styles."厚底乐福鞋"]
+name = "厚底乐福鞋"
+category = "shoes"
+gender = "female"
+materials = ["皮革", "通用聚酯纤维"]
+serious = 55
+erotic = 8
+transparency = 0.0
+silhouette = 0.15
+tags = ["shoes", "loafers", "platform", "street", "school", "gyaru"]
+
 [styles."厚底短靴"]
 name = "厚底短靴"
 category = "shoes"

@@ -116,6 +116,18 @@ silhouette = 0
 tags = ["jewelry", "necklace", "whimsy", "quirky", "cork"]
 placeable_on = ["neck"]
 
+[styles."月桂冠"]
+name = "月桂冠"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "丝绸"]
+serious = 60
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["crown", "laurel", "greek", "accessory", "prop", "vibe:regal"]
+placeable_on = ["face"]
+
 [styles."蝴蝶发饰"]
 name = "蝴蝶发饰"
 category = "decoration"

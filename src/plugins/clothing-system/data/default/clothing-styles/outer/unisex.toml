@@ -272,6 +272,30 @@ silhouette = 0.20
 tags = ["robe", "religious", "uniform", "church", "ceremonial", "bishop"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, lower_back = { coverage = 0.85 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.70 } }
 
+[styles."海魂衫"]
+name = "海魂衫"
+category = "outer_top"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 45
+erotic = 8
+transparency = 0.05
+silhouette = 0.35
+tags = ["shirt", "sailor", "stripe", "casual", "nautical"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.80 } }
+
+[styles."马裤"]
+name = "马裤"
+category = "outer_bottom"
+gender = "unisex"
+materials = ["纯棉", "羊毛", "皮革", "灯芯绒"]
+serious = 70
+erotic = 10
+transparency = 0.02
+silhouette = 0.55
+tags = ["trousers", "breeches", "military", "riding", "tailored"]
+cover = { lower_body = { coverage = 0.95 }, thigh = { coverage = 0.90 }, groin_front = { coverage = 0.95 }, groin_back = { coverage = 0.95 }, vulva = { coverage = 0.90 }, anus = { coverage = 0.90 } }
+
 [styles."赛亚人战斗服"]
 name = "赛亚人战斗服"
 category = "outer_full"

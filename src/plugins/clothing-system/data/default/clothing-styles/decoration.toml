@@ -116,6 +116,42 @@ silhouette = 0
 tags = ["jewelry", "necklace", "whimsy", "quirky", "cork"]
 placeable_on = ["neck"]
 
+[styles."太刀"]
+name = "太刀"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革"]
+serious = 65
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["prop", "sword", "katana", "weapon", "martial", "military", "traditional", "accessory", "motif:weaponry"]
+placeable_on = ["abdomen"]
+
+[styles."兔耳发箍"]
+name = "兔耳发箍"
+category = "decoration"
+gender = "female"
+materials = ["纯棉", "天鹅绒", "丝绸"]
+serious = 20
+erotic = 55
+transparency = 0
+silhouette = 0
+tags = ["headband", "bunny", "ears", "accessory", "cosplay", "cute", "sexy", "vibe:cute"]
+placeable_on = ["face"]
+
+[styles."玫瑰胸针"]
+name = "玫瑰胸针"
+category = "decoration"
+gender = "female"
+materials = ["金属", "丝绸"]
+serious = 55
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["brooch", "jewelry", "rose", "floral", "accessory", "elegant", "vibe:elegant", "motif:floral"]
+placeable_on = ["chest"]
+
 [styles."口哨"]
 name = "口哨"
 category = "decoration"

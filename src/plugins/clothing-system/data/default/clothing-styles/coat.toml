@@ -28,6 +28,18 @@ silhouette = 0.35
 tags = ["coat", "cardigan"]
 cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.50 }, back = { coverage = 0.40 } }
 
+[styles."战术背心"]
+name = "战术背心"
+category = "coat"
+gender = "unisex"
+materials = ["帆布", "通用聚酯纤维", "纯棉"]
+serious = 68
+erotic = 5
+transparency = 0.05
+silhouette = 0.15
+tags = ["coat", "vest", "tactical", "military", "uniform", "pockets"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.60 }, nipple = { coverage = 0.60 }, abdomen = { coverage = 0.50 }, back = { coverage = 0.70 } }
+
 [styles."画家罩衣"]
 name = "画家罩衣"
 category = "coat"

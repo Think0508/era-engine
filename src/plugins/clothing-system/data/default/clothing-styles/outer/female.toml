@@ -268,6 +268,30 @@ silhouette = 0.45
 tags = ["maid", "uniform", "dress", "gothic", "lolita", "costume", "naval", "backless", "frilly"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.65 }, back = { coverage = 0.30 }, lower_back = { coverage = 0.35 }, arm = { coverage = 0.25 }, neck = { coverage = 0.15 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.50 } }
 
+[styles."围裙连衣裙"]
+name = "围裙连衣裙"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "雪纺"]
+serious = 50
+erotic = 5
+transparency = 0.08
+silhouette = 0.20
+tags = ["dress", "skirt", "apron", "pinafore", "childish", "cute"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 }, abdomen = { coverage = 0.70 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.60 }, groin_back = { coverage = 0.60 } }
+
+[styles."妖精连衣裙"]
+name = "妖精连衣裙"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "雪纺", "轻纱", "丝绸", "麻布"]
+serious = 40
+erotic = 5
+transparency = 0.20
+silhouette = 0.30
+tags = ["dress", "skirt", "fairy", "fantasy", "childish", "cute", "short", "petal"]
+cover = { upper_body = { coverage = 0.75 }, chest = { coverage = 0.65 }, nipple = { coverage = 0.60 }, abdomen = { coverage = 0.60 }, back = { coverage = 0.60 }, lower_body = { coverage = 0.65 }, thigh = { coverage = 0.25 } }
+
 [styles."能装束"]
 name = "能装束"
 category = "outer_full"

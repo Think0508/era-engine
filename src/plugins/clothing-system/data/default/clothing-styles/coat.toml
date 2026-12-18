@@ -88,6 +88,18 @@ silhouette = 0.30
 tags = ["robe", "bathrobe", "homewear", "loungewear", "towel", "spa", "hot_spring"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.65 }, abdomen = { coverage = 0.75 }, back = { coverage = 0.80 }, lower_body = { coverage = 0.55 }, thigh = { coverage = 0.25 } }
 
+[styles."前挂"]
+name = "前挂"
+category = "coat"
+gender = "unisex"
+materials = ["纯棉", "麻布"]
+serious = 50
+erotic = 3
+transparency = 0.02
+silhouette = 0.10
+tags = ["apron", "maekake", "work", "uniform", "tavern", "japanese", "traditional"]
+cover = { abdomen = { coverage = 0.85 }, lower_body = { coverage = 0.45 }, thigh = { coverage = 0.15 } }
+
 [styles."羽衣"]
 name = "羽衣"
 category = "coat"

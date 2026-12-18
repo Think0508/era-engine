@@ -366,6 +366,30 @@ silhouette = 0
 tags = ["hat", "kanmuri", "court", "heian", "ceremonial", "royal", "crown", "traditional", "accessory", "prop", "vibe:regal"]
 placeable_on = ["face"]
 
+[styles."书袋"]
+name = "书袋"
+category = "decoration"
+gender = "unisex"
+materials = ["麻布", "皮革", "纯棉"]
+serious = 60
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["bag", "book", "scholar", "satchel", "accessory", "prop"]
+placeable_on = ["back"]
+
+[styles."毛线帽"]
+name = "毛线帽"
+category = "decoration"
+gender = "unisex"
+materials = ["羊毛", "纯棉", "抓绒"]
+serious = 60
+erotic = 3
+transparency = 0
+silhouette = 0
+tags = ["hat", "knit", "beanie", "winter", "accessory", "prop", "vibe:cozy"]
+placeable_on = ["face"]
+
 [styles."花冠"]
 name = "花冠"
 category = "decoration"

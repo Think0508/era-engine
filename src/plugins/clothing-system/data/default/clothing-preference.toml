@@ -129,6 +129,11 @@ kind = "tag"
 group = "vibe"
 from_tags = ["hunter", "explorer", "camp", "adventure", "outdoor"]
 
+[axes."motif:floral"]
+kind = "tag"
+group = "motif"
+from_tags = ["floral", "flower"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -242,6 +247,9 @@ trait = { aesthetics = 0.15, curiosity = 0.10, perversion = 0.05 }
 
 [derive."vibe:explorer"]
 trait = { curiosity = 0.20, activity = 0.15, courage = 0.10 }
+
+[derive."motif:floral"]
+trait = { aesthetics = 0.15, playfulness = 0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

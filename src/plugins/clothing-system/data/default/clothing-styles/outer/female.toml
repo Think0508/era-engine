@@ -268,6 +268,78 @@ silhouette = 0.45
 tags = ["maid", "uniform", "dress", "gothic", "lolita", "costume", "naval", "backless", "frilly"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.65 }, back = { coverage = 0.30 }, lower_back = { coverage = 0.35 }, arm = { coverage = 0.25 }, neck = { coverage = 0.15 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.50 } }
 
+[styles."能装束"]
+name = "能装束"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "麻布"]
+serious = 78
+erotic = 8
+transparency = 0.05
+silhouette = 0.35
+tags = ["kimono", "traditional", "japanese", "formal", "ceremonial", "stage", "theatrical", "costume", "noh", "vibe:wa", "vibe:theatrical"]
+cover = { upper_body = { coverage = 0.95 }, chest = { coverage = 0.92 }, nipple = { coverage = 0.90 }, abdomen = { coverage = 0.94 }, back = { coverage = 0.94 }, lower_back = { coverage = 0.90 }, arm = { coverage = 0.75 }, neck = { coverage = 0.45 }, lower_body = { coverage = 0.96 }, thigh = { coverage = 0.80 }, leg = { coverage = 0.55 }, groin_front = { coverage = 0.94 }, groin_back = { coverage = 0.94 }, vulva = { coverage = 0.88 }, anus = { coverage = 0.82 } }
+
+[styles."舞姬装束"]
+name = "舞姬装束"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "丝绸", "麻布", "雪纺"]
+serious = 55
+erotic = 18
+transparency = 0.08
+silhouette = 0.45
+tags = ["dress", "skirt", "dancer", "ritual", "stage", "traditional", "japanese", "kimono", "costume"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.60 }, back = { coverage = 0.60 }, arm = { coverage = 0.50 }, lower_body = { coverage = 0.85 }, lower_back = { coverage = 0.60 }, thigh = { coverage = 0.45 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."舞者练功服"]
+name = "舞者练功服"
+category = "outer_full"
+gender = "female"
+materials = ["冰丝", "纯棉", "网纱", "雪纺"]
+serious = 40
+erotic = 22
+transparency = 0.12
+silhouette = 0.65
+tags = ["dance", "leotard", "bodysuit", "practice", "sport", "stage", "costume", "dress"]
+cover = { upper_body = { coverage = 0.70 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.75 }, abdomen = { coverage = 0.45 }, back = { coverage = 0.45 }, arm = { coverage = 0.20 }, lower_body = { coverage = 0.65 }, thigh = { coverage = 0.20 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
+
+[styles."羽织袴"]
+name = "羽织袴"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 70
+erotic = 8
+transparency = 0.05
+silhouette = 0.30
+tags = ["kimono", "hakama", "haori", "traditional", "japanese", "formal", "uniform", "wa"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.75 }, abdomen = { coverage = 0.70 }, back = { coverage = 0.75 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.90 }, lower_back = { coverage = 0.70 }, thigh = { coverage = 0.40 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."月都官礼服"]
+name = "月都官礼服"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "雪纺", "蕾丝", "白纱"]
+serious = 82
+erotic = 10
+transparency = 0.08
+silhouette = 0.35
+tags = ["uniform", "formal", "lunar", "moon", "gown", "dress", "skirt", "ceremonial", "celestial"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.80 }, arm = { coverage = 0.50 }, lower_body = { coverage = 0.95 }, thigh = { coverage = 0.75 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
+
+[styles."立领盘扣衫"]
+name = "立领盘扣衫"
+category = "outer_top"
+gender = "female"
+materials = ["丝绸", "纯棉", "麻布", "雪纺"]
+serious = 62
+erotic = 14
+transparency = 0.08
+silhouette = 0.40
+tags = ["shirt", "blouse", "mandarin_collar", "chinese", "traditional", "formal"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.72 }, nipple = { coverage = 0.65 }, abdomen = { coverage = 0.45 }, back = { coverage = 0.50 }, arm = { coverage = 0.50 } }
+
 [styles."十二单"]
 name = "十二单"
 category = "outer_full"

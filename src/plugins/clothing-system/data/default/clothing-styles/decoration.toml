@@ -128,6 +128,52 @@ silhouette = 0
 tags = ["prop", "umbrella", "parasol", "lace", "gothic", "elegant", "accessory", "vibe:gothic", "vibe:elegant"]
 placeable_on = ["arm"]
 
+[styles."云肩"]
+name = "云肩"
+category = "decoration"
+gender = "female"
+serious = 60
+erotic = 8
+transparency = 0
+silhouette = 0
+tags = ["collar", "shoulder", "hanfu", "traditional", "embroidery", "accessory", "motif:floral", "vibe:elegant"]
+placeable_on = ["neck"]
+
+[styles."能面"]
+name = "能面"
+category = "decoration"
+gender = "unisex"
+serious = 55
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["mask", "prop", "noh", "theater", "traditional", "japanese", "vibe:theatrical", "vibe:mystic"]
+placeable_on = ["face"]
+
+[styles."小丑帽"]
+name = "小丑帽"
+category = "decoration"
+gender = "unisex"
+materials = ["纯棉", "天鹅绒", "丝绸"]
+serious = 15
+erotic = 2
+transparency = 0
+silhouette = 0
+tags = ["hat", "jester", "clown", "cap", "bells", "accessory", "prop", "costume", "childish", "circus", "vibe:circus"]
+placeable_on = ["face"]
+
+[styles."行星吊坠"]
+name = "行星吊坠"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 30
+erotic = 8
+transparency = 0
+silhouette = 0
+tags = ["necklace", "jewelry", "planet", "orb", "cosmic", "accessory", "motif:celestial"]
+placeable_on = ["neck", "chest", "face"]
+
 [styles."尼僧头巾"]
 name = "尼僧头巾"
 category = "decoration"

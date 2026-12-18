@@ -289,6 +289,31 @@ kind = "tag"
 group = "theme"
 from_tags = ["veil", "mask", "hood", "cloak"]
 
+[axes."motif:book"]
+kind = "tag"
+group = "motif"
+from_tags = ["book", "grimoire", "library", "scroll"]
+
+[axes."motif:rabbit"]
+kind = "tag"
+group = "motif"
+from_tags = ["bunny", "rabbit", "rabbit_ears", "moon_rabbit"]
+
+[axes."motif:bird"]
+kind = "tag"
+group = "motif"
+from_tags = ["bird", "feather", "wing", "crow", "chicken"]
+
+[axes."vibe:court"]
+kind = "tag"
+group = "vibe"
+from_tags = ["court", "heian", "ceremonial", "kanmuri", "eboshi", "kariginu"]
+
+[axes."vibe:circus"]
+kind = "tag"
+group = "vibe"
+from_tags = ["circus", "clown", "jester", "harlequin", "carnival"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -498,6 +523,21 @@ trait = { aesthetics = 0.10, playfulness = 0.05 }
 
 [derive."theme:concealment"]
 trait = { shame = 0.08, curiosity = -0.03, perversion = 0.03 }
+
+[derive."motif:book"]
+trait = { intelligence = 0.10, curiosity = 0.10 }
+
+[derive."motif:rabbit"]
+trait = { playfulness = 0.10, activity = 0.05 }
+
+[derive."motif:bird"]
+trait = { activity = 0.05, curiosity = 0.05 }
+
+[derive."vibe:court"]
+trait = { aesthetics = 0.15, resolve = 0.05, self_esteem = 0.05 }
+
+[derive."vibe:circus"]
+trait = { playfulness = 0.20, flexibility = 0.10, courage = 0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

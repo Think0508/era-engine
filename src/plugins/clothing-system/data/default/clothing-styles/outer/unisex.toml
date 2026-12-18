@@ -272,6 +272,18 @@ silhouette = 0.20
 tags = ["robe", "religious", "uniform", "church", "ceremonial", "bishop"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, lower_back = { coverage = 0.85 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.70 } }
 
+[styles."小丑装"]
+name = "小丑装"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸", "天鹅绒"]
+serious = 20
+erotic = 8
+transparency = 0.05
+silhouette = 0.25
+tags = ["clown", "jester", "harlequin", "circus", "costume", "theatrical", "childish", "dress", "skirt", "vibe:circus"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, lower_back = { coverage = 0.80 }, arm = { coverage = 0.40 }, neck = { coverage = 0.30 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.45 }, leg = { coverage = 0.30 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.60 } }
+
 [styles."袈裟"]
 name = "袈裟"
 category = "outer_top"

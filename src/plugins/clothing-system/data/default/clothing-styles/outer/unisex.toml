@@ -272,6 +272,18 @@ silhouette = 0.20
 tags = ["robe", "religious", "uniform", "church", "ceremonial", "bishop"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, lower_back = { coverage = 0.85 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.70 } }
 
+[styles."军装立领上衣"]
+name = "军装立领上衣"
+category = "outer_top"
+gender = "unisex"
+materials = ["羊毛", "纯棉", "皮革"]
+serious = 82
+erotic = 6
+transparency = 0.03
+silhouette = 0.35
+tags = ["shirt", "uniform", "military", "jacket", "stand_collar", "formal", "naval"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, abdomen = { coverage = 0.40 }, back = { coverage = 0.85 }, arm = { coverage = 0.50 }, neck = { coverage = 0.30 } }
+
 [styles."海魂衫"]
 name = "海魂衫"
 category = "outer_top"

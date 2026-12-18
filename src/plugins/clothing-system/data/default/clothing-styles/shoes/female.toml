@@ -1,6 +1,17 @@
 # 女性鞋类样式（owner: clothing-system）
 # 鞋类当前为占位简化：不写 cover，不参与部位暴露；正经/色情值仍参与着装汇总。
 
+[styles."玛丽珍鞋"]
+name = "玛丽珍鞋"
+category = "shoes"
+gender = "female"
+materials = ["皮革", "天鹅绒", "丝绸"]
+serious = 60
+erotic = 10
+transparency = 0.0
+silhouette = 0.0
+tags = ["shoes", "mary_janes", "strap", "cute", "school", "maid", "vibe:cute"]
+
 [styles."芭蕾平底鞋"]
 name = "芭蕾平底鞋"
 category = "shoes"

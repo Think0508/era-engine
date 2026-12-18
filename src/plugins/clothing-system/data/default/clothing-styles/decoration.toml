@@ -116,6 +116,66 @@ silhouette = 0
 tags = ["jewelry", "necklace", "whimsy", "quirky", "cork"]
 placeable_on = ["neck"]
 
+[styles."海军双角帽"]
+name = "海军双角帽"
+category = "decoration"
+gender = "unisex"
+materials = ["羊毛", "皮革", "丝绸"]
+serious = 75
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["hat", "bicorne", "military", "naval", "officer", "ceremonial", "accessory", "prop", "motif:naval"]
+placeable_on = ["face"]
+
+[styles."肩章"]
+name = "肩章"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "羊毛", "丝绸"]
+serious = 70
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["epaulette", "military", "uniform", "rank", "jewelry", "accessory", "motif:naval"]
+placeable_on = ["arm"]
+
+[styles."军官肩章"]
+name = "军官肩章"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "丝绸", "羊毛"]
+serious = 80
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["epaulette", "uniform", "military", "officer", "ceremonial", "naval", "accessory", "jewelry"]
+placeable_on = ["arm"]
+
+[styles."麦克风"]
+name = "麦克风"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 40
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["prop", "microphone", "music", "idol", "stage", "accessory"]
+placeable_on = ["arm"]
+
+[styles."龙角冠"]
+name = "龙角冠"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革"]
+serious = 45
+erotic = 15
+transparency = 0
+silhouette = 0
+tags = ["crown", "horns", "dragon", "headpiece", "accessory", "costume", "mystic", "fantasy"]
+placeable_on = ["face"]
+
 [styles."海军指挥刀"]
 name = "海军指挥刀"
 category = "decoration"

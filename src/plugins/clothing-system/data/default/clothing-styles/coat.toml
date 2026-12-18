@@ -40,6 +40,42 @@ silhouette = 0.15
 tags = ["coat", "apron", "alchemist", "workshop", "fantasy", "utility"]
 cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.45 }, nipple = { coverage = 0.40 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.50 }, lower_back = { coverage = 0.30 }, arm = { coverage = 0.30 }, lower_body = { coverage = 0.40 }, thigh = { coverage = 0.15 } }
 
+[styles."棒球夹克"]
+name = "棒球夹克"
+category = "coat"
+gender = "unisex"
+materials = ["羊毛", "皮革", "纯棉"]
+serious = 50
+erotic = 8
+transparency = 0.05
+silhouette = 0.30
+tags = ["jacket", "varsity", "sport", "street", "casual", "outerwear", "college"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.70 }, back = { coverage = 0.75 }, arm = { coverage = 0.60 } }
+
+[styles."蕾丝披肩"]
+name = "蕾丝披肩"
+category = "coat"
+gender = "female"
+materials = ["蕾丝", "丝绸", "网纱", "白纱"]
+serious = 55
+erotic = 22
+transparency = 0.45
+silhouette = 0.10
+tags = ["shawl", "lace", "evening", "elegant", "formal", "wrap", "sexy"]
+cover = { upper_body = { coverage = 0.45 }, chest = { coverage = 0.25 }, back = { coverage = 0.50 }, arm = { coverage = 0.30 }, neck = { coverage = 0.15 } }
+
+[styles."浴袍"]
+name = "浴袍"
+category = "coat"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸", "天鹅绒", "通用聚酯纤维"]
+serious = 40
+erotic = 15
+transparency = 0.05
+silhouette = 0.30
+tags = ["robe", "bathrobe", "homewear", "loungewear", "towel", "spa", "hot_spring"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.65 }, abdomen = { coverage = 0.75 }, back = { coverage = 0.80 }, lower_body = { coverage = 0.55 }, thigh = { coverage = 0.25 } }
+
 [styles."军礼服披肩"]
 name = "军礼服披肩"
 category = "coat"

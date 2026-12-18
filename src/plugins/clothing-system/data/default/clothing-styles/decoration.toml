@@ -128,6 +128,66 @@ silhouette = 0
 tags = ["prop", "umbrella", "parasol", "lace", "gothic", "elegant", "accessory", "vibe:gothic", "vibe:elegant"]
 placeable_on = ["arm"]
 
+[styles."报童帽"]
+name = "报童帽"
+category = "decoration"
+gender = "unisex"
+materials = ["羊毛", "纯棉", "灯芯绒"]
+serious = 50
+erotic = 3
+transparency = 0
+silhouette = 0
+tags = ["hat", "cap", "newsboy", "flat_cap", "vintage", "accessory", "prop", "academic"]
+placeable_on = ["face"]
+
+[styles."护士帽"]
+name = "护士帽"
+category = "decoration"
+gender = "female"
+materials = ["纯棉", "麻布", "通用聚酯纤维"]
+serious = 60
+erotic = 8
+transparency = 0
+silhouette = 0
+tags = ["hat", "cap", "nurse", "medical", "uniform", "accessory", "prop"]
+placeable_on = ["face"]
+
+[styles."听诊器"]
+name = "听诊器"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "通用聚酯纤维", "纯棉"]
+serious = 65
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "medical", "stethoscope", "doctor", "nurse", "accessory"]
+placeable_on = ["neck"]
+
+[styles."领带"]
+name = "领带"
+category = "decoration"
+gender = "unisex"
+materials = ["丝绸", "羊毛", "纯棉"]
+serious = 55
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["necktie", "formal", "accessory", "uniform", "vibe:dapper"]
+placeable_on = ["neck"]
+
+[styles."天狗头巾"]
+name = "天狗头巾"
+category = "decoration"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 60
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["hat", "tengu", "traditional", "yamabushi", "accessory", "prop", "vibe:wa"]
+placeable_on = ["face"]
+
 [styles."阴阳玉"]
 name = "阴阳玉"
 category = "decoration"

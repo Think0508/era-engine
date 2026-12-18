@@ -268,6 +268,30 @@ silhouette = 0.45
 tags = ["maid", "uniform", "dress", "gothic", "lolita", "costume", "naval", "backless", "frilly"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.65 }, back = { coverage = 0.30 }, lower_back = { coverage = 0.35 }, arm = { coverage = 0.25 }, neck = { coverage = 0.15 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.50 } }
 
+[styles."十二单"]
+name = "十二单"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "麻布"]
+serious = 85
+erotic = 5
+transparency = 0.06
+silhouette = 0.40
+tags = ["kimono", "traditional", "formal", "court", "layered", "japanese", "noble", "ceremonial", "vibe:regal", "vibe:wa"]
+cover = { upper_body = { coverage = 0.95 }, chest = { coverage = 0.92 }, nipple = { coverage = 0.90 }, abdomen = { coverage = 0.95 }, back = { coverage = 0.95 }, lower_back = { coverage = 0.90 }, arm = { coverage = 0.80 }, neck = { coverage = 0.50 }, lower_body = { coverage = 0.97 }, thigh = { coverage = 0.85 }, leg = { coverage = 0.60 }, groin_front = { coverage = 0.95 }, groin_back = { coverage = 0.95 }, vulva = { coverage = 0.90 }, anus = { coverage = 0.85 } }
+
+[styles."人偶连衣裙"]
+name = "人偶连衣裙"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "蕾丝", "雪纺", "丝绸"]
+serious = 60
+erotic = 5
+transparency = 0.08
+silhouette = 0.35
+tags = ["dress", "skirt", "doll", "victorian", "pinafore", "childish", "frilly", "cute", "vibe:cute", "vibe:gothic"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.85 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.80 }, arm = { coverage = 0.35 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.45 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 } }
+
 [styles."魔法使连衣裙"]
 name = "魔法使连衣裙"
 category = "outer_full"

@@ -272,6 +272,30 @@ silhouette = 0.20
 tags = ["robe", "religious", "uniform", "church", "ceremonial", "bishop"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, lower_back = { coverage = 0.85 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.70 } }
 
+[styles."作务衣"]
+name = "作务衣"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "通用聚酯纤维"]
+serious = 48
+erotic = 4
+transparency = 0.04
+silhouette = 0.22
+tags = ["kimono", "traditional", "japanese", "work", "loungewear", "samue", "martial", "monk"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.85 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.70 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.55 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."甚平"]
+name = "甚平"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布"]
+serious = 38
+erotic = 6
+transparency = 0.05
+silhouette = 0.18
+tags = ["kimono", "traditional", "japanese", "loungewear", "homewear", "summer", "festival", "casual"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.40 }, back = { coverage = 0.60 }, arm = { coverage = 0.50 }, lower_body = { coverage = 0.70 }, thigh = { coverage = 0.25 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.50 } }
+
 [styles."对襟马褂"]
 name = "对襟马褂"
 category = "outer_top"

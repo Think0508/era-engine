@@ -196,6 +196,18 @@ silhouette = 0.45
 tags = ["dress", "skirt", "gothic", "lolita", "costume"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.80 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
 
+[styles."露背无袖上衣"]
+name = "露背无袖上衣"
+category = "outer_top"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "雪纺"]
+serious = 55
+erotic = 25
+transparency = 0.10
+silhouette = 0.50
+tags = ["shirt", "sleeveless", "backless", "high_neck", "casual"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.60 }, abdomen = { coverage = 0.60 }, back = { coverage = 0.15 } }
+
 [styles."无袖旗袍上衣"]
 name = "无袖旗袍上衣"
 category = "outer_top"

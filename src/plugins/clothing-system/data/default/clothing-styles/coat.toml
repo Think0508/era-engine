@@ -28,6 +28,18 @@ silhouette = 0.35
 tags = ["coat", "cardigan"]
 cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.50 }, back = { coverage = 0.40 } }
 
+[styles."阵羽织"]
+name = "阵羽织"
+category = "coat"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 62
+erotic = 8
+transparency = 0.05
+silhouette = 0.25
+tags = ["coat", "kimono", "haori", "military", "martial", "traditional"]
+cover = { upper_body = { coverage = 0.70 }, chest = { coverage = 0.50 }, back = { coverage = 0.60 }, abdomen = { coverage = 0.40 } }
+
 [styles."忍者马甲"]
 name = "忍者马甲"
 category = "coat"

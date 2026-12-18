@@ -70,6 +70,18 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."粗绳腰带"]
+name = "粗绳腰带"
+category = "decoration"
+gender = "unisex"
+materials = ["麻布", "纯棉", "丝绸"]
+serious = 55
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["belt", "rope", "sash", "martial", "traditional", "ninja", "accessory"]
+placeable_on = ["abdomen"]
+
 [styles."忍者护额"]
 name = "忍者护额"
 category = "decoration"

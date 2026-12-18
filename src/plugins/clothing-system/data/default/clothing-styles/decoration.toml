@@ -366,6 +366,42 @@ silhouette = 0
 tags = ["hat", "kanmuri", "court", "heian", "ceremonial", "royal", "crown", "traditional", "accessory", "prop", "vibe:regal"]
 placeable_on = ["face"]
 
+[styles."双鞭"]
+name = "双鞭"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革"]
+serious = 45
+erotic = 20
+transparency = 0
+silhouette = 0
+tags = ["prop", "weapon", "whip", "mace", "martial", "chinese", "motif:weaponry", "vibe:martial"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."抹额"]
+name = "抹额"
+category = "decoration"
+gender = "female"
+materials = ["丝绸", "纯棉", "金属"]
+serious = 55
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["headband", "forehead", "traditional", "hanfu", "accessory", "jewelry", "vibe:elegant"]
+placeable_on = ["face"]
+
+[styles."凤冠"]
+name = "凤冠"
+category = "decoration"
+gender = "female"
+materials = ["金属", "丝绸"]
+serious = 85
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["crown", "headdress", "phoenix", "royal", "ceremonial", "traditional", "chinese", "jewelry", "accessory", "vibe:regal", "culture:chinese"]
+placeable_on = ["face"]
+
 [styles."长围巾"]
 name = "长围巾"
 category = "decoration"

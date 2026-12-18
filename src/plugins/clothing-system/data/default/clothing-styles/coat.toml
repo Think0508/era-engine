@@ -88,6 +88,18 @@ silhouette = 0.30
 tags = ["robe", "bathrobe", "homewear", "loungewear", "towel", "spa", "hot_spring"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.65 }, abdomen = { coverage = 0.75 }, back = { coverage = 0.80 }, lower_body = { coverage = 0.55 }, thigh = { coverage = 0.25 } }
 
+[styles."骑士罩袍"]
+name = "骑士罩袍"
+category = "coat"
+gender = "female"
+materials = ["纯棉", "麻布", "羊毛", "丝绸"]
+serious = 72
+erotic = 5
+transparency = 0.05
+silhouette = 0.20
+tags = ["coat", "surcoat", "tabard", "knight", "heraldry", "medieval", "uniform", "vibe:military", "motif:weaponry"]
+cover = { upper_body = { coverage = 0.65 }, chest = { coverage = 0.55 }, lower_body = { coverage = 0.55 }, abdomen = { coverage = 0.40 } }
+
 [styles."沙漠商旅袍"]
 name = "沙漠商旅袍"
 category = "coat"

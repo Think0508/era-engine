@@ -196,6 +196,54 @@ silhouette = 0.45
 tags = ["dress", "skirt", "gothic", "lolita", "costume"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.80 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
 
+[styles."帝丹高等学校女子制服"]
+name = "帝丹高等学校女子制服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 70
+erotic = 8
+transparency = 0.08
+silhouette = 0.35
+tags = ["uniform", "school", "skirt", "blazer", "named_uniform"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."改方学园女子制服"]
+name = "改方学园女子制服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 72
+erotic = 12
+transparency = 0.05
+silhouette = 0.32
+tags = ["uniform", "school", "skirt", "blazer", "named_uniform"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 }, back = { coverage = 0.85 }, arm = { coverage = 0.70 }, abdomen = { coverage = 0.60 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."警察制服"]
+name = "警察制服"
+category = "outer_full"
+gender = "female"
+materials = ["羊毛", "纯棉", "通用聚酯纤维"]
+serious = 78
+erotic = 5
+transparency = 0.04
+silhouette = 0.30
+tags = ["uniform", "police", "military", "suit", "formal", "skirt", "blazer"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.75 }, back = { coverage = 0.85 }, lower_back = { coverage = 0.70 }, arm = { coverage = 0.70 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.25 }, groin_front = { coverage = 0.82 }, groin_back = { coverage = 0.82 }, vulva = { coverage = 0.72 }, anus = { coverage = 0.58 } }
+
+[styles."网球裙"]
+name = "网球裙"
+category = "outer_bottom"
+gender = "female"
+materials = ["纯棉", "冰丝", "通用聚酯纤维"]
+serious = 60
+erotic = 15
+transparency = 0.08
+silhouette = 0.35
+tags = ["skirt", "tennis", "sport", "short", "pleated"]
+cover = { lower_body = { coverage = 0.75 }, thigh = { coverage = 0.30 }, groin_front = { coverage = 0.50 }, groin_back = { coverage = 0.50 }, vulva = { coverage = 0.50 }, anus = { coverage = 0.30 } }
+
 [styles."奥黛"]
 name = "奥黛"
 category = "outer_full"

@@ -134,6 +134,11 @@ kind = "tag"
 group = "motif"
 from_tags = ["floral", "flower"]
 
+[axes."vibe:ojou"]
+kind = "tag"
+group = "vibe"
+from_tags = ["ojou", "noble", "luxury", "rich"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -250,6 +255,9 @@ trait = { curiosity = 0.20, activity = 0.15, courage = 0.10 }
 
 [derive."motif:floral"]
 trait = { aesthetics = 0.15, playfulness = 0.05 }
+
+[derive."vibe:ojou"]
+trait = { family_background = 0.15, self_esteem = 0.15, aesthetics = 0.10 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

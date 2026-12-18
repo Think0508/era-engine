@@ -70,6 +70,18 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."警察帽"]
+name = "警察帽"
+category = "decoration"
+gender = "unisex"
+materials = ["羊毛", "通用聚酯纤维"]
+serious = 75
+erotic = 3
+transparency = 0
+silhouette = 0
+tags = ["hat", "police", "uniform", "work", "accessory", "prop"]
+placeable_on = ["face"]
+
 [styles."贝雷帽"]
 name = "贝雷帽"
 category = "decoration"

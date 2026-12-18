@@ -28,6 +28,18 @@ silhouette = 0.35
 tags = ["coat", "cardigan"]
 cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.50 }, back = { coverage = 0.40 } }
 
+[styles."风衣"]
+name = "风衣"
+category = "coat"
+gender = "unisex"
+materials = ["纯棉", "麻布", "通用聚酯纤维", "皮革"]
+serious = 68
+erotic = 8
+transparency = 0.06
+silhouette = 0.35
+tags = ["coat", "trench", "outerwear", "formal", "classic"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.60 }, abdomen = { coverage = 0.60 }, back = { coverage = 0.80 }, lower_back = { coverage = 0.50 }, arm = { coverage = 0.75 }, lower_body = { coverage = 0.55 }, thigh = { coverage = 0.30 } }
+
 [styles."燕尾礼服"]
 name = "燕尾礼服"
 category = "coat"

@@ -70,6 +70,17 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."单眼眼罩"]
+name = "单眼眼罩"
+category = "decoration"
+gender = "unisex"
+serious = 45
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["eyepatch", "accessory", "gothic", "mystic"]
+placeable_on = ["face"]
+
 [styles."相机"]
 name = "相机"
 category = "decoration"

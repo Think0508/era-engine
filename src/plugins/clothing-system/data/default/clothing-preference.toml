@@ -74,6 +74,11 @@ kind = "tag"
 group = "vibe"
 from_tags = ["witch", "veil", "occult", "tarot", "mystic"]
 
+[axes."vibe:scholarly"]
+kind = "tag"
+group = "vibe"
+from_tags = ["labcoat", "glasses", "academic"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -154,6 +159,9 @@ trait = { aesthetics = 0.20, resolve = 0.10, flexibility = 0.05 }
 
 [derive."vibe:mystic"]
 trait = { curiosity = 0.15, aesthetics = 0.15, perversion = 0.05 }
+
+[derive."vibe:scholarly"]
+trait = { intelligence = 0.20, curiosity = 0.15, self_control = 0.10 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

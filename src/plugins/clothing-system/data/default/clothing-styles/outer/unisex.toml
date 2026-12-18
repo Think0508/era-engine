@@ -260,6 +260,30 @@ silhouette = 0.25
 tags = ["martial", "uniform", "sport", "traditional", "kyudo", "hakama"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.85 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.75 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.90 }, lower_back = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 } }
 
+[styles."西裤"]
+name = "西裤"
+category = "outer_bottom"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸", "羊毛", "灯芯绒"]
+serious = 65
+erotic = 5
+transparency = 0.03
+silhouette = 0.50
+tags = ["trousers", "formal", "suit", "tailored"]
+cover = { lower_body = { coverage = 0.90 }, thigh = { coverage = 0.85 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, vulva = { coverage = 0.85 }, anus = { coverage = 0.60 } }
+
+[styles."猎人背心"]
+name = "猎人背心"
+category = "outer_top"
+gender = "unisex"
+materials = ["皮革", "帆布", "纯棉", "羊毛"]
+serious = 55
+erotic = 8
+transparency = 0.02
+silhouette = 0.25
+tags = ["vest", "hunter", "outdoor", "adventurer", "work"]
+cover = { upper_body = { coverage = 0.55 }, chest = { coverage = 0.65 }, abdomen = { coverage = 0.35 } }
+
 [styles."厨师服"]
 name = "厨师服"
 category = "outer_top"

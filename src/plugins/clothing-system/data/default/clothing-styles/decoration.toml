@@ -70,6 +70,127 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."摔角面具"]
+name = "摔角面具"
+category = "decoration"
+gender = "unisex"
+serious = 20
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["mask", "wrestling", "lucha", "costume", "prop"]
+placeable_on = ["face"]
+
+[styles."月牙吊坠"]
+name = "月牙吊坠"
+category = "decoration"
+gender = "unisex"
+serious = 55
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["necklace", "jewelry", "moon", "religious", "mystic"]
+placeable_on = ["neck"]
+
+[styles."鹿角冠"]
+name = "鹿角冠"
+category = "decoration"
+gender = "unisex"
+serious = 60
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["crown", "antler", "headpiece", "accessory", "ritual", "mystic", "tribal"]
+placeable_on = ["face"]
+
+[styles."护目镜"]
+name = "护目镜"
+category = "decoration"
+gender = "unisex"
+serious = 45
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["goggles", "workshop", "prop", "accessory", "mechanic"]
+placeable_on = ["face"]
+
+[styles."露指手套"]
+name = "露指手套"
+category = "decoration"
+gender = "unisex"
+serious = 40
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["gloves", "fingerless", "work", "archery", "accessory"]
+placeable_on = ["arm"]
+
+[styles."羽翼眼罩"]
+name = "羽翼眼罩"
+category = "decoration"
+gender = "female"
+serious = 40
+erotic = 10
+transparency = 0.10
+silhouette = 0
+tags = ["eyepatch", "blindfold", "feather", "wings", "gothic", "mystic", "moon", "veil"]
+placeable_on = ["face"]
+
+[styles."工具腰带"]
+name = "工具腰带"
+category = "decoration"
+gender = "unisex"
+serious = 45
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["belt", "utility", "work", "adventurer", "accessory"]
+placeable_on = ["abdomen"]
+
+[styles."礼帽"]
+name = "礼帽"
+category = "decoration"
+gender = "unisex"
+serious = 65
+erotic = 8
+transparency = 0
+silhouette = 0
+tags = ["hat", "accessory", "prop", "formal", "victorian"]
+placeable_on = ["face"]
+
+[styles."勋章"]
+name = "勋章"
+category = "decoration"
+gender = "unisex"
+serious = 75
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["jewelry", "military", "medal", "formal", "accessory"]
+placeable_on = ["chest"]
+
+[styles."箭袋"]
+name = "箭袋"
+category = "decoration"
+gender = "unisex"
+serious = 45
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["prop", "quiver", "archery", "hunter", "accessory"]
+placeable_on = ["back"]
+
+[styles."天使光环"]
+name = "天使光环"
+category = "decoration"
+gender = "unisex"
+serious = 60
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "halo", "angel", "religious", "motif", "accessory"]
+placeable_on = ["face"]
+
 [styles."领结"]
 name = "领结"
 category = "decoration"

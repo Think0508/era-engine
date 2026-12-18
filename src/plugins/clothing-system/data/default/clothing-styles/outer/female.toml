@@ -196,6 +196,42 @@ silhouette = 0.45
 tags = ["dress", "skirt", "gothic", "lolita", "costume"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.80 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
 
+[styles."芭蕾舞裙"]
+name = "芭蕾舞裙"
+category = "outer_full"
+gender = "female"
+materials = ["白纱", "轻纱", "丝纱", "雪纺", "丝绸"]
+serious = 70
+erotic = 15
+transparency = 0.30
+silhouette = 0.50
+tags = ["dress", "ballet", "tutu", "stage", "dance", "performance", "frilly"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.90 }, back = { coverage = 0.85 }, lower_body = { coverage = 0.70 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.70 }, thigh = { coverage = 0.35 } }
+
+[styles."摔角服"]
+name = "摔角服"
+category = "outer_full"
+gender = "female"
+materials = ["冰丝", "网纱", "通用聚酯纤维", "纯棉"]
+serious = 40
+erotic = 25
+transparency = 0.08
+silhouette = 0.75
+tags = ["wrestling", "singlet", "leotard", "sport", "costume", "tight"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.90 }, nipple = { coverage = 0.85 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.60 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.45 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.85 }, anus = { coverage = 0.75 } }
+
+[styles."高叉连体衣"]
+name = "高叉连体衣"
+category = "outer_full"
+gender = "female"
+materials = ["冰丝", "通用聚酯纤维", "乳胶", "皮革", "网纱"]
+serious = 30
+erotic = 45
+transparency = 0.08
+silhouette = 0.80
+tags = ["bodysuit", "leotard", "tight", "high_cut", "acrobat", "costume", "dance"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.80 }, back = { coverage = 0.70 }, abdomen = { coverage = 0.70 }, lower_body = { coverage = 0.60 }, lower_back = { coverage = 0.50 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.50 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.35 } }
+
 [styles."荷叶边衬衫"]
 name = "荷叶边衬衫"
 category = "outer_top"

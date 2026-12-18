@@ -1,6 +1,17 @@
 # 女性鞋类样式（owner: clothing-system）
 # 鞋类当前为占位简化：不写 cover，不参与部位暴露；正经/色情值仍参与着装汇总。
 
+[styles."足尖鞋"]
+name = "足尖鞋"
+category = "shoes"
+gender = "female"
+materials = ["丝绸", "纯棉", "皮革"]
+serious = 70
+erotic = 5
+transparency = 0.05
+silhouette = 0.15
+tags = ["shoes", "ballet", "dance", "pointe", "stage", "professional"]
+
 [styles."过膝靴"]
 name = "过膝靴"
 category = "shoes"

@@ -99,6 +99,36 @@ kind = "tag"
 group = "vibe"
 from_tags = ["medical", "nurse", "labcoat"]
 
+[axes."vibe:dapper"]
+kind = "tag"
+group = "vibe"
+from_tags = ["suit", "formal", "tailcoat", "tuxedo"]
+
+[axes."motif:aquatic"]
+kind = "tag"
+group = "motif"
+from_tags = ["water", "ocean", "shell", "mermaid", "swimsuit"]
+
+[axes."vibe:theatrical"]
+kind = "tag"
+group = "vibe"
+from_tags = ["stage", "opera", "theatrical", "costume"]
+
+[axes."vibe:rugged"]
+kind = "tag"
+group = "vibe"
+from_tags = ["hunter", "outdoor", "leather", "camp", "adventure"]
+
+[axes."motif:celestial"]
+kind = "tag"
+group = "motif"
+from_tags = ["angel", "moon", "celestial", "star", "halo"]
+
+[axes."vibe:explorer"]
+kind = "tag"
+group = "vibe"
+from_tags = ["hunter", "explorer", "camp", "adventure", "outdoor"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -194,6 +224,24 @@ trait = { resolve = 0.20, justice = 0.15, self_control = 0.15 }
 
 [derive."vibe:medical"]
 trait = { intelligence = 0.15, morality = 0.10, self_control = 0.10 }
+
+[derive."vibe:dapper"]
+trait = { aesthetics = 0.20, self_esteem = 0.15, self_control = 0.10 }
+
+[derive."motif:aquatic"]
+trait = { curiosity = 0.10, aesthetics = 0.10, activity = 0.05 }
+
+[derive."vibe:theatrical"]
+trait = { playfulness = 0.15, aesthetics = 0.15, self_esteem = 0.10 }
+
+[derive."vibe:rugged"]
+trait = { activity = 0.20, courage = 0.15, flexibility = 0.10 }
+
+[derive."motif:celestial"]
+trait = { aesthetics = 0.15, curiosity = 0.10, perversion = 0.05 }
+
+[derive."vibe:explorer"]
+trait = { curiosity = 0.20, activity = 0.15, courage = 0.10 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

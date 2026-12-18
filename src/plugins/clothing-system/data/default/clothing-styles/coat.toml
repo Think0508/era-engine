@@ -88,6 +88,18 @@ silhouette = 0.30
 tags = ["robe", "bathrobe", "homewear", "loungewear", "towel", "spa", "hot_spring"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.65 }, abdomen = { coverage = 0.75 }, back = { coverage = 0.80 }, lower_body = { coverage = 0.55 }, thigh = { coverage = 0.25 } }
 
+[styles."羽衣"]
+name = "羽衣"
+category = "coat"
+gender = "female"
+materials = ["轻纱", "丝纱", "白纱", "丝绸", "雪纺"]
+serious = 66
+erotic = 18
+transparency = 0.50
+silhouette = 0.35
+tags = ["robe", "celestial", "feather", "heaven", "traditional", "elegant", "vibe:elegant", "motif:celestial", "vibe:divine"]
+cover = { upper_body = { coverage = 0.55 }, chest = { coverage = 0.45 }, back = { coverage = 0.60 }, lower_body = { coverage = 0.40 }, thigh = { coverage = 0.20 } }
+
 [styles."打挂"]
 name = "打挂"
 category = "coat"

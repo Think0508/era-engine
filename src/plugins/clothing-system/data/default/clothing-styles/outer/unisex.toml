@@ -272,6 +272,30 @@ silhouette = 0.20
 tags = ["robe", "religious", "uniform", "church", "ceremonial", "bishop"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, lower_back = { coverage = 0.85 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.70 } }
 
+[styles."袈裟"]
+name = "袈裟"
+category = "outer_top"
+gender = "unisex"
+materials = ["丝绸", "麻布", "纯棉"]
+serious = 80
+erotic = 5
+transparency = 0.10
+silhouette = 0.30
+tags = ["robe", "religious", "buddhist", "monk", "traditional", "layered", "motif:religious"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 }, abdomen = { coverage = 0.45 } }
+
+[styles."狩衣"]
+name = "狩衣"
+category = "outer_top"
+gender = "unisex"
+materials = ["丝绸", "麻布", "纯棉"]
+serious = 70
+erotic = 8
+transparency = 0.12
+silhouette = 0.30
+tags = ["kariginu", "court", "heian", "kimono", "traditional", "japanese", "ritual", "priest", "vibe:wa", "vibe:regal"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 }, abdomen = { coverage = 0.50 }, back = { coverage = 0.70 }, arm = { coverage = 0.55 } }
+
 [styles."工装背带短裤"]
 name = "工装背带短裤"
 category = "outer_bottom"

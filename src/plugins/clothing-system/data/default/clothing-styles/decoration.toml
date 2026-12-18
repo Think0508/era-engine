@@ -366,6 +366,90 @@ silhouette = 0
 tags = ["hat", "kanmuri", "court", "heian", "ceremonial", "royal", "crown", "traditional", "accessory", "prop", "vibe:regal"]
 placeable_on = ["face"]
 
+[styles."骷髅面具"]
+name = "骷髅面具"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革"]
+serious = 35
+erotic = 15
+transparency = 0
+silhouette = 0
+tags = ["mask", "skull", "assassin", "prop", "costume", "gothic", "death", "theme:concealment", "vibe:mystic"]
+placeable_on = ["face"]
+
+[styles."天秤"]
+name = "天秤"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 65
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "scales", "justice", "judgment", "balance", "greek", "accessory", "vibe:regal"]
+placeable_on = ["arm"]
+
+[styles."仪式长剑"]
+name = "仪式长剑"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革"]
+serious = 55
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["prop", "sword", "weapon", "ceremonial", "knight", "judgment", "motif:weaponry", "vibe:regal"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."法杖"]
+name = "法杖"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "麻布"]
+serious = 55
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "staff", "wand", "magic", "fantasy", "accessory", "mystic", "vibe:mystic", "vibe:fantasy"]
+placeable_on = ["arm"]
+
+[styles."战旗"]
+name = "战旗"
+category = "decoration"
+gender = "unisex"
+materials = ["麻布", "丝绸", "金属"]
+serious = 50
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "flag", "banner", "standard", "weapon", "accessory", "military", "religious", "motif:weaponry"]
+placeable_on = ["arm", "back"]
+
+[styles."金棒"]
+name = "金棒"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革"]
+serious = 20
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "weapon", "club", "kanabo", "oni", "youkai", "martial", "motif:weaponry", "vibe:oni"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."权杖"]
+name = "权杖"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革"]
+serious = 55
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "scepter", "royal", "regalia", "ceremonial", "accessory", "vibe:regal"]
+placeable_on = ["arm"]
+
 [styles."天冠"]
 name = "天冠"
 category = "decoration"

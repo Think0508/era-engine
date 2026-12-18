@@ -268,6 +268,54 @@ silhouette = 0.45
 tags = ["maid", "uniform", "dress", "gothic", "lolita", "costume", "naval", "backless", "frilly"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.65 }, back = { coverage = 0.30 }, lower_back = { coverage = 0.35 }, arm = { coverage = 0.25 }, neck = { coverage = 0.15 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.50 } }
 
+[styles."狩猎女神装"]
+name = "狩猎女神装"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "雪纺", "轻纱", "纯棉"]
+serious = 50
+erotic = 25
+transparency = 0.10
+silhouette = 0.50
+tags = ["dress", "skirt", "greek", "goddess", "huntress", "celestial", "costume", "vibe:divine", "motif:celestial"]
+cover = { upper_body = { coverage = 0.65 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.50 }, back = { coverage = 0.35 }, lower_back = { coverage = 0.30 }, arm = { coverage = 0.20 }, lower_body = { coverage = 0.60 }, thigh = { coverage = 0.25 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.50 } }
+
+[styles."刺客兜帽装"]
+name = "刺客兜帽装"
+category = "outer_full"
+gender = "female"
+materials = ["麻布", "纯棉", "皮革", "网纱", "通用聚酯纤维"]
+serious = 55
+erotic = 30
+transparency = 0.08
+silhouette = 0.55
+tags = ["assassin", "hood", "cloak", "robe", "combat", "stealth", "dark", "dress", "skirt", "costume", "theme:concealment", "vibe:mystic"]
+cover = { upper_body = { coverage = 0.75 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.60 }, abdomen = { coverage = 0.40 }, back = { coverage = 0.50 }, lower_back = { coverage = 0.45 }, arm = { coverage = 0.30 }, lower_body = { coverage = 0.60 }, thigh = { coverage = 0.25 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.55 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.45 } }
+
+[styles."波斯宫廷长袍"]
+name = "波斯宫廷长袍"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "雪纺", "麻布", "天鹅绒"]
+serious = 70
+erotic = 15
+transparency = 0.08
+silhouette = 0.45
+tags = ["robe", "persian", "court", "traditional", "queen", "elegant", "layered"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, abdomen = { coverage = 0.85 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.50 }, back = { coverage = 0.85 }, arm = { coverage = 0.60 } }
+
+[styles."复仇者战裙"]
+name = "复仇者战裙"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "皮革", "金属", "天鹅绒", "蕾丝"]
+serious = 55
+erotic = 35
+transparency = 0.05
+silhouette = 0.60
+tags = ["dress", "skirt", "gothic", "armor", "combat", "military", "avenger", "uniform", "dark", "religious", "vibe:gothic", "vibe:military"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.70 }, back = { coverage = 0.60 }, lower_back = { coverage = 0.50 }, arm = { coverage = 0.20 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.55 }, leg = { coverage = 0.40 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.50 } }
+
 [styles."开叉尼僧袍"]
 name = "开叉尼僧袍"
 category = "outer_full"

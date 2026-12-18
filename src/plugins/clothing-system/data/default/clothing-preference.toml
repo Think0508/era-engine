@@ -409,6 +409,16 @@ kind = "tag"
 group = "vibe"
 from_tags = ["lucha", "wrestling", "mask"]
 
+[axes."culture:greek"]
+kind = "tag"
+group = "culture"
+from_tags = ["greek", "toga", "laurel", "olympus"]
+
+[axes."culture:middle_eastern"]
+kind = "tag"
+group = "culture"
+from_tags = ["middle_eastern", "persian", "arabian", "desert", "veil"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -690,6 +700,12 @@ trait = { shame = 0.10, morality = 0.05 }
 
 [derive."vibe:lucha"]
 trait = { activity = 0.10, playfulness = 0.10, courage = 0.05 }
+
+[derive."culture:greek"]
+trait = { aesthetics = 0.10, curiosity = 0.05 }
+
+[derive."culture:middle_eastern"]
+trait = { aesthetics = 0.10, curiosity = 0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

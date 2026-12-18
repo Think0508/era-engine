@@ -88,6 +88,30 @@ silhouette = 0.30
 tags = ["robe", "bathrobe", "homewear", "loungewear", "towel", "spa", "hot_spring"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.65 }, abdomen = { coverage = 0.75 }, back = { coverage = 0.80 }, lower_body = { coverage = 0.55 }, thigh = { coverage = 0.25 } }
 
+[styles."兜帽短披肩"]
+name = "兜帽短披肩"
+category = "coat"
+gender = "unisex"
+materials = ["麻布", "纯棉", "丝绸", "羊毛", "天鹅绒"]
+serious = 55
+erotic = 10
+transparency = 0.10
+silhouette = 0.30
+tags = ["coat", "capelet", "cape", "hooded", "hood", "wrap", "fantasy", "magic", "mystic", "vibe:mystic", "vibe:fantasy"]
+cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.35 }, back = { coverage = 0.60 }, neck = { coverage = 0.30 } }
+
+[styles."圣殿骑士斗篷"]
+name = "圣殿骑士斗篷"
+category = "coat"
+gender = "unisex"
+materials = ["羊毛", "纯棉", "天鹅绒", "麻布"]
+serious = 74
+erotic = 10
+transparency = 0.04
+silhouette = 0.25
+tags = ["coat", "mantle", "cloak", "templar", "crusader", "knight", "religious", "medieval", "uniform", "motif:religious", "vibe:military"]
+cover = { neck = { coverage = 0.30 }, upper_body = { coverage = 0.55 }, chest = { coverage = 0.45 }, abdomen = { coverage = 0.35 }, back = { coverage = 0.85 }, lower_back = { coverage = 0.70 }, arm = { coverage = 0.40 } }
+
 [styles."骑士罩袍"]
 name = "骑士罩袍"
 category = "coat"

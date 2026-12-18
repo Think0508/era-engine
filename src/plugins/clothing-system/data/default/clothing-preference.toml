@@ -454,6 +454,36 @@ kind = "tag"
 group = "vibe"
 from_tags = ["dark", "avenger", "alter"]
 
+[axes."culture:mesoamerican"]
+kind = "tag"
+group = "culture"
+from_tags = ["aztec", "mesoamerican", "mayan", "feather"]
+
+[axes."vibe:heretic"]
+kind = "tag"
+group = "vibe"
+from_tags = ["heretic", "occult", "blasphemy"]
+
+[axes."vibe:folk"]
+kind = "tag"
+group = "vibe"
+from_tags = ["folk", "peasant", "rustic", "traditional"]
+
+[axes."culture:russian"]
+kind = "tag"
+group = "culture"
+from_tags = ["russian", "slavic", "soviet", "fur"]
+
+[axes."motif:cross"]
+kind = "tag"
+group = "motif"
+from_tags = ["cross", "crucifix", "christian"]
+
+[axes."vibe:primordial"]
+kind = "tag"
+group = "vibe"
+from_tags = ["primordial", "creation", "ancient", "mother"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -762,6 +792,24 @@ trait = { playfulness = 0.10, aesthetics = 0.10, activity = 0.05 }
 
 [derive."vibe:alter"]
 trait = { perversion = 0.05, self_esteem = 0.05 }
+
+[derive."culture:mesoamerican"]
+trait = { aesthetics = 0.08, resolve = 0.05 }
+
+[derive."vibe:heretic"]
+trait = { perversion = 0.05, courage = 0.05 }
+
+[derive."vibe:folk"]
+trait = { aesthetics = 0.05, flexibility = 0.05 }
+
+[derive."culture:russian"]
+trait = { resolve = 0.05, aesthetics = 0.05 }
+
+[derive."motif:cross"]
+trait = { morality = 0.05, resolve = 0.05 }
+
+[derive."vibe:primordial"]
+trait = { activity = 0.05, perversion = 0.03 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

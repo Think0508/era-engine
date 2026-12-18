@@ -268,6 +268,90 @@ silhouette = 0.45
 tags = ["maid", "uniform", "dress", "gothic", "lolita", "costume", "naval", "backless", "frilly"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.65 }, back = { coverage = 0.30 }, lower_back = { coverage = 0.35 }, arm = { coverage = 0.25 }, neck = { coverage = 0.15 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.50 } }
 
+[styles."壮士战袍"]
+name = "壮士战袍"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "皮革", "羊毛"]
+serious = 68
+erotic = 15
+transparency = 0.05
+silhouette = 0.55
+tags = ["dress", "skirt", "martial", "warrior", "bogatyr", "russian", "slavic", "fur", "combat", "uniform", "traditional", "vibe:martial", "vibe:regal", "motif:weaponry"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.82 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.75 }, lower_back = { coverage = 0.80 }, neck = { coverage = 0.30 }, arm = { coverage = 0.45 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.55 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."萨拉凡"]
+name = "萨拉凡"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "天鹅绒"]
+serious = 62
+erotic = 10
+transparency = 0.05
+silhouette = 0.40
+tags = ["dress", "skirt", "sarafan", "pinafore", "russian", "slavic", "folk", "traditional", "vibe:elegant"]
+cover = { upper_body = { coverage = 0.70 }, chest = { coverage = 0.65 }, nipple = { coverage = 0.60 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.55 }, lower_back = { coverage = 0.70 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.45 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.50 } }
+
+[styles."教皇祭袍"]
+name = "教皇祭袍"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "天鹅绒", "蕾丝"]
+serious = 85
+erotic = 8
+transparency = 0.04
+silhouette = 0.35
+tags = ["robe", "vestment", "papal", "pope", "church", "religious", "ceremonial", "uniform", "holy", "motif:religious", "vibe:regal", "vibe:divine"]
+cover = { upper_body = { coverage = 0.92 }, chest = { coverage = 0.90 }, nipple = { coverage = 0.88 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.80 }, lower_back = { coverage = 0.85 }, neck = { coverage = 0.50 }, arm = { coverage = 0.50 }, lower_body = { coverage = 0.95 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.70 } }
+
+[styles."创世母神礼服"]
+name = "创世母神礼服"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "轻纱", "网纱", "雪纺", "天鹅绒"]
+serious = 50
+erotic = 45
+transparency = 0.20
+silhouette = 0.75
+tags = ["dress", "gown", "goddess", "divine", "primordial", "creation", "mother", "mesopotamian", "regal", "costume", "vibe:divine", "vibe:regal", "vibe:sultry", "motif:celestial"]
+cover = { upper_body = { coverage = 0.50 }, chest = { coverage = 0.60 }, nipple = { coverage = 0.50 }, abdomen = { coverage = 0.35 }, back = { coverage = 0.15 }, lower_back = { coverage = 0.25 }, arm = { coverage = 0.05 }, lower_body = { coverage = 0.55 }, thigh = { coverage = 0.20 }, groin_front = { coverage = 0.65 }, groin_back = { coverage = 0.45 }, vulva = { coverage = 0.50 }, anus = { coverage = 0.30 } }
+
+[styles."阿兹特克祭礼服"]
+name = "阿兹特克祭礼服"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "麻布", "纯棉", "天鹅绒"]
+serious = 66
+erotic = 22
+transparency = 0.12
+silhouette = 0.45
+tags = ["dress", "skirt", "gown", "aztec", "mesoamerican", "traditional", "ceremonial", "tribal", "feather", "formal", "vibe:tribal", "vibe:regal", "motif:bird"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.78 }, nipple = { coverage = 0.65 }, abdomen = { coverage = 0.60 }, back = { coverage = 0.65 }, lower_back = { coverage = 0.60 }, arm = { coverage = 0.35 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.86 }, groin_back = { coverage = 0.86 }, vulva = { coverage = 0.76 }, anus = { coverage = 0.64 } }
+
+[styles."阿兹特克神官袍"]
+name = "阿兹特克神官袍"
+category = "outer_full"
+gender = "female"
+materials = ["麻布", "纯棉", "丝绸", "羊毛"]
+serious = 74
+erotic = 12
+transparency = 0.08
+silhouette = 0.32
+tags = ["robe", "dress", "aztec", "mesoamerican", "priestess", "ceremonial", "traditional", "tribal", "motif:religious", "vibe:divine", "vibe:regal"]
+cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.72 }, abdomen = { coverage = 0.70 }, back = { coverage = 0.75 }, lower_back = { coverage = 0.70 }, arm = { coverage = 0.50 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.55 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.78 }, anus = { coverage = 0.66 } }
+
+[styles."北欧民俗裙"]
+name = "北欧民俗裙"
+category = "outer_full"
+gender = "female"
+materials = ["羊毛", "麻布", "纯棉", "丝绸"]
+serious = 68
+erotic = 8
+transparency = 0.08
+silhouette = 0.30
+tags = ["dress", "skirt", "folk", "traditional", "nordic", "finnish", "embroidered", "apron", "modest", "vibe:natural", "vibe:cozy"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.65 }, abdomen = { coverage = 0.70 }, back = { coverage = 0.70 }, lower_back = { coverage = 0.65 }, arm = { coverage = 0.70 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
+
 [styles."中式武将甲胄"]
 name = "中式武将甲胄"
 category = "outer_full"

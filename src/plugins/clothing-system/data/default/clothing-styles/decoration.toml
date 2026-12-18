@@ -366,6 +366,102 @@ silhouette = 0
 tags = ["hat", "kanmuri", "court", "heian", "ceremonial", "royal", "crown", "traditional", "accessory", "prop", "vibe:regal"]
 placeable_on = ["face"]
 
+[styles."三叉戟"]
+name = "三叉戟"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 55
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["prop", "weapon", "trident", "spear", "poseidon", "greek", "mythology", "naval", "accessory", "motif:weaponry", "vibe:divine", "culture:greek"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."金刚杵"]
+name = "金刚杵"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 55
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["prop", "weapon", "vajra", "thunderbolt", "ritual", "buddhist", "hindu", "accessory", "motif:religious", "motif:weaponry", "vibe:divine", "culture:indian"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."护耳毛帽"]
+name = "护耳毛帽"
+category = "decoration"
+gender = "unisex"
+materials = ["羊毛", "皮革", "羽绒"]
+serious = 55
+erotic = 3
+transparency = 0
+silhouette = 0
+tags = ["hat", "fur", "winter", "ushanka", "earflap", "russian", "accessory", "prop", "vibe:cozy", "vibe:regal"]
+placeable_on = ["face"]
+
+[styles."教皇三重冕"]
+name = "教皇三重冕"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 80
+erotic = 2
+transparency = 0
+silhouette = 0
+tags = ["crown", "headdress", "tiara", "papal", "triregnum", "religious", "ceremonial", "jewelry", "accessory", "prop", "cross", "vibe:regal", "motif:religious"]
+placeable_on = ["face"]
+
+[styles."枪套腰带"]
+name = "枪套腰带"
+category = "decoration"
+gender = "unisex"
+materials = ["皮革", "金属"]
+serious = 40
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["belt", "holster", "gun", "western", "cowboy", "accessory", "prop", "leather", "vibe:western", "motif:weaponry"]
+placeable_on = ["abdomen"]
+
+[styles."星形警徽"]
+name = "星形警徽"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 60
+erotic = 2
+transparency = 0
+silhouette = 0
+tags = ["badge", "star", "sheriff", "police", "western", "accessory", "jewelry", "vibe:western", "vibe:regal"]
+placeable_on = ["chest"]
+
+[styles."羽冠"]
+name = "羽冠"
+category = "decoration"
+gender = "unisex"
+materials = ["羽绒", "金属"]
+serious = 55
+erotic = 8
+transparency = 0.05
+silhouette = 0
+tags = ["headdress", "feather", "crown", "aztec", "mesoamerican", "tribal", "ceremonial", "accessory", "vibe:tribal", "vibe:regal", "motif:bird"]
+placeable_on = ["face"]
+
+[styles."翡翠项圈"]
+name = "翡翠项圈"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 60
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["necklace", "jewelry", "collar", "jade", "aztec", "mesoamerican", "tribal", "accessory", "vibe:regal", "vibe:divine"]
+placeable_on = ["neck"]
+
 [styles."双鞭"]
 name = "双鞭"
 category = "decoration"

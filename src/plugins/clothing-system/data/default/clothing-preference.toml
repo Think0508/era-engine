@@ -314,6 +314,16 @@ kind = "tag"
 group = "vibe"
 from_tags = ["circus", "clown", "jester", "harlequin", "carnival"]
 
+[axes."vibe:artisan"]
+kind = "tag"
+group = "vibe"
+from_tags = ["artist", "sculptor", "workshop", "painter", "craft", "chisel"]
+
+[axes."motif:horse"]
+kind = "tag"
+group = "motif"
+from_tags = ["horse", "equine", "riding", "equestrian", "cowboy", "rodeo", "hoof", "mane"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -538,6 +548,12 @@ trait = { aesthetics = 0.15, resolve = 0.05, self_esteem = 0.05 }
 
 [derive."vibe:circus"]
 trait = { playfulness = 0.20, flexibility = 0.10, courage = 0.05 }
+
+[derive."vibe:artisan"]
+trait = { aesthetics = 0.15, curiosity = 0.10, self_control = 0.05 }
+
+[derive."motif:horse"]
+trait = { activity = 0.10, courage = 0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

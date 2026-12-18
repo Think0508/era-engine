@@ -128,6 +128,90 @@ silhouette = 0
 tags = ["prop", "umbrella", "parasol", "lace", "gothic", "elegant", "accessory", "vibe:gothic", "vibe:elegant"]
 placeable_on = ["arm"]
 
+[styles."雕刻刀"]
+name = "雕刻刀"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革"]
+serious = 45
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "tool", "chisel", "sculptor", "artist", "workshop", "craft"]
+placeable_on = ["arm"]
+
+[styles."提灯"]
+name = "提灯"
+category = "decoration"
+gender = "unisex"
+materials = ["麻布", "金属"]
+serious = 40
+erotic = 5
+transparency = 0.05
+silhouette = 0
+tags = ["prop", "lantern", "chouchin", "festival", "traditional", "japanese", "accessory", "vibe:festive"]
+placeable_on = ["arm"]
+
+[styles."烟管"]
+name = "烟管"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 45
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["prop", "kiseru", "pipe", "smoking", "traditional", "japanese", "accessory", "vibe:wa"]
+placeable_on = ["arm"]
+
+[styles."勾玉项链"]
+name = "勾玉项链"
+category = "decoration"
+gender = "unisex"
+materials = ["丝绸", "金属"]
+serious = 60
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["necklace", "jewelry", "magatama", "talisman", "traditional", "japanese", "accessory", "vibe:wa", "vibe:divine", "motif:religious"]
+placeable_on = ["neck"]
+
+[styles."羽扇"]
+name = "羽扇"
+category = "decoration"
+gender = "unisex"
+materials = ["羽绒", "金属"]
+serious = 50
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "fan", "feather", "accessory", "traditional", "vibe:elegant"]
+placeable_on = ["arm"]
+
+[styles."钱袋"]
+name = "钱袋"
+category = "decoration"
+gender = "unisex"
+materials = ["麻布", "丝绸", "皮革"]
+serious = 45
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "pouch", "money", "merchant", "market", "accessory"]
+placeable_on = ["abdomen", "arm"]
+
+[styles."镐"]
+name = "镐"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革"]
+serious = 35
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["prop", "pickaxe", "mining", "tool", "weapon", "work", "motif:weaponry", "vibe:rugged"]
+placeable_on = ["arm", "abdomen"]
+
 [styles."云肩"]
 name = "云肩"
 category = "decoration"

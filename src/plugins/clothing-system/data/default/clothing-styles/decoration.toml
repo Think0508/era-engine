@@ -116,6 +116,18 @@ silhouette = 0
 tags = ["jewelry", "necklace", "whimsy", "quirky", "cork"]
 placeable_on = ["neck"]
 
+[styles."猫耳发箍"]
+name = "猫耳发箍"
+category = "decoration"
+gender = "female"
+materials = ["纯棉", "天鹅绒", "皮革"]
+serious = 35
+erotic = 8
+transparency = 0
+silhouette = 0
+tags = ["headband", "cat_ears", "accessory", "cute", "cosplay", "gothic"]
+placeable_on = ["face"]
+
 [styles."草帽"]
 name = "草帽"
 category = "decoration"

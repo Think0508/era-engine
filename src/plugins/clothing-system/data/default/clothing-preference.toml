@@ -169,6 +169,16 @@ kind = "tag"
 group = "vibe"
 from_tags = ["fantasy", "magic", "elf", "fairy", "wizard", "adventurer"]
 
+[axes."vibe:mecha"]
+kind = "tag"
+group = "vibe"
+from_tags = ["pilot", "mecha", "tech", "sci_fi", "android", "bodysuit"]
+
+[axes."motif:cat"]
+kind = "tag"
+group = "motif"
+from_tags = ["cat", "cat_ears", "kitten"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -306,6 +316,12 @@ trait = { playfulness = 0.20, curiosity = 0.15, flexibility = 0.10 }
 
 [derive."vibe:fantasy"]
 trait = { curiosity = 0.15, playfulness = 0.15, aesthetics = 0.10 }
+
+[derive."vibe:mecha"]
+trait = { courage = 0.25, curiosity = 0.15, intelligence = 0.10 }
+
+[derive."motif:cat"]
+trait = { playfulness = 0.15, aesthetics = 0.10, curiosity = 0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

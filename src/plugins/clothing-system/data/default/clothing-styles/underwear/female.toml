@@ -566,6 +566,18 @@ silhouette = 0.45
 tags = ["panties", "pattern", "cute"]
 cover = { groin_front = { coverage = 0.90 }, vulva = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, anus = { coverage = 0.50 } }
 
+[styles."比基尼泳裤"]
+name = "比基尼泳裤"
+category = "underwear_bottom"
+gender = "female"
+materials = ["纯棉", "丝绸", "冰丝", "乳胶"]
+serious = 30
+erotic = 20
+transparency = 0.05
+silhouette = 0.50
+tags = ["swimsuit", "bikini", "sexy"]
+cover = { groin_front = { coverage = 0.85 }, vulva = { coverage = 0.80 }, groin_back = { coverage = 0.50 }, anus = { coverage = 0.20 } }
+
 [styles."衬裙"]
 name = "衬裙"
 category = "underwear_full"

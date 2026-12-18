@@ -70,6 +70,73 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."符纸"]
+name = "符纸"
+category = "decoration"
+gender = "unisex"
+serious = 40
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "talisman", "paper", "taoist", "traditional"]
+placeable_on = ["face", "chest", "abdomen"]
+
+[styles."流苏腰饰"]
+name = "流苏腰饰"
+category = "decoration"
+gender = "female"
+serious = 55
+erotic = 10
+transparency = 0.05
+silhouette = 0
+tags = ["jewelry", "tassel", "waist", "traditional", "hanfu", "vibe:elegant"]
+placeable_on = ["abdomen"]
+
+[styles."铆钉腰带"]
+name = "铆钉腰带"
+category = "decoration"
+gender = "unisex"
+serious = 40
+erotic = 15
+transparency = 0
+silhouette = 0
+tags = ["belt", "studded", "punk", "rock", "street", "leather"]
+placeable_on = ["abdomen"]
+
+[styles."铃铛颈饰"]
+name = "铃铛颈饰"
+category = "decoration"
+gender = "female"
+serious = 50
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["jewelry", "bell", "choker", "cute", "traditional"]
+placeable_on = ["neck"]
+
+[styles."红绳"]
+name = "红绳"
+category = "decoration"
+gender = "unisex"
+materials = ["丝绸"]
+serious = 45
+erotic = 40
+transparency = 0
+silhouette = 0
+tags = ["prop", "rope", "restraint", "traditional", "mystic"]
+placeable_on = ["arm", "abdomen", "thigh"]
+
+[styles."银项圈"]
+name = "银项圈"
+category = "decoration"
+gender = "female"
+serious = 50
+erotic = 8
+transparency = 0
+silhouette = 0
+tags = ["necklace", "jewelry", "silver", "traditional", "ethnic"]
+placeable_on = ["neck"]
+
 [styles."单眼眼罩"]
 name = "单眼眼罩"
 category = "decoration"

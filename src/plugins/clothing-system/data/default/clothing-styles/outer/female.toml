@@ -196,6 +196,42 @@ silhouette = 0.45
 tags = ["dress", "skirt", "gothic", "lolita", "costume"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.80 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
 
+[styles."圣枫学园女子制服"]
+name = "圣枫学园女子制服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 78
+erotic = 8
+transparency = 0.06
+silhouette = 0.30
+tags = ["uniform", "school", "skirt", "blazer", "named_uniform"]
+cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.82 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.82 }, arm = { coverage = 0.35 }, lower_body = { coverage = 0.86 }, lower_back = { coverage = 0.70 }, thigh = { coverage = 0.40 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."榊野学园女子制服"]
+name = "榊野学园女子制服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 80
+erotic = 15
+transparency = 0.05
+silhouette = 0.35
+tags = ["uniform", "school", "skirt", "named_uniform"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.80 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."针织连衣裙"]
+name = "针织连衣裙"
+category = "outer_full"
+gender = "female"
+materials = ["羊毛", "纯棉", "丝绸", "麻布"]
+serious = 58
+erotic = 14
+transparency = 0.08
+silhouette = 0.60
+tags = ["dress", "knit", "sweater", "winter", "casual"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.55 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.60 } }
+
 [styles."城楠学院女子制服"]
 name = "城楠学院女子制服"
 category = "outer_full"

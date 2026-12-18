@@ -28,6 +28,18 @@ silhouette = 0.35
 tags = ["coat", "cardigan"]
 cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.50 }, back = { coverage = 0.40 } }
 
+[styles."炼金术士罩衫"]
+name = "炼金术士罩衫"
+category = "coat"
+gender = "unisex"
+materials = ["纯棉", "麻布", "帆布", "皮革"]
+serious = 48
+erotic = 5
+transparency = 0.05
+silhouette = 0.15
+tags = ["coat", "apron", "alchemist", "workshop", "fantasy", "utility"]
+cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.45 }, nipple = { coverage = 0.40 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.50 }, lower_back = { coverage = 0.30 }, arm = { coverage = 0.30 }, lower_body = { coverage = 0.40 }, thigh = { coverage = 0.15 } }
+
 [styles."割烹着"]
 name = "割烹着"
 category = "coat"

@@ -196,6 +196,54 @@ silhouette = 0.45
 tags = ["dress", "skirt", "gothic", "lolita", "costume"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.80 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
 
+[styles."鬼杀队制服（女）"]
+name = "鬼杀队制服（女）"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "通用聚酯纤维"]
+serious = 70
+erotic = 12
+transparency = 0.0
+silhouette = 0.30
+tags = ["uniform", "martial", "corps", "military", "gakuran", "skirt", "taisho", "japanese"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.90 }, back = { coverage = 0.90 }, arm = { coverage = 0.50 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.40 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.50 } }
+
+[styles."骑士胸甲"]
+name = "骑士胸甲"
+category = "outer_top"
+gender = "female"
+materials = ["皮革", "金属", "纯棉"]
+serious = 70
+erotic = 25
+transparency = 0.0
+silhouette = 0.55
+tags = ["armor", "knight", "cuirass", "uniform", "combat", "military"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.90 }, abdomen = { coverage = 0.40 } }
+
+[styles."驹王学园女子制服"]
+name = "驹王学园女子制服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 78
+erotic = 15
+transparency = 0.05
+silhouette = 0.35
+tags = ["uniform", "school", "skirt", "blazer", "named_uniform"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.80 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.30 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."将官军服"]
+name = "将官军服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "羊毛", "丝绸", "皮革"]
+serious = 72
+erotic = 12
+transparency = 0.05
+silhouette = 0.55
+tags = ["uniform", "military", "officer", "formal", "skirt", "tailored"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.85 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.85 }, lower_back = { coverage = 0.75 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
 [styles."千叶弁展高等学校女子制服"]
 name = "千叶弁展高等学校女子制服"
 category = "outer_full"

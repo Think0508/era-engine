@@ -116,6 +116,65 @@ silhouette = 0
 tags = ["jewelry", "necklace", "whimsy", "quirky", "cork"]
 placeable_on = ["neck"]
 
+[styles."蝴蝶发饰"]
+name = "蝴蝶发饰"
+category = "decoration"
+gender = "female"
+materials = ["金属", "丝绸"]
+serious = 55
+erotic = 8
+transparency = 0.0
+silhouette = 0
+tags = ["hairpin", "butterfly", "jewelry", "accessory", "vibe:elegant"]
+placeable_on = ["face"]
+
+[styles."竹筒"]
+name = "竹筒"
+category = "decoration"
+gender = "unisex"
+serious = 45
+erotic = 8
+transparency = 0.0
+silhouette = 0
+tags = ["prop", "muzzle", "bamboo", "accessory", "protective"]
+placeable_on = ["face"]
+
+[styles."圣纱头巾"]
+name = "圣纱头巾"
+category = "decoration"
+gender = "female"
+materials = ["白纱", "蕾丝", "丝绸"]
+serious = 80
+erotic = 10
+transparency = 0.25
+silhouette = 0
+tags = ["veil", "headpiece", "religious", "ceremonial", "saint", "accessory", "motif:religious"]
+placeable_on = ["face"]
+
+[styles."王冠"]
+name = "王冠"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 70
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["crown", "royal", "regalia", "jewelry", "accessory", "vibe:regal"]
+placeable_on = ["face"]
+
+[styles."吊袜带"]
+name = "吊袜带"
+category = "decoration"
+gender = "female"
+materials = ["蕾丝", "丝绸", "网纱"]
+serious = 25
+erotic = 60
+transparency = 0.10
+silhouette = 0.1
+tags = ["garter", "lingerie", "sexy", "accessory", "theme:bdsm"]
+placeable_on = ["thigh"]
+
 [styles."猫耳发箍"]
 name = "猫耳发箍"
 category = "decoration"

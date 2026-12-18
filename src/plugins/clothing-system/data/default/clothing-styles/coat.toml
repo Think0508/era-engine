@@ -28,6 +28,30 @@ silhouette = 0.35
 tags = ["coat", "cardigan"]
 cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.50 }, back = { coverage = 0.40 } }
 
+[styles."割烹着"]
+name = "割烹着"
+category = "coat"
+gender = "female"
+materials = ["纯棉", "麻布"]
+serious = 58
+erotic = 4
+transparency = 0.0
+silhouette = 0.20
+tags = ["apron", "kappogi", "housework", "homewear", "traditional", "japanese", "work"]
+cover = { upper_body = { coverage = 0.70 }, chest = { coverage = 0.50 }, abdomen = { coverage = 0.90 }, back = { coverage = 0.50 }, arm = { coverage = 0.50 }, lower_body = { coverage = 0.40 }, thigh = { coverage = 0.20 } }
+
+[styles."千早"]
+name = "千早"
+category = "coat"
+gender = "female"
+materials = ["丝绸", "麻布", "纯棉"]
+serious = 80
+erotic = 10
+transparency = 0.10
+silhouette = 0.20
+tags = ["miko", "shrine", "ceremonial", "traditional", "kimono", "uniform"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 } }
+
 [styles."战术背心"]
 name = "战术背心"
 category = "coat"

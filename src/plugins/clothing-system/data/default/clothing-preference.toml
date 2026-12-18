@@ -179,6 +179,16 @@ kind = "tag"
 group = "motif"
 from_tags = ["cat", "cat_ears", "kitten"]
 
+[axes."theme:submission"]
+kind = "tag"
+group = "theme"
+from_tags = ["choker", "blindfold", "restraint", "garter"]
+
+[axes."vibe:maid"]
+kind = "tag"
+group = "vibe"
+from_tags = ["maid"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -322,6 +332,12 @@ trait = { courage = 0.25, curiosity = 0.15, intelligence = 0.10 }
 
 [derive."motif:cat"]
 trait = { playfulness = 0.15, aesthetics = 0.10, curiosity = 0.05 }
+
+[derive."theme:submission"]
+trait = { perversion = 0.10, shame = -0.08, self_esteem = -0.05 }
+
+[derive."vibe:maid"]
+trait = { playfulness = 0.10, self_control = 0.10, aesthetics = 0.10 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

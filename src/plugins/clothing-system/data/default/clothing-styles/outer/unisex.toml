@@ -272,6 +272,18 @@ silhouette = 0.20
 tags = ["robe", "religious", "uniform", "church", "ceremonial", "bishop"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, lower_back = { coverage = 0.85 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.70 } }
 
+[styles."赛亚人战斗服"]
+name = "赛亚人战斗服"
+category = "outer_full"
+gender = "unisex"
+materials = ["冰丝", "通用聚酯纤维", "乳胶", "皮革"]
+serious = 45
+erotic = 25
+transparency = 0.05
+silhouette = 0.75
+tags = ["martial", "combat", "armor", "bodysuit", "sci_fi", "saiyan", "uniform", "tight"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.90 }, nipple = { coverage = 0.85 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, arm = { coverage = 0.50 }, lower_body = { coverage = 0.90 }, lower_back = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 } }
+
 [styles."阔腿裤"]
 name = "阔腿裤"
 category = "outer_bottom"

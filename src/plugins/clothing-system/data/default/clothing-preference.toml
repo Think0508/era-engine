@@ -199,6 +199,11 @@ kind = "tag"
 group = "vibe"
 from_tags = ["gamer", "game", "esports"]
 
+[axes."vibe:divine"]
+kind = "tag"
+group = "vibe"
+from_tags = ["angel", "divine", "deity", "celestial"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -354,6 +359,9 @@ trait = { playfulness = 0.15, self_esteem = 0.10, aesthetics = 0.10 }
 
 [derive."vibe:gamer"]
 trait = { playfulness = 0.15, curiosity = 0.10 }
+
+[derive."vibe:divine"]
+trait = { aesthetics = 0.15, resolve = 0.10, morality = 0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

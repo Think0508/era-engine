@@ -154,6 +154,11 @@ kind = "tag"
 group = "vibe"
 from_tags = ["court", "crown", "royal", "ceremonial", "gown"]
 
+[axes."vibe:noir"]
+kind = "tag"
+group = "vibe"
+from_tags = ["trench", "turtleneck", "sunglasses", "detective", "noir"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -282,6 +287,9 @@ trait = { curiosity = 0.25, intelligence = 0.20, flexibility = 0.10 }
 
 [derive."vibe:regal"]
 trait = { self_esteem = 0.20, aesthetics = 0.15, self_control = 0.10 }
+
+[derive."vibe:noir"]
+trait = { observation = 0.15, resolve = 0.10, self_control = 0.10 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

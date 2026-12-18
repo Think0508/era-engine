@@ -576,6 +576,42 @@ silhouette = 0.30
 tags = ["skirt", "long"]
 cover = { lower_body = { coverage = 0.90 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
 
+[styles."露脐卫衣"]
+name = "露脐卫衣"
+category = "outer_top"
+gender = "female"
+materials = ["纯棉", "麻布", "抓绒"]
+serious = 40
+erotic = 20
+transparency = 0.05
+silhouette = 0.45
+tags = ["shirt", "hoodie", "cropped", "street", "casual", "sport"]
+cover = { upper_body = { coverage = 0.55 }, chest = { coverage = 0.75 }, back = { coverage = 0.45 } }
+
+[styles."短袄"]
+name = "短袄"
+category = "outer_top"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 55
+erotic = 8
+transparency = 0.10
+silhouette = 0.30
+tags = ["shirt", "jacket", "traditional", "hanfu", "padded"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.40 }, back = { coverage = 0.80 } }
+
+[styles."马面裙"]
+name = "马面裙"
+category = "outer_bottom"
+gender = "female"
+materials = ["丝绸", "麻布", "纯棉"]
+serious = 60
+erotic = 8
+transparency = 0.05
+silhouette = 0.30
+tags = ["skirt", "hanfu", "traditional", "pleated"]
+cover = { lower_body = { coverage = 0.95 }, leg = { coverage = 0.60 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, vulva = { coverage = 0.90 }, anus = { coverage = 0.90 } }
+
 [styles."圣芙蕾雅学园女子制服"]
 name = "圣芙蕾雅学园女子制服"
 category = "outer_full"

@@ -70,6 +70,72 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."相机"]
+name = "相机"
+category = "decoration"
+gender = "unisex"
+serious = 50
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "camera", "photography", "accessory"]
+placeable_on = ["neck"]
+
+[styles."针织围巾"]
+name = "针织围巾"
+category = "decoration"
+gender = "unisex"
+serious = 55
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["scarf", "knit", "winter", "accessory", "vibe:cozy"]
+placeable_on = ["neck"]
+
+[styles."披帛"]
+name = "披帛"
+category = "decoration"
+gender = "female"
+serious = 55
+erotic = 10
+transparency = 0.30
+silhouette = 0
+tags = ["prop", "shawl", "traditional", "hanfu", "elegant"]
+placeable_on = ["arm"]
+
+[styles."蒙眼绸带"]
+name = "蒙眼绸带"
+category = "decoration"
+gender = "unisex"
+serious = 50
+erotic = 15
+transparency = 0.05
+silhouette = 0
+tags = ["accessory", "blindfold", "veil", "traditional"]
+placeable_on = ["face"]
+
+[styles."电竞耳机"]
+name = "电竞耳机"
+category = "decoration"
+gender = "unisex"
+serious = 35
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "headphones", "gamer", "street", "tech"]
+placeable_on = ["neck"]
+
+[styles."狐面"]
+name = "狐面"
+category = "decoration"
+gender = "unisex"
+serious = 30
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["mask", "prop", "festival", "kitsune", "traditional"]
+placeable_on = ["face"]
+
 [styles."十字架项链"]
 name = "十字架项链"
 category = "decoration"

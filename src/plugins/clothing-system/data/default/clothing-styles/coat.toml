@@ -28,6 +28,18 @@ silhouette = 0.35
 tags = ["coat", "cardigan"]
 cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.50 }, back = { coverage = 0.40 } }
 
+[styles."短夹克"]
+name = "短夹克"
+category = "coat"
+gender = "unisex"
+materials = ["纯棉", "麻布", "皮革", "牛仔", "帆布"]
+serious = 45
+erotic = 8
+transparency = 0.03
+silhouette = 0.25
+tags = ["jacket", "cropped", "casual", "street", "outerwear"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.55 }, back = { coverage = 0.85 }, arm = { coverage = 0.75 } }
+
 [styles."机车皮夹克"]
 name = "机车皮夹克"
 category = "coat"

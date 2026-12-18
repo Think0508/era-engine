@@ -272,6 +272,18 @@ silhouette = 0.20
 tags = ["robe", "religious", "uniform", "church", "ceremonial", "bishop"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, lower_back = { coverage = 0.85 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.70 } }
 
+[styles."工装背带短裤"]
+name = "工装背带短裤"
+category = "outer_bottom"
+gender = "unisex"
+materials = ["纯棉", "牛仔", "帆布"]
+serious = 55
+erotic = 12
+transparency = 0.05
+silhouette = 0.40
+tags = ["trousers", "overalls", "shorts", "work", "utility", "casual"]
+cover = { upper_body = { coverage = 0.25 }, chest = { coverage = 0.18 }, abdomen = { coverage = 0.60 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.40 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, vulva = { coverage = 0.85 }, anus = { coverage = 0.55 } }
+
 [styles."作务衣"]
 name = "作务衣"
 category = "outer_full"

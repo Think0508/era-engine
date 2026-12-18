@@ -70,6 +70,42 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."忍者护额"]
+name = "忍者护额"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革", "纯棉", "帆布"]
+serious = 60
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["headband", "ninja", "uniform", "martial", "prop", "traditional"]
+placeable_on = ["face"]
+
+[styles."铁扇"]
+name = "铁扇"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 45
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["prop", "fan", "war_fan", "weapon", "ninja", "martial", "traditional"]
+placeable_on = ["arm"]
+
+[styles."斗笠"]
+name = "斗笠"
+category = "decoration"
+gender = "unisex"
+materials = ["麻布", "纯棉"]
+serious = 55
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["hat", "straw", "traditional", "travel", "accessory", "prop"]
+placeable_on = ["face"]
+
 [styles."机车头盔"]
 name = "机车头盔"
 category = "decoration"

@@ -1,5 +1,17 @@
 # 通用内衣样式（owner: clothing-system）
 
+[styles."网衣"]
+name = "网衣"
+category = "underwear_top"
+gender = "unisex"
+materials = ["网纱"]
+serious = 45
+erotic = 30
+transparency = 0.60
+silhouette = 0.15
+tags = ["mesh", "undershirt", "ninja", "armor", "sexy"]
+cover = { upper_body = { coverage = 0.30 }, chest = { coverage = 0.35 }, nipple = { coverage = 0.25 }, abdomen = { coverage = 0.30 }, back = { coverage = 0.25 } }
+
 [styles."内裤"]
 name = "内裤"
 category = "underwear_bottom"

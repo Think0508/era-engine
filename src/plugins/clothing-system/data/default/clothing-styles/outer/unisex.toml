@@ -296,6 +296,18 @@ silhouette = 0.25
 tags = ["vest", "hunter", "outdoor", "adventurer", "work"]
 cover = { upper_body = { coverage = 0.55 }, chest = { coverage = 0.65 }, abdomen = { coverage = 0.35 } }
 
+[styles."忍具马甲"]
+name = "忍具马甲"
+category = "outer_top"
+gender = "unisex"
+materials = ["纯棉", "帆布", "皮革", "通用聚酯纤维"]
+serious = 70
+erotic = 5
+transparency = 0.05
+silhouette = 0.25
+tags = ["vest", "uniform", "ninja", "martial", "tactical", "pockets"]
+cover = { upper_body = { coverage = 0.70 }, chest = { coverage = 0.55 }, abdomen = { coverage = 0.60 } }
+
 [styles."厨师服"]
 name = "厨师服"
 category = "outer_top"

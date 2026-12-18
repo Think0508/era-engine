@@ -196,6 +196,42 @@ silhouette = 0.45
 tags = ["dress", "skirt", "gothic", "lolita", "costume"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.80 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
 
+[styles."无袖旗袍上衣"]
+name = "无袖旗袍上衣"
+category = "outer_top"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 55
+erotic = 25
+transparency = 0.06
+silhouette = 0.45
+tags = ["shirt", "cheongsam", "traditional", "chinese", "sleeveless"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.65 }, back = { coverage = 0.50 }, arm = { coverage = 0.10 } }
+
+[styles."无袖高领上衣"]
+name = "无袖高领上衣"
+category = "outer_top"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "冰丝"]
+serious = 50
+erotic = 28
+transparency = 0.05
+silhouette = 0.55
+tags = ["shirt", "sleeveless", "high_neck", "casual", "crop"]
+cover = { upper_body = { coverage = 0.75 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.60 }, abdomen = { coverage = 0.25 }, back = { coverage = 0.50 }, arm = { coverage = 0.05 } }
+
+[styles."网眼衫"]
+name = "网眼衫"
+category = "outer_top"
+gender = "female"
+materials = ["网纱"]
+serious = 25
+erotic = 55
+transparency = 0.70
+silhouette = 0.25
+tags = ["shirt", "fishnet", "sheer", "sexy", "street"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.90 }, nipple = { coverage = 0.80 }, back = { coverage = 0.80 } }
+
 [styles."高领毛衣"]
 name = "高领毛衣"
 category = "outer_top"

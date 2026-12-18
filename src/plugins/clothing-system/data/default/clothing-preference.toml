@@ -139,6 +139,11 @@ kind = "tag"
 group = "vibe"
 from_tags = ["ojou", "noble", "luxury", "rich"]
 
+[axes."motif:weaponry"]
+kind = "tag"
+group = "motif"
+from_tags = ["archery", "armor", "utility", "weapon", "ninja", "quiver"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -258,6 +263,9 @@ trait = { aesthetics = 0.15, playfulness = 0.05 }
 
 [derive."vibe:ojou"]
 trait = { family_background = 0.15, self_esteem = 0.15, aesthetics = 0.10 }
+
+[derive."motif:weaponry"]
+trait = { activity = 0.10, courage = 0.10, resolve = 0.10 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

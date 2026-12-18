@@ -566,6 +566,18 @@ silhouette = 0.45
 tags = ["panties", "pattern", "cute"]
 cover = { groin_front = { coverage = 0.90 }, vulva = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, anus = { coverage = 0.50 } }
 
+[styles."肌襦袢"]
+name = "肌襦袢"
+category = "underwear_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 55
+erotic = 12
+transparency = 0.10
+silhouette = 0.25
+tags = ["undergarment", "kimono", "traditional", "slip"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.65 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.70 }, lower_body = { coverage = 0.50 }, groin_front = { coverage = 0.55 }, groin_back = { coverage = 0.45 }, vulva = { coverage = 0.40 }, anus = { coverage = 0.20 } }
+
 [styles."比基尼泳裤"]
 name = "比基尼泳裤"
 category = "underwear_bottom"

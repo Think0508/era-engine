@@ -70,6 +70,72 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."神乐铃"]
+name = "神乐铃"
+category = "decoration"
+gender = "unisex"
+serious = 70
+erotic = 8
+transparency = 0
+silhouette = 0
+tags = ["prop", "bell", "ritual", "shrine", "miko", "traditional"]
+placeable_on = ["arm"]
+
+[styles."忍者面罩"]
+name = "忍者面罩"
+category = "decoration"
+gender = "unisex"
+serious = 45
+erotic = 8
+transparency = 0
+silhouette = 0
+tags = ["mask", "ninja", "prop", "stealth", "traditional", "costume"]
+placeable_on = ["face"]
+
+[styles."裁缝皮尺"]
+name = "裁缝皮尺"
+category = "decoration"
+gender = "unisex"
+serious = 50
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "tailor", "sewing", "work", "accessory"]
+placeable_on = ["neck"]
+
+[styles."绷带"]
+name = "绷带"
+category = "decoration"
+gender = "unisex"
+serious = 55
+erotic = 5
+transparency = 0.10
+silhouette = 0
+tags = ["prop", "bandage", "medical", "injury"]
+placeable_on = ["arm", "thigh", "abdomen", "chest"]
+
+[styles."腿环"]
+name = "腿环"
+category = "decoration"
+gender = "unisex"
+serious = 35
+erotic = 30
+transparency = 0
+silhouette = 0
+tags = ["jewelry", "thigh", "accessory"]
+placeable_on = ["thigh"]
+
+[styles."沙漠围巾"]
+name = "沙漠围巾"
+category = "decoration"
+gender = "unisex"
+serious = 40
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["scarf", "desert", "travel", "ethnic", "wrap"]
+placeable_on = ["neck"]
+
 [styles."符纸"]
 name = "符纸"
 category = "decoration"

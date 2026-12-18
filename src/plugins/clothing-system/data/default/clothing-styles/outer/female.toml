@@ -268,6 +268,66 @@ silhouette = 0.45
 tags = ["maid", "uniform", "dress", "gothic", "lolita", "costume", "naval", "backless", "frilly"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.65 }, back = { coverage = 0.30 }, lower_back = { coverage = 0.35 }, arm = { coverage = 0.25 }, neck = { coverage = 0.15 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.50 } }
 
+[styles."夜警制服"]
+name = "夜警制服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "帆布", "皮革", "通用聚酯纤维"]
+serious = 70
+erotic = 10
+transparency = 0.03
+silhouette = 0.35
+tags = ["uniform", "security", "night_watch", "tactical", "military", "jacket", "shorts", "belt", "vibe:military", "vibe:noir", "theme:uniform", "motif:underworld"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.70 }, lower_back = { coverage = 0.70 }, arm = { coverage = 0.35 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.40 }, leg = { coverage = 0.30 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 } }
+
+[styles."曲裾深衣"]
+name = "曲裾深衣"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "麻布", "纯棉"]
+serious = 68
+erotic = 15
+transparency = 0.08
+silhouette = 0.40
+tags = ["dress", "skirt", "hanfu", "traditional", "wrapped", "layered", "vibe:elegant"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.75 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.78 }, anus = { coverage = 0.68 } }
+
+[styles."亚马逊战裙"]
+name = "亚马逊战裙"
+category = "outer_full"
+gender = "female"
+materials = ["皮革", "金属", "麻布", "丝绸"]
+serious = 55
+erotic = 28
+transparency = 0.05
+silhouette = 0.55
+tags = ["armor", "warrior", "amazon", "greek", "combat", "skirt", "dress", "martial", "costume", "vibe:martial"]
+cover = { upper_body = { coverage = 0.75 }, chest = { coverage = 0.70 }, abdomen = { coverage = 0.50 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.85 } }
+
+[styles."战女神纱丽"]
+name = "战女神纱丽"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "轻纱", "雪纺", "金属"]
+serious = 60
+erotic = 25
+transparency = 0.15
+silhouette = 0.55
+tags = ["dress", "sari", "indian", "goddess", "warrior", "divine", "costume", "martial", "motif:religious"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, abdomen = { coverage = 0.40 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.30 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.85 } }
+
+[styles."骑马长裙"]
+name = "骑马长裙"
+category = "outer_bottom"
+gender = "female"
+materials = ["纯棉", "羊毛", "丝绸"]
+serious = 62
+erotic = 18
+transparency = 0.08
+silhouette = 0.40
+tags = ["skirt", "riding", "equestrian", "long", "formal", "vibe:elegant"]
+cover = { lower_body = { coverage = 0.90 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 } }
+
 [styles."狩猎女神装"]
 name = "狩猎女神装"
 category = "outer_full"

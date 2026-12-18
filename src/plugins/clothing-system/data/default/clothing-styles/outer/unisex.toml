@@ -272,6 +272,30 @@ silhouette = 0.20
 tags = ["robe", "religious", "uniform", "church", "ceremonial", "bishop"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, lower_back = { coverage = 0.85 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.70 } }
 
+[styles."库尔塔"]
+name = "库尔塔"
+category = "outer_top"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸", "雪纺"]
+serious = 52
+erotic = 8
+transparency = 0.08
+silhouette = 0.30
+tags = ["shirt", "kurta", "tunic", "indian", "traditional", "casual"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.78 }, abdomen = { coverage = 0.55 }, arm = { coverage = 0.60 } }
+
+[styles."法官袍"]
+name = "法官袍"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸", "天鹅绒"]
+serious = 92
+erotic = 3
+transparency = 0.03
+silhouette = 0.25
+tags = ["robe", "judge", "court", "legal", "formal", "uniform", "ceremonial"]
+cover = { upper_body = { coverage = 0.92 }, chest = { coverage = 0.85 }, abdomen = { coverage = 0.85 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.60 }, groin_front = { coverage = 0.60 }, groin_back = { coverage = 0.50 }, arm = { coverage = 0.70 } }
+
 [styles."连帽和服"]
 name = "连帽和服"
 category = "outer_full"

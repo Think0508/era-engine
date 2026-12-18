@@ -419,6 +419,16 @@ kind = "tag"
 group = "culture"
 from_tags = ["middle_eastern", "persian", "arabian", "desert", "veil"]
 
+[axes."motif:footwear"]
+kind = "tag"
+group = "motif"
+from_tags = ["shoes", "heels", "boots"]
+
+[axes."motif:taoist"]
+kind = "tag"
+group = "motif"
+from_tags = ["taoist", "xian", "immortal", "talisman"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -706,6 +716,12 @@ trait = { aesthetics = 0.10, curiosity = 0.05 }
 
 [derive."culture:middle_eastern"]
 trait = { aesthetics = 0.10, curiosity = 0.05 }
+
+[derive."motif:footwear"]
+trait = { aesthetics = 0.08, perversion = 0.05 }
+
+[derive."motif:taoist"]
+trait = { resolve = 0.05, curiosity = 0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

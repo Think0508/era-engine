@@ -196,6 +196,18 @@ silhouette = 0.45
 tags = ["dress", "skirt", "gothic", "lolita", "costume"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.80 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
 
+[styles."奥黛"]
+name = "奥黛"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "雪纺", "麻布", "纯棉"]
+serious = 65
+erotic = 18
+transparency = 0.10
+silhouette = 0.35
+tags = ["dress", "skirt", "traditional", "vietnamese", "ao_dai", "long", "trousers"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.75 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.80 }, arm = { coverage = 0.70 }, neck = { coverage = 0.60 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.75 }, leg = { coverage = 0.60 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
+
 [styles."常盘台中学女子制服"]
 name = "常盘台中学女子制服"
 category = "outer_full"

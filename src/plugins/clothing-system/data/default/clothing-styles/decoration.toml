@@ -70,6 +70,18 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."贝雷帽"]
+name = "贝雷帽"
+category = "decoration"
+gender = "unisex"
+materials = ["羊毛", "纯棉", "皮革"]
+serious = 50
+erotic = 8
+transparency = 0
+silhouette = 0
+tags = ["hat", "beret", "accessory", "prop", "french", "cute", "vibe:cute"]
+placeable_on = ["face"]
+
 [styles."蝴蝶结发饰"]
 name = "蝴蝶结发饰"
 category = "decoration"

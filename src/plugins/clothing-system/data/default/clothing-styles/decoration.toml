@@ -70,6 +70,30 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."学院领带"]
+name = "学院领带"
+category = "decoration"
+gender = "unisex"
+materials = ["丝绸", "羊毛", "纯棉"]
+serious = 62
+erotic = 4
+transparency = 0
+silhouette = 0
+tags = ["necktie", "uniform", "school", "house", "wizard", "formal"]
+placeable_on = ["neck"]
+
+[styles."学院围巾"]
+name = "学院围巾"
+category = "decoration"
+gender = "unisex"
+materials = ["羊毛", "纯棉", "抓绒"]
+serious = 58
+erotic = 2
+transparency = 0
+silhouette = 0
+tags = ["scarf", "knit", "uniform", "school", "house", "wizard", "winter"]
+placeable_on = ["neck"]
+
 [styles."萝卜耳环"]
 name = "萝卜耳环"
 category = "decoration"

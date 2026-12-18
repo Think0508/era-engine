@@ -196,6 +196,18 @@ silhouette = 0.45
 tags = ["dress", "skirt", "gothic", "lolita", "costume"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.80 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
 
+[styles."体操服"]
+name = "体操服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "冰丝", "通用聚酯纤维"]
+serious = 55
+erotic = 15
+transparency = 0.06
+silhouette = 0.35
+tags = ["uniform", "school", "sport", "gym", "shorts", "jersey"]
+cover = { upper_body = { coverage = 0.75 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.50 }, back = { coverage = 0.70 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.65 } }
+
 [styles."访问着"]
 name = "访问着"
 category = "outer_full"

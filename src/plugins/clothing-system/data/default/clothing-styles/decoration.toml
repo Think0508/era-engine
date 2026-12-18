@@ -70,6 +70,18 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."发簪"]
+name = "发簪"
+category = "decoration"
+gender = "female"
+materials = ["金属", "丝绸"]
+serious = 55
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["hairpin", "jewelry", "accessory", "traditional", "hanfu"]
+placeable_on = ["face"]
+
 [styles."迷你礼帽"]
 name = "迷你礼帽"
 category = "decoration"

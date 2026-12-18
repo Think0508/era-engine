@@ -394,6 +394,21 @@ kind = "tag"
 group = "vibe"
 from_tags = ["otaku", "anime", "gamer", "neet"]
 
+[axes."theme:inebriation"]
+kind = "tag"
+group = "theme"
+from_tags = ["sake", "drink", "gourd", "wine"]
+
+[axes."vibe:modest"]
+kind = "tag"
+group = "vibe"
+from_tags = ["modest", "puritan", "veil"]
+
+[axes."vibe:lucha"]
+kind = "tag"
+group = "vibe"
+from_tags = ["lucha", "wrestling", "mask"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -666,6 +681,15 @@ trait = { aesthetics = 0.10, curiosity = 0.05 }
 
 [derive."vibe:otaku"]
 trait = { playfulness = 0.15, curiosity = 0.10, flexibility = 0.05 }
+
+[derive."theme:inebriation"]
+trait = { playfulness = 0.10, self_control = -0.10 }
+
+[derive."vibe:modest"]
+trait = { shame = 0.10, morality = 0.05 }
+
+[derive."vibe:lucha"]
+trait = { activity = 0.10, playfulness = 0.10, courage = 0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

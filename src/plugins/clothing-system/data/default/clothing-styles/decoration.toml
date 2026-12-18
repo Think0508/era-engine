@@ -366,6 +366,89 @@ silhouette = 0
 tags = ["hat", "kanmuri", "court", "heian", "ceremonial", "royal", "crown", "traditional", "accessory", "prop", "vibe:regal"]
 placeable_on = ["face"]
 
+[styles."天冠"]
+name = "天冠"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "丝绸"]
+serious = 70
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["crown", "headpiece", "divine", "buddhist", "ceremonial", "traditional", "accessory", "prop", "vibe:divine", "vibe:regal", "motif:religious"]
+placeable_on = ["face"]
+
+[styles."头巾"]
+name = "头巾"
+category = "decoration"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 55
+erotic = 5
+transparency = 0.05
+silhouette = 0
+tags = ["headscarf", "kerchief", "bandana", "peasant", "work", "traditional", "accessory", "vibe:natural", "vibe:cozy"]
+placeable_on = ["face"]
+
+[styles."拳击手套"]
+name = "拳击手套"
+category = "decoration"
+gender = "unisex"
+materials = ["皮革", "纯棉"]
+serious = 40
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "gloves", "boxing", "sport", "martial", "accessory"]
+placeable_on = ["arm"]
+
+[styles."航海望远镜"]
+name = "航海望远镜"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革"]
+serious = 55
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["prop", "telescope", "spyglass", "navigator", "nautical", "pirate", "adventure", "accessory", "motif:naval", "vibe:explorer"]
+placeable_on = ["arm"]
+
+[styles."摔角冠军腰带"]
+name = "摔角冠军腰带"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革"]
+serious = 25
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["belt", "championship", "wrestling", "lucha", "accessory", "prop", "vibe:regal"]
+placeable_on = ["abdomen"]
+
+[styles."舞姬面纱"]
+name = "舞姬面纱"
+category = "decoration"
+gender = "female"
+materials = ["网纱", "丝绸", "轻纱"]
+serious = 20
+erotic = 45
+transparency = 0.60
+silhouette = 0
+tags = ["veil", "dance", "sheer", "exotic", "accessory", "vibe:sultry", "vibe:theatrical"]
+placeable_on = ["face"]
+
+[styles."猎弓"]
+name = "猎弓"
+category = "decoration"
+gender = "unisex"
+serious = 40
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["prop", "bow", "archery", "hunter", "weapon", "motif:weaponry", "vibe:natural"]
+placeable_on = ["back"]
+
 [styles."璎珞"]
 name = "璎珞"
 category = "decoration"

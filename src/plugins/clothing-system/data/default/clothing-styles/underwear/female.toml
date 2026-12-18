@@ -566,6 +566,18 @@ silhouette = 0.45
 tags = ["panties", "pattern", "cute"]
 cover = { groin_front = { coverage = 0.90 }, vulva = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, anus = { coverage = 0.50 } }
 
+[styles."诃子"]
+name = "诃子"
+category = "underwear_top"
+gender = "female"
+materials = ["丝绸", "纯棉", "麻布"]
+serious = 50
+erotic = 25
+transparency = 0.10
+silhouette = 0.55
+tags = ["bra", "traditional", "hanfu", "tang", "chinese", "underwear"]
+cover = { chest = { coverage = 0.85 }, nipple = { coverage = 0.60 } }
+
 [styles."女童背心"]
 name = "女童背心"
 category = "underwear_top"

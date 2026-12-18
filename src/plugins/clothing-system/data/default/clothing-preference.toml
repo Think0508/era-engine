@@ -209,6 +209,11 @@ kind = "tag"
 group = "motif"
 from_tags = ["marine", "naval", "sailor", "anchor", "nautical"]
 
+[axes."theme:dominance"]
+kind = "tag"
+group = "theme"
+from_tags = ["dominatrix", "whip", "corset"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -370,6 +375,9 @@ trait = { aesthetics = 0.15, resolve = 0.10, morality = 0.05 }
 
 [derive."motif:naval"]
 trait = { resolve = 0.10, justice = 0.10, aesthetics = 0.05 }
+
+[derive."theme:dominance"]
+trait = { perversion = 0.10, self_esteem = 0.08, shame = -0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

@@ -40,6 +40,18 @@ silhouette = 0.15
 tags = ["coat", "apron", "alchemist", "workshop", "fantasy", "utility"]
 cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.45 }, nipple = { coverage = 0.40 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.50 }, lower_back = { coverage = 0.30 }, arm = { coverage = 0.30 }, lower_body = { coverage = 0.40 }, thigh = { coverage = 0.15 } }
 
+[styles."军礼服披肩"]
+name = "军礼服披肩"
+category = "coat"
+gender = "female"
+materials = ["羊毛", "丝绸", "通用聚酯纤维"]
+serious = 80
+erotic = 10
+transparency = 0.05
+silhouette = 0.30
+tags = ["cape", "capelet", "military", "formal", "ceremonial", "uniform", "naval"]
+cover = { upper_body = { coverage = 0.70 }, chest = { coverage = 0.50 }, back = { coverage = 0.65 }, neck = { coverage = 0.20 } }
+
 [styles."割烹着"]
 name = "割烹着"
 category = "coat"

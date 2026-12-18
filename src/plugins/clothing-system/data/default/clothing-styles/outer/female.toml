@@ -196,6 +196,18 @@ silhouette = 0.45
 tags = ["dress", "skirt", "gothic", "lolita", "costume"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.80 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
 
+[styles."霍格沃茨女子校服"]
+name = "霍格沃茨女子校服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "羊毛", "丝绸"]
+serious = 82
+erotic = 8
+transparency = 0.05
+silhouette = 0.30
+tags = ["uniform", "school", "skirt", "robe", "named_uniform", "wizard"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.85 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.90 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.45 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 } }
+
 [styles."体操服"]
 name = "体操服"
 category = "outer_full"

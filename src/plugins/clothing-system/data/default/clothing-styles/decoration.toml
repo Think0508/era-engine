@@ -70,6 +70,28 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."萝卜耳环"]
+name = "萝卜耳环"
+category = "decoration"
+gender = "female"
+serious = 35
+erotic = 2
+transparency = 0
+silhouette = 0
+tags = ["jewelry", "earring", "whimsy", "quirky", "radish"]
+placeable_on = ["face"]
+
+[styles."黄油啤酒塞项链"]
+name = "黄油啤酒塞项链"
+category = "decoration"
+gender = "female"
+serious = 30
+erotic = 2
+transparency = 0
+silhouette = 0
+tags = ["jewelry", "necklace", "whimsy", "quirky", "cork"]
+placeable_on = ["neck"]
+
 [styles."发簪"]
 name = "发簪"
 category = "decoration"

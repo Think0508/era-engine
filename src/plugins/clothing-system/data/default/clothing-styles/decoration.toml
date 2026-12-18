@@ -116,6 +116,101 @@ silhouette = 0
 tags = ["jewelry", "necklace", "whimsy", "quirky", "cork"]
 placeable_on = ["neck"]
 
+[styles."高脚酒杯"]
+name = "高脚酒杯"
+category = "decoration"
+gender = "unisex"
+serious = 45
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "wine", "glass", "drink", "elegant", "vibe:elegant"]
+placeable_on = ["arm"]
+
+[styles."大绶带"]
+name = "大绶带"
+category = "decoration"
+gender = "unisex"
+materials = ["丝绸", "羊毛"]
+serious = 75
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["sash", "military", "ceremonial", "uniform", "formal", "accessory", "motif:naval"]
+placeable_on = ["chest", "abdomen"]
+
+[styles."和伞"]
+name = "和伞"
+category = "decoration"
+gender = "unisex"
+materials = ["麻布", "丝绸", "金属"]
+serious = 55
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "umbrella", "parasol", "wagasa", "traditional", "japanese", "accessory"]
+placeable_on = ["arm"]
+
+[styles."香囊"]
+name = "香囊"
+category = "decoration"
+gender = "female"
+materials = ["丝绸", "麻布"]
+serious = 55
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["prop", "incense", "sachet", "traditional", "accessory", "vibe:elegant"]
+placeable_on = ["neck", "abdomen"]
+
+[styles."束缚绳"]
+name = "束缚绳"
+category = "decoration"
+gender = "unisex"
+materials = ["麻布", "纯棉"]
+serious = 20
+erotic = 65
+transparency = 0
+silhouette = 0
+tags = ["prop", "rope", "restraint", "shibari", "bondage", "bdsm", "accessory"]
+placeable_on = ["arm", "chest", "abdomen", "thigh"]
+
+[styles."铃铛脚链"]
+name = "铃铛脚链"
+category = "decoration"
+gender = "female"
+materials = ["金属"]
+serious = 45
+erotic = 20
+transparency = 0
+silhouette = 0
+tags = ["jewelry", "bell", "anklet", "accessory", "vibe:cute"]
+placeable_on = ["ankle"]
+
+[styles."御币"]
+name = "御币"
+category = "decoration"
+gender = "unisex"
+materials = ["丝绸", "纯棉"]
+serious = 70
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "ritual", "shrine", "miko", "traditional", "motif:religious"]
+placeable_on = ["arm"]
+
+[styles."礼装绶带"]
+name = "礼装绶带"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "丝绸"]
+serious = 75
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["accessory", "aiguillette", "military", "formal", "ceremonial", "uniform", "officer", "naval"]
+placeable_on = ["arm", "chest"]
+
 [styles."海军双角帽"]
 name = "海军双角帽"
 category = "decoration"

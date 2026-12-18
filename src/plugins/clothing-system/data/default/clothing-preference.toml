@@ -219,6 +219,16 @@ kind = "tag"
 group = "theme"
 from_tags = ["uniform"]
 
+[axes."theme:petplay"]
+kind = "tag"
+group = "theme"
+from_tags = ["collar", "leash", "pet", "ears", "tail"]
+
+[axes."motif:bell"]
+kind = "tag"
+group = "motif"
+from_tags = ["bell", "chime"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -386,6 +396,12 @@ trait = { perversion = 0.10, self_esteem = 0.08, shame = -0.05 }
 
 [derive."theme:uniform"]
 trait = { resolve = 0.08, self_control = 0.08, justice = 0.05 }
+
+[derive."theme:petplay"]
+trait = { perversion = 0.10, playfulness = 0.08, shame = -0.05 }
+
+[derive."motif:bell"]
+trait = { playfulness = 0.10, aesthetics = 0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

@@ -116,6 +116,41 @@ silhouette = 0
 tags = ["jewelry", "necklace", "whimsy", "quirky", "cork"]
 placeable_on = ["neck"]
 
+[styles."耳钉"]
+name = "耳钉"
+category = "decoration"
+gender = "female"
+materials = ["金属"]
+serious = 55
+erotic = 12
+transparency = 0
+silhouette = 0
+tags = ["earring", "jewelry", "accessory", "piercing"]
+placeable_on = ["face"]
+
+[styles."星星发夹"]
+name = "星星发夹"
+category = "decoration"
+gender = "female"
+materials = ["金属"]
+serious = 50
+erotic = 8
+transparency = 0
+silhouette = 0
+tags = ["hairpin", "star", "accessory", "cute", "vibe:cute"]
+placeable_on = ["face"]
+
+[styles."女仆头饰"]
+name = "女仆头饰"
+category = "decoration"
+gender = "female"
+serious = 55
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["headpiece", "maid", "uniform", "lace", "accessory", "vibe:cute"]
+placeable_on = ["face"]
+
 [styles."发簪"]
 name = "发簪"
 category = "decoration"

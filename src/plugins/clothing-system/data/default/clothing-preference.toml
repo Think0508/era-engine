@@ -364,6 +364,21 @@ kind = "tag"
 group = "motif"
 from_tags = ["mirror", "reflection"]
 
+[axes."vibe:oni"]
+kind = "tag"
+group = "vibe"
+from_tags = ["oni", "youkai", "demon", "horns"]
+
+[axes."motif:underworld"]
+kind = "tag"
+group = "motif"
+from_tags = ["underworld", "nether", "death", "soul", "grave", "shinigami"]
+
+[axes."motif:dragon"]
+kind = "tag"
+group = "motif"
+from_tags = ["dragon"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -618,6 +633,15 @@ trait = { justice = 0.15, resolve = 0.15, morality = 0.10 }
 
 [derive."motif:mirror"]
 trait = { aesthetics = 0.10, curiosity = 0.05 }
+
+[derive."vibe:oni"]
+trait = { perversion = 0.05, activity = 0.05, courage = 0.05 }
+
+[derive."motif:underworld"]
+trait = { curiosity = 0.05, resolve = 0.05 }
+
+[derive."motif:dragon"]
+trait = { courage = 0.05, activity = 0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

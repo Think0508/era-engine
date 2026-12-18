@@ -366,6 +366,53 @@ silhouette = 0
 tags = ["hat", "kanmuri", "court", "heian", "ceremonial", "royal", "crown", "traditional", "accessory", "prop", "vibe:regal"]
 placeable_on = ["face"]
 
+[styles."火绳枪"]
+name = "火绳枪"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革"]
+serious = 45
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "gun", "matchlock", "weapon", "historical", "motif:weaponry"]
+placeable_on = ["arm"]
+
+[styles."鬼角"]
+name = "鬼角"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革"]
+serious = 20
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["horns", "oni", "youkai", "headpiece", "costume", "prop", "vibe:oni"]
+placeable_on = ["face"]
+
+[styles."和弓"]
+name = "和弓"
+category = "decoration"
+gender = "unisex"
+serious = 60
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "bow", "archery", "weapon", "martial", "traditional", "japanese", "motif:weaponry"]
+placeable_on = ["arm", "back"]
+
+[styles."战姬头纱"]
+name = "战姬头纱"
+category = "decoration"
+gender = "female"
+materials = ["金属", "白纱", "丝绸"]
+serious = 52
+erotic = 10
+transparency = 0.10
+silhouette = 0
+tags = ["headpiece", "veil", "crown", "warrior", "divine", "accessory", "prop", "vibe:regal", "motif:celestial"]
+placeable_on = ["face"]
+
 [styles."黑键"]
 name = "黑键"
 category = "decoration"

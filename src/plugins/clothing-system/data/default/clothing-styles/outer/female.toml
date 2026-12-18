@@ -268,6 +268,66 @@ silhouette = 0.45
 tags = ["maid", "uniform", "dress", "gothic", "lolita", "costume", "naval", "backless", "frilly"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.65 }, back = { coverage = 0.30 }, lower_back = { coverage = 0.35 }, arm = { coverage = 0.25 }, neck = { coverage = 0.15 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.50 } }
 
+[styles."新选组队服"]
+name = "新选组队服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "羊毛"]
+serious = 72
+erotic = 5
+transparency = 0.03
+silhouette = 0.25
+tags = ["uniform", "shinsengumi", "bakumatsu", "samurai", "haori", "hakama", "named_uniform", "martial", "japanese"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.70 }, abdomen = { coverage = 0.80 }, lower_body = { coverage = 0.90 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 }, thigh = { coverage = 0.60 }, back = { coverage = 0.75 }, arm = { coverage = 0.55 } }
+
+[styles."源氏大将装束"]
+name = "源氏大将装束"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "麻布", "皮革"]
+serious = 58
+erotic = 32
+transparency = 0.08
+silhouette = 0.58
+tags = ["kimono", "martial", "warrior", "heian", "uniform", "armor", "dress", "skirt", "sexy", "vibe:wa", "vibe:military", "motif:weaponry"]
+cover = { upper_body = { coverage = 0.75 }, chest = { coverage = 0.55 }, nipple = { coverage = 0.50 }, abdomen = { coverage = 0.60 }, back = { coverage = 0.50 }, arm = { coverage = 0.40 }, lower_body = { coverage = 0.75 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.60 }, groin_back = { coverage = 0.50 } }
+
+[styles."弓马武者装束"]
+name = "弓马武者装束"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "麻布", "皮革"]
+serious = 62
+erotic = 20
+transparency = 0.08
+silhouette = 0.45
+tags = ["kimono", "martial", "archery", "warrior", "heian", "uniform", "dress", "skirt", "vibe:wa", "motif:weaponry"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.75 }, abdomen = { coverage = 0.70 }, back = { coverage = 0.70 }, arm = { coverage = 0.35 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.30 }, groin_front = { coverage = 0.65 }, groin_back = { coverage = 0.55 } }
+
+[styles."金星女神装"]
+name = "金星女神装"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "雪纺", "轻纱", "蕾丝"]
+serious = 40
+erotic = 45
+transparency = 0.15
+silhouette = 0.65
+tags = ["dress", "goddess", "divine", "mesopotamian", "celestial", "sexy", "costume", "stage", "vibe:divine", "vibe:regal", "vibe:sultry", "motif:celestial", "jewelry"]
+cover = { upper_body = { coverage = 0.55 }, chest = { coverage = 0.60 }, nipple = { coverage = 0.55 }, abdomen = { coverage = 0.45 }, back = { coverage = 0.20 }, lower_back = { coverage = 0.30 }, arm = { coverage = 0.10 }, lower_body = { coverage = 0.50 }, thigh = { coverage = 0.15 }, groin_front = { coverage = 0.60 }, groin_back = { coverage = 0.40 } }
+
+[styles."冥界女神礼服"]
+name = "冥界女神礼服"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "天鹅绒", "蕾丝", "网纱"]
+serious = 50
+erotic = 35
+transparency = 0.10
+silhouette = 0.55
+tags = ["dress", "gown", "gothic", "underworld", "death", "goddess", "divine", "mesopotamian", "regal", "cage", "vibe:gothic", "vibe:regal", "vibe:divine", "vibe:ethereal", "motif:underworld"]
+cover = { upper_body = { coverage = 0.70 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.65 }, abdomen = { coverage = 0.60 }, back = { coverage = 0.45 }, lower_back = { coverage = 0.40 }, arm = { coverage = 0.15 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.65 }, groin_back = { coverage = 0.50 } }
+
 [styles."三咲高等学校女子制服"]
 name = "三咲高等学校女子制服"
 category = "outer_full"

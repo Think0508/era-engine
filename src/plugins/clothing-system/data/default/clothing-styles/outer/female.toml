@@ -268,6 +268,30 @@ silhouette = 0.45
 tags = ["maid", "uniform", "dress", "gothic", "lolita", "costume", "naval", "backless", "frilly"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.65 }, back = { coverage = 0.30 }, lower_back = { coverage = 0.35 }, arm = { coverage = 0.25 }, neck = { coverage = 0.15 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.50 } }
 
+[styles."魔法使连衣裙"]
+name = "魔法使连衣裙"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 55
+erotic = 12
+transparency = 0.08
+silhouette = 0.35
+tags = ["dress", "skirt", "witch", "magic", "fantasy", "apron", "practical"]
+cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.75 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.85 }, arm = { coverage = 0.40 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.45 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.50 } }
+
+[styles."茶会礼服"]
+name = "茶会礼服"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "雪纺", "蕾丝", "纯棉"]
+serious = 60
+erotic = 12
+transparency = 0.18
+silhouette = 0.45
+tags = ["dress", "gown", "tea_gown", "victorian", "elegant", "homewear", "vibe:elegant", "vibe:gothic", "vibe:regal"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.85 }, abdomen = { coverage = 0.90 }, back = { coverage = 0.90 }, lower_back = { coverage = 0.90 }, neck = { coverage = 0.20 }, arm = { coverage = 0.45 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.60 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.72 }, anus = { coverage = 0.55 } }
+
 [styles."水手领连衣裙"]
 name = "水手领连衣裙"
 category = "outer_full"

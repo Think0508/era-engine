@@ -239,6 +239,16 @@ kind = "tag"
 group = "vibe"
 from_tags = ["cowboy", "western", "rodeo", "denim"]
 
+[axes."vibe:childish"]
+kind = "tag"
+group = "vibe"
+from_tags = ["childish"]
+
+[axes."culture:chinese"]
+kind = "tag"
+group = "culture"
+from_tags = ["cheongsam", "hanfu"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -418,6 +428,12 @@ trait = { courage = 0.15, playfulness = 0.10, flexibility = 0.10 }
 
 [derive."vibe:western"]
 trait = { activity = 0.10, courage = 0.10, playfulness = 0.05 }
+
+[derive."vibe:childish"]
+trait = { playfulness = 0.15, curiosity = 0.10, self_control = -0.05 }
+
+[derive."culture:chinese"]
+trait = { aesthetics = 0.10, curiosity = 0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

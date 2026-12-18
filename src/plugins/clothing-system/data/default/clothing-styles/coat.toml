@@ -28,6 +28,42 @@ silhouette = 0.35
 tags = ["coat", "cardigan"]
 cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.50 }, back = { coverage = 0.40 } }
 
+[styles."机车皮夹克"]
+name = "机车皮夹克"
+category = "coat"
+gender = "unisex"
+materials = ["皮革"]
+serious = 50
+erotic = 20
+transparency = 0.05
+silhouette = 0.45
+tags = ["coat", "jacket", "leather", "biker", "street"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.50 }, back = { coverage = 0.70 }, arm = { coverage = 0.80 }, abdomen = { coverage = 0.20 } }
+
+[styles."睡袍"]
+name = "睡袍"
+category = "coat"
+gender = "unisex"
+materials = ["丝绸", "纯棉", "天鹅绒", "雪纺"]
+serious = 35
+erotic = 22
+transparency = 0.18
+silhouette = 0.35
+tags = ["robe", "sleepwear", "loungewear", "homewear"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.70 }, abdomen = { coverage = 0.70 }, lower_body = { coverage = 0.60 }, thigh = { coverage = 0.30 } }
+
+[styles."园艺围裙"]
+name = "园艺围裙"
+category = "coat"
+gender = "unisex"
+materials = ["纯棉", "麻布", "帆布"]
+serious = 55
+erotic = 8
+transparency = 0.05
+silhouette = 0.15
+tags = ["apron", "homewear", "garden", "cooking", "work"]
+cover = { upper_body = { coverage = 0.55 }, chest = { coverage = 0.45 }, abdomen = { coverage = 0.85 }, lower_body = { coverage = 0.45 }, thigh = { coverage = 0.20 } }
+
 [styles."军装外套"]
 name = "军装外套"
 category = "coat"

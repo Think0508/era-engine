@@ -82,6 +82,40 @@ tags = ["prop", "bag", "school", "childish"]
 default_layer = 85
 placeable_on = ["back"]
 
+[styles."吉他包"]
+name = "吉他包"
+category = "decoration"
+gender = "unisex"
+serious = 40
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["prop", "instrument", "guitar", "music", "bag"]
+default_layer = 85
+placeable_on = ["back"]
+
+[styles."长手套"]
+name = "长手套"
+category = "decoration"
+gender = "female"
+serious = 60
+erotic = 18
+transparency = 0.05
+silhouette = 0
+tags = ["gloves", "jewelry", "formal", "evening"]
+placeable_on = ["arm"]
+
+[styles."皮质颈环"]
+name = "皮质颈环"
+category = "decoration"
+gender = "unisex"
+serious = 30
+erotic = 35
+transparency = 0
+silhouette = 0
+tags = ["choker", "jewelry", "gothic", "leather", "sexy"]
+placeable_on = ["neck"]
+
 [styles."眼镜"]
 name = "眼镜"
 category = "decoration"

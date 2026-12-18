@@ -54,6 +54,11 @@ kind = "tag"
 group = "vibe"
 from_tags = ["street", "jersey", "sport"]
 
+[axes."vibe:cozy"]
+kind = "tag"
+group = "vibe"
+from_tags = ["hoodie", "knit", "cardigan", "sleepwear", "loungewear"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -122,6 +127,9 @@ trait = { activity = 0.20, courage = 0.20, justice = 0.15, resolve = 0.15 }
 
 [derive."vibe:street"]
 trait = { aesthetics = 0.15, playfulness = 0.20, flexibility = 0.20 }
+
+[derive."vibe:cozy"]
+trait = { playfulness = 0.10, flexibility = 0.10, activity = -0.10 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

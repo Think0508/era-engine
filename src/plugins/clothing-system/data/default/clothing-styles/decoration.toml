@@ -366,6 +366,42 @@ silhouette = 0
 tags = ["hat", "kanmuri", "court", "heian", "ceremonial", "royal", "crown", "traditional", "accessory", "prop", "vibe:regal"]
 placeable_on = ["face"]
 
+[styles."飞刀"]
+name = "飞刀"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 35
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "weapon", "knife", "throwing", "dagger", "accessory", "motif:weaponry"]
+placeable_on = ["arm", "abdomen", "thigh"]
+
+[styles."天使羽翼"]
+name = "天使羽翼"
+category = "decoration"
+gender = "unisex"
+materials = ["羽绒", "白纱"]
+serious = 55
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["prop", "wings", "angel", "feather", "accessory", "costume", "motif:celestial"]
+placeable_on = ["back"]
+
+[styles."辐射标志徽章"]
+name = "辐射标志徽章"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "通用聚酯纤维"]
+serious = 45
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["badge", "emblem", "radiation", "symbol", "hazard", "tech", "robot", "prop", "vibe:mecha"]
+placeable_on = ["chest", "arm", "abdomen"]
+
 [styles."和服腰带"]
 name = "和服腰带"
 category = "decoration"

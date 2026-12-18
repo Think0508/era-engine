@@ -1,6 +1,17 @@
 # 女性袜类样式（owner: clothing-system）
 # 袜类当前为占位简化：不写 cover，不参与部位暴露；正经/色情值仍参与着装汇总。
 
+[styles."开裆连裤袜"]
+name = "开裆连裤袜"
+category = "socks"
+gender = "female"
+materials = ["冰丝", "网纱", "蕾丝", "天鹅绒"]
+serious = 15
+erotic = 70
+transparency = 0.45
+silhouette = 0.55
+tags = ["socks", "stockings", "pantyhose", "open", "sexy"]
+
 [styles."吊带袜"]
 name = "吊带袜"
 category = "socks"

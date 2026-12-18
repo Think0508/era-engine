@@ -196,6 +196,30 @@ silhouette = 0.45
 tags = ["dress", "skirt", "gothic", "lolita", "costume"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.80 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
 
+[styles."驾驶服"]
+name = "驾驶服"
+category = "outer_full"
+gender = "female"
+materials = ["冰丝", "通用聚酯纤维", "乳胶", "皮革"]
+serious = 58
+erotic = 32
+transparency = 0.06
+silhouette = 0.75
+tags = ["uniform", "pilot", "mecha", "combat", "tight", "tech", "bodysuit", "sci_fi"]
+cover = { upper_body = { coverage = 0.95 }, chest = { coverage = 0.90 }, nipple = { coverage = 0.85 }, abdomen = { coverage = 0.95 }, back = { coverage = 0.95 }, arm = { coverage = 0.65 }, lower_body = { coverage = 0.95 }, thigh = { coverage = 0.85 }, leg = { coverage = 0.80 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 } }
+
+[styles."水明艺术大学附属高等学校女子制服"]
+name = "水明艺术大学附属高等学校女子制服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 78
+erotic = 12
+transparency = 0.05
+silhouette = 0.30
+tags = ["uniform", "school", "skirt", "vest", "named_uniform"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.80 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
 [styles."丰之崎学园女子制服"]
 name = "丰之崎学园女子制服"
 category = "outer_full"

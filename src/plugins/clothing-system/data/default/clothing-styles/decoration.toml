@@ -116,6 +116,42 @@ silhouette = 0
 tags = ["jewelry", "necklace", "whimsy", "quirky", "cork"]
 placeable_on = ["neck"]
 
+[styles."草帽"]
+name = "草帽"
+category = "decoration"
+gender = "unisex"
+materials = ["麻布"]
+serious = 55
+erotic = 3
+transparency = 0.05
+silhouette = 0
+tags = ["hat", "straw", "summer", "accessory", "prop", "vibe:cute"]
+placeable_on = ["face"]
+
+[styles."军帽"]
+name = "军帽"
+category = "decoration"
+gender = "unisex"
+materials = ["羊毛", "通用聚酯纤维", "皮革"]
+serious = 75
+erotic = 3
+transparency = 0
+silhouette = 0
+tags = ["hat", "military", "uniform", "officer", "accessory", "prop"]
+placeable_on = ["face"]
+
+[styles."马鞭"]
+name = "马鞭"
+category = "decoration"
+gender = "unisex"
+materials = ["皮革", "金属"]
+serious = 20
+erotic = 60
+transparency = 0
+silhouette = 0
+tags = ["prop", "whip", "riding", "bdsm", "dominatrix", "accessory"]
+placeable_on = ["arm"]
+
 [styles."耳钉"]
 name = "耳钉"
 category = "decoration"

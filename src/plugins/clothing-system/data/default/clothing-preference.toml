@@ -429,6 +429,31 @@ kind = "tag"
 group = "motif"
 from_tags = ["taoist", "xian", "immortal", "talisman"]
 
+[axes."vibe:office"]
+kind = "tag"
+group = "vibe"
+from_tags = ["office", "suit", "business", "blazer"]
+
+[axes."theme:mourning"]
+kind = "tag"
+group = "theme"
+from_tags = ["mourning", "funeral"]
+
+[axes."culture:norse"]
+kind = "tag"
+group = "culture"
+from_tags = ["norse", "viking", "valkyrie", "rune"]
+
+[axes."vibe:dancer"]
+kind = "tag"
+group = "vibe"
+from_tags = ["dancer", "dance", "veil"]
+
+[axes."vibe:alter"]
+kind = "tag"
+group = "vibe"
+from_tags = ["dark", "avenger", "alter"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -722,6 +747,21 @@ trait = { aesthetics = 0.08, perversion = 0.05 }
 
 [derive."motif:taoist"]
 trait = { resolve = 0.05, curiosity = 0.05 }
+
+[derive."vibe:office"]
+trait = { self_control = 0.10, intelligence = 0.05, self_esteem = 0.05 }
+
+[derive."theme:mourning"]
+trait = { resolve = 0.05, aesthetics = 0.05 }
+
+[derive."culture:norse"]
+trait = { resolve = 0.05, courage = 0.05 }
+
+[derive."vibe:dancer"]
+trait = { playfulness = 0.10, aesthetics = 0.10, activity = 0.05 }
+
+[derive."vibe:alter"]
+trait = { perversion = 0.05, self_esteem = 0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

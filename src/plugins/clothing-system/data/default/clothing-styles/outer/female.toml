@@ -268,6 +268,102 @@ silhouette = 0.45
 tags = ["maid", "uniform", "dress", "gothic", "lolita", "costume", "naval", "backless", "frilly"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.65 }, back = { coverage = 0.30 }, lower_back = { coverage = 0.35 }, arm = { coverage = 0.25 }, neck = { coverage = 0.15 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.50 } }
 
+[styles."抑止战衣"]
+name = "抑止战衣"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "皮革", "通用聚酯纤维"]
+serious = 55
+erotic = 12
+transparency = 0.05
+silhouette = 0.45
+tags = ["dress", "skirt", "combat", "uniform", "kimono", "japanese", "alter", "dark", "martial", "counter_force", "vibe:martial", "vibe:military", "theme:uniform", "motif:weaponry"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.70 }, back = { coverage = 0.50 }, lower_back = { coverage = 0.40 }, arm = { coverage = 0.35 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.50 }, leg = { coverage = 0.30 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.60 }, vulva = { coverage = 0.40 }, anus = { coverage = 0.20 } }
+
+[styles."骑士礼裙"]
+name = "骑士礼裙"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "麻布", "羊毛", "皮革", "金属"]
+serious = 78
+erotic = 8
+transparency = 0.03
+silhouette = 0.45
+tags = ["dress", "gown", "knight", "armor", "royal", "ceremonial", "uniform", "holy", "vibe:regal", "vibe:military", "motif:weaponry"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.75 }, abdomen = { coverage = 0.70 }, back = { coverage = 0.60 }, lower_back = { coverage = 0.50 }, arm = { coverage = 0.40 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.65 }, leg = { coverage = 0.50 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.50 }, anus = { coverage = 0.30 } }
+
+[styles."宇宙警察制服"]
+name = "宇宙警察制服"
+category = "outer_full"
+gender = "female"
+materials = ["通用聚酯纤维", "冰丝", "皮革"]
+serious = 72
+erotic = 30
+transparency = 0.05
+silhouette = 0.72
+tags = ["uniform", "police", "military", "bodysuit", "tight", "sci_fi", "celestial", "star", "fantasy"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.92 }, abdomen = { coverage = 0.90 }, back = { coverage = 0.90 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.55 }, groin_front = { coverage = 0.95 }, groin_back = { coverage = 0.90 } }
+
+[styles."丧服"]
+name = "丧服"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "蕾丝", "天鹅绒", "麻布"]
+serious = 82
+erotic = 18
+transparency = 0.08
+silhouette = 0.45
+tags = ["dress", "gown", "mourning", "widow", "gothic", "formal", "victorian", "funeral", "veil"]
+cover = { upper_body = { coverage = 0.95 }, chest = { coverage = 0.95 }, abdomen = { coverage = 0.90 }, back = { coverage = 0.90 }, lower_body = { coverage = 0.95 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.60 }, arm = { coverage = 0.60 } }
+
+[styles."歌舞伎衣装"]
+name = "歌舞伎衣装"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "麻布", "纯棉", "天鹅绒"]
+serious = 58
+erotic = 14
+transparency = 0.05
+silhouette = 0.32
+tags = ["kimono", "kabuki", "theatrical", "stage", "costume", "japanese", "traditional", "performer", "layered"]
+cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.72 }, back = { coverage = 0.68 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.92 }, lower_back = { coverage = 0.70 }, thigh = { coverage = 0.38 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."上古巫女装束"]
+name = "上古巫女装束"
+category = "outer_full"
+gender = "female"
+materials = ["麻布", "纯棉", "丝绸"]
+serious = 68
+erotic = 10
+transparency = 0.08
+silhouette = 0.30
+tags = ["miko", "shaman", "ancient", "ritual", "robe", "traditional", "japanese", "historical"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.75 }, abdomen = { coverage = 0.55 }, back = { coverage = 0.70 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.30 }, groin_front = { coverage = 0.78 }, groin_back = { coverage = 0.78 }, vulva = { coverage = 0.68 }, anus = { coverage = 0.52 } }
+
+[styles."战乙女铠甲"]
+name = "战乙女铠甲"
+category = "outer_full"
+gender = "female"
+materials = ["金属", "皮革", "羊毛", "麻布", "丝绸"]
+serious = 70
+erotic = 25
+transparency = 0.05
+silhouette = 0.55
+tags = ["armor", "warrior", "valkyrie", "norse", "divine", "celestial", "feather", "combat", "dress", "skirt", "martial", "costume", "motif:weaponry", "vibe:divine", "vibe:military"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.60 }, back = { coverage = 0.45 }, lower_back = { coverage = 0.40 }, arm = { coverage = 0.35 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.40 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
+
+[styles."七重纱舞裙"]
+name = "七重纱舞裙"
+category = "outer_full"
+gender = "female"
+materials = ["轻纱", "丝纱", "网纱", "雪纺", "丝绸"]
+serious = 30
+erotic = 55
+transparency = 0.45
+silhouette = 0.60
+tags = ["dress", "skirt", "dancer", "veil", "belly_dance", "sheer", "layered", "sexy", "stage", "costume", "exotic", "middle_eastern", "vibe:sultry", "vibe:theatrical"]
+cover = { upper_body = { coverage = 0.55 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.45 }, abdomen = { coverage = 0.15 }, back = { coverage = 0.30 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.65 }, vulva = { coverage = 0.50 }, anus = { coverage = 0.35 } }
+
 [styles."夜警制服"]
 name = "夜警制服"
 category = "outer_full"

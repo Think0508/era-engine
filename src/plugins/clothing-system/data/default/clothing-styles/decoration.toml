@@ -366,6 +366,65 @@ silhouette = 0
 tags = ["hat", "kanmuri", "court", "heian", "ceremonial", "royal", "crown", "traditional", "accessory", "prop", "vibe:regal"]
 placeable_on = ["face"]
 
+[styles."长围巾"]
+name = "长围巾"
+category = "decoration"
+gender = "unisex"
+materials = ["纯棉", "丝绸", "羊毛", "雪纺", "抓绒"]
+serious = 50
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["scarf", "long", "wrap", "accessory", "winter", "street"]
+placeable_on = ["neck"]
+
+[styles."光剑"]
+name = "光剑"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "通用聚酯纤维"]
+serious = 45
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "sword", "weapon", "beam", "sci_fi", "tech", "accessory", "motif:weaponry", "vibe:mecha"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."暗黑光剑"]
+name = "暗黑光剑"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "通用聚酯纤维"]
+serious = 40
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "sword", "weapon", "beam", "sci_fi", "tech", "accessory", "dark", "motif:weaponry", "vibe:mecha"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."骑士盾"]
+name = "骑士盾"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革"]
+serious = 55
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "shield", "armor", "knight", "heraldry", "guardian", "motif:weaponry", "vibe:guardian"]
+placeable_on = ["arm", "back"]
+
+[styles."竹刀"]
+name = "竹刀"
+category = "decoration"
+gender = "unisex"
+serious = 55
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "sword", "shinai", "bamboo", "kendo", "training", "martial", "motif:weaponry", "vibe:martial"]
+placeable_on = ["arm", "abdomen"]
+
 [styles."象耳发箍"]
 name = "象耳发箍"
 category = "decoration"

@@ -70,6 +70,83 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."领结"]
+name = "领结"
+category = "decoration"
+gender = "unisex"
+serious = 55
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["necktie", "bow", "formal", "accessory", "vibe:elegant"]
+placeable_on = ["neck"]
+
+[styles."兽牙项链"]
+name = "兽牙项链"
+category = "decoration"
+gender = "unisex"
+serious = 40
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["necklace", "jewelry", "bone", "tooth", "tribal", "ethnic"]
+placeable_on = ["neck"]
+
+[styles."贝壳项链"]
+name = "贝壳项链"
+category = "decoration"
+gender = "unisex"
+serious = 45
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["necklace", "jewelry", "shell", "beach", "ethnic", "tribal"]
+placeable_on = ["neck"]
+
+[styles."护腕"]
+name = "护腕"
+category = "decoration"
+gender = "unisex"
+serious = 40
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["accessory", "armor", "bracer", "martial", "work", "leather"]
+placeable_on = ["arm"]
+
+[styles."DJ 耳机"]
+name = "DJ 耳机"
+category = "decoration"
+gender = "unisex"
+serious = 30
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "headphones", "dj", "music", "tech"]
+placeable_on = ["neck"]
+
+[styles."宽檐帽"]
+name = "宽檐帽"
+category = "decoration"
+gender = "unisex"
+serious = 55
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["hat", "accessory", "prop", "desert", "travel", "cowboy"]
+placeable_on = ["face"]
+
+[styles."尖顶宽檐帽"]
+name = "尖顶宽檐帽"
+category = "decoration"
+gender = "unisex"
+serious = 50
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["hat", "accessory", "prop", "witch", "mystic", "gothic"]
+placeable_on = ["face"]
+
 [styles."神乐铃"]
 name = "神乐铃"
 category = "decoration"

@@ -196,6 +196,78 @@ silhouette = 0.45
 tags = ["dress", "skirt", "gothic", "lolita", "costume"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.80 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
 
+[styles."荷叶边衬衫"]
+name = "荷叶边衬衫"
+category = "outer_top"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "雪纺"]
+serious = 62
+erotic = 12
+transparency = 0.12
+silhouette = 0.35
+tags = ["shirt", "blouse", "frill", "ruffle", "formal", "victorian"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 } }
+
+[styles."礼服短裤"]
+name = "礼服短裤"
+category = "outer_bottom"
+gender = "female"
+materials = ["纯棉", "丝绸", "羊毛"]
+serious = 55
+erotic = 25
+transparency = 0.05
+silhouette = 0.50
+tags = ["shorts", "formal", "tailored"]
+cover = { lower_body = { coverage = 0.75 }, thigh = { coverage = 0.30 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.60 } }
+
+[styles."束腰连衣裙"]
+name = "束腰连衣裙"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "丝绸", "天鹅绒", "蕾丝"]
+serious = 62
+erotic = 30
+transparency = 0.08
+silhouette = 0.60
+tags = ["dress", "skirt", "corset", "formal", "victorian"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.75 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.60 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 } }
+
+[styles."护士服"]
+name = "护士服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "通用聚酯纤维"]
+serious = 70
+erotic = 20
+transparency = 0.08
+silhouette = 0.35
+tags = ["nurse", "uniform", "medical", "dress", "skirt", "work"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.75 }, abdomen = { coverage = 0.50 }, back = { coverage = 0.60 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.45 }, leg = { coverage = 0.15 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.85 }, anus = { coverage = 0.70 } }
+
+[styles."鱼尾裙"]
+name = "鱼尾裙"
+category = "outer_bottom"
+gender = "female"
+materials = ["丝绸", "雪纺", "蕾丝", "天鹅绒", "麻布"]
+serious = 55
+erotic = 40
+transparency = 0.08
+silhouette = 0.75
+tags = ["skirt", "long", "formal", "tight", "evening"]
+cover = { lower_body = { coverage = 0.90 }, thigh = { coverage = 0.85 }, leg = { coverage = 0.70 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.60 } }
+
+[styles."萨满长袍"]
+name = "萨满长袍"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 70
+erotic = 8
+transparency = 0.10
+silhouette = 0.25
+tags = ["robe", "traditional", "shaman", "ceremonial", "tribal", "mystic", "dress"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.60 }, nipple = { coverage = 0.50 }, abdomen = { coverage = 0.70 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.60 }, groin_back = { coverage = 0.60 }, back = { coverage = 0.80 }, vulva = { coverage = 0.50 }, anus = { coverage = 0.40 } }
+
 [styles."猫耳连帽卫衣"]
 name = "猫耳连帽卫衣"
 category = "outer_top"

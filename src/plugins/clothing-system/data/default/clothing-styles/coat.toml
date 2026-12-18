@@ -28,6 +28,42 @@ silhouette = 0.35
 tags = ["coat", "cardigan"]
 cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.50 }, back = { coverage = 0.40 } }
 
+[styles."燕尾礼服"]
+name = "燕尾礼服"
+category = "coat"
+gender = "unisex"
+materials = ["纯棉", "羊毛", "丝绸", "天鹅绒"]
+serious = 72
+erotic = 10
+transparency = 0.05
+silhouette = 0.40
+tags = ["coat", "tailcoat", "formal", "stage", "jacket", "victorian"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.70 }, back = { coverage = 0.80 }, arm = { coverage = 0.70 } }
+
+[styles."燕尾服"]
+name = "燕尾服"
+category = "coat"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸", "羊毛", "皮革"]
+serious = 72
+erotic = 12
+transparency = 0.03
+silhouette = 0.55
+tags = ["coat", "tailcoat", "formal", "uniform", "evening", "jacket"]
+cover = { upper_body = { coverage = 0.70 }, chest = { coverage = 0.55 }, nipple = { coverage = 0.30 }, abdomen = { coverage = 0.20 }, back = { coverage = 0.70 }, lower_back = { coverage = 0.40 }, lower_body = { coverage = 0.15 }, groin_back = { coverage = 0.25 }, arm = { coverage = 0.60 } }
+
+[styles."羽毛披肩"]
+name = "羽毛披肩"
+category = "coat"
+gender = "unisex"
+materials = ["羽绒", "麻布", "皮革", "纯棉"]
+serious = 45
+erotic = 10
+transparency = 0.08
+silhouette = 0.20
+tags = ["shawl", "feather", "tribal", "traditional", "ceremonial", "wrap"]
+cover = { upper_body = { coverage = 0.50 }, chest = { coverage = 0.30 }, back = { coverage = 0.65 }, arm = { coverage = 0.35 } }
+
 [styles."半缠"]
 name = "半缠"
 category = "coat"

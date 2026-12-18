@@ -84,6 +84,21 @@ kind = "tag"
 group = "vibe"
 from_tags = ["punk", "rock", "studded", "leather", "street"]
 
+[axes."vibe:tribal"]
+kind = "tag"
+group = "vibe"
+from_tags = ["tribal", "ethnic", "feather", "desert"]
+
+[axes."vibe:military"]
+kind = "tag"
+group = "vibe"
+from_tags = ["military", "combat", "knight"]
+
+[axes."vibe:medical"]
+kind = "tag"
+group = "vibe"
+from_tags = ["medical", "nurse", "labcoat"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -170,6 +185,15 @@ trait = { intelligence = 0.20, curiosity = 0.15, self_control = 0.10 }
 
 [derive."vibe:punk"]
 trait = { playfulness = 0.20, courage = 0.15, flexibility = 0.10 }
+
+[derive."vibe:tribal"]
+trait = { aesthetics = 0.20, curiosity = 0.10, self_esteem = 0.10 }
+
+[derive."vibe:military"]
+trait = { resolve = 0.20, justice = 0.15, self_control = 0.15 }
+
+[derive."vibe:medical"]
+trait = { intelligence = 0.15, morality = 0.10, self_control = 0.10 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

@@ -260,6 +260,30 @@ silhouette = 0.25
 tags = ["martial", "uniform", "sport", "traditional", "kyudo", "hakama"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.85 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.75 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.90 }, lower_back = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 } }
 
+[styles."厨师服"]
+name = "厨师服"
+category = "outer_top"
+gender = "unisex"
+materials = ["纯棉", "麻布", "通用聚酯纤维"]
+serious = 72
+erotic = 4
+transparency = 0.05
+silhouette = 0.30
+tags = ["shirt", "chef", "uniform", "work", "cooking", "double_breasted"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.78 }, abdomen = { coverage = 0.40 }, back = { coverage = 0.75 }, arm = { coverage = 0.80 } }
+
+[styles."冲浪服"]
+name = "冲浪服"
+category = "outer_full"
+gender = "unisex"
+materials = ["冰丝", "乳胶", "通用聚酯纤维"]
+serious = 40
+erotic = 8
+transparency = 0.05
+silhouette = 0.75
+tags = ["swimsuit", "surf", "sport", "tight", "water", "diving"]
+cover = { upper_body = { coverage = 0.95 }, chest = { coverage = 0.95 }, nipple = { coverage = 0.90 }, abdomen = { coverage = 0.90 }, back = { coverage = 0.90 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.60 }, groin_front = { coverage = 0.95 }, groin_back = { coverage = 0.95 }, vulva = { coverage = 0.90 }, anus = { coverage = 0.85 } }
+
 [styles."武士服"]
 name = "武士服"
 category = "outer_full"

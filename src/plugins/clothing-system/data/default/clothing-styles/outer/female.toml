@@ -208,8 +208,8 @@ silhouette = 0.40
 tags = ["maid", "uniform", "dress", "apron", "costume", "cute"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.78 }, nipple = { coverage = 0.78 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
 
-[styles."秀知院学園女子制服"]
-name = "秀知院学園女子制服"
+[styles."秀知院学园女子制服"]
+name = "秀知院学园女子制服"
 category = "outer_full"
 gender = "female"
 materials = ["纯棉", "麻布", "丝绸", "羊毛"]
@@ -672,8 +672,8 @@ silhouette = 0.45
 tags = ["riding", "equestrian", "uniform", "sport", "formal", "trousers"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.75 }, back = { coverage = 0.85 }, arm = { coverage = 0.75 }, abdomen = { coverage = 0.80 }, lower_body = { coverage = 0.95 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.78 }, anus = { coverage = 0.60 } }
 
-[styles."月之森女子学園女子制服"]
-name = "月之森女子学園女子制服"
+[styles."月之森女子学园女子制服"]
+name = "月之森女子学园女子制服"
 category = "outer_full"
 gender = "female"
 materials = ["纯棉", "麻布", "丝绸", "羊毛"]
@@ -684,8 +684,8 @@ silhouette = 0.35
 tags = ["uniform", "school", "skirt", "blazer", "named_uniform"]
 cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.82 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, arm = { coverage = 0.55 }, lower_body = { coverage = 0.88 }, lower_back = { coverage = 0.78 }, thigh = { coverage = 0.55 }, groin_front = { coverage = 0.82 }, groin_back = { coverage = 0.82 }, vulva = { coverage = 0.72 }, anus = { coverage = 0.60 } }
 
-[styles."羽丘女子学園女子制服"]
-name = "羽丘女子学園女子制服"
+[styles."羽丘女子学园女子制服"]
+name = "羽丘女子学园女子制服"
 category = "outer_full"
 gender = "female"
 materials = ["纯棉", "麻布", "丝绸", "羊毛"]

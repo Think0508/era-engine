@@ -59,6 +59,16 @@ kind = "tag"
 group = "vibe"
 from_tags = ["hoodie", "knit", "cardigan", "sleepwear", "loungewear"]
 
+[axes."vibe:idol"]
+kind = "tag"
+group = "vibe"
+from_tags = ["idol", "stage", "frilly"]
+
+[axes."vibe:wa"]
+kind = "tag"
+group = "vibe"
+from_tags = ["kimono", "miko", "shrine", "yukata", "haori"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -130,6 +140,12 @@ trait = { aesthetics = 0.15, playfulness = 0.20, flexibility = 0.20 }
 
 [derive."vibe:cozy"]
 trait = { playfulness = 0.10, flexibility = 0.10, activity = -0.10 }
+
+[derive."vibe:idol"]
+trait = { charm = 0.15, playfulness = 0.15, self_esteem = 0.10 }
+
+[derive."vibe:wa"]
+trait = { aesthetics = 0.20, resolve = 0.10, flexibility = 0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

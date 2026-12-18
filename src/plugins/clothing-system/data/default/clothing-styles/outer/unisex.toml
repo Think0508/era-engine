@@ -260,6 +260,18 @@ silhouette = 0.25
 tags = ["martial", "uniform", "sport", "traditional", "kyudo", "hakama"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.85 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.75 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.90 }, lower_back = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 } }
 
+[styles."紧身连体衣"]
+name = "紧身连体衣"
+category = "outer_full"
+gender = "unisex"
+materials = ["冰丝", "通用聚酯纤维", "乳胶", "皮革", "网纱"]
+serious = 35
+erotic = 32
+transparency = 0.08
+silhouette = 0.82
+tags = ["bodysuit", "tight", "leotard", "sport", "costume"]
+cover = { upper_body = { coverage = 0.95 }, chest = { coverage = 0.95 }, nipple = { coverage = 0.90 }, abdomen = { coverage = 0.95 }, back = { coverage = 0.95 }, lower_body = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.80 }, thigh = { coverage = 0.25 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 } }
+
 [styles."运动短裤"]
 name = "运动短裤"
 category = "outer_bottom"

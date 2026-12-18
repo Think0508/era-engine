@@ -70,6 +70,17 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."十字架项链"]
+name = "十字架项链"
+category = "decoration"
+gender = "unisex"
+serious = 60
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["necklace", "jewelry", "religious", "cross"]
+placeable_on = ["neck"]
+
 [styles."小学生双肩书包"]
 name = "小学生双肩书包"
 category = "decoration"

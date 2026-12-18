@@ -28,6 +28,18 @@ silhouette = 0.35
 tags = ["coat", "cardigan"]
 cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.50 }, back = { coverage = 0.40 } }
 
+[styles."海军大衣"]
+name = "海军大衣"
+category = "coat"
+gender = "unisex"
+materials = ["纯棉", "羊毛", "通用聚酯纤维"]
+serious = 74
+erotic = 4
+transparency = 0.10
+silhouette = 0.30
+tags = ["coat", "military", "marine", "uniform", "formal", "long"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.60 }, abdomen = { coverage = 0.50 }, back = { coverage = 0.90 }, lower_back = { coverage = 0.60 }, arm = { coverage = 0.70 }, lower_body = { coverage = 0.60 }, thigh = { coverage = 0.30 } }
+
 [styles."阵羽织"]
 name = "阵羽织"
 category = "coat"

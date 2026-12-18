@@ -70,6 +70,18 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."迷你礼帽"]
+name = "迷你礼帽"
+category = "decoration"
+gender = "female"
+materials = ["羊毛", "天鹅绒", "丝绸"]
+serious = 40
+erotic = 8
+transparency = 0
+silhouette = 0
+tags = ["hat", "accessory", "prop", "gothic", "vintage", "cute", "vibe:gothic"]
+placeable_on = ["face"]
+
 [styles."运动发带"]
 name = "运动发带"
 category = "decoration"

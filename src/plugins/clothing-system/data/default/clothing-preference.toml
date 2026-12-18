@@ -149,6 +149,11 @@ kind = "tag"
 group = "vibe"
 from_tags = ["workshop", "mechanic", "tech", "utility", "goggles"]
 
+[axes."vibe:regal"]
+kind = "tag"
+group = "vibe"
+from_tags = ["court", "crown", "royal", "ceremonial", "gown"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -274,6 +279,9 @@ trait = { activity = 0.10, courage = 0.10, resolve = 0.10 }
 
 [derive."vibe:gearhead"]
 trait = { curiosity = 0.25, intelligence = 0.20, flexibility = 0.10 }
+
+[derive."vibe:regal"]
+trait = { self_esteem = 0.20, aesthetics = 0.15, self_control = 0.10 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

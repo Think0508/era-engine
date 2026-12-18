@@ -196,6 +196,78 @@ silhouette = 0.45
 tags = ["dress", "skirt", "gothic", "lolita", "costume"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.80 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
 
+[styles."海军制服"]
+name = "海军制服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 80
+erotic = 5
+transparency = 0
+silhouette = 0.30
+tags = ["uniform", "military", "marine", "skirt", "blazer", "formal"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.90 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.90 }, lower_back = { coverage = 0.70 }, arm = { coverage = 0.70 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.30 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.60 } }
+
+[styles."兽皮裹胸"]
+name = "兽皮裹胸"
+category = "outer_top"
+gender = "female"
+materials = ["皮革", "麻布", "纯棉", "丝绸"]
+serious = 40
+erotic = 30
+transparency = 0.05
+silhouette = 0.35
+tags = ["tribal", "warrior", "bandeau", "pelt", "fur", "martial"]
+cover = { upper_body = { coverage = 0.35 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, back = { coverage = 0.25 }, abdomen = { coverage = 0.10 } }
+
+[styles."兽皮短裙"]
+name = "兽皮短裙"
+category = "outer_bottom"
+gender = "female"
+materials = ["皮革", "麻布", "纯棉"]
+serious = 35
+erotic = 35
+transparency = 0.05
+silhouette = 0.40
+tags = ["tribal", "warrior", "skirt", "pelt", "martial", "short"]
+cover = { lower_body = { coverage = 0.70 }, abdomen = { coverage = 0.25 }, thigh = { coverage = 0.25 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.55 }, anus = { coverage = 0.35 } }
+
+[styles."花魁和服"]
+name = "花魁和服"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "麻布", "纯棉"]
+serious = 75
+erotic = 35
+transparency = 0.08
+silhouette = 0.30
+tags = ["kimono", "oiran", "courtesan", "traditional", "formal", "elegant", "layered", "japanese"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, neck = { coverage = 0.40 }, back = { coverage = 0.80 }, abdomen = { coverage = 0.90 }, lower_back = { coverage = 0.85 }, lower_body = { coverage = 0.95 }, thigh = { coverage = 0.85 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, vulva = { coverage = 0.85 }, anus = { coverage = 0.80 } }
+
+[styles."剑斗士装"]
+name = "剑斗士装"
+category = "outer_full"
+gender = "female"
+materials = ["皮革", "金属", "丝绸", "麻布"]
+serious = 30
+erotic = 55
+transparency = 0.05
+silhouette = 0.60
+tags = ["gladiator", "arena", "warrior", "armor", "costume", "sexy", "skirt", "martial", "short"]
+cover = { upper_body = { coverage = 0.50 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.65 }, back = { coverage = 0.25 }, abdomen = { coverage = 0.15 }, lower_back = { coverage = 0.30 }, lower_body = { coverage = 0.70 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.55 }, anus = { coverage = 0.35 } }
+
+[styles."弗拉门戈舞裙"]
+name = "弗拉门戈舞裙"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "雪纺", "蕾丝", "天鹅绒"]
+serious = 40
+erotic = 45
+transparency = 0.10
+silhouette = 0.50
+tags = ["dress", "dancer", "flamenco", "spanish", "stage", "sexy", "skirt", "theatrical", "ruffle"]
+cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.60 }, nipple = { coverage = 0.50 }, back = { coverage = 0.40 }, abdomen = { coverage = 0.45 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.55 }, groin_front = { coverage = 0.65 }, groin_back = { coverage = 0.65 }, vulva = { coverage = 0.45 }, anus = { coverage = 0.35 } }
+
 [styles."雄英高等学校女子制服"]
 name = "雄英高等学校女子制服"
 category = "outer_full"

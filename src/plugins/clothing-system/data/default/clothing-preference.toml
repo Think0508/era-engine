@@ -339,6 +339,31 @@ kind = "tag"
 group = "motif"
 from_tags = ["tiger", "stripe"]
 
+[axes."motif:fairy_tale"]
+kind = "tag"
+group = "motif"
+from_tags = ["fairy_tale", "storybook", "magic", "princess"]
+
+[axes."theme:taboo"]
+kind = "tag"
+group = "theme"
+from_tags = ["taboo", "forbidden", "sin"]
+
+[axes."vibe:ethereal"]
+kind = "tag"
+group = "vibe"
+from_tags = ["ethereal", "ghost", "spirit", "dream"]
+
+[axes."vibe:guardian"]
+kind = "tag"
+group = "vibe"
+from_tags = ["guardian", "shield", "protector"]
+
+[axes."motif:mirror"]
+kind = "tag"
+group = "motif"
+from_tags = ["mirror", "reflection"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -578,6 +603,21 @@ trait = { playfulness = 0.10, flexibility = 0.10 }
 
 [derive."motif:tiger"]
 trait = { activity = 0.05, aesthetics = 0.05 }
+
+[derive."motif:fairy_tale"]
+trait = { curiosity = 0.08, aesthetics = 0.08 }
+
+[derive."theme:taboo"]
+trait = { curiosity = 0.10, perversion = 0.08, morality = -0.05 }
+
+[derive."vibe:ethereal"]
+trait = { aesthetics = 0.10, curiosity = 0.05 }
+
+[derive."vibe:guardian"]
+trait = { justice = 0.15, resolve = 0.15, morality = 0.10 }
+
+[derive."motif:mirror"]
+trait = { aesthetics = 0.10, curiosity = 0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

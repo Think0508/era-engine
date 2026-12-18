@@ -272,6 +272,18 @@ silhouette = 0.20
 tags = ["robe", "religious", "uniform", "church", "ceremonial", "bishop"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, lower_back = { coverage = 0.85 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.70 } }
 
+[styles."托加袍"]
+name = "托加袍"
+category = "outer_full"
+gender = "unisex"
+materials = ["丝绸", "麻布", "羊毛"]
+serious = 62
+erotic = 18
+transparency = 0.05
+silhouette = 0.45
+tags = ["robe", "toga", "roman", "traditional", "costume", "drape", "ceremonial"]
+cover = { upper_body = { coverage = 0.82 }, chest = { coverage = 0.78 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.60 }, back = { coverage = 0.55 }, arm = { coverage = 0.30 }, lower_body = { coverage = 0.85 }, leg = { coverage = 0.50 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.72 }, groin_back = { coverage = 0.72 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.45 } }
+
 [styles."虎纹睡衣"]
 name = "虎纹睡衣"
 category = "outer_full"

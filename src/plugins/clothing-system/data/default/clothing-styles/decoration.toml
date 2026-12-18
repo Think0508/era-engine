@@ -366,6 +366,30 @@ silhouette = 0
 tags = ["hat", "kanmuri", "court", "heian", "ceremonial", "royal", "crown", "traditional", "accessory", "prop", "vibe:regal"]
 placeable_on = ["face"]
 
+[styles."黑键"]
+name = "黑键"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 30
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "weapon", "sword", "cross", "religious", "accessory", "motif:weaponry", "motif:religious"]
+placeable_on = ["arm", "abdomen", "thigh"]
+
+[styles."雨伞"]
+name = "雨伞"
+category = "decoration"
+gender = "unisex"
+materials = ["通用聚酯纤维", "帆布", "金属"]
+serious = 50
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["prop", "umbrella", "rain", "accessory"]
+placeable_on = ["arm"]
+
 [styles."短刀"]
 name = "短刀"
 category = "decoration"

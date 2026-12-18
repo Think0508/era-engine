@@ -272,6 +272,18 @@ silhouette = 0.20
 tags = ["robe", "religious", "uniform", "church", "ceremonial", "bishop"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, lower_back = { coverage = 0.85 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.70 } }
 
+[styles."虎纹睡衣"]
+name = "虎纹睡衣"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "抓绒"]
+serious = 35
+erotic = 8
+transparency = 0.05
+silhouette = 0.30
+tags = ["sleepwear", "pajamas", "loungewear", "animal_print", "tiger", "childish", "vibe:whimsy", "vibe:cozy"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.90 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.70 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.90 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
 [styles."印花T恤"]
 name = "印花T恤"
 category = "outer_top"

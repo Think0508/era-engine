@@ -366,6 +366,18 @@ silhouette = 0
 tags = ["hat", "kanmuri", "court", "heian", "ceremonial", "royal", "crown", "traditional", "accessory", "prop", "vibe:regal"]
 placeable_on = ["face"]
 
+[styles."短刀"]
+name = "短刀"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 30
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "weapon", "knife", "tanto", "dagger", "accessory", "motif:weaponry"]
+placeable_on = ["arm", "abdomen", "thigh"]
+
 [styles."飞刀"]
 name = "飞刀"
 category = "decoration"

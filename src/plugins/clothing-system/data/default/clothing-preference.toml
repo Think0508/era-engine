@@ -334,6 +334,11 @@ kind = "tag"
 group = "vibe"
 from_tags = ["inverted", "reverse", "asymmetric", "contrarian"]
 
+[axes."motif:tiger"]
+kind = "tag"
+group = "motif"
+from_tags = ["tiger", "stripe"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -570,6 +575,9 @@ trait = { curiosity = 0.10, aesthetics = 0.10 }
 
 [derive."vibe:inverted"]
 trait = { playfulness = 0.10, flexibility = 0.10 }
+
+[derive."motif:tiger"]
+trait = { activity = 0.05, aesthetics = 0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

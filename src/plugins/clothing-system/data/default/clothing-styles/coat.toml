@@ -88,6 +88,18 @@ silhouette = 0.30
 tags = ["robe", "bathrobe", "homewear", "loungewear", "towel", "spa", "hot_spring"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.65 }, abdomen = { coverage = 0.75 }, back = { coverage = 0.80 }, lower_body = { coverage = 0.55 }, thigh = { coverage = 0.25 } }
 
+[styles."毛皮披肩"]
+name = "毛皮披肩"
+category = "coat"
+gender = "unisex"
+materials = ["羊毛", "皮革", "通用聚酯纤维"]
+serious = 45
+erotic = 8
+transparency = 0.02
+silhouette = 0.20
+tags = ["shawl", "fur", "stole", "wrap", "winter", "outerwear", "vibe:cozy", "vibe:rugged"]
+cover = { neck = { coverage = 0.80 }, upper_body = { coverage = 0.35 }, back = { coverage = 0.40 } }
+
 [styles."前挂"]
 name = "前挂"
 category = "coat"

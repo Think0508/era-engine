@@ -324,6 +324,16 @@ kind = "tag"
 group = "motif"
 from_tags = ["horse", "equine", "riding", "equestrian", "cowboy", "rodeo", "hoof", "mane"]
 
+[axes."vibe:exotic"]
+kind = "tag"
+group = "vibe"
+from_tags = ["exotic", "ethnic", "tribal"]
+
+[axes."vibe:inverted"]
+kind = "tag"
+group = "vibe"
+from_tags = ["inverted", "reverse", "asymmetric", "contrarian"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -554,6 +564,12 @@ trait = { aesthetics = 0.15, curiosity = 0.10, self_control = 0.05 }
 
 [derive."motif:horse"]
 trait = { activity = 0.10, courage = 0.05 }
+
+[derive."vibe:exotic"]
+trait = { curiosity = 0.10, aesthetics = 0.10 }
+
+[derive."vibe:inverted"]
+trait = { playfulness = 0.10, flexibility = 0.10 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

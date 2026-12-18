@@ -268,6 +268,42 @@ silhouette = 0.45
 tags = ["maid", "uniform", "dress", "gothic", "lolita", "costume", "naval", "backless", "frilly"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.65 }, back = { coverage = 0.30 }, lower_back = { coverage = 0.35 }, arm = { coverage = 0.25 }, neck = { coverage = 0.15 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.50 } }
 
+[styles."哈伦裤"]
+name = "哈伦裤"
+category = "outer_bottom"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "雪纺"]
+serious = 52
+erotic = 18
+transparency = 0.08
+silhouette = 0.35
+tags = ["trousers", "harem", "baggy", "dance", "exotic", "casual"]
+cover = { lower_body = { coverage = 0.90 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.82 }, anus = { coverage = 0.55 } }
+
+[styles."和服上衣"]
+name = "和服上衣"
+category = "outer_top"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "雪纺"]
+serious = 60
+erotic = 8
+transparency = 0.06
+silhouette = 0.30
+tags = ["kimono", "traditional", "japanese", "wa", "shirt"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 } }
+
+[styles."不对称连衣裙"]
+name = "不对称连衣裙"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "雪纺"]
+serious = 45
+erotic = 25
+transparency = 0.10
+silhouette = 0.50
+tags = ["dress", "skirt", "asymmetric", "asymmetry", "mismatched", "avant_garde", "punk", "street"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, lower_body = { coverage = 0.75 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.55 } }
+
 [styles."围裙连衣裙"]
 name = "围裙连衣裙"
 category = "outer_full"

@@ -366,6 +366,78 @@ silhouette = 0
 tags = ["hat", "kanmuri", "court", "heian", "ceremonial", "royal", "crown", "traditional", "accessory", "prop", "vibe:regal"]
 placeable_on = ["face"]
 
+[styles."和服腰带"]
+name = "和服腰带"
+category = "decoration"
+gender = "unisex"
+materials = ["丝绸", "麻布", "纯棉"]
+serious = 60
+erotic = 15
+transparency = 0
+silhouette = 0
+tags = ["obi", "sash", "belt", "kimono", "traditional", "japanese", "accessory", "vibe:wa"]
+placeable_on = ["abdomen"]
+
+[styles."小碗"]
+name = "小碗"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 25
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["prop", "bowl", "tableware", "hat", "childish", "gag", "vibe:whimsy", "vibe:childish"]
+placeable_on = ["face", "arm"]
+
+[styles."鼓棒"]
+name = "鼓棒"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 45
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["prop", "instrument", "drumsticks", "music", "performer", "stage", "accessory"]
+placeable_on = ["arm"]
+
+[styles."荷叶边宽檐帽"]
+name = "荷叶边宽檐帽"
+category = "decoration"
+gender = "female"
+materials = ["纯棉", "蕾丝", "丝绸"]
+serious = 55
+erotic = 5
+transparency = 0.05
+silhouette = 0
+tags = ["hat", "wide_brim", "frill", "bonnet", "victorian", "lace", "formal", "accessory", "vibe:elegant", "vibe:gothic"]
+placeable_on = ["face"]
+
+[styles."软呢帽"]
+name = "软呢帽"
+category = "decoration"
+gender = "unisex"
+materials = ["羊毛", "纯棉", "灯芯绒"]
+serious = 60
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["hat", "fedora", "jazz", "vintage", "accessory", "prop", "noir"]
+placeable_on = ["face"]
+
+[styles."宽檐礼帽"]
+name = "宽檐礼帽"
+category = "decoration"
+gender = "female"
+materials = ["羊毛", "天鹅绒", "丝绸"]
+serious = 55
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["hat", "picture_hat", "wide_brim", "victorian", "gothic", "accessory", "prop"]
+placeable_on = ["face"]
+
 [styles."书袋"]
 name = "书袋"
 category = "decoration"

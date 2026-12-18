@@ -196,6 +196,54 @@ silhouette = 0.45
 tags = ["dress", "skirt", "gothic", "lolita", "costume"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.80 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
 
+[styles."英雄战裙"]
+name = "英雄战裙"
+category = "outer_full"
+gender = "female"
+materials = ["冰丝", "通用聚酯纤维", "丝绸", "乳胶"]
+serious = 45
+erotic = 35
+transparency = 0.10
+silhouette = 0.75
+tags = ["dress", "hero", "costume", "tight", "slit", "uniform"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.82 }, nipple = { coverage = 0.78 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.60 }, lower_body = { coverage = 0.60 }, lower_back = { coverage = 0.40 }, thigh = { coverage = 0.30 }, groin_front = { coverage = 0.55 }, groin_back = { coverage = 0.45 }, vulva = { coverage = 0.50 }, anus = { coverage = 0.35 } }
+
+[styles."杜鹃台高中女子制服"]
+name = "杜鹃台高中女子制服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 80
+erotic = 12
+transparency = 0.05
+silhouette = 0.35
+tags = ["uniform", "school", "skirt", "cardigan", "named_uniform"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.80 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."阿什弗德学园女子制服"]
+name = "阿什弗德学园女子制服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 80
+erotic = 12
+transparency = 0.05
+silhouette = 0.35
+tags = ["uniform", "school", "skirt", "blazer", "named_uniform"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.80 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."寄叶部队战斗服"]
+name = "寄叶部队战斗服"
+category = "outer_full"
+gender = "female"
+materials = ["冰丝", "通用聚酯纤维", "皮革", "网纱"]
+serious = 62
+erotic = 30
+transparency = 0.08
+silhouette = 0.65
+tags = ["uniform", "combat", "android", "tight", "dress", "military"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.75 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.55 }, lower_body = { coverage = 0.80 }, lower_back = { coverage = 0.50 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.65 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.45 } }
+
 [styles."布斯巴顿女子校服"]
 name = "布斯巴顿女子校服"
 category = "outer_full"

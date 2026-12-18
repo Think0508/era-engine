@@ -28,6 +28,18 @@ silhouette = 0.35
 tags = ["coat", "cardigan"]
 cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.50 }, back = { coverage = 0.40 } }
 
+[styles."反光背心"]
+name = "反光背心"
+category = "coat"
+gender = "unisex"
+materials = ["通用聚酯纤维"]
+serious = 60
+erotic = 5
+transparency = 0.20
+silhouette = 0.20
+tags = ["coat", "vest", "reflective", "work", "uniform", "safety"]
+cover = { upper_body = { coverage = 0.70 }, chest = { coverage = 0.30 }, abdomen = { coverage = 0.50 }, back = { coverage = 0.60 } }
+
 [styles."风衣"]
 name = "风衣"
 category = "coat"

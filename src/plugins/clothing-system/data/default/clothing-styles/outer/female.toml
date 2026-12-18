@@ -196,6 +196,18 @@ silhouette = 0.45
 tags = ["dress", "skirt", "gothic", "lolita", "costume"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.80 }, lower_body = { coverage = 0.80 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.50 } }
 
+[styles."高领毛衣"]
+name = "高领毛衣"
+category = "outer_top"
+gender = "female"
+materials = ["羊毛", "纯棉", "丝绸", "麻布"]
+serious = 50
+erotic = 14
+transparency = 0.05
+silhouette = 0.55
+tags = ["shirt", "sweater", "knit", "turtleneck", "casual"]
+cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.82 }, nipple = { coverage = 0.8 } }
+
 [styles."帝丹高等学校女子制服"]
 name = "帝丹高等学校女子制服"
 category = "outer_full"

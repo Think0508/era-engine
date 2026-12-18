@@ -70,6 +70,41 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."机车头盔"]
+name = "机车头盔"
+category = "decoration"
+gender = "unisex"
+materials = ["通用聚酯纤维", "皮革"]
+serious = 45
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "helmet", "biker", "safety", "accessory"]
+placeable_on = ["face"]
+
+[styles."墨镜"]
+name = "墨镜"
+category = "decoration"
+gender = "unisex"
+materials = ["通用聚酯纤维", "金属"]
+serious = 45
+erotic = 10
+transparency = 0.10
+silhouette = 0
+tags = ["accessory", "sunglasses", "glasses", "glamour", "vibe:sultry"]
+placeable_on = ["face"]
+
+[styles."头戴式耳机"]
+name = "头戴式耳机"
+category = "decoration"
+gender = "unisex"
+serious = 40
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "headphones", "music", "accessory", "street"]
+placeable_on = ["neck"]
+
 [styles."警察帽"]
 name = "警察帽"
 category = "decoration"

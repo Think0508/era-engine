@@ -208,6 +208,30 @@ silhouette = 0.38
 tags = ["kimono", "formal", "traditional", "japanese", "dress", "skirt", "elegant", "ceremonial"]
 cover = { upper_body = { coverage = 0.92 }, chest = { coverage = 0.88 }, nipple = { coverage = 0.86 }, abdomen = { coverage = 0.92 }, back = { coverage = 0.92 }, arm = { coverage = 0.72 }, lower_body = { coverage = 0.96 }, thigh = { coverage = 0.82 }, groin_front = { coverage = 0.92 }, groin_back = { coverage = 0.92 }, vulva = { coverage = 0.88 }, anus = { coverage = 0.82 }, leg = { coverage = 0.60 } }
 
+[styles."皇家海军礼装"]
+name = "皇家海军礼装"
+category = "outer_full"
+gender = "female"
+materials = ["羊毛", "丝绸", "纯棉", "蕾丝"]
+serious = 80
+erotic = 12
+transparency = 0.06
+silhouette = 0.45
+tags = ["uniform", "military", "marine", "formal", "ceremonial", "naval", "royal", "gown", "skirt"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.86 }, nipple = { coverage = 0.82 }, abdomen = { coverage = 0.86 }, back = { coverage = 0.85 }, lower_back = { coverage = 0.78 }, arm = { coverage = 0.50 }, neck = { coverage = 0.20 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 } }
+
+[styles."白鹰海军礼装"]
+name = "白鹰海军礼装"
+category = "outer_full"
+gender = "female"
+materials = ["羊毛", "丝绸", "纯棉", "通用聚酯纤维"]
+serious = 78
+erotic = 12
+transparency = 0.06
+silhouette = 0.42
+tags = ["uniform", "military", "marine", "formal", "ceremonial", "naval", "dress", "skirt"]
+cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.84 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.82 }, back = { coverage = 0.85 }, lower_back = { coverage = 0.75 }, arm = { coverage = 0.45 }, neck = { coverage = 0.15 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.40 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 } }
+
 [styles."短款背心"]
 name = "短款背心"
 category = "outer_top"

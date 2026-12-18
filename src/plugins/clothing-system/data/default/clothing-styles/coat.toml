@@ -40,6 +40,18 @@ silhouette = 0.15
 tags = ["coat", "apron", "alchemist", "workshop", "fantasy", "utility"]
 cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.45 }, nipple = { coverage = 0.40 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.50 }, lower_back = { coverage = 0.30 }, arm = { coverage = 0.30 }, lower_body = { coverage = 0.40 }, thigh = { coverage = 0.15 } }
 
+[styles."海盗船长大衣"]
+name = "海盗船长大衣"
+category = "coat"
+gender = "unisex"
+materials = ["纯棉", "麻布", "皮革", "羊毛"]
+serious = 55
+erotic = 15
+transparency = 0.03
+silhouette = 0.35
+tags = ["coat", "pirate", "captain", "naval", "outerwear", "long", "rugged", "vibe:rugged", "vibe:pirate", "motif:naval"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 }, abdomen = { coverage = 0.45 }, back = { coverage = 0.80 }, lower_body = { coverage = 0.55 }, thigh = { coverage = 0.20 }, arm = { coverage = 0.55 } }
+
 [styles."棒球夹克"]
 name = "棒球夹克"
 category = "coat"

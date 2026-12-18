@@ -229,6 +229,16 @@ kind = "tag"
 group = "motif"
 from_tags = ["bell", "chime"]
 
+[axes."vibe:pirate"]
+kind = "tag"
+group = "vibe"
+from_tags = ["pirate", "corsair", "tricorne"]
+
+[axes."vibe:western"]
+kind = "tag"
+group = "vibe"
+from_tags = ["cowboy", "western", "rodeo", "denim"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -402,6 +412,12 @@ trait = { perversion = 0.10, playfulness = 0.08, shame = -0.05 }
 
 [derive."motif:bell"]
 trait = { playfulness = 0.10, aesthetics = 0.05 }
+
+[derive."vibe:pirate"]
+trait = { courage = 0.15, playfulness = 0.10, flexibility = 0.10 }
+
+[derive."vibe:western"]
+trait = { activity = 0.10, courage = 0.10, playfulness = 0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

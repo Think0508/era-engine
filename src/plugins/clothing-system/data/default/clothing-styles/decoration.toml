@@ -116,6 +116,18 @@ silhouette = 0
 tags = ["jewelry", "necklace", "whimsy", "quirky", "cork"]
 placeable_on = ["neck"]
 
+[styles."蕾丝洋伞"]
+name = "蕾丝洋伞"
+category = "decoration"
+gender = "female"
+materials = ["蕾丝", "丝绸", "金属"]
+serious = 55
+erotic = 15
+transparency = 0.20
+silhouette = 0
+tags = ["prop", "umbrella", "parasol", "lace", "gothic", "elegant", "accessory", "vibe:gothic", "vibe:elegant"]
+placeable_on = ["arm"]
+
 [styles."高脚酒杯"]
 name = "高脚酒杯"
 category = "decoration"

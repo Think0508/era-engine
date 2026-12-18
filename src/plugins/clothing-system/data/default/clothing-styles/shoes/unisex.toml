@@ -67,6 +67,17 @@ transparency = 0.0
 silhouette = 0.0
 tags = ["shoes", "sandal", "summer"]
 
+[styles."牛仔靴"]
+name = "牛仔靴"
+category = "shoes"
+gender = "unisex"
+materials = ["皮革", "帆布"]
+serious = 50
+erotic = 15
+transparency = 0.0
+silhouette = 0.30
+tags = ["shoes", "boots", "cowboy", "western", "riding", "vibe:rugged"]
+
 [styles."运动鞋"]
 name = "运动鞋"
 category = "shoes"

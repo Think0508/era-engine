@@ -272,6 +272,18 @@ silhouette = 0.20
 tags = ["robe", "religious", "uniform", "church", "ceremonial", "bishop"]
 cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, lower_back = { coverage = 0.85 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.70 } }
 
+[styles."连帽和服"]
+name = "连帽和服"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 55
+erotic = 18
+transparency = 0.08
+silhouette = 0.30
+tags = ["kimono", "hooded", "hoodie", "homewear", "loungewear", "modern", "japanese", "wa", "casual"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.70 }, abdomen = { coverage = 0.70 }, back = { coverage = 0.45 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.50 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.65 }, anus = { coverage = 0.55 } }
+
 [styles."托加袍"]
 name = "托加袍"
 category = "outer_full"

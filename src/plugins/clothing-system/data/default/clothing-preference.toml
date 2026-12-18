@@ -379,6 +379,21 @@ kind = "tag"
 group = "motif"
 from_tags = ["dragon"]
 
+[axes."motif:egyptian"]
+kind = "tag"
+group = "motif"
+from_tags = ["egyptian", "pharaoh", "ankh", "sphinx", "nile"]
+
+[axes."culture:indian"]
+kind = "tag"
+group = "culture"
+from_tags = ["sari", "indian", "bindi", "hindu"]
+
+[axes."vibe:otaku"]
+kind = "tag"
+group = "vibe"
+from_tags = ["otaku", "anime", "gamer", "neet"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -642,6 +657,15 @@ trait = { curiosity = 0.05, resolve = 0.05 }
 
 [derive."motif:dragon"]
 trait = { courage = 0.05, activity = 0.05 }
+
+[derive."motif:egyptian"]
+trait = { curiosity = 0.05, aesthetics = 0.05 }
+
+[derive."culture:indian"]
+trait = { aesthetics = 0.10, curiosity = 0.05 }
+
+[derive."vibe:otaku"]
+trait = { playfulness = 0.15, curiosity = 0.10, flexibility = 0.05 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

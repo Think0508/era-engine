@@ -366,6 +366,89 @@ silhouette = 0
 tags = ["hat", "kanmuri", "court", "heian", "ceremonial", "royal", "crown", "traditional", "accessory", "prop", "vibe:regal"]
 placeable_on = ["face"]
 
+[styles."璎珞"]
+name = "璎珞"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "丝绸"]
+serious = 58
+erotic = 12
+transparency = 0
+silhouette = 0
+tags = ["necklace", "jewelry", "ornament", "temple", "indian", "buddhist", "divine", "ornate", "accessory", "motif:religious", "vibe:divine", "vibe:regal", "vibe:exotic"]
+placeable_on = ["neck", "chest"]
+
+[styles."眉心坠"]
+name = "眉心坠"
+category = "decoration"
+gender = "female"
+materials = ["金属", "丝绸"]
+serious = 50
+erotic = 12
+transparency = 0
+silhouette = 0
+tags = ["jewelry", "forehead", "bindi", "indian", "accessory", "ornament", "motif:religious", "vibe:mystic", "vibe:elegant"]
+placeable_on = ["face"]
+
+[styles."画笔"]
+name = "画笔"
+category = "decoration"
+gender = "unisex"
+serious = 50
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "tool", "brush", "painter", "artist", "craft", "vibe:artisan"]
+placeable_on = ["arm", "face"]
+
+[styles."蝙蝠耳发箍"]
+name = "蝙蝠耳发箍"
+category = "decoration"
+gender = "female"
+materials = ["天鹅绒", "纯棉", "皮革"]
+serious = 35
+erotic = 12
+transparency = 0
+silhouette = 0
+tags = ["headband", "bat_ears", "ears", "accessory", "cosplay", "cute", "youkai", "vibe:cute", "vibe:oni"]
+placeable_on = ["face"]
+
+[styles."毛皮帽"]
+name = "毛皮帽"
+category = "decoration"
+gender = "unisex"
+materials = ["羊毛", "皮革", "羽绒"]
+serious = 60
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["hat", "fur", "winter", "royal", "accessory", "prop", "vibe:regal", "vibe:cozy"]
+placeable_on = ["face"]
+
+[styles."埃及金饰项圈"]
+name = "埃及金饰项圈"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 55
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["necklace", "jewelry", "collar", "usekh", "egyptian", "royal", "accessory", "vibe:regal"]
+placeable_on = ["neck", "chest"]
+
+[styles."法老头巾"]
+name = "法老头巾"
+category = "decoration"
+gender = "unisex"
+materials = ["麻布", "丝绸", "金属"]
+serious = 68
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["headpiece", "hat", "nemes", "pharaoh", "egyptian", "royal", "ceremonial", "accessory", "prop"]
+placeable_on = ["face"]
+
 [styles."火绳枪"]
 name = "火绳枪"
 category = "decoration"

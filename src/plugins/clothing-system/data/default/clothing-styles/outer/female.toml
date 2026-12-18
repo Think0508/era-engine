@@ -268,6 +268,54 @@ silhouette = 0.45
 tags = ["maid", "uniform", "dress", "gothic", "lolita", "costume", "naval", "backless", "frilly"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.65 }, back = { coverage = 0.30 }, lower_back = { coverage = 0.35 }, arm = { coverage = 0.25 }, neck = { coverage = 0.15 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.50 } }
 
+[styles."袿袴"]
+name = "袿袴"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "麻布"]
+serious = 70
+erotic = 10
+transparency = 0.08
+silhouette = 0.35
+tags = ["kimono", "traditional", "japanese", "court", "heian", "hakama", "dress", "skirt", "vibe:wa", "vibe:court", "vibe:elegant"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.85 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.80 }, lower_back = { coverage = 0.80 }, arm = { coverage = 0.50 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.55 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.75 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."清教徒连衣裙"]
+name = "清教徒连衣裙"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "羊毛"]
+serious = 82
+erotic = 5
+transparency = 0.05
+silhouette = 0.30
+tags = ["dress", "skirt", "puritan", "religious", "modest", "historical", "apron", "collar"]
+cover = { upper_body = { coverage = 0.92 }, chest = { coverage = 0.86 }, nipple = { coverage = 0.82 }, abdomen = { coverage = 0.86 }, back = { coverage = 0.86 }, lower_back = { coverage = 0.78 }, arm = { coverage = 0.60 }, neck = { coverage = 0.35 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.60 }, leg = { coverage = 0.45 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.68 } }
+
+[styles."埃及风礼裙"]
+name = "埃及风礼裙"
+category = "outer_full"
+gender = "female"
+materials = ["麻布", "白纱", "丝绸", "雪纺"]
+serious = 58
+erotic = 22
+transparency = 0.18
+silhouette = 0.50
+tags = ["dress", "skirt", "gown", "egyptian", "ancient", "traditional", "pharaoh", "royal", "costume", "formal"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.70 }, lower_back = { coverage = 0.70 }, lower_body = { coverage = 0.90 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, thigh = { coverage = 0.50 }, vulva = { coverage = 0.85 }, anus = { coverage = 0.80 } }
+
+[styles."披风礼服"]
+name = "披风礼服"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "天鹅绒", "雪纺", "蕾丝"]
+serious = 60
+erotic = 25
+transparency = 0.10
+silhouette = 0.48
+tags = ["dress", "skirt", "gown", "cape", "capelet", "formal", "evening", "queen", "theatrical", "costume"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.80 }, lower_back = { coverage = 0.80 }, lower_body = { coverage = 0.90 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, thigh = { coverage = 0.45 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.75 } }
+
 [styles."新选组队服"]
 name = "新选组队服"
 category = "outer_full"

@@ -70,6 +70,42 @@ tags = ["choker", "lace", "jewelry", "sexy"]
 default_layer = 75
 placeable_on = ["neck"]
 
+[styles."运动发带"]
+name = "运动发带"
+category = "decoration"
+gender = "unisex"
+materials = ["纯棉", "通用聚酯纤维"]
+serious = 40
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["headband", "sport", "accessory", "prop"]
+placeable_on = ["face"]
+
+[styles."多米诺面罩"]
+name = "多米诺面罩"
+category = "decoration"
+gender = "unisex"
+materials = ["通用聚酯纤维", "皮革"]
+serious = 45
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["mask", "hero", "costume", "prop", "accessory"]
+placeable_on = ["face"]
+
+[styles."棒球帽"]
+name = "棒球帽"
+category = "decoration"
+gender = "unisex"
+materials = ["纯棉", "帆布", "通用聚酯纤维"]
+serious = 40
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["hat", "cap", "baseball", "sport", "street", "casual", "accessory", "prop"]
+placeable_on = ["face"]
+
 [styles."粗绳腰带"]
 name = "粗绳腰带"
 category = "decoration"

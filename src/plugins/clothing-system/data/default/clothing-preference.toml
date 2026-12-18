@@ -144,6 +144,11 @@ kind = "tag"
 group = "motif"
 from_tags = ["archery", "armor", "utility", "weapon", "ninja", "quiver"]
 
+[axes."vibe:gearhead"]
+kind = "tag"
+group = "vibe"
+from_tags = ["workshop", "mechanic", "tech", "utility", "goggles"]
+
 [axes."theme:bdsm"]
 kind = "tag"
 group = "theme"
@@ -266,6 +271,9 @@ trait = { family_background = 0.15, self_esteem = 0.15, aesthetics = 0.10 }
 
 [derive."motif:weaponry"]
 trait = { activity = 0.10, courage = 0.10, resolve = 0.10 }
+
+[derive."vibe:gearhead"]
+trait = { curiosity = 0.25, intelligence = 0.20, flexibility = 0.10 }
 
 [derive."theme:bdsm"]
 trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }

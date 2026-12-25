@@ -1,0 +1,60 @@
+# 武侠补充鞋/头饰样式（owner: 武侠）
+# 只放默认库没有的样式；默认样式照常可用。
+
+[styles."草鞋"]
+name = "草鞋"
+category = "shoes"
+gender = "unisex"
+materials = ["草编"]
+fixed_material = "草编"
+serious = 45
+erotic = 3
+transparency = 0.05
+silhouette = 0.0
+tags = ["shoes", "straw", "traditional", "peasant"]
+
+[styles."布袜"]
+name = "布袜"
+category = "socks"
+gender = "unisex"
+materials = ["纯棉", "麻布", "羊毛"]
+serious = 50
+erotic = 5
+transparency = 0.05
+silhouette = 0.10
+tags = ["socks", "traditional"]
+
+[styles."花盆底鞋"]
+name = "花盆底鞋"
+category = "shoes"
+gender = "female"
+materials = ["丝绸", "天鹅绒"]
+serious = 58
+erotic = 10
+transparency = 0.0
+silhouette = 0.1
+tags = ["shoes", "qing", "manchu", "platform", "traditional"]
+
+[styles."旗头"]
+name = "旗头"
+category = "decoration"
+gender = "female"
+materials = ["丝绸", "金属", "天鹅绒"]
+serious = 68
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["headdress", "qing", "manchu", "traditional", "hairpin", "accessory", "vibe:regal"]
+placeable_on = ["face"]
+
+[styles."帷帽"]
+name = "帷帽"
+category = "decoration"
+gender = "female"
+materials = ["麻布", "轻纱", "丝绸"]
+serious = 58
+erotic = 10
+transparency = 0.2
+silhouette = 0
+tags = ["hat", "veil", "traditional", "travel", "accessory", "prop"]
+placeable_on = ["face"]

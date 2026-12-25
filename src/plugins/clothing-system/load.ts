@@ -5,8 +5,9 @@ import { createLoadMerged, parseFile } from '../../core/mod-parse/shared'
 import { deepMerge } from '../../core/template'
 import type { RawTomlMap } from '../../core/mod-types'
 import type {
-  AxisDef, AxisSource, CenteredScale, ClothingCatalog, CoverDef, DerivationRule, MaterialDef,
-  OrderedBracket, PreferenceCatalog, RegionDef, ScaleDef, StyleDef, Tuning,
+  ArchetypeDef, AxisDef, AxisSource, CenteredScale, ClothingCatalog, CoverDef, DerivationRule,
+  InteractionTermDef, LinearAxisRule, LinearFeatureDef, LinearPreferenceModel, MaterialDef,
+  OrderedBracket, PreferenceCatalog, PreferenceModel, RegionDef, ScaleDef, StickinessRule, StyleDef, Tuning,
 } from './types'
 
 const REGION_FILE = 'clothing-regions.toml'
@@ -336,11 +337,153 @@ function readCover(
 }
 
 const PREFERENCE_FILE = 'clothing-preference.toml'
+const PREFERENCE_LINEAR_FILE = 'clothing-preference-linear.toml'
 const AXIS_KINDS = new Set(['tag', 'numeric'])
 const AXIS_SOURCES = new Set(['region_exposure', 'style_serious', 'style_erotic'])
 
+function readOptionalNumber(raw: unknown, fallback: number): number | null {
+  if (raw === undefined) return fallback
+  return typeof raw === 'number' && Number.isFinite(raw) ? raw : null
+}
+
+function loadLinearModel(
+  loadMerged: <T>(file: string, key: string, skipDeepMerge?: boolean) => T | undefined,
+  axes: Map<string, AxisDef>,
+): LinearPreferenceModel | undefined {
+  const raw = loadMerged<Record<string, any>>(PREFERENCE_LINEAR_FILE, 'linear_model')
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const featuresRaw = raw.features
+  if (!featuresRaw || typeof featuresRaw !== 'object' || Array.isArray(featuresRaw)) {
+    report(PREFERENCE_LINEAR_FILE, 'linear_model 缺少 features 表', '用 [linear_model.features.<id>] 定义特征源')
+    return undefined
+  }
+  const features = new Map<string, LinearFeatureDef>()
+  for (const [id, value] of Object.entries(featuresRaw as Record<string, any>)) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      report(PREFERENCE_LINEAR_FILE, `linear_model.features.${id} 必须是表`, '写 kind 与对应字段')
+      continue
+    }
+    const kind = value.kind
+    if (kind === 'trait') {
+      const role = typeof value.role === 'string' ? value.role.trim() : ''
+      if (!role) {
+        report(PREFERENCE_LINEAR_FILE, `特征 '${id}' 缺少 role`, '写个体值语义角色，例如 self_confidence')
+        continue
+      }
+      const def = readOptionalNumber(value.default, 50)
+      if (def === null) {
+        report(PREFERENCE_LINEAR_FILE, `特征 '${id}' 的 default 必须是数字`, '缺省 50')
+        continue
+      }
+      features.set(id, { id, kind, role, defaultValue: def })
+    } else if (kind === 'ability') {
+      const abilityId = typeof value.id === 'string' ? value.id.trim() : ''
+      if (!abilityId) {
+        report(PREFERENCE_LINEAR_FILE, `特征 '${id}' 缺少 id`, '写能力名，例如 欲望')
+        continue
+      }
+      const scale = readOptionalNumber(value.scale, 10)
+      if (scale === null || scale <= 0) {
+        report(PREFERENCE_LINEAR_FILE, `特征 '${id}' 的 scale 必须是正数`, '缺省 10')
+        continue
+      }
+      features.set(id, { id, kind, abilityId, scale })
+    } else if (kind === 'body') {
+      const field = typeof value.field === 'string' ? value.field.trim() : ''
+      if (!field) {
+        report(PREFERENCE_LINEAR_FILE, `特征 '${id}' 缺少 field`, '写 body-shape 围度字段，例如 臀凸比')
+        continue
+      }
+      const def = readOptionalNumber(value.default, 0)
+      if (def === null) {
+        report(PREFERENCE_LINEAR_FILE, `特征 '${id}' 的 default 必须是数字`, '写缺省值')
+        continue
+      }
+      features.set(id, { id, kind, field, defaultValue: def })
+    } else if (kind === 'age') {
+      const attribute = typeof value.attribute === 'string' ? value.attribute.trim() : ''
+      if (!attribute) {
+        report(PREFERENCE_LINEAR_FILE, `特征 '${id}' 缺少 attribute`, '写年龄属性名，例如 外表年龄')
+        continue
+      }
+      const fallback = typeof value.fallback === 'string' && value.fallback.trim() ? value.fallback.trim() : undefined
+      const def = readOptionalNumber(value.default, 18)
+      if (def === null) {
+        report(PREFERENCE_LINEAR_FILE, `特征 '${id}' 的 default 必须是数字`, '缺省 18')
+        continue
+      }
+      features.set(id, { id, kind, attribute, fallback, defaultValue: def })
+    } else if (kind === 'setting') {
+      const val = typeof value.value === 'string' ? value.value.trim() : ''
+      if (!val) {
+        report(PREFERENCE_LINEAR_FILE, `特征 '${id}' 缺少 value`, '写题材名，例如 wuxia')
+        continue
+      }
+      features.set(id, { id, kind, value: val })
+    } else {
+      report(PREFERENCE_LINEAR_FILE, `特征 '${id}' 的 kind 无效（${String(kind)}）`, '可选：trait / ability / body / age / setting')
+    }
+  }
+  if (!features.size) return undefined
+  const readGenderAxes = (gender: 'female' | 'male'): Map<string, LinearAxisRule> => {
+    const out = new Map<string, LinearAxisRule>()
+    const section = raw[gender]?.axes
+    if (!section || typeof section !== 'object' || Array.isArray(section)) return out
+    for (const [axis, rule] of Object.entries(section as Record<string, any>)) {
+      if (!axes.has(axis)) {
+        report(PREFERENCE_LINEAR_FILE, `linear_model.${gender}.axes.${axis} 没有对应的偏好轴`, '先在 clothing-preference.toml [axes] 定义该轴')
+        continue
+      }
+      if (!rule || typeof rule !== 'object' || Array.isArray(rule)) {
+        report(PREFERENCE_LINEAR_FILE, `linear_model.${gender}.axes.${axis} 必须是表`, '写 bias 与 coefficients')
+        continue
+      }
+      const bias = readOptionalNumber(rule.bias, 0)
+      if (bias === null) {
+        report(PREFERENCE_LINEAR_FILE, `linear_model.${gender}.axes.${axis}.bias 必须是数字`, '缺省 0')
+        continue
+      }
+      const rawCoeffs = rule.coefficients
+      if (!rawCoeffs || typeof rawCoeffs !== 'object' || Array.isArray(rawCoeffs)) {
+        report(PREFERENCE_LINEAR_FILE, `linear_model.${gender}.axes.${axis}.coefficients 必须是数字表`, '例如 { "trait.shame" = -0.2 }')
+        continue
+      }
+      const coefficients: Record<string, number> = {}
+      let ok = true
+      for (const [fid, c] of Object.entries(rawCoeffs as Record<string, unknown>)) {
+        if (typeof c !== 'number' || !Number.isFinite(c)) {
+          report(PREFERENCE_LINEAR_FILE, `linear_model.${gender}.axes.${axis}.coefficients.${fid} 必须是有限数字`, '检查系数值')
+          ok = false
+          continue
+        }
+        if (!features.has(fid)) {
+          report(PREFERENCE_LINEAR_FILE, `linear_model.${gender}.axes.${axis} 引用了未定义特征 '${fid}'`, '先在 [linear_model.features] 定义该特征')
+          ok = false
+          continue
+        }
+        coefficients[fid] = c
+      }
+      if (ok) out.set(axis, { axis, bias, coefficients })
+    }
+    return out
+  }
+  const female = readGenderAxes('female')
+  const male = readGenderAxes('male')
+  if (!female.size && !male.size) return undefined
+  const softThreshold = readOptionalNumber(raw.soft_threshold, 0)
+  if (softThreshold === null || softThreshold < 0) {
+    report(PREFERENCE_LINEAR_FILE, 'linear_model.soft_threshold 必须是非负数字', '缺省 0')
+    return undefined
+  }
+  const defaultSetting = typeof raw.default_setting === 'string' && raw.default_setting.trim()
+    ? raw.default_setting.trim()
+    : 'wuxia'
+  return { softThreshold, defaultSetting, features, female, male }
+}
+
 export function loadPreferenceCatalog(rawTomlMap: RawTomlMap, modName: string): PreferenceCatalog {
-  const axesRaw = createLoadMerged(rawTomlMap, modName)<Record<string, any>>(PREFERENCE_FILE, 'axes') ?? {}
+  const loadMerged = createLoadMerged(rawTomlMap, modName)
+  const axesRaw = loadMerged<Record<string, any>>(PREFERENCE_FILE, 'axes') ?? {}
   const axes = new Map<string, AxisDef>()
   for (const [id, raw] of Object.entries(axesRaw)) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -382,36 +525,138 @@ export function loadPreferenceCatalog(rawTomlMap: RawTomlMap, modName: string): 
     }
   }
 
-  const deriveRaw = createLoadMerged(rawTomlMap, modName)<Record<string, any>>(PREFERENCE_FILE, 'derive') ?? {}
+  // ── 个体值刻度：bipolar = −100..100（50 为中性），其余按 0..100 ──
+  const bipolarTraits = new Set<string>()
+  const scaleRaw = loadMerged<Record<string, any>>(PREFERENCE_FILE, 'trait_scales') ?? {}
+  for (const [role, scale] of Object.entries(scaleRaw)) {
+    if (scale === 'bipolar') bipolarTraits.add(role)
+    else if (scale !== 'unipolar') {
+      report(PREFERENCE_FILE, `trait_scales.${role} 的值无效（${String(scale)}）`, '可选：unipolar / bipolar')
+    }
+  }
+
+  // ── 生成模型参数 ──
+  const modelRaw = loadMerged<Record<string, any>>(PREFERENCE_FILE, 'model') ?? {}
+  const readNumber = (raw: unknown, fallback: number, label: string): number => {
+    if (raw === undefined) return fallback
+    if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+      report(PREFERENCE_FILE, `model.${label} 必须是有限数字`, `当前：${String(raw)}`)
+      return fallback
+    }
+    return raw
+  }
+  const model: PreferenceModel = {
+    archetypeTemperature: Math.max(1e-6, readNumber(modelRaw.archetype_temperature, 0.2, 'archetype_temperature')),
+    softThreshold: Math.max(0, readNumber(modelRaw.soft_threshold, 0.05, 'soft_threshold')),
+  }
+
+  const numberTable = (raw: unknown, label: string): Record<string, number> => {
+    const out: Record<string, number> = {}
+    if (raw === undefined) return out
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      report(PREFERENCE_FILE, `${label} 必须是数字表`, '例如 { shame = -0.3, perversion = 0.2 }')
+      return out
+    }
+    for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) {
+        report(PREFERENCE_FILE, `${label}.${key} 必须是有限数字`, `当前：${String(value)}`)
+        continue
+      }
+      out[key] = value
+    }
+    return out
+  }
+
+  // ── 原型 ──
+  const archetypes = new Map<string, ArchetypeDef>()
+  const archetypesRaw = loadMerged<Record<string, any>>(PREFERENCE_FILE, 'archetypes') ?? {}
+  for (const [id, raw] of Object.entries(archetypesRaw)) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      report(PREFERENCE_FILE, `原型 '${id}' 的定义必须是表`, `用 [archetypes."${id}"] 写 centroid/preferences`)
+      continue
+    }
+    const centroid = numberTable(raw.centroid, `archetypes.${id}.centroid`)
+    if (!Object.keys(centroid).length) {
+      report(PREFERENCE_FILE, `原型 '${id}' 缺少 centroid`, '至少写一个个体值角色')
+      continue
+    }
+    const preferences = numberTable(raw.preferences, `archetypes.${id}.preferences`)
+    const malePreferences = numberTable(raw.preferences_male, `archetypes.${id}.preferences_male`)
+    const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : id
+    archetypes.set(id, { id, name, centroid, preferences,
+      ...(Object.keys(malePreferences).length ? { malePreferences } : {}) })
+  }
+
+  // ── 派生规则 ──
+  const deriveRaw = loadMerged<Record<string, any>>(PREFERENCE_FILE, 'derive') ?? {}
   const derivations: DerivationRule[] = []
   for (const [axis, raw] of Object.entries(deriveRaw)) {
     if (!axes.has(axis)) {
       report(PREFERENCE_FILE, `derive '${axis}' 没有对应的偏好轴`, '先在 [axes] 里定义该轴')
       continue
     }
-    const traitRaw = raw?.trait
-    if (!traitRaw || typeof traitRaw !== 'object' || Array.isArray(traitRaw)) {
-      report(PREFERENCE_FILE, `derive '${axis}' 缺少 trait 表`, '写 trait = { shame = -0.008, ... }')
-      continue
-    }
-    const coefficients: Record<string, number> = {}
-    let bad = false
-    for (const [role, value] of Object.entries(traitRaw as Record<string, any>)) {
-      if (typeof value !== 'number' || !Number.isFinite(value)) {
-        report(PREFERENCE_FILE, `derive '${axis}' 的 trait.${role} 必须是数字`, '系数按原始个体值尺度给')
-        bad = true
-        break
+    const coefficients = numberTable(raw?.trait, `derive '${axis}' 的 trait`)
+    const interactions: InteractionTermDef[] = []
+    if (raw?.interaction !== undefined) {
+      if (!Array.isArray(raw.interaction)) {
+        report(PREFERENCE_FILE, `derive '${axis}' 的 interaction 必须是数组`, '例如 [{ traits = ["shame","perversion"], coeff = 0.15 }]')
+      } else {
+        for (const item of raw.interaction) {
+          const pair = item?.traits
+          const coeff = item?.coeff
+          if (!Array.isArray(pair) || pair.length !== 2 || pair.some((t: unknown) => typeof t !== 'string')
+            || typeof coeff !== 'number' || !Number.isFinite(coeff)) {
+            report(PREFERENCE_FILE, `derive '${axis}' 的 interaction 条目无效`, '需要 traits = ["a","b"] 与数字 coeff')
+            continue
+          }
+          interactions.push({ traits: [pair[0], pair[1]], coefficient: coeff })
+        }
       }
-      coefficients[role] = value
     }
-    if (bad) continue
-    if (!Object.keys(coefficients).length) {
+    const archetypeCoefficients = numberTable(raw?.archetype, `derive '${axis}' 的 archetype`)
+    for (const id of Object.keys(archetypeCoefficients)) {
+      if (!archetypes.has(id)) {
+        report(PREFERENCE_FILE, `derive '${axis}' 引用了不存在的原型 '${id}'`, '先在 [archetypes] 里定义')
+      }
+    }
+    const maleCoefficients = numberTable(raw?.trait_male, `derive '${axis}' 的 trait_male`)
+    const maleArchetypeCoefficients = numberTable(raw?.archetype_male, `derive '${axis}' 的 archetype_male`)
+    for (const id of Object.keys(maleArchetypeCoefficients)) {
+      if (!archetypes.has(id)) {
+        report(PREFERENCE_FILE, `derive '${axis}' 的 archetype_male 引用了不存在的原型 '${id}'`, '先在 [archetypes] 里定义')
+      }
+    }
+    let appliesTo: 'all' | 'female' | 'male' = 'all'
+    if (raw?.applies_to !== undefined) {
+      if (raw.applies_to !== 'all' && raw.applies_to !== 'female' && raw.applies_to !== 'male') {
+        report(PREFERENCE_FILE, `derive '${axis}' 的 applies_to 无效（${String(raw.applies_to)}）`, '可选：all / female / male')
+      } else {
+        appliesTo = raw.applies_to
+      }
+    }
+    if (!Object.keys(coefficients).length && !interactions.length && !Object.keys(archetypeCoefficients).length) {
       report(PREFERENCE_FILE, `derive '${axis}' 没有任何系数`, '至少写一个 trait 角色')
       continue
     }
-    derivations.push({ axis, coefficients })
+    const bias = typeof raw?.bias === 'number' && Number.isFinite(raw.bias) ? raw.bias : 0
+    const gain = typeof raw?.gain === 'number' && Number.isFinite(raw.gain) ? raw.gain : 1
+    derivations.push({ axis, coefficients, interactions, archetypeCoefficients, appliesTo,
+      ...(Object.keys(maleCoefficients).length ? { maleCoefficients } : {}),
+      ...(Object.keys(maleArchetypeCoefficients).length ? { maleArchetypeCoefficients } : {}),
+      bias, gain })
   }
-  return { axes, derivations }
+
+  // ── 粘性 ──
+  const stickinessRaw = loadMerged<Record<string, any>>(PREFERENCE_FILE, 'stickiness') ?? {}
+  const stickiness: StickinessRule = {
+    base: typeof stickinessRaw.base === 'number' ? stickinessRaw.base : 0.2,
+    gain: typeof stickinessRaw.gain === 'number' ? stickinessRaw.gain : 0.6,
+    coefficients: numberTable(stickinessRaw.trait, 'stickiness.trait'),
+  }
+
+  const linearModel = loadLinearModel(loadMerged, axes)
+  return { axes, derivations, archetypes, model, stickiness, bipolarTraits,
+    ...(linearModel ? { linearModel } : {}) }
 }
 
 const SCALE_FILE = 'clothing-scales.toml'

@@ -10,7 +10,14 @@ const EMPTY: ClothingCatalog = {
   materials: new Map(),
   styles: new Map(),
   scales: new Map(),
-  preference: { axes: new Map(), derivations: [] },
+  preference: {
+    axes: new Map(),
+    derivations: [],
+    archetypes: new Map(),
+    model: { archetypeTemperature: 0.2, softThreshold: 0.05 },
+    stickiness: { base: 0.2, gain: 0.6, coefficients: {} },
+    bipolarTraits: new Set(),
+  },
   tuning: { ...DEFAULT_TUNING },
 }
 

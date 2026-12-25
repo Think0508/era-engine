@@ -1,0 +1,52 @@
+# 武侠补充外衣样式（owner: 武侠）
+# 只放默认库没有的样式；默认样式（道袍/僧袍/长衫/袄裙/齐胸襦裙……）照常可用。
+
+[styles."蒙古袍"]
+name = "蒙古袍"
+category = "outer_full"
+gender = "unisex"
+materials = ["丝绸", "羊毛", "纯棉", "皮革"]
+serious = 62
+erotic = 12
+transparency = 0.06
+silhouette = 0.40
+tags = ["robe", "traditional", "riding", "nomad", "martial", "modest"]
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.75 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, arm = { coverage = 0.65 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.80 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.78 }, anus = { coverage = 0.68 }, leg = { coverage = 0.45 } }
+
+[styles."劲装"]
+name = "劲装"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸", "皮革"]
+serious = 58
+erotic = 22
+transparency = 0.05
+silhouette = 0.60
+tags = ["martial", "uniform", "traditional", "practical", "trousers", "vibe:martial"]
+# 收袖束腰的短打衣裤：贴身利落，但仍是可以日常穿的江湖装束。
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.72 }, abdomen = { coverage = 0.70 }, back = { coverage = 0.80 }, arm = { coverage = 0.75 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.60 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 }, penis = { coverage = 0.85 }, leg = { coverage = 0.55 } }
+
+[styles."夜行衣"]
+name = "夜行衣"
+category = "outer_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 40
+erotic = 15
+transparency = 0.03
+silhouette = 0.55
+tags = ["martial", "stealth", "ninja", "traditional", "costume"]
+cover = { upper_body = { coverage = 0.92 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.92 }, arm = { coverage = 0.85 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.70 }, penis = { coverage = 0.88 }, leg = { coverage = 0.70 } }
+
+[styles."喇嘛袍"]
+name = "喇嘛袍"
+category = "outer_full"
+gender = "unisex"
+materials = ["麻布", "羊毛", "丝绸", "纯棉"]
+serious = 72
+erotic = 8
+transparency = 0.08
+silhouette = 0.30
+tags = ["robe", "traditional", "religious", "buddhist", "tibetan", "lama"]
+# 藏传僧袍：偏袒右肩，一臂常露在外面。
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.60 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.85 }, arm = { coverage = 0.40 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 }, penis = { coverage = 0.85 }, leg = { coverage = 0.45 } }

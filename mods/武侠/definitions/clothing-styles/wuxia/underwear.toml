@@ -1,0 +1,50 @@
+# 武侠补充内衣/头饰样式（owner: 武侠）
+
+[styles."中衣"]
+name = "中衣"
+category = "underwear_full"
+gender = "unisex"
+materials = ["纯棉", "麻布", "丝绸"]
+serious = 55
+erotic = 8
+transparency = 0.10
+silhouette = 0.25
+tags = ["undergarment", "traditional", "layered"]
+# 贴身穿的里衣：上遮胸背，下及胯，是长袍里最内的一层。
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.75 }, lower_body = { coverage = 0.55 }, groin_front = { coverage = 0.60 }, groin_back = { coverage = 0.50 }, vulva = { coverage = 0.45 }, anus = { coverage = 0.25 }, penis = { coverage = 0.60 } }
+
+[styles."方巾"]
+name = "方巾"
+category = "decoration"
+gender = "unisex"
+materials = ["丝绸", "麻布", "纯棉"]
+serious = 55
+erotic = 3
+transparency = 0
+silhouette = 0
+tags = ["hat", "scholar", "traditional", "accessory", "headband"]
+placeable_on = ["face"]
+
+[styles."兜鍪"]
+name = "兜鍪"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革"]
+serious = 70
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["hat", "helmet", "armor", "military", "traditional", "accessory", "vibe:military"]
+placeable_on = ["face"]
+
+[styles."瓜皮帽"]
+name = "瓜皮帽"
+category = "decoration"
+gender = "unisex"
+materials = ["丝绸", "麻布", "天鹅绒"]
+serious = 55
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["hat", "qing", "traditional", "accessory"]
+placeable_on = ["face"]

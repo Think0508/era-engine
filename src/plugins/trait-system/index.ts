@@ -5,6 +5,7 @@ import { getEntityAttr, hasEntityAttr } from '../../core/entity-utils'
 import { registerDefinitionLoader } from '../../core/definition-registry'
 import { registerContextProvider } from '../../core/context-registry'
 import { getTraitDefinitions, loadTraitDefinitions } from './load'
+import { sampleTraits } from './sampling'
 
 function readTrait(charId: string, role: string): number | null {
   const roles = getTraitDefinitions().roles
@@ -82,5 +83,7 @@ export function onEnable(ctx: PluginContext): void {
       }
       return result
     },
+    /** 按 copula 相关结构采样一整套个体值（用于随机生成角色）。 */
+    sample: (): Record<string, number> => sampleTraits(getTraitDefinitions()),
   })
 }

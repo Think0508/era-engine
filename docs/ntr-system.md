@@ -193,7 +193,7 @@ active agreement(terms) + 事件/行动（安排、鼓励、报告、挑逗、�
 ```
 
 - 评价/行动仍是通用管线；`ntr-system` 不另写评分器。
-- **通用输入**：`trait.*`（19 项个体值与语义角色）、`experience.*`、`skill.*`、`talent.*`、`response.*`、`stake.*`、`relation.*`、`situation.*`、`evidence.*`/`leverage.*` 与 `ntr.*` 结构字段都可用于规则考虑项/条件；不需要为 NTR 增设专属人格字段。
+- **通用输入**：`trait.*`（20 项个体值与语义角色）、`experience.*`、`skill.*`、`talent.*`、`response.*`、`stake.*`、`relation.*`、`situation.*`、`evidence.*`/`leverage.*` 与 `ntr.*` 结构字段都可用于规则考虑项/条件；不需要为 NTR 增设专属人格字段。
 - **背景待办**：`interaction` 内核从 `attempt/ingest` 调度的待办在决策时同样通过 `ntr` provider 读取结构字段（provider 只依赖请求的事件快照 + 关系/stake/观察），因此非玩家/NPC 的反应也可按角色门控。
 - 行动只记录结果事实、信念线索/待办或叙事，不直接写目标关系、内心或服从；目标随后用自己的视角重新评价。
 

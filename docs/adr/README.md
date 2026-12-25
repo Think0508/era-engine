@@ -42,7 +42,7 @@
 | [0034-narrative-text-system.md](0034-narrative-text-system.md) | ADR-0034：叙事文本系统（事件/块/行/层/变量）——取代 0017/0018 | accepted |
 | [0035-body-shape-canonical-anchor-growth-policy.md](0035-body-shape-canonical-anchor-growth-policy.md) | ADR-0035：身材定型态锚定与成长策略（三模式 + 可信上限 + 只读成年投影） | accepted |
 | [0036-body-shape-shape-classification-and-sexual-traits.md](0036-body-shape-shape-classification-and-sexual-traits.md) | ADR-0036：形状分类与性功能特征（胸型/八字奶/阴唇形状、阴茎持久度/恢复力；生成即定、无成长、写实/ACG 相同） | accepted |
-| [0037-universal-individual-values.md](0037-universal-individual-values.md) | ADR-0037：通用个体值（19 项）底层化 —— trait-system 默认属性 + canonical 角色属性 | accepted |
+| [0037-universal-individual-values.md](0037-universal-individual-values.md) | ADR-0037：通用个体值（20 项）底层化 —— trait-system 默认属性 + canonical 角色属性 | accepted |
 | [0038-time-driven-interaction-framework.md](0038-time-driven-interaction-framework.md) | ADR-0038：时间驱动的通用交互解析 —— 事实/信念/评价/行动/视图分层与后台模拟（先竖切片再迁移） | accepted |
 | [0039-evaluation-context-providers.md](0039-evaluation-context-providers.md) | ADR-0039：评价上下文提供者化 —— 解除 evaluation 对 stake 的硬依赖，NTR 经 stake provider 继续工作 | accepted |
 | [0040-callable-interaction-model-api.md](0040-callable-interaction-model-api.md) | ADR-0040：可调用交互模型 API —— 纯查询评价/决策、显式执行与版本化规则包 | accepted |
@@ -54,6 +54,7 @@
 | [0046-ntr-domain-model.md](0046-ntr-domain-model.md) | ADR-0046：NTR 领域模型 —— 正交结构事实、视角派生与通用反应闭环 | accepted |
 | [0047-situation-awareness.md](0047-situation-awareness.md) | ADR-0047：通用情境感知编排层 —— 自动观察/知识传播归通用层，领域插件只做源与消费 | accepted |
 | [0048-clothing-framework.md](0048-clothing-framework.md) | ADR-0048：服装系统框架 —— 部位覆盖/层序/外观参数归 clothing-system，直接替换旧 equipment 服装槽 | accepted |
+| [0049-linear-clothing-preference-model.md](0049-linear-clothing-preference-model.md) | ADR-0049：服装偏好线性模型 —— 个体值 + 技术 + 臀凸比 + 外表年龄 + 题材，分性别系数 | accepted |
 
 ## 说明
 

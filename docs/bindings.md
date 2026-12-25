@@ -8,7 +8,7 @@
 
 **插件在 `plugin.toml` 中声明了 `required_attributes`，或 mod 改写了 trait-system 的 canonical 属性名、或使用无 canonical `attr` 的语义角色时，需要写 `bindings.toml`。**
 
-`trait-system` 的 19 项通用个体值默认已直连 canonical 属性（`家境/智力/…/羞耻心` 等），**不需要绑定**；只在**重命名**属性（如 mod 把观察力叫「洞察力」）、或使用**没有 canonical `attr` 的角色**（如默认 `same_sex_orientation`）时才写 `[bindings.trait-system]`。自定义角色只要在 `trait.toml` 写了 `attr`，同样**不需要**绑定。
+`trait-system` 的 20 项通用个体值默认已直连 canonical 属性（`家境/智力/…/羞耻心` 等），**不需要绑定**；只在**重命名**属性（如 mod 把观察力叫「洞察力」）、或使用**没有 canonical `attr` 的角色**（如默认 `same_sex_orientation`）时才写 `[bindings.trait-system]`。自定义角色只要在 `trait.toml` 写了 `attr`，同样**不需要**绑定。
 大多数引擎插件（h-core 等）直接引用 `ATTR` 常量中的中文属性名，**不走绑定系统**。
 用这些插件的 mod **默认不需要写 `bindings.toml`**。
 
@@ -42,9 +42,9 @@ hp = "气血"
 mp = "内力"
 ```
 
-### 场景 3：trait-system 重命名/扩展（可选；19 项个体值默认不需要）
+### 场景 3：trait-system 重命名/扩展（可选；20 项个体值默认不需要）
 
-`trait-system` 不声明必绑属性。19 项通用个体值（家境/智力/…/羞耻心）默认直连 canonical 属性，
+`trait-system` 不声明必绑属性。20 项通用个体值（家境/智力/…/羞耻心）默认直连 canonical 属性，
 **无需 `[bindings.trait-system]`**。只有以下情况才写绑定：
 
 - 重命名：mod 改了属性名（如观察力叫「洞察力」）→ `observation = "洞察力"`，显式绑定优先于 canonical；
@@ -64,7 +64,7 @@ same_sex_orientation = "同性倾向"
 
 插件直接通过 `ATTR` 常量引用中文属性名。属性定义在 `attributes.toml` 中，
 角色数据在 `templates/` 和 `roster.toml` 中。这时不需要 bindings 层介入。
-`trait-system` 的 19 项通用个体值也走这条路径：角色 `attr` 直接指向默认属性，无需绑定。
+`trait-system` 的 20 项通用个体值也走这条路径：角色 `attr` 直接指向默认属性，无需绑定。
 
 ## bindings 与 override 的区别
 

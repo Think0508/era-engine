@@ -1,0 +1,18 @@
+# 默认样式的武侠向修正（owner: 武侠）
+# 只改必要字段；deepMerge 会保留其余默认定义。
+
+[styles."头巾"]
+gender = "unisex"
+# 头巾不只女子用：江湖人、农夫、盗贼都裹头。
+
+[styles."中式武将甲胄"]
+gender = "unisex"
+# 中式武将甲胄本是男女同用的战场装备；默认库标成 female 是早期只做女角时的遗留。
+
+[styles."壮士战袍"]
+gender = "unisex"
+# 壮士不分男女。
+
+[styles."戏曲戏服"]
+gender = "unisex"
+# 戏台上生旦净末丑皆着戏服；默认库标成 female 是早期只做女角时的遗留。

@@ -2104,6 +2104,18 @@ silhouette = 0.45
 tags = ["kimono", "traditional", "off_shoulder", "sexy", "dress", "elegant"]
 cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.60 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.50 }, arm = { coverage = 0.50 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.55 }, groin_front = { coverage = 0.75 }, groin_back = { coverage = 0.70 }, vulva = { coverage = 0.60 }, anus = { coverage = 0.50 }, leg = { coverage = 0.40 } }
 
+[styles."情趣和风裙"]
+name = "情趣和风裙"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "雪纺", "蕾丝", "网纱"]
+serious = 35
+erotic = 55
+transparency = 0.25
+silhouette = 0.50
+tags = ["dress", "skirt", "kimono", "wa", "sexy", "sheer", "lace", "backless", "revealing", "costume", "cosplay", "vibe:sultry", "vibe:theatrical", "theme:exhibitionism"]
+cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.70 }, nipple = { coverage = 0.50 }, back = { coverage = 0.20 }, lower_body = { coverage = 0.55 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.70 }, groin_back = { coverage = 0.10 }, vulva = { coverage = 0.50 }, anus = { coverage = 0.10 } }
+
 [styles."舞娘装"]
 name = "舞娘装"
 category = "outer_full"
@@ -2808,6 +2820,30 @@ silhouette = 0.40
 tags = ["dress", "skirt", "stage", "idol", "costume", "frilly"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.75 }, nipple = { coverage = 0.70 }, lower_body = { coverage = 0.60 }, thigh = { coverage = 0.25 }, groin_front = { coverage = 0.30 }, groin_back = { coverage = 0.25 }, vulva = { coverage = 0.30 }, anus = { coverage = 0.20 } }
 
+[styles."性感打歌服"]
+name = "性感打歌服"
+category = "outer_full"
+gender = "female"
+materials = ["雪纺", "网纱", "蕾丝", "乳胶", "丝绸"]
+serious = 25
+erotic = 55
+transparency = 0.30
+silhouette = 0.60
+tags = ["dress", "skirt", "idol", "stage", "sexy", "revealing", "costume", "sheer", "vibe:idol", "vibe:sultry", "theme:exhibitionism"]
+cover = { upper_body = { coverage = 0.50 }, chest = { coverage = 0.55 }, nipple = { coverage = 0.30 }, lower_body = { coverage = 0.50 }, thigh = { coverage = 0.30 }, groin_front = { coverage = 0.50 }, groin_back = { coverage = 0.40 }, vulva = { coverage = 0.35 }, anus = { coverage = 0.20 } }
+
+[styles."虚拟偶像cos服"]
+name = "虚拟偶像cos服"
+category = "outer_full"
+gender = "female"
+materials = ["通用聚酯纤维", "雪纺", "乳胶", "纯棉"]
+serious = 35
+erotic = 25
+transparency = 0.08
+silhouette = 0.45
+tags = ["dress", "skirt", "cosplay", "idol", "virtual_idol", "stage", "twin_tails", "costume", "vibe:idol", "vibe:theatrical"]
+cover = { upper_body = { coverage = 0.70 }, chest = { coverage = 0.60 }, nipple = { coverage = 0.50 }, abdomen = { coverage = 0.30 }, lower_body = { coverage = 0.70 }, thigh = { coverage = 0.30 }, groin_front = { coverage = 0.60 }, groin_back = { coverage = 0.55 }, vulva = { coverage = 0.50 }, anus = { coverage = 0.40 } }
+
 [styles."直江津高等学校女子制服"]
 name = "直江津高等学校女子制服"
 category = "outer_full"
@@ -2904,6 +2940,18 @@ silhouette = 0.55
 tags = ["dress", "gown", "court", "formal", "luxury"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.85 }, nipple = { coverage = 0.80 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, vulva = { coverage = 0.85 }, anus = { coverage = 0.75 } }
 
+[styles."戴比路克王室礼服"]
+name = "戴比路克王室礼服"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "雪纺", "蕾丝", "天鹅绒"]
+serious = 66
+erotic = 18
+transparency = 0.12
+silhouette = 0.50
+tags = ["dress", "gown", "royal", "ceremonial", "alien", "fantasy", "frilly", "vibe:regal", "vibe:fantasy"]
+cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.75 }, abdomen = { coverage = 0.70 }, back = { coverage = 0.45 }, lower_back = { coverage = 0.50 }, arm = { coverage = 0.25 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.60 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.60 } }
+
 # ── 命名校服（特殊外衣组合样式，独立于普通校服）──────────────
 # 具体学校的制服是强身份样式；与“普通校服”分开，便于前提/过滤按校名查询。
 [styles."总武高等学校女子制服"]
@@ -2917,3 +2965,15 @@ transparency = 0.05
 silhouette = 0.35
 tags = ["uniform", "school", "skirt", "blazer", "named_uniform"]
 cover = { upper_body = { coverage = 0.85 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.80 }, lower_body = { coverage = 0.85 }, thigh = { coverage = 0.35 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }
+
+[styles."彩南高校女子制服"]
+name = "彩南高校女子制服"
+category = "outer_full"
+gender = "female"
+materials = ["纯棉", "麻布", "丝绸", "羊毛"]
+serious = 76
+erotic = 12
+transparency = 0.06
+silhouette = 0.35
+tags = ["uniform", "school", "skirt", "blazer", "named_uniform"]
+cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.82 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.82 }, arm = { coverage = 0.50 }, lower_body = { coverage = 0.86 }, lower_back = { coverage = 0.70 }, thigh = { coverage = 0.38 }, groin_front = { coverage = 0.80 }, groin_back = { coverage = 0.80 }, vulva = { coverage = 0.70 }, anus = { coverage = 0.55 } }

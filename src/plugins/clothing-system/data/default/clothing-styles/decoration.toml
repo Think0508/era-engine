@@ -24,6 +24,19 @@ silhouette = 0
 tags = ["jewelry", "piercing", "vibe:sultry"]
 placeable_on = ["abdomen"]
 
+[styles."乳环"]
+name = "乳环"
+category = "decoration"
+gender = "female"
+materials = ["金属"]
+serious = 20
+erotic = 70
+transparency = 0
+silhouette = 0
+tags = ["jewelry", "piercing", "nipple", "sexy", "bdsm", "theme:bdsm", "vibe:sultry"]
+default_layer = 5
+placeable_on = ["chest"]
+
 [styles."避孕套腰带"]
 name = "避孕套腰带"
 category = "decoration"
@@ -616,6 +629,19 @@ transparency = 0
 silhouette = 0
 tags = ["prop", "sword", "weapon", "ceremonial", "knight", "judgment", "motif:weaponry", "vibe:regal"]
 placeable_on = ["arm", "abdomen"]
+
+[styles."单手剑"]
+name = "单手剑"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革"]
+serious = 45
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "sword", "weapon", "fantasy", "accessory", "motif:weaponry"]
+placeable_on = ["abdomen"]
+default_layer = 25
 
 [styles."法杖"]
 name = "法杖"
@@ -1605,6 +1631,71 @@ silhouette = 0.1
 tags = ["garter", "lingerie", "sexy", "accessory", "theme:bdsm"]
 placeable_on = ["thigh"]
 
+[styles."猫尾肛塞"]
+name = "猫尾肛塞"
+category = "decoration"
+gender = "unisex"
+materials = ["乳胶", "天鹅绒", "金属"]
+serious = 15
+erotic = 80
+transparency = 0
+silhouette = 0
+tags = ["prop", "toy", "plug", "tail", "cat", "petplay", "theme:petplay", "motif:cat"]
+default_layer = 5
+placeable_on = ["groin_back"]
+
+[styles."兔尾肛塞"]
+name = "兔尾肛塞"
+category = "decoration"
+gender = "unisex"
+materials = ["乳胶", "天鹅绒", "金属"]
+serious = 15
+erotic = 75
+transparency = 0
+silhouette = 0
+tags = ["prop", "toy", "plug", "tail", "rabbit", "bunny", "petplay", "theme:petplay", "motif:rabbit"]
+default_layer = 5
+placeable_on = ["groin_back"]
+
+[styles."狐尾肛塞"]
+name = "狐尾肛塞"
+category = "decoration"
+gender = "unisex"
+materials = ["乳胶", "天鹅绒", "金属"]
+serious = 15
+erotic = 80
+transparency = 0
+silhouette = 0
+tags = ["prop", "toy", "plug", "tail", "fox", "petplay", "theme:petplay", "motif:fox"]
+default_layer = 5
+placeable_on = ["groin_back"]
+
+[styles."肛塞"]
+name = "肛塞"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "乳胶"]
+serious = 15
+erotic = 75
+transparency = 0
+silhouette = 0
+tags = ["prop", "toy", "plug", "anal", "bdsm", "theme:bdsm"]
+default_layer = 5
+placeable_on = ["groin_back"]
+
+[styles."手铐"]
+name = "手铐"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 15
+erotic = 65
+transparency = 0
+silhouette = 0
+tags = ["prop", "toy", "handcuffs", "restraint", "bdsm", "metal", "theme:bdsm"]
+default_layer = 5
+placeable_on = ["arm"]
+
 [styles."猫耳发箍"]
 name = "猫耳发箍"
 category = "decoration"
@@ -2413,3 +2504,16 @@ transparency = 0
 silhouette = 0
 tags = ["prop", "bag", "vibe:cute"]
 placeable_on = ["back"]
+
+[styles."鲷鱼烧发饰"]
+name = "鲷鱼烧发饰"
+category = "decoration"
+gender = "female"
+materials = ["纯棉", "天鹅绒"]
+serious = 40
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["hairpin", "taiyaki", "fish", "cute", "prop", "vibe:cute", "vibe:whimsy"]
+default_layer = 60
+placeable_on = ["face"]

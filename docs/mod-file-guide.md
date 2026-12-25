@@ -42,7 +42,7 @@
 | `通用名 = "属性名"` | string | 按需 | 插件要的 hp → 你的「气血」；trait 角色重命名如 `observation = "洞察力"`，或无 canonical 角色 `same_sex_orientation = "同性倾向"` |
 
 不写会怎样：mod 未启用声明了 `required_attributes` 的插件 → 无影响；启用了但缺绑定 → 启动校验（`bootEngine` 的 `validateBindings`）报错并阻止进入游戏。
-`[bindings.trait-system]` **默认不需要**：19 项通用个体值默认直连 canonical 属性（`家境/智力/…/羞耻心`），`trait.get` 直接读到值；只有重命名属性或使用无 canonical `attr` 的角色（如默认 `same_sex_orientation`）才写。未绑定且无 canonical `attr` 的角色 `trait.get` 返回 `null`（不报错，见 `docs/trait-system.md`）。
+`[bindings.trait-system]` **默认不需要**：20 项通用个体值默认直连 canonical 属性（`家境/智力/…/羞耻心`），`trait.get` 直接读到值；只有重命名属性或使用无 canonical `attr` 的角色（如默认 `same_sex_orientation`）才写。未绑定且无 canonical `attr` 的角色 `trait.get` 返回 `null`（不报错，见 `docs/trait-system.md`）。
 注意：只能映射**插件声明**的属性或 trait 语义角色；h-core 代码硬编码的属性名不能靠它改名。
 
 ## 3. theme.toml —— 主题变量（必写最小集 26 个）
@@ -55,7 +55,7 @@
 
 不写会怎样：缺变量 → UI 按引擎兜底值（建议写全）。模组可加自定义变量。
 
-## 4. definitions/attributes.toml —— 属性定义（h-core 标准角色卡 + trait-system 19 项个体值已提供默认，这里只写差异）
+## 4. definitions/attributes.toml —— 属性定义（h-core 标准角色卡 + trait-system 20 项个体值已提供默认，这里只写差异）
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
@@ -87,9 +87,9 @@
 | 刻印 7 种 | 0 | 0-5 级（abilities 存储） | mark → abilities |
 | 感度/扩张/性技/技巧系 | 0 | 0-10 级 | ability |
 | 精神 | 100 | 0-100（h-hypnosis 钳制） | base |
-| 个体值 19 项（家境…观察力、坚定度/道德感/贞操观/羞耻心） | 50 | 0..100（通用 15）/ -100..100（H 4，负值=性质反转）；软约束 | social |
+| 个体值 20 项（家境…观察力、坚定度/道德感/贞操观/羞耻心） | 50 | 0..100（通用 16）/ -100..100（H 4，负值=性质反转）；软约束 | social |
 
-不写会怎样：不写本文件 = 全用插件默认（h-core 标准角色卡 + trait-system 19 项个体值）。角色数据写了未定义属性 → 加载 warning「裸字段」。
+不写会怎样：不写本文件 = 全用插件默认（h-core 标准角色卡 + trait-system 20 项个体值）。角色数据写了未定义属性 → 加载 warning「裸字段」。
 
 ## 5. definitions/abilities.toml —— 能力定义（新增）
 
@@ -162,7 +162,7 @@ romantic = true
 
 ## 7.2 definitions/trait.toml —— 语义角色与取值范围（trait-system）
 
-可选。覆盖/增补通用插件默认的语义角色（默认层：`src/plugins/trait-system/data/default/trait.toml`）；不写则用全部 20 个默认角色（19 个体值 + `same_sex_orientation`）。`trait-system` 默认层同时提供 19 项通用个体值属性（`src/plugins/trait-system/data/default/attributes.toml`），**mod 默认继承、无需重定义，也无需写绑定**。语义角色本身不存数据，`trait.get` 实时读取角色属性有效值（缺失返回 `null`）。
+可选。覆盖/增补通用插件默认的语义角色（默认层：`src/plugins/trait-system/data/default/trait.toml`）；不写则用全部 21 个默认角色（20 个体值 + `same_sex_orientation`）。`trait-system` 默认层同时提供 20 项通用个体值属性（`src/plugins/trait-system/data/default/attributes.toml`），**mod 默认继承、无需重定义，也无需写绑定**。语义角色本身不存数据，`trait.get` 实时读取角色属性有效值（缺失返回 `null`）。
 
 | 段/字段 | 类型 | 必填 | 说明 |
 |---------|------|------|------|
@@ -182,6 +182,7 @@ romantic = true
 | `playfulness` | 玩乐心 | 0..100 |
 | `perversion` | 倒错度 | 0..100 |
 | `self_destruction` | 自毁倾向 | 0..100 |
+| `self_confidence` | 自信心 | 0..100 |
 | `self_esteem` | 自尊心 | 0..100 |
 | `flexibility` | 变通程度 | 0..100 |
 | `self_control` | 自制力 | 0..100 |
@@ -195,7 +196,7 @@ romantic = true
 | `shame` | 羞耻心 | -100..100 |
 | `same_sex_orientation` | —（无默认属性） | 0..100 |
 
-`same_sex_orientation` 无默认属性：mod 可定义属性并写 `[bindings.trait-system] same_sex_orientation = "同性倾向"`，或在此给它补 `attr`；未接入时 `trait.get` 返回 `null`。绑定是可选的——19 项个体值角色直连 canonical 属性，自定义角色写了 `attr` 也无需绑定。完整角色语义、API、优先级与绑定规则见 `docs/trait-system.md`；字段说明见 `docs/individual-value-system.md`。
+`same_sex_orientation` 无默认属性：mod 可定义属性并写 `[bindings.trait-system] same_sex_orientation = "同性倾向"`，或在此给它补 `attr`；未接入时 `trait.get` 返回 `null`。绑定是可选的——20 项个体值角色直连 canonical 属性，自定义角色写了 `attr` 也无需绑定。完整角色语义、API、优先级与绑定规则见 `docs/trait-system.md`；字段说明见 `docs/individual-value-system.md`。
 
 ## 8. definitions/status-effects.toml —— 状态效果定义（新增）
 

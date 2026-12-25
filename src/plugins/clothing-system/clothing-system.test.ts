@@ -10,7 +10,7 @@ import { modLoader } from '../../core/mod-loader'
 import { conditionEngine } from '../../core/condition-engine'
 import { clearAssembleCache } from './assemble'
 import { getCatalog, getMaterials, getStyle, getStyles, getTuning } from './catalog'
-import { derivePreferenceWeights, rankStyles, styleAxisVector } from './compute/preference'
+import { deriveLinearPreferenceProfile, derivePreferenceProfile, deriveStickiness, normalizeTrait, rankStyles, styleAxisVector, topArchetypes } from './compute/preference'
 import { onEnable, onLoad } from './index'
 import { applyStartingClothing, createPart, stashFiltered, takeOff, unstashAll, wear } from './instance'
 import { resolvePath } from './query'
@@ -20,7 +20,7 @@ import { effectiveCover, effectivePart } from './compute/part'
 import { composeRegion } from './compute/region'
 import { tierOf } from './compute/scale'
 import { loadMaterials, loadRegions, loadScales, loadStyles } from './load'
-import type { CenteredScale, OrderedScale } from './types'
+import type { CenteredScale, OrderedScale, PreferenceCatalog } from './types'
 
 const stubCtx: any = { api: apiSystem, events: eventBus, commands: commandRegistry }
 
@@ -535,13 +535,94 @@ describe('clothing-system · 风格偏好', () => {
     expect(styleAxisVector(bra).exposure_comfort).toBeGreaterThan(0)
   })
 
-  it('派生权重：个体值归一化后求和并钳制到 -1..1', () => {
-    const shy = derivePreferenceWeights({ shame: 100, chastity: 100, courage: 50 })
-    expect(shy.exposure_comfort).toBeLessThan(0)
-    const neutral = derivePreferenceWeights({ shame: 50, chastity: 50, courage: 50 })
-    expect(neutral.exposure_comfort).toBe(0)
-    const clamped = derivePreferenceWeights({ shame: 100, chastity: 100, courage: 0 })
-    expect(clamped.exposure_comfort).toBeGreaterThanOrEqual(-1)
+  it('派生权重：线性项 + 交互项 + 原型项，并做校准/软阈值', () => {
+    const preference: PreferenceCatalog = {
+      axes: new Map([['test:axis', { id: 'test:axis', kind: 'tag', group: 'test' }]]),
+      derivations: [{
+        axis: 'test:axis',
+        coefficients: { shame: -0.5, perversion: 0.5 },
+        interactions: [{ traits: ['shame', 'perversion'], coefficient: 0.25 }],
+        archetypeCoefficients: { alpha: 0.5 },
+        appliesTo: 'all',
+        bias: 0,
+        gain: 1,
+      }],
+      archetypes: new Map([
+        ['alpha', { id: 'alpha', name: 'A', centroid: { shame: 0 }, preferences: {} }],
+        ['beta', { id: 'beta', name: 'B', centroid: { shame: 100 }, preferences: {} }],
+      ]),
+      model: { archetypeTemperature: 0.1, softThreshold: 0.01 },
+      stickiness: { base: 0.2, gain: 0.6, coefficients: { self_control: 0.8, curiosity: -0.5 } },
+      bipolarTraits: new Set(['shame']),
+    }
+    const profile = derivePreferenceProfile({ shame: 0, perversion: 50 }, preference)
+    expect(profile.preferences['test:axis']).toBeCloseTo(0.667, 2)
+    expect(Object.keys(profile.archetypes)).toContain('alpha')
+    const withInteraction = derivePreferenceProfile({ shame: 100, perversion: 100 }, preference)
+    expect(withInteraction.preferences['test:axis']).toBeGreaterThan(0)
+  })
+
+  it('归一化：0..100 以 50 为中点；−100..100 的负侧用 150 半幅', () => {
+    expect(normalizeTrait(0)).toBe(-1)
+    expect(normalizeTrait(50)).toBe(0)
+    expect(normalizeTrait(100)).toBe(1)
+    expect(normalizeTrait(50, true)).toBe(0)
+    expect(normalizeTrait(100, true)).toBe(1)
+    expect(normalizeTrait(-100, true)).toBe(-1)
+    expect(normalizeTrait(0, true)).toBeCloseTo(-1 / 3, 3)
+  })
+
+  it('原型标签：只留 top-k 并归一化', () => {
+    const top = topArchetypes({ a: 0.9, b: 0.05, c: 0.03, d: 0.019, e: 0.001 }, 3, 0.02)
+    expect(Object.keys(top)).toEqual(['a', 'b', 'c'])
+    expect(Object.values(top).reduce((s, v) => s + v, 0)).toBeCloseTo(1, 6)
+  })
+
+  it('粘性：自制高、好奇低更高', () => {
+    const preference: PreferenceCatalog = {
+      axes: new Map(), derivations: [], archetypes: new Map(),
+      model: { archetypeTemperature: 0.1, softThreshold: 0 },
+      stickiness: { base: 0.2, gain: 0.6, coefficients: { self_control: 0.8, curiosity: -0.5 } },
+      bipolarTraits: new Set(),
+    }
+    const cautious = deriveStickiness({ self_control: 100, curiosity: 0 }, preference)
+    const restless = deriveStickiness({ self_control: 0, curiosity: 100 }, preference)
+    expect(cautious).toBeGreaterThan(restless)
+    expect(cautious).toBeLessThanOrEqual(0.8)
+    expect(restless).toBeGreaterThanOrEqual(0.2)
+  })
+
+  it('默认偏好模型：原型、派生规则与双极刻度都已加载', () => {
+    const preference = getCatalog().preference
+    expect(preference.archetypes.size).toBeGreaterThanOrEqual(8)
+    expect(preference.derivations.length).toBeGreaterThan(50)
+    expect(preference.bipolarTraits.has('shame')).toBe(true)
+    expect(preference.model.archetypeTemperature).toBeGreaterThan(0)
+    const exposure = preference.derivations.find(r => r.axis === 'exposure_comfort')
+    expect(exposure?.appliesTo).toBe('female')
+  })
+
+  it('性别调节：applies_to 跳过异性别，trait_male 覆盖系数', () => {
+    const base: PreferenceCatalog = {
+      axes: new Map([['t', { id: 't', kind: 'tag', group: 'g' }]]),
+      derivations: [{
+        axis: 't', coefficients: { shame: -1 }, interactions: [], archetypeCoefficients: {},
+        appliesTo: 'female', bias: 0, gain: 1,
+      }],
+      archetypes: new Map(),
+      model: { archetypeTemperature: 0.1, softThreshold: 0 },
+      stickiness: { base: 0, gain: 0, coefficients: {} },
+      bipolarTraits: new Set(),
+    }
+    expect(derivePreferenceProfile({ shame: 0 }, base, 'female').preferences.t).toBeCloseTo(1, 5)
+    expect(derivePreferenceProfile({ shame: 0 }, base, 'male').preferences.t).toBeUndefined()
+
+    const shared: PreferenceCatalog = {
+      ...base,
+      derivations: [{ ...base.derivations[0], appliesTo: 'all', maleCoefficients: { shame: 0.5 } }],
+    }
+    expect(derivePreferenceProfile({ shame: 0 }, shared, 'female').preferences.t).toBeCloseTo(1, 5)
+    expect(derivePreferenceProfile({ shame: 0 }, shared, 'male').preferences.t).toBeCloseTo(-0.5, 5)
   })
 
   it('排序：偏好优雅且不喜暴露时，和服高于兔女郎服', () => {
@@ -556,6 +637,15 @@ describe('clothing-system · 风格偏好', () => {
     apiSystem.callSync('clothing', 'setPreferences', 'c1', { 'vibe:elegant': 1 })
     expect(apiSystem.callSync('clothing', 'getPreferences', 'c1')).toEqual({ 'vibe:elegant': 1 })
     expect(apiSystem.callSync('clothing', 'suggestStyle', 'c1')).not.toBeNull()
+  })
+
+  it('API：原型标签存取、目录与模型参数', () => {
+    apiSystem.callSync('clothing', 'setArchetypes', 'c1', { total_nympho: 0.7, mischief: 0.3 })
+    expect(apiSystem.callSync('clothing', 'getArchetypes', 'c1')).toEqual({ total_nympho: 0.7, mischief: 0.3 })
+    const archetypes = apiSystem.callSync('clothing', 'listArchetypes') as Array<{ id: string; name: string }>
+    expect(archetypes.length).toBeGreaterThanOrEqual(8)
+    expect(archetypes.some(a => a.id === 'total_nympho')).toBe(true)
+    expect(apiSystem.callSync('clothing', 'getPreferenceModel')).toHaveProperty('softThreshold')
   })
 
   it('排序加项：熟悉度 × 粘性可压过偏好', () => {
@@ -708,5 +798,76 @@ high_labels = ["紧身"]
     expect(apiSystem.callSync('clothing', 'getPartTier', part.id, 'durability').label).toBe('崭新')
     expect(apiSystem.callSync('clothing', 'getPartTier', part.id, 'thickness').label).toBe('正常')
     expect(apiSystem.callSync('clothing', 'getPartTier', part.id, 'fit').label).toBe('合身')
+  })
+})
+
+describe('clothing-system · 线性偏好模型', () => {
+  it('默认目录加载拟合线性模型（特征、男女轴规则）', () => {
+    const model = getCatalog().preference.linearModel
+    expect(model).toBeTruthy()
+    expect(model!.features.has('trait.self_confidence')).toBe(true)
+    expect(model!.features.has('technique.欲望')).toBe(true)
+    expect(model!.features.has('body.臀凸比')).toBe(true)
+    expect(model!.features.has('age.外表年龄')).toBe(true)
+    expect(model!.features.has('setting.zongman')).toBe(true)
+    expect(model!.female.has('exposure_comfort')).toBe(true)
+    expect(model!.male.has('exposure_comfort')).toBe(true)
+    expect(model!.female.has('erotic_preference')).toBe(true)
+  })
+
+  it('deriveLinearPreferenceProfile：bias + Σ coef × feature，clamp/软阈值', () => {
+    const preference: PreferenceCatalog = {
+      axes: new Map([['a', { id: 'a', kind: 'tag', group: 'g' }]]),
+      derivations: [], archetypes: new Map(),
+      model: { archetypeTemperature: 0.1, softThreshold: 0.01 },
+      stickiness: { base: 0, gain: 0, coefficients: {} },
+      bipolarTraits: new Set(),
+      linearModel: {
+        softThreshold: 0.05,
+        defaultSetting: 'wuxia',
+        features: new Map(),
+        female: new Map([['a', { axis: 'a', bias: 0.1, coefficients: { f1: 2, f2: -1 } }]]),
+        male: new Map([['a', { axis: 'a', bias: 0, coefficients: { f1: -0.5 } }]]),
+      },
+    }
+    expect(deriveLinearPreferenceProfile({ f1: 0.2, f2: 0.1 }, preference, 'female').preferences.a).toBeCloseTo(0.4, 5)
+    expect(deriveLinearPreferenceProfile({ f1: 1, f2: 0 }, preference, 'male').preferences.a).toBeCloseTo(-0.5, 5)
+    expect(deriveLinearPreferenceProfile({ f1: 0, f2: 0 }, preference, 'female').preferences.a).toBeCloseTo(0.1, 5)
+    expect(deriveLinearPreferenceProfile({ f1: 0, f2: 0 }, preference, 'male').preferences.a).toBe(0)
+  })
+
+  it('API：线性特征解析（无 trait/ability/body 插件时用默认值）', () => {
+    const values = apiSystem.callSync('clothing', 'getLinearFeatureValues', 'unknown-char') as Record<string, number>
+    expect(values).toBeTruthy()
+    const pick = (prefix: string) => Object.entries(values).find(([key]) => key.startsWith(prefix))?.[1]
+    expect(pick('trait.self')).toBe(0)
+    expect(pick('technique.')).toBe(0)
+    expect(pick('age.')).toBe(18)
+    expect(Object.keys(values).filter(key => key.startsWith('setting.')).every(key => values[key] === 0)).toBe(true)
+  })
+
+  it('API：线性特征读取外表年龄（回退年龄）与题材；derivePreferences 走线性模型', () => {
+    entitySystem.register('character', 'lin_age', {
+      id: 'lin_age', name: 'lin', base: { '性别': 2, '年龄': 33, '题材': 'zongman' },
+    })
+    entitySystem.register('character', 'lin_age2', {
+      id: 'lin_age2', name: 'lin2', base: { '性别': 1, '外表年龄': 22 },
+    })
+    try {
+      const v1 = apiSystem.callSync('clothing', 'getLinearFeatureValues', 'lin_age') as Record<string, number>
+      const pick = (values: Record<string, number>, prefix: string) =>
+        Object.entries(values).find(([key]) => key.startsWith(prefix))?.[1]
+      expect(pick(v1, 'age.')).toBe(33)
+      expect(Object.entries(v1).some(([key, value]) => key.startsWith('setting.') && value === 1)).toBe(true)
+      const v2 = apiSystem.callSync('clothing', 'getLinearFeatureValues', 'lin_age2') as Record<string, number>
+      expect(pick(v2, 'age.')).toBe(22)
+      const derived = apiSystem.callSync('clothing', 'derivePreferences', 'lin_age') as Record<string, number>
+      expect(typeof derived.exposure_comfort).toBe('number')
+      expect(derived.exposure_comfort).toBeGreaterThanOrEqual(-1)
+      expect(derived.exposure_comfort).toBeLessThanOrEqual(1)
+    } finally {
+      entitySystem.unregister('character', 'lin_age')
+      entitySystem.unregister('character', 'lin_age2')
+    }
   })
 })

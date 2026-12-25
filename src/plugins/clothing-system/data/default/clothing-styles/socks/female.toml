@@ -134,6 +134,17 @@ transparency = 0.15
 silhouette = 0.50
 tags = ["socks", "stockings", "thigh_high"]
 
+[styles."乳胶过膝袜"]
+name = "乳胶过膝袜"
+category = "socks"
+gender = "female"
+materials = ["乳胶"]
+serious = 25
+erotic = 60
+transparency = 0.15
+silhouette = 0.70
+tags = ["socks", "stockings", "thigh_high", "latex", "sexy", "shiny"]
+
 [styles."堆堆袜"]
 name = "堆堆袜"
 category = "socks"

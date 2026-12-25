@@ -1,0 +1,29 @@
+# 男性外衣样式（owner: clothing-system）
+
+# ════════════════════════════════════════════════
+# 外衣（上下）
+# ════════════════════════════════════════════════
+
+[styles."日本男子学生制服"]
+name = "日本男子学生制服"
+category = "outer_full"
+gender = "male"
+materials = ["纯棉", "麻布", "羊毛", "通用聚酯纤维"]
+serious = 78
+erotic = 6
+transparency = 0.05
+silhouette = 0.35
+tags = ["uniform", "school", "trousers", "blazer", "japanese"]
+cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.82 }, nipple = { coverage = 0.80 }, abdomen = { coverage = 0.82 }, back = { coverage = 0.85 }, arm = { coverage = 0.55 }, lower_body = { coverage = 0.90 }, lower_back = { coverage = 0.75 }, thigh = { coverage = 0.45 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, anus = { coverage = 0.60 } }
+
+[styles."戴比路克近卫军礼服"]
+name = "戴比路克近卫军礼服"
+category = "outer_full"
+gender = "male"
+materials = ["羊毛", "纯棉", "丝绸", "皮革"]
+serious = 80
+erotic = 8
+transparency = 0.04
+silhouette = 0.45
+tags = ["uniform", "military", "guard", "royal", "formal", "ceremonial", "motif:naval", "vibe:military", "vibe:regal"]
+cover = { upper_body = { coverage = 0.92 }, chest = { coverage = 0.88 }, nipple = { coverage = 0.84 }, abdomen = { coverage = 0.86 }, back = { coverage = 0.88 }, lower_back = { coverage = 0.80 }, arm = { coverage = 0.60 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.55 }, groin_front = { coverage = 0.86 }, groin_back = { coverage = 0.86 }, vulva = { coverage = 0.78 }, anus = { coverage = 0.62 } }

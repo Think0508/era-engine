@@ -269,16 +269,17 @@ ctx.api.call('character', 'spawnCharacter', templateId, atLocation, overrides?) 
 
 ```typescript
 ctx.api.call('trait', 'get', charId, role)   // → number | null（按角色 min..max 钳制；缺失返回 null；未知角色/非有限值抛错）
-ctx.api.call('trait', 'listRoles')           // → string[]（已定义语义角色 id，默认 20 个）
+ctx.api.call('trait', 'listRoles')           // → string[]（已定义语义角色 id，默认 21 个）
 ctx.api.call('trait', 'getAll', charId)      // → Record<string, number | null>（全部已定义角色 → 值或 null）
+ctx.api.call('trait', 'sample')              // → Record<string, number>（按 copula 相关结构采样整套个体值；无 copula 时取区间中点）
 ```
 
-- `trait-system` 默认层提供 19 项通用个体值属性（`category=social`、`default=50`、`display_group=个体值`，见 `docs/individual-value-system.md`）与 20 个默认语义角色（19 个体值 + `same_sex_orientation`）。插件代码只用语义角色 id，禁止硬编码中文属性名。
-- 读取优先级：① 若 mod 在 `[bindings.trait-system]` 为该角色写了显式绑定，则读绑定属性有效值（绑定优先覆盖）；② 否则若角色定义有 canonical `attr`（19 个个体值角色默认直连，无需任何绑定），则读该属性有效值；③ 两者都没有 → 返回 `null`。
+- `trait-system` 默认层提供 20 项通用个体值属性（`category=social`、`default=50`、`display_group=个体值`，见 `docs/individual-value-system.md`）与 21 个默认语义角色（20 个体值 + `same_sex_orientation`）。插件代码只用语义角色 id，禁止硬编码中文属性名。
+- 读取优先级：① 若 mod 在 `[bindings.trait-system]` 为该角色写了显式绑定，则读绑定属性有效值（绑定优先覆盖）；② 否则若角色定义有 canonical `attr`（20 个个体值角色默认直连，无需任何绑定），则读该属性有效值；③ 两者都没有 → 返回 `null`。
 - 缺失语义：角色实体不存在、属性缺失、绑定目标缺失 → 返回 `null`（不伪造 0/50）；绑定键存在但绑定属性缺失时**不回退** canonical。语义角色未定义或读到的值不是有限数字 → 抛错（`trait: ...`）。
 - 范围钳制：`get`/`getAll` 将读到的有效值按角色 `min..max` 钳制（如 `倒错度 = 200` 读出 `100`、`贞操观 = -150` 读出 `-100`）；条件路径 `character.{id}.{属性名}` 直接读有效值，不经 trait 钳制。
 - 绑定是可选的：只用于重命名 canonical 属性（如观察力叫「洞察力」）或没有 canonical `attr` 的角色（`same_sex_orientation` 默认无属性，未接入时返回 `null`）。`same_sex_orientation` 约定 0-100（越高同性吸引越强）；`stake-system` 用它计算性取向因子。
-- 全部同步、只读：不存角色数据、不发事件、不写存档、不定义玩法；`trait-system` 无插件依赖。完整角色表、`attr` 校验与错误语义见 `docs/trait-system.md`；19 项字段语义与负值约定见 `docs/individual-value-system.md`。
+- 全部同步、只读：不存角色数据、不发事件、不写存档、不定义玩法；`trait-system` 无插件依赖。完整角色表、`attr` 校验与错误语义见 `docs/trait-system.md`；20 项字段语义与负值约定见 `docs/individual-value-system.md`。
 
 #### relationship — 关系记录（relationship-system）
 
@@ -859,7 +860,7 @@ rand(min, max)                             // → number（[min, max] 闭区间�
 // 完整说明见 docs/quest-system.md「script 步骤（C3）」
 ```
 
-#### clothing-system — 服装框架（2026-12-17）
+#### clothing-system — 服装框架（2026-12-26）
 
 ```typescript
 ctx.api.call('clothing', 'getRegionState', charId, regionId)
@@ -882,10 +883,20 @@ ctx.api.call('clothing', 'getTier', scaleId, value)
 ctx.api.call('clothing', 'getPartTier', partId, scaleId)        // → 同上（按部件字段取当前值）
 ctx.api.call('clothing', 'getDecorationText', partId, vars?)    // → string | null（渲染装饰的 text_template）
 ctx.api.call('clothing', 'getAxes')                              // → AxisDef[]（偏好轴注册表）
-ctx.api.call('clothing', 'getDerivations')                       // → DerivationRule[]（trait → 权重）
+ctx.api.call('clothing', 'getDerivations')                       // → DerivationRule[]（旧 trait → 权重规则）
+ctx.api.call('clothing', 'getLinearModel')                       // → LinearPreferenceModel | null（拟合线性模型）
+ctx.api.call('clothing', 'getLinearFeatureValues', charId)       // → Record<featureId, number> | null（解析后的线性特征）
 ctx.api.call('clothing', 'getPreferences', charId)               // → Record<axis, number>
 ctx.api.call('clothing', 'setPreferences', charId, profile)      // → void
-ctx.api.call('clothing', 'derivePreferences', charId)            // → Record<axis, number>（trait 派生；无 trait API 时 {}）
+ctx.api.call('clothing', 'derivePreferences', charId)            // → Record<axis, number>（线性模型优先；无模型时回退 trait 派生）
+ctx.api.call('clothing', 'derivePreferenceProfile', charId)
+//   → { preferences: Record<axis, number>, archetypes: Record<archetype, number> }
+ctx.api.call('clothing', 'getArchetypes', charId)                // → Record<archetype, number>（top-k 归一化）
+ctx.api.call('clothing', 'setArchetypes', charId, labels)        // → void
+ctx.api.call('clothing', 'listArchetypes')                       // → ArchetypeDef[]
+ctx.api.call('clothing', 'deriveArchetypes', charId)             // → Record<archetype, number>
+ctx.api.call('clothing', 'deriveStickiness', charId)             // → number 0-1（个体值派生）
+ctx.api.call('clothing', 'getPreferenceModel')                   // → PreferenceModel（温度/软阈值）
 ctx.api.call('clothing', 'scoreStyle', styleId, weights, context?)
 //   → number | null
 ctx.api.call('clothing', 'rankStyles', weights, filter?, context?)  // → StyleDef[]（按分数降序）

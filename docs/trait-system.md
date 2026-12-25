@@ -1,6 +1,6 @@
 # 个体值与特质语义角色系统（trait-system）
 
-> 最后核对：2026-12-15 · `src/plugins/trait-system/`
+> 最后核对：2026-12-25 · `src/plugins/trait-system/`
 > API 速查见 `docs/plugin-author-guide.md` 的 `trait` 命名空间；个体值字段说明见 `docs/individual-value-system.md`。
 > 决策记录：[ADR-0037](adr/0037-universal-individual-values.md)。
 
@@ -8,7 +8,7 @@
 
 `trait-system` 有两部分职责：
 
-1. **19 项通用个体值默认属性**：提供 `data/default/attributes.toml`（所有 mod 默认继承，见 `docs/individual-value-system.md`）。
+1. **20 项通用个体值默认属性**：提供 `data/default/attributes.toml`（所有 mod 默认继承，见 `docs/individual-value-system.md`）。
 2. **通用语义角色 → 角色属性有效值**的只读读取层：插件用稳定语义角色 id（如 `observation`、`shame`、`same_sex_orientation`）表达需求；
    `data/default/trait.toml` 的每个角色用可选 `attr` 指向 canonical 属性名（默认直连，无需 bindings），mod 仍可用
    `[bindings.trait-system]` 显式重命名覆盖。
@@ -18,9 +18,9 @@
 - **不硬编码中文属性名**：插件代码只出现语义角色 id；canonical 属性名是 `trait.toml` 数据里的 `attr` 字段。
 - **无插件依赖**：`onLoad` 注册定义类型 `trait`（owner `trait-system`），加载 `trait.toml`；`onEnable` 注册 `trait` API。
 
-## 默认属性（19 项通用个体值）
+## 默认属性（20 项通用个体值）
 
-`src/plugins/trait-system/data/default/attributes.toml` 定义 19 项（通用 15 + H 4），全部
+`src/plugins/trait-system/data/default/attributes.toml` 定义 20 项（通用 16 + H 4），全部
 `type = "number"`、`default = 50`、`category = "social"`、`display = true`、`display_group = "个体值"`。
 角色加载时经 `applyAttributeDefaults` 落位为默认 `50`，条件路径 `character.{id}.{属性名}` 声明即注册。
 原 `h-core` 的 3 项人设属性（坚定度/道德感/贞操观）已迁入此处，`h-core` 不再定义。
@@ -52,7 +52,7 @@ max = 100                # 无 attr、无默认属性：mod 定义属性并绑�
   `trait.toml: roles."<role>" 的 attr 非法（需非空字符串）`。
 - `getTraitDefinitions()` 在定义未加载时抛错 `trait 定义尚未加载（缺少 trait.toml）`。
 
-## 默认角色表（20 个）
+## 默认角色表（21 个）
 
 | 语义角色 | canonical `attr` | 范围 | 语义约定 |
 |----------|------------------|------|----------|
@@ -64,6 +64,7 @@ max = 100                # 无 attr、无默认属性：mod 定义属性并绑�
 | `playfulness` | 玩乐心 | 0..100 | 找乐子/玩火/挑逗倾向 |
 | `perversion` | 倒错度 | 0..100 | 性倒错潜力与压抑程度 |
 | `self_destruction` | 自毁倾向 | 0..100 | 自毁/自我悲剧化倾向 |
+| `self_confidence` | 自信心 | 0..100 | 对自身能力/价值的自信程度 |
 | `self_esteem` | 自尊心 | 0..100 | 自尊高低（双刃剑） |
 | `flexibility` | 变通程度 | 0..100 | 灵活/不认死理；过高易妥协 |
 | `self_control` | 自制力 | 0..100 | 抵御欲望沉溺的能力 |
@@ -101,7 +102,7 @@ max = 100                # 无 attr、无默认属性：mod 定义属性并绑�
 
 ## 绑定格式（bindings.toml，可选覆盖）
 
-19 项通用个体值默认直连 canonical 属性，**不需要** `[bindings.trait-system]`。只有以下情况需要绑定：
+20 项通用个体值默认直连 canonical 属性，**不需要** `[bindings.trait-system]`。只有以下情况需要绑定：
 重命名属性（如 mod 把观察力叫「洞察力」）、`same_sex_orientation`（无默认属性）、或自定义角色。
 
 ```toml
@@ -125,7 +126,7 @@ ctx.api.call('trait', 'getAll', charId)    // → Record<string, number | null>
 ```
 
 - `get(charId, role)`：按上节优先级读取并钳制到角色 `min..max`；缺失返回 `null`；未知角色或非有限值抛错。
-- `listRoles()`：返回当前合并后已定义的全部语义角色 id 列表（默认 20 个）。
+- `listRoles()`：返回当前合并后已定义的全部语义角色 id 列表（默认 21 个）。
 - `getAll(charId)`：返回 `{ [role]: number | null }`，覆盖全部已定义角色；单个角色取值语义与 `get` 相同；
   任一角色读到非法值时抛错。
 - 全部同步、只读：不发事件、不写实体/存档、不缓存。
@@ -142,15 +143,15 @@ ctx.api.call('trait', 'getAll', charId)    // → Record<string, number | null>
 
 ## 范围与限制
 
-- 当前范围（Phase 2C）：19 项通用个体值默认属性 + 20 个语义角色的 `attr` canonical 映射 + 绑定可选覆盖。
+- 当前范围（Phase 2C）：20 项通用个体值默认属性 + 21 个语义角色的 `attr` canonical 映射 + 绑定可选覆盖。
 - 不存角色数据、不提供写入 API、不把既有属性自动迁移到角色卡（由 mod 角色数据写 `base` 覆盖）。
 - 消费方：`stake-system` 读 `same_sex_orientation`；`observation-system` 读 `observation`；`evaluation-system` / `response-system` 按各自规则 `traits` 读取语义角色；其余个体值的玩法接入由后续规则/内容层按需使用。
 - 新语义角色可由 mod 在 `trait.toml` 增补（可带 `attr` 或靠绑定），但只有调用方知道角色 id 的系统才会消费它；调用未定义角色会抛错。
 
 ## 测试
 
-- `src/plugins/trait-system/trait-system.test.ts`：绑定读取/优先级/绑定属性缺失不回退、canonical 回退与范围钳制、缺失返回 `null`、未知角色与非有限值抛错、`attr` 校验/未知字段拒绝、20 个默认角色表。
-- `src/plugins/trait-system/individual-values.test.ts`：真实 `bootTestPlugins('test-mod')` 集成——19 项属性进入 `mod.attributes`、默认 50 落位、条件路径求值、无绑定 `trait.get`/`getAll`、角色 `base` 覆盖与钳制、无默认属性角色返回 `null`；另以 `src/plugins/h-core/persona-attributes.test.ts` 回归原 3 项管线。
+- `src/plugins/trait-system/trait-system.test.ts`：绑定读取/优先级/绑定属性缺失不回退、canonical 回退与范围钳制、缺失返回 `null`、未知角色与非有限值抛错、`attr` 校验/未知字段拒绝、21 个默认角色表。
+- `src/plugins/trait-system/individual-values.test.ts`：真实 `bootTestPlugins('test-mod')` 集成——20 项属性进入 `mod.attributes`、默认 50 落位、条件路径求值、无绑定 `trait.get`/`getAll`、角色 `base` 覆盖与钳制、无默认属性角色返回 `null`；另以 `src/plugins/h-core/persona-attributes.test.ts` 回归原 3 项管线。
 
 ```bash
 npx vitest run src/plugins/trait-system/trait-system.test.ts src/plugins/trait-system/individual-values.test.ts src/plugins/h-core/persona-attributes.test.ts

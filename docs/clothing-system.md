@@ -1,6 +1,6 @@
 # 服装系统手册（clothing-system）
 
-> 最后核对：2026-12-17 · `src/plugins/clothing-system/`
+> 最后核对：2026-12-26 · `src/plugins/clothing-system/`
 
 ## 一、是什么
 
@@ -106,7 +106,7 @@ clothing-system 在 onEnable 扫描角色；该角色已有 worn/wardrobe/stashe
 - **效果**：`clothing_wear`、`clothing_take_off`、`clothing_take_off_all`、`clothing_wear_all`。
 - **事件**：`clothing:part_worn`、`clothing:part_removed`、`clothing:changed`。
 - **装饰文字**：`getDecorationText(partId, vars)` 渲染 `text_template`（如 `"插入 {value} 次"`）。
-- **风格偏好**：`getAxes` / `getPreferences` / `setPreferences` / `derivePreferences` / `scoreStyle` / `rankStyles` / `suggestStyle` / `getStickiness` / `setStickiness`（见 plugin-author-guide）。
+- **风格偏好**：`getAxes` / `getPreferences` / `setPreferences` / `derivePreferences` / `derivePreferenceProfile` / `getLinearModel` / `getLinearFeatureValues` / `scoreStyle` / `rankStyles` / `suggestStyle` / `getStickiness` / `setStickiness`（见 plugin-author-guide）。
 
 ## 四、槽位与层序
 
@@ -198,12 +198,66 @@ high_labels = ["紧身", "紧绷在身上的"]
 - `clothing-preference.toml` 定义轴：
   - `tag` 轴：样式 tags 提供 0/1（`from_tags` 是迁移期别名）。
   - `numeric` 轴：从样式数值取 0/1（`region_exposure` / `style_serious` / `style_erotic`）。
-- `[derive.<axis>]` 从 trait 语义角色派生权重：先把个体值按 `(值 − 50) / 50` 归一化到 -1..1，再 `clamp(Σ 系数 × 归一值, -1, 1)`。
-- 角色偏好存 `OutfitState.preferences`（随存档）。
+- `[trait_scales]` 声明哪些语义角色是 −100..100 的 H 字段（`bipolar`）。归一化：
+  - 0..100：`(值 − 50) / 50`；
+  - −100..100：50 为中性，正侧 `(值 − 50) / 50`，负侧 `(值 − 50) / 150`。
+- `[archetypes.<id>]` 是偏好的“类型锚点”：`centroid` 是特质空间的中心，`preferences` 是该类型的轴向量。隶属度
+  `p_g = softmax(−平均((x − μ_g)²) / τ)`，`τ = [model].archetype_temperature`。
+- `[derive.<axis>]` 组合三种贡献：
+  `raw = Σ 系数·x + Σ 交互系数·x_i·x_j + Σ p_g·原型系数`，
+  再 `w = clamp(raw × gain + bias)`；`|w| < [model].soft_threshold` 时置 0。
+- **性别调节**：`applies_to = "all" | "female" | "male"`（默认 all）限制规则只对对应性别生效；`trait_male` / `archetype_male` 覆盖男性系数。经 API 派生时性别从角色 `性别` 属性读取；直接调用函数可传第三个参数。
+- 角色偏好存 `OutfitState.preferences`，原型标签存 `OutfitState.archetypes`（top-k 归一化，随存档）。
 - `scoreStyle = Σ 权重 × 样式轴值 × 情境倍率`；`rankStyles` 排序；`suggestStyle` 优先用显式偏好，缺失时从 trait 派生。
-- 优先级：显式权重 > 风格原型 > 个体值派生。
+- 优先级：显式权重 > 线性模型派生 > 旧原型/个体值派生。
 - 套装是“当前/默认快照”，不是限制；替换时在同槽的任意部件里按偏好选，或购买新样式。
-- **粘性 `stickiness`（0-1）**：选择层的加项，不是偏好轴。`selectionScore += stickiness × familiarity`；熟悉度来自默认套装、同槽默认部件、已拥有样式。越高越倾向熟悉的标配。
+- **粘性 `stickiness`（0-1）**：选择层的加项，不是偏好轴。`selectionScore += stickiness × familiarity`；熟悉度来自默认套装、同槽默认部件、已拥有样式。越高越倾向熟悉的标配。`[stickiness]` 用同一套归一化个体值派生它。
+
+#### 线性偏好模型（`clothing-preference-linear.toml`）
+
+2026-12-26 起，`loadPreferenceCatalog` 额外加载同目录的 `clothing-preference-linear.toml`（mod 可放 `definitions/clothing-preference-linear.toml` 覆盖）。存在时 `derivePreferences` 优先使用线性模型；文件缺失则回退旧的 `[derive.*]` / 原型模型。
+
+```toml
+[linear_model]
+soft_threshold = 0.0
+default_setting = "wuxia"
+
+[linear_model.features."trait.self_confidence"]
+kind = "trait"
+role = "self_confidence"
+default = 50.0
+
+[linear_model.features."technique.欲望"]
+kind = "ability"
+id = "欲望"
+scale = 10.0
+
+[linear_model.features."body.臀凸比"]
+kind = "body"
+field = "臀凸比"
+default = 2.2
+
+[linear_model.features."age.外表年龄"]
+kind = "age"
+attribute = "外表年龄"
+fallback = "年龄"
+default = 18.0
+
+[linear_model.features."setting.zongman"]
+kind = "setting"
+value = "zongman"
+
+[linear_model.female.axes."exposure_comfort"]
+bias = 0.0
+[linear_model.female.axes."exposure_comfort".coefficients]
+"trait.shame" = -0.1
+```
+
+- 特征源：`trait`（trait-system 语义角色，按 `bipolarTraits` 归一化）、`ability`（`abilities.getLevel / scale`）、`body`（`body-shape` 快照围度字段）、`age`（`外表年龄` 属性，缺失回退 `年龄`）、`setting`（角色 `题材` 属性匹配值；未设置时用 `default_setting`）。`setting` 只写 `zongman` / `novel` 两个 dummy，武侠为基准。
+- 权重：`w = clamp(bias + Σ coef × feature, -1, 1)`，`|w| < soft_threshold` 置 0。系数已折叠标准化，不必再存均值/方差；缺失特征用 `features.<id>.default`。
+- 分性别系数：`[linear_model.female.axes.*]` / `[linear_model.male.axes.*]`，API 从角色 `性别` 选择；当前定稿特征见 ADR-0049。
+- 调试 API：`clothing.getLinearModel()` 返回模型；`clothing.getLinearFeatureValues(charId)` 返回解析后的特征值（无线性模型时 `null`）。
+- `h-core` 默认层提供模型使用的扩展能力 `暴露` / `NTL` / `NTR` / `NTRS` / `出轨` / `侍奉精神` 与默认属性 `外表年龄`。
 
 ## 六、与谁交互
 

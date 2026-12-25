@@ -29,6 +29,7 @@ const EXPECTED_ROLES: Array<{ role: string; attr?: string; min: number; max: num
   { role: 'playfulness', attr: '玩乐心', min: 0, max: 100 },
   { role: 'perversion', attr: '倒错度', min: 0, max: 100 },
   { role: 'self_destruction', attr: '自毁倾向', min: 0, max: 100 },
+  { role: 'self_confidence', attr: '自信心', min: 0, max: 100 },
   { role: 'self_esteem', attr: '自尊心', min: 0, max: 100 },
   { role: 'flexibility', attr: '变通程度', min: 0, max: 100 },
   { role: 'self_control', attr: '自制力', min: 0, max: 100 },
@@ -169,13 +170,13 @@ describe('trait-system', () => {
     expect(() => api.get('nan', 'observation')).toThrow('不是有限数字')
   })
 
-  it('listRoles 包含全部 20 个默认角色', () => {
+  it('listRoles 包含全部 21 个默认角色', () => {
     expect(api.listRoles()).toContain('same_sex_orientation')
     expect(api.listRoles()).toContain('perversion')
     expect(api.listRoles()).toHaveLength(EXPECTED_ROLES.length)
   })
 
-  it('默认角色：19 个体值 + same_sex_orientation，attr/范围匹配', () => {
+  it('默认角色：20 个体值 + same_sex_orientation，attr/范围匹配', () => {
     const defs = loadDefaults()
     expect(Object.keys(defs.roles).sort()).toEqual(EXPECTED_ROLES.map(item => item.role).sort())
     for (const expected of EXPECTED_ROLES) {

@@ -24,7 +24,7 @@
 | 绑定系统 — bindings | [bindings.md](bindings.md) |
 | 标准角色契约（Character Schema） | [character-schema.md](character-schema.md) |
 | 实体命名空间 — entity-namespaces.md | [entity-namespaces.md](entity-namespaces.md) |
-| 通用个体值（19 项，trait-system 默认属性） | [individual-value-system.md](individual-value-system.md) |
+| 通用个体值（20 项，trait-system 默认属性） | [individual-value-system.md](individual-value-system.md) |
 | 天赋系统 — talent-system | [talent-system.md](talent-system.md) |
 | 身体特征系统 body-shape-system（2026-11 ACG 双模式 + 数值区间判定） | [body-shape-system.md](body-shape-system.md) |
 | 关系系统（relationship-system v1：stance/pair/agreement） | [relationship-system.md](relationship-system.md) |

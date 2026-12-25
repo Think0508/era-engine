@@ -184,6 +184,16 @@ kind = "tag"
 group = "theme"
 from_tags = ["choker", "blindfold", "restraint", "garter"]
 
+[axes."theme:cuckold"]
+kind = "tag"
+group = "theme"
+from_tags = ["cuckold"]
+
+[axes."theme:humiliation"]
+kind = "tag"
+group = "theme"
+from_tags = ["humiliation"]
+
 [axes."vibe:maid"]
 kind = "tag"
 group = "vibe"
@@ -517,305 +527,585 @@ source = "style_erotic"
 
 # ── 从个体值派生 ────────────────────────────────────────
 # 个体值先按 (值-50)/50 归一化到 -1..1，再乘系数；结果 clamp -1..1。
-[derive.exposure_comfort]
-trait = { shame = -0.30, chastity = -0.20, courage = 0.10 }
-
-[derive.formality_preference]
-trait = { morality = 0.10, self_esteem = 0.10 }
-
-[derive.erotic_preference]
-trait = { perversion = 0.30, chastity = -0.20 }
-
 [derive."vibe:elegant"]
-trait = { aesthetics = 0.30, self_esteem = 0.20 }
-
+trait = { "aesthetics" = 0.54, "courage" = -0.18, "family_background" = 0.13, "activity" = -0.11, "morality" = -0.09, "self_control" = 0.09, "observation" = -0.07, "playfulness" = -0.06, "shame" = -0.06, "self_esteem" = 0.05, "self_destruction" = 0.05, "chastity" = -0.04, "intelligence" = -0.04, "curiosity" = -0.04, "justice" = 0.03, "perversion" = -0.03 }
+trait_male = { "aesthetics" = 0.61, "courage" = -0.21, "family_background" = 0.14, "activity" = -0.13, "morality" = -0.1, "self_control" = 0.09, "shame" = -0.07, "justice" = 0.07, "chastity" = -0.06, "observation" = -0.06, "self_destruction" = 0.05, "perversion" = -0.05, "playfulness" = -0.04, "curiosity" = -0.04, "charm" = 0.03 }
+archetype = { "intellectual_slut" = 0.48, "chaste_saint" = 0.43, "quiet_secret" = 0.34, "prim_honor" = 0.49 }
+archetype_male = { "punk_scholar" = 0.32, "noble_warrior" = 0.23, "cool_mature" = 0.18 }
+bias = -0.285
+gain = 1.245
 [derive."vibe:cute"]
-trait = { playfulness = 0.30, self_esteem = -0.10 }
-
+applies_to = "female"
+trait = { "playfulness" = 0.37, "self_esteem" = -0.14, "perversion" = -0.06, "shame" = 0.05, "charm" = -0.05, "courage" = -0.05, "intelligence" = -0.05, "chastity" = 0.03 }
+archetype = { "mischief" = 0.48, "quiet_secret" = 0.31, "sweet_neighbor" = 0.45, "total_nympho" = 0.44 }
+bias = -0.366
+gain = 1.543
 [derive."vibe:sultry"]
-trait = { shame = -0.25, chastity = -0.20, aesthetics = 0.10 }
-
+trait = { "shame" = -0.26, "aesthetics" = 0.16, "chastity" = -0.12, "charm" = -0.09, "playfulness" = 0.08, "morality" = -0.08, "perversion" = 0.05, "justice" = -0.05, "intelligence" = -0.05, "curiosity" = 0.04, "self_destruction" = 0.04, "observation" = 0.03, "flexibility" = 0.03 }
+trait_male = { "shame" = -0.24, "aesthetics" = 0.16, "chastity" = -0.11, "morality" = -0.08, "charm" = -0.07, "playfulness" = 0.07, "intelligence" = -0.06, "curiosity" = 0.04, "justice" = -0.03 }
+archetype = { "intellectual_slut" = 0.43, "punk_scholar" = 0.39, "total_nympho" = 0.43 }
+archetype_male = { "punk_scholar" = 0.38, "fallen_beast" = 0.34 }
+bias = -0.288
+gain = 1.308
 [derive."vibe:bitchy"]
-trait = { perversion = 0.20, morality = -0.20, shame = -0.25, self_esteem = 0.10 }
-
+applies_to = "female"
+trait = { "shame" = -0.29, "morality" = -0.23, "perversion" = 0.2, "self_esteem" = 0.1, "charm" = -0.09, "playfulness" = 0.04, "resolve" = 0.03 }
+bias = -0.167
+gain = 1.397
 [derive."vibe:gothic"]
-trait = { aesthetics = 0.30, perversion = 0.20, shame = -0.15 }
-
+applies_to = "female"
+trait = { "aesthetics" = 0.24, "shame" = -0.14, "perversion" = 0.14, "charm" = -0.07, "flexibility" = -0.05, "family_background" = -0.04, "curiosity" = -0.04, "intelligence" = -0.04, "activity" = -0.03, "observation" = -0.03 }
+archetype = { "intellectual_slut" = 0.39, "sweet_neighbor" = 0.32, "prim_honor" = 0.36, "total_nympho" = 0.39 }
+bias = -0.414
+gain = 2
 [derive."vibe:boyish"]
-trait = { activity = 0.30, courage = 0.20, playfulness = 0.20, flexibility = 0.10 }
-
+applies_to = "female"
+trait = { "activity" = 0.26, "playfulness" = 0.15, "courage" = 0.14, "charm" = -0.08, "flexibility" = 0.07, "shame" = -0.06, "chastity" = -0.06, "morality" = -0.05, "observation" = -0.05, "justice" = -0.05, "resolve" = -0.04, "aesthetics" = -0.04, "intelligence" = -0.04, "self_esteem" = -0.04, "self_control" = -0.04 }
+archetype = { "genki" = 0.33 }
+bias = -0.083
+gain = 1.087
 [derive."vibe:sporty"]
-trait = { activity = 0.30, courage = 0.15 }
-
+applies_to = "female"
+trait = { "activity" = 0.29, "courage" = 0.1, "chastity" = -0.07, "shame" = -0.05, "morality" = -0.05, "resolve" = -0.05, "justice" = -0.05, "self_control" = -0.04, "observation" = -0.04, "perversion" = 0.03, "intelligence" = -0.03, "self_esteem" = -0.03 }
+archetype = { "genki" = 0.41, "mischief" = 0.35 }
+bias = -0.141
+gain = 1.217
 [derive."vibe:martial"]
-trait = { activity = 0.20, courage = 0.20, justice = 0.15, resolve = 0.15 }
-
+trait = { "courage" = 0.12, "activity" = 0.1, "morality" = -0.1, "justice" = 0.08, "resolve" = 0.07, "shame" = -0.06, "flexibility" = -0.06, "charm" = -0.06, "curiosity" = -0.06, "self_destruction" = 0.05, "chastity" = -0.04, "perversion" = -0.04 }
+trait_male = { "courage" = 0.11, "morality" = -0.1, "justice" = 0.09, "activity" = 0.09, "shame" = -0.07, "resolve" = 0.07, "flexibility" = -0.05, "curiosity" = -0.05, "chastity" = -0.05, "self_destruction" = 0.05, "perversion" = -0.04, "charm" = -0.04, "observation" = 0.04 }
+archetype = { "genki" = 0.42, "mischief" = 0.37, "chaste_saint" = 0.48, "punk_scholar" = 0.4, "noble_warrior" = 0.52, "fallen_beast" = 0.55, "prim_honor" = 0.37, "cool_mature" = 0.6, "total_nympho" = 0.43 }
+archetype_male = { "punk_scholar" = 0.38, "noble_warrior" = 0.47, "fallen_beast" = 0.54, "cool_mature" = 0.58 }
+bias = -0.578
+gain = 1.398
 [derive."vibe:street"]
-trait = { aesthetics = 0.15, playfulness = 0.20, flexibility = 0.20 }
-
+applies_to = "female"
+trait = { "flexibility" = 0.17, "playfulness" = 0.17, "aesthetics" = 0.12, "charm" = -0.04, "observation" = -0.04, "chastity" = -0.03, "courage" = -0.03, "intelligence" = -0.03 }
+archetype = { "genki" = 0.32 }
+bias = -0.087
+gain = 1.06
 [derive."vibe:cozy"]
-trait = { playfulness = 0.10, flexibility = 0.10, activity = -0.10 }
-
+applies_to = "female"
+trait = { "activity" = -0.11, "playfulness" = 0.1, "flexibility" = 0.08, "perversion" = -0.04, "courage" = -0.04, "family_background" = -0.04, "self_esteem" = -0.04, "morality" = 0.04 }
+archetype = { "genki" = 0.28, "mischief" = 0.36, "quiet_secret" = 0.35, "sweet_neighbor" = 0.35 }
+bias = -0.517
+gain = 1.881
 [derive."vibe:idol"]
-trait = { charm = 0.15, playfulness = 0.15, self_esteem = 0.10 }
-
+applies_to = "female"
+trait = { "charm" = 0.1, "playfulness" = 0.1, "self_esteem" = 0.07, "curiosity" = -0.04, "flexibility" = -0.04, "courage" = -0.03, "perversion" = -0.03, "observation" = -0.03 }
+archetype = { "total_nympho" = 0.41 }
+bias = -0.3
+gain = 2
 [derive."vibe:wa"]
-trait = { aesthetics = 0.20, resolve = 0.10, flexibility = 0.05 }
-
+applies_to = "female"
+trait = { "aesthetics" = 0.19, "resolve" = 0.07, "intelligence" = -0.04 }
+archetype = { "genki" = 0.32, "intellectual_slut" = 0.41, "chaste_saint" = 0.36, "quiet_secret" = 0.3, "sweet_neighbor" = 0.4, "prim_honor" = 0.47, "total_nympho" = 0.38 }
+bias = -0.563
+gain = 2
 [derive."vibe:mystic"]
-trait = { curiosity = 0.15, aesthetics = 0.15, perversion = 0.05 }
-
+trait = { "aesthetics" = 0.11, "curiosity" = 0.1, "charm" = -0.05, "perversion" = 0.05, "activity" = -0.03 }
+trait_male = { "aesthetics" = 0.11, "curiosity" = 0.09, "charm" = -0.05, "perversion" = 0.05 }
+archetype = { "quiet_secret" = 0.29, "sweet_neighbor" = 0.28 }
+bias = -0.516
+gain = 2
 [derive."vibe:scholarly"]
-trait = { intelligence = 0.20, curiosity = 0.15, self_control = 0.10 }
-
+trait = { "intelligence" = 0.16, "curiosity" = 0.12, "self_control" = 0.06, "flexibility" = -0.05, "perversion" = -0.05, "observation" = -0.04, "charm" = -0.04, "courage" = -0.04, "self_esteem" = -0.03, "chastity" = -0.03 }
+trait_male = { "intelligence" = 0.17, "curiosity" = 0.11, "flexibility" = -0.06, "self_control" = 0.06, "perversion" = -0.05, "observation" = -0.04, "playfulness" = 0.04, "courage" = -0.03 }
+archetype = { "intellectual_slut" = 0.39, "quiet_secret" = 0.49, "punk_scholar" = 0.52, "noble_warrior" = 0.43, "prim_honor" = 0.36 }
+archetype_male = { "punk_scholar" = 0.5, "noble_warrior" = 0.42 }
+bias = -0.556
+gain = 1.928
 [derive."vibe:punk"]
-trait = { playfulness = 0.20, courage = 0.15, flexibility = 0.10 }
-
+applies_to = "female"
+trait = { "playfulness" = 0.17, "courage" = 0.12, "flexibility" = 0.07, "charm" = -0.05, "activity" = -0.03 }
+bias = -0.135
+gain = 2
 [derive."vibe:tribal"]
-trait = { aesthetics = 0.20, curiosity = 0.10, self_esteem = 0.10 }
-
+applies_to = "female"
+trait = { "aesthetics" = 0.18, "self_esteem" = 0.09, "curiosity" = 0.09 }
+bias = -0.253
+gain = 1.806
 [derive."vibe:military"]
-trait = { resolve = 0.20, justice = 0.15, self_control = 0.15 }
-
+applies_to = "female"
+trait = { "resolve" = 0.15, "self_control" = 0.11, "justice" = 0.1, "morality" = -0.04, "chastity" = -0.04, "self_esteem" = -0.04, "courage" = -0.04, "intelligence" = -0.04, "observation" = -0.03, "shame" = -0.03 }
+archetype = { "chaste_saint" = 0.39, "fallen_beast" = 0.49, "cool_mature" = 0.49 }
+archetype_male = { "fallen_beast" = 0.47 }
+bias = -0.337
+gain = 1.562
 [derive."vibe:medical"]
-trait = { intelligence = 0.15, morality = 0.10, self_control = 0.10 }
-
+applies_to = "female"
+trait = { "intelligence" = 0.15, "morality" = 0.07, "self_control" = 0.07, "chastity" = -0.04, "self_destruction" = -0.04, "shame" = -0.03 }
+bias = -0.216
+gain = 2
 [derive."vibe:dapper"]
-trait = { aesthetics = 0.20, self_esteem = 0.15, self_control = 0.10 }
-
+trait = { "aesthetics" = 0.18, "self_esteem" = 0.11, "self_control" = 0.06, "courage" = -0.05, "activity" = -0.04 }
+trait_male = { "aesthetics" = 0.18, "self_esteem" = 0.11, "self_control" = 0.06, "courage" = -0.06, "activity" = -0.05, "self_destruction" = -0.03 }
+archetype = { "punk_scholar" = 0.41 }
+archetype_male = { "punk_scholar" = 0.39 }
+bias = -0.3
+gain = 1.726
 [derive."motif:aquatic"]
-trait = { curiosity = 0.10, aesthetics = 0.10, activity = 0.05 }
-
+applies_to = "female"
+trait = { "curiosity" = 0.11, "aesthetics" = 0.1 }
+bias = -0.111
+gain = 2
 [derive."vibe:theatrical"]
-trait = { playfulness = 0.15, aesthetics = 0.15, self_esteem = 0.10 }
-
+applies_to = "female"
+trait = { "playfulness" = 0.12, "aesthetics" = 0.12, "charm" = -0.06, "self_esteem" = 0.06, "intelligence" = -0.04, "observation" = -0.04 }
+archetype = { "mischief" = 0.33, "intellectual_slut" = 0.4, "total_nympho" = 0.43 }
+bias = -0.244
+gain = 1.403
 [derive."vibe:rugged"]
-trait = { activity = 0.20, courage = 0.15, flexibility = 0.10 }
-
+trait = { "activity" = 0.13, "courage" = 0.08, "flexibility" = 0.05, "resolve" = -0.04, "self_esteem" = -0.04, "observation" = -0.03 }
+trait_male = { "activity" = 0.11, "courage" = 0.07, "resolve" = -0.05, "self_esteem" = -0.04, "flexibility" = 0.04, "observation" = -0.04 }
+archetype = { "genki" = 0.28, "fallen_beast" = 0.45, "cool_mature" = 0.48 }
+archetype_male = { "fallen_beast" = 0.46, "cool_mature" = 0.48 }
+bias = -0.106
+gain = 0.917
 [derive."motif:celestial"]
-trait = { aesthetics = 0.15, curiosity = 0.10, perversion = 0.05 }
-
+applies_to = "female"
+trait = { "aesthetics" = 0.13, "curiosity" = 0.09, "perversion" = 0.05 }
+bias = -0.279
+gain = 2
 [derive."vibe:explorer"]
-trait = { curiosity = 0.20, activity = 0.15, courage = 0.10 }
-
+trait = { "curiosity" = 0.18, "activity" = 0.12, "courage" = 0.07 }
+bias = -0.082
+gain = 1.674
 [derive."motif:floral"]
-trait = { aesthetics = 0.15, playfulness = 0.05 }
-
+applies_to = "female"
+trait = { "aesthetics" = 0.15, "playfulness" = 0.04, "activity" = -0.03, "shame" = -0.03 }
+archetype = { "chaste_saint" = 0.33, "quiet_secret" = 0.29, "prim_honor" = 0.36 }
+bias = -0.479
+gain = 2
 [derive."vibe:ojou"]
-trait = { family_background = 0.15, self_esteem = 0.15, aesthetics = 0.10 }
-
+applies_to = "female"
+trait = { "family_background" = 0.15, "self_esteem" = 0.12, "charm" = -0.09, "aesthetics" = 0.06, "observation" = -0.04, "intelligence" = -0.04 }
+archetype = { "intellectual_slut" = 0.49, "prim_honor" = 0.44 }
+bias = -0.194
+gain = 1.448
 [derive."motif:weaponry"]
-trait = { activity = 0.10, courage = 0.10, resolve = 0.10 }
-
+trait = { "courage" = 0.07, "resolve" = 0.07, "perversion" = -0.04, "activity" = 0.04, "flexibility" = -0.03, "playfulness" = -0.03 }
+trait_male = { "resolve" = 0.07, "courage" = 0.07, "perversion" = -0.05, "flexibility" = -0.04, "chastity" = -0.04, "playfulness" = -0.03 }
+archetype = { "genki" = 0.29, "chaste_saint" = 0.29, "fallen_beast" = 0.45, "cool_mature" = 0.48 }
+archetype_male = { "fallen_beast" = 0.45, "cool_mature" = 0.46 }
+bias = -0.307
+gain = 1.278
 [derive."vibe:gearhead"]
-trait = { curiosity = 0.25, intelligence = 0.20, flexibility = 0.10 }
-
+applies_to = "female"
+trait = { "curiosity" = 0.23, "intelligence" = 0.16, "flexibility" = 0.08, "charm" = -0.03 }
+bias = -0.085
+gain = 1.424
 [derive."vibe:regal"]
-trait = { self_esteem = 0.20, aesthetics = 0.15, self_control = 0.10 }
-
+trait = { "self_esteem" = 0.15, "self_control" = 0.11, "aesthetics" = 0.09, "morality" = -0.09, "family_background" = 0.08, "justice" = -0.06, "perversion" = -0.05, "courage" = -0.05, "observation" = -0.04, "flexibility" = -0.04, "intelligence" = -0.04, "shame" = -0.04, "resolve" = 0.03, "charm" = -0.03 }
+trait_male = { "self_esteem" = 0.13, "self_control" = 0.12, "morality" = -0.1, "family_background" = 0.09, "aesthetics" = 0.09, "perversion" = -0.06, "justice" = -0.06, "courage" = -0.06, "observation" = -0.05, "intelligence" = -0.04, "flexibility" = -0.04, "shame" = -0.04, "resolve" = 0.04, "curiosity" = -0.03 }
+archetype = { "intellectual_slut" = 0.51, "chaste_saint" = 0.37, "punk_scholar" = 0.47, "noble_warrior" = 0.42, "prim_honor" = 0.48, "cool_mature" = 0.46, "total_nympho" = 0.39 }
+archetype_male = { "punk_scholar" = 0.49, "fallen_beast" = 0.38, "cool_mature" = 0.43 }
+bias = -0.466
+gain = 1.458
 [derive."vibe:noir"]
-trait = { observation = 0.15, resolve = 0.10, self_control = 0.10 }
-
+applies_to = "female"
+trait = { "observation" = 0.12, "self_control" = 0.08, "resolve" = 0.08 }
+bias = -0.123
+gain = 2
 [derive."vibe:whimsy"]
-trait = { playfulness = 0.20, curiosity = 0.15, flexibility = 0.10 }
-
+trait = { "playfulness" = 0.19, "curiosity" = 0.09, "flexibility" = 0.07, "charm" = -0.07, "self_esteem" = -0.05, "perversion" = -0.04, "courage" = -0.04, "observation" = -0.03 }
+trait_male = { "playfulness" = 0.2, "curiosity" = 0.08, "charm" = -0.07, "flexibility" = 0.07, "self_esteem" = -0.06, "perversion" = -0.04, "courage" = -0.04, "activity" = -0.04, "observation" = -0.04, "morality" = -0.03 }
+archetype = { "genki" = 0.35, "mischief" = 0.36, "sweet_neighbor" = 0.38, "total_nympho" = 0.35 }
+archetype_male = { "punk_scholar" = 0.38, "fallen_beast" = 0.39 }
+bias = -0.316
+gain = 1.49
 [derive."vibe:fantasy"]
-trait = { curiosity = 0.15, playfulness = 0.15, aesthetics = 0.10 }
-
+applies_to = "female"
+trait = { "curiosity" = 0.13, "playfulness" = 0.13, "aesthetics" = 0.09 }
+bias = -0.07
+gain = 1.495
 [derive."vibe:mecha"]
-trait = { courage = 0.25, curiosity = 0.15, intelligence = 0.10 }
-
+trait = { "courage" = 0.23, "curiosity" = 0.13, "intelligence" = 0.08 }
+bias = -0.238
+gain = 1.827
 [derive."motif:cat"]
-trait = { playfulness = 0.15, aesthetics = 0.10, curiosity = 0.05 }
-
+trait = { "playfulness" = 0.13, "aesthetics" = 0.09, "curiosity" = 0.04 }
+bias = -0.038
+gain = 2
 [derive."theme:submission"]
-trait = { perversion = 0.10, shame = -0.08, self_esteem = -0.05 }
-
+applies_to = "female"
+trait = { "perversion" = 0.1, "shame" = -0.08, "self_esteem" = -0.06 }
+archetype = { "punk_scholar" = 0.41 }
+bias = -0.159
+gain = 2
 [derive."vibe:maid"]
-trait = { playfulness = 0.10, self_control = 0.10, aesthetics = 0.10 }
-
+applies_to = "female"
+trait = { "self_control" = 0.11, "aesthetics" = 0.08, "playfulness" = 0.08 }
+archetype = { "mischief" = 0.33 }
+bias = -0.128
+gain = 2
 [derive."vibe:gyaru"]
-trait = { playfulness = 0.15, self_esteem = 0.10, aesthetics = 0.10 }
-
+trait = { "playfulness" = 0.13, "aesthetics" = 0.08, "self_esteem" = 0.08 }
+bias = -0.185
+gain = 2
 [derive."vibe:gamer"]
-trait = { playfulness = 0.15, curiosity = 0.10 }
-
+trait = { "playfulness" = 0.14, "curiosity" = 0.1 }
+bias = -0.043
+gain = 2
 [derive."vibe:divine"]
-trait = { aesthetics = 0.15, resolve = 0.10, morality = 0.05 }
-
+applies_to = "female"
+trait = { "aesthetics" = 0.13, "resolve" = 0.1, "observation" = -0.03, "morality" = 0.03 }
+bias = -0.132
+gain = 1.564
 [derive."motif:naval"]
-trait = { resolve = 0.10, justice = 0.10, aesthetics = 0.05 }
-
+applies_to = "female"
+trait = { "resolve" = 0.09, "justice" = 0.08 }
+bias = -0.211
+gain = 1.963
 [derive."theme:dominance"]
-trait = { perversion = 0.10, self_esteem = 0.08, shame = -0.05 }
-
+trait = { "perversion" = 0.08, "shame" = -0.07, "self_esteem" = 0.05 }
+trait_male = { "perversion" = 0.07, "shame" = -0.06, "self_esteem" = 0.05, "curiosity" = -0.04 }
+archetype = { "intellectual_slut" = 0.4, "fallen_beast" = 0.41 }
+archetype_male = { "fallen_beast" = 0.4 }
+bias = -0.309
+gain = 1.459
 [derive."theme:uniform"]
-trait = { resolve = 0.08, self_control = 0.08, justice = 0.05 }
-
+trait = { "self_control" = 0.07, "resolve" = 0.05, "morality" = -0.04 }
+trait_male = { "self_control" = 0.07, "resolve" = 0.05, "morality" = -0.04, "shame" = -0.03 }
+archetype = { "mischief" = 0.35, "intellectual_slut" = 0.44, "punk_scholar" = 0.42, "cool_mature" = 0.38, "total_nympho" = 0.42 }
+archetype_male = { "fallen_beast" = 0.38, "cool_mature" = 0.33 }
+bias = -0.672
+gain = 2
 [derive."theme:petplay"]
-trait = { perversion = 0.10, playfulness = 0.08, shame = -0.05 }
-
+trait = { "perversion" = 0.08, "playfulness" = 0.06, "shame" = -0.05 }
+bias = -0.105
+gain = 1.37
 [derive."motif:bell"]
-trait = { playfulness = 0.10, aesthetics = 0.05 }
-
+trait = { "playfulness" = 0.1, "aesthetics" = 0.06 }
+bias = -0.163
+gain = 2
 [derive."vibe:pirate"]
-trait = { courage = 0.15, playfulness = 0.10, flexibility = 0.10 }
-
+trait = { "courage" = 0.14, "playfulness" = 0.09, "flexibility" = 0.09 }
+bias = -0.177
+gain = 2
 [derive."vibe:western"]
-trait = { activity = 0.10, courage = 0.10, playfulness = 0.05 }
-
+trait = { "courage" = 0.09, "activity" = 0.09, "playfulness" = 0.04 }
+bias = -0.1
+gain = 1.576
 [derive."vibe:childish"]
-trait = { playfulness = 0.15, curiosity = 0.10, self_control = -0.05 }
-
-[derive."culture:chinese"]
-trait = { aesthetics = 0.10, curiosity = 0.05 }
-
+applies_to = "female"
+trait = { "playfulness" = 0.15, "curiosity" = 0.09, "self_control" = -0.08, "courage" = -0.04 }
+archetype = { "genki" = 0.31, "sweet_neighbor" = 0.36 }
+bias = -0.185
+gain = 1.688
 [derive."motif:fox"]
-trait = { playfulness = 0.10, aesthetics = 0.05, curiosity = 0.05 }
-
+trait = { "playfulness" = 0.1, "curiosity" = 0.06, "aesthetics" = 0.06 }
+bias = -0.122
+gain = 1.369
 [derive."vibe:festive"]
-trait = { playfulness = 0.15, activity = 0.10 }
-
+applies_to = "female"
+trait = { "playfulness" = 0.13, "activity" = 0.08 }
+bias = -0.053
+gain = 1.522
 [derive."motif:insect"]
-trait = { curiosity = 0.10, playfulness = 0.05 }
-
+trait = { "curiosity" = 0.1, "playfulness" = 0.04 }
+bias = -0.013
+gain = 2
 [derive."vibe:natural"]
-trait = { aesthetics = 0.10, activity = 0.15, curiosity = 0.10 }
-
+applies_to = "female"
+trait = { "activity" = 0.12, "aesthetics" = 0.1, "curiosity" = 0.09, "playfulness" = -0.04, "charm" = -0.03 }
+archetype = { "noble_warrior" = 0.38 }
+bias = -0.296
+gain = 1.658
 [derive."motif:frog"]
-trait = { playfulness = 0.10, activity = 0.05 }
-
+trait = { "playfulness" = 0.11, "activity" = 0.05 }
+bias = -0.057
 [derive."motif:eye"]
-trait = { curiosity = 0.10, aesthetics = 0.05 }
-
+trait = { "curiosity" = 0.09, "aesthetics" = 0.05 }
+bias = -0.046
+gain = 2
 [derive."motif:doll"]
-trait = { aesthetics = 0.10, playfulness = 0.05 }
-
+trait = { "aesthetics" = 0.12, "playfulness" = 0.08 }
+bias = -0.142
+gain = 1.545
 [derive."theme:concealment"]
-trait = { shame = 0.08, curiosity = -0.03, perversion = 0.03 }
-
+trait = { "shame" = 0.04, "self_destruction" = 0.04 }
+trait_male = { "self_destruction" = 0.05, "shame" = 0.03 }
+archetype = { "sweet_neighbor" = 0.29, "fallen_beast" = 0.45 }
+archetype_male = { "fallen_beast" = 0.44 }
+bias = -0.216
+gain = 1.182
 [derive."motif:book"]
-trait = { intelligence = 0.10, curiosity = 0.10 }
-
+applies_to = "female"
+trait = { "curiosity" = 0.09, "intelligence" = 0.09 }
+archetype = { "quiet_secret" = 0.29 }
+bias = -0.168
+gain = 1.842
 [derive."motif:rabbit"]
-trait = { playfulness = 0.10, activity = 0.05 }
-
+trait = { "playfulness" = 0.11, "activity" = 0.06 }
+bias = -0.149
+gain = 2
 [derive."motif:bird"]
-trait = { activity = 0.05, curiosity = 0.05 }
-
+trait = { "activity" = 0.06, "curiosity" = 0.06 }
+bias = -0.133
+gain = 2
 [derive."vibe:court"]
-trait = { aesthetics = 0.15, resolve = 0.05, self_esteem = 0.05 }
-
+trait = { "aesthetics" = 0.14, "resolve" = 0.04, "self_esteem" = 0.03 }
+bias = -0.054
+gain = 1.7
 [derive."vibe:circus"]
-trait = { playfulness = 0.20, flexibility = 0.10, courage = 0.05 }
-
+trait = { "playfulness" = 0.21, "flexibility" = 0.1, "courage" = 0.05 }
+bias = -0.109
 [derive."vibe:artisan"]
-trait = { aesthetics = 0.15, curiosity = 0.10, self_control = 0.05 }
-
+trait = { "aesthetics" = 0.14, "curiosity" = 0.09, "self_destruction" = -0.04, "self_control" = 0.04, "resolve" = -0.03 }
+archetype = { "punk_scholar" = 0.5 }
+bias = -0.111
+gain = 1.477
 [derive."motif:horse"]
-trait = { activity = 0.10, courage = 0.05 }
-
+trait = { "activity" = 0.1, "courage" = 0.04 }
+archetype = { "fallen_beast" = 0.43 }
+bias = -0.149
+gain = 1.585
 [derive."vibe:exotic"]
-trait = { curiosity = 0.10, aesthetics = 0.10 }
-
+trait = { "curiosity" = 0.1, "aesthetics" = 0.09 }
+bias = -0.022
+gain = 2
 [derive."vibe:inverted"]
-trait = { playfulness = 0.10, flexibility = 0.10 }
-
+trait = { "playfulness" = 0.09, "flexibility" = 0.07 }
+bias = -0.153
+gain = 2
 [derive."motif:tiger"]
-trait = { activity = 0.05, aesthetics = 0.05 }
-
+trait = { "activity" = 0.06, "aesthetics" = 0.05 }
+bias = -0.027
+gain = 0.5
 [derive."motif:fairy_tale"]
-trait = { curiosity = 0.08, aesthetics = 0.08 }
-
+trait = { "aesthetics" = 0.09, "curiosity" = 0.09 }
+bias = -0.11
+gain = 1.872
 [derive."theme:taboo"]
-trait = { curiosity = 0.10, perversion = 0.08, morality = -0.05 }
-
+applies_to = "male"
+trait = { "curiosity" = 0.08, "morality" = -0.07, "perversion" = 0.05 }
+archetype_male = { "fallen_beast" = 0.42 }
+bias = -0.124
+gain = 0.887
 [derive."vibe:ethereal"]
-trait = { aesthetics = 0.10, curiosity = 0.05 }
-
+trait = { "aesthetics" = 0.1, "curiosity" = 0.07 }
+archetype = { "quiet_secret" = 0.31 }
+bias = -0.135
+gain = 2
 [derive."vibe:guardian"]
-trait = { justice = 0.15, resolve = 0.15, morality = 0.10 }
-
+trait = { "justice" = 0.11, "resolve" = 0.1, "courage" = -0.07, "morality" = 0.06, "chastity" = -0.04, "shame" = -0.03 }
+trait_male = { "justice" = 0.11, "resolve" = 0.1, "courage" = -0.07, "morality" = 0.06, "chastity" = -0.04, "shame" = -0.03, "intelligence" = -0.03 }
+archetype = { "noble_warrior" = 0.43, "cool_mature" = 0.44 }
+archetype_male = { "noble_warrior" = 0.41, "cool_mature" = 0.43 }
+bias = -0.025
+gain = 0.834
 [derive."motif:mirror"]
-trait = { aesthetics = 0.10, curiosity = 0.05 }
-
+trait = { "aesthetics" = 0.1, "curiosity" = 0.05 }
+bias = -0.038
+gain = 2
 [derive."vibe:oni"]
-trait = { perversion = 0.05, activity = 0.05, courage = 0.05 }
-
+trait = { "activity" = 0.05, "courage" = 0.04, "perversion" = 0.03 }
+bias = -0.122
+gain = 1.38
 [derive."motif:underworld"]
-trait = { curiosity = 0.05, resolve = 0.05 }
-
+trait = { "curiosity" = 0.07, "resolve" = 0.04, "flexibility" = 0.04, "charm" = 0.03, "chastity" = -0.03 }
+bias = -0.192
+gain = 1.219
 [derive."motif:dragon"]
-trait = { courage = 0.05, activity = 0.05 }
-
+trait = { "courage" = 0.05, "activity" = 0.04 }
+bias = -0.091
+gain = 2
 [derive."motif:egyptian"]
-trait = { curiosity = 0.05, aesthetics = 0.05 }
-
+trait = { "aesthetics" = 0.05, "curiosity" = 0.05 }
+bias = -0.032
+gain = 2
 [derive."culture:indian"]
-trait = { aesthetics = 0.10, curiosity = 0.05 }
-
+trait = { "aesthetics" = 0.09, "curiosity" = 0.05 }
+bias = -0.092
+gain = 2
 [derive."vibe:otaku"]
-trait = { playfulness = 0.15, curiosity = 0.10, flexibility = 0.05 }
-
+trait = { "playfulness" = 0.14, "curiosity" = 0.09, "flexibility" = 0.04 }
+bias = -0.038
+gain = 2
 [derive."theme:inebriation"]
-trait = { playfulness = 0.10, self_control = -0.10 }
-
+trait = { "playfulness" = 0.1, "self_control" = -0.09 }
+bias = -0.128
+gain = 1.204
 [derive."vibe:modest"]
-trait = { shame = 0.10, morality = 0.05 }
-
+trait = { "shame" = 0.22, "courage" = -0.1, "morality" = 0.09, "flexibility" = -0.08, "playfulness" = -0.08, "perversion" = -0.08, "curiosity" = -0.07, "justice" = 0.06, "activity" = -0.06, "self_control" = 0.05, "self_esteem" = -0.04 }
+trait_male = { "shame" = 0.23, "courage" = -0.14, "flexibility" = -0.1, "perversion" = -0.1, "morality" = 0.08, "self_esteem" = -0.07, "curiosity" = -0.07, "playfulness" = -0.07, "activity" = -0.07, "charm" = 0.05, "justice" = 0.05, "self_control" = 0.04, "intelligence" = -0.04, "chastity" = -0.03, "self_destruction" = -0.03 }
+archetype = { "mischief" = 0.35, "chaste_saint" = 0.39, "quiet_secret" = 0.41, "noble_warrior" = 0.53, "sweet_neighbor" = 0.32, "prim_honor" = 0.39, "cool_mature" = 0.49 }
+archetype_male = { "noble_warrior" = 0.5, "fallen_beast" = 0.13, "cool_mature" = 0.48 }
+bias = -0.153
+gain = 1.152
 [derive."vibe:lucha"]
-trait = { activity = 0.10, playfulness = 0.10, courage = 0.05 }
-
+trait = { "playfulness" = 0.11, "activity" = 0.11, "courage" = 0.06 }
+bias = -0.219
+gain = 2
 [derive."culture:greek"]
-trait = { aesthetics = 0.10, curiosity = 0.05 }
-
+trait = { "aesthetics" = 0.1, "curiosity" = 0.05 }
+bias = -0.055
+gain = 2
 [derive."culture:middle_eastern"]
-trait = { aesthetics = 0.10, curiosity = 0.05 }
-
+trait = { "aesthetics" = 0.09, "curiosity" = 0.05 }
+bias = -0.038
+gain = 2
 [derive."motif:footwear"]
-trait = { aesthetics = 0.08, perversion = 0.05 }
-
-[derive."motif:taoist"]
-trait = { resolve = 0.05, curiosity = 0.05 }
-
+trait = { "aesthetics" = 0.08, "perversion" = 0.05 }
+bias = -0.113
+gain = 1.806
 [derive."vibe:office"]
-trait = { self_control = 0.10, intelligence = 0.05, self_esteem = 0.05 }
-
+trait = { "self_control" = 0.1, "intelligence" = 0.05, "self_esteem" = 0.05 }
+bias = -0.071
+gain = 0.787
 [derive."theme:mourning"]
-trait = { resolve = 0.05, aesthetics = 0.05 }
-
+trait = { "aesthetics" = 0.05, "resolve" = 0.05 }
+bias = -0.093
+gain = 2
 [derive."culture:norse"]
-trait = { resolve = 0.05, courage = 0.05 }
-
+trait = { "courage" = 0.06, "resolve" = 0.06 }
+bias = -0.06
 [derive."vibe:dancer"]
-trait = { playfulness = 0.10, aesthetics = 0.10, activity = 0.05 }
-
+trait = { "playfulness" = 0.11, "aesthetics" = 0.1, "activity" = 0.05 }
+bias = -0.07
 [derive."vibe:alter"]
-trait = { perversion = 0.05, self_esteem = 0.05 }
-
+trait = { "perversion" = 0.04, "self_esteem" = 0.04, "chastity" = -0.03 }
+archetype = { "fallen_beast" = 0.42 }
+archetype_male = { "fallen_beast" = 0.41 }
+bias = -0.106
+gain = 0.796
 [derive."culture:mesoamerican"]
-trait = { aesthetics = 0.08, resolve = 0.05 }
-
+trait = { "aesthetics" = 0.09, "resolve" = 0.06 }
+bias = -0.059
 [derive."vibe:heretic"]
-trait = { perversion = 0.05, courage = 0.05 }
-
-[derive."vibe:folk"]
-trait = { aesthetics = 0.05, flexibility = 0.05 }
-
+trait = { "courage" = 0.05, "perversion" = 0.05 }
+bias = -0.095
+gain = 2
 [derive."culture:russian"]
-trait = { resolve = 0.05, aesthetics = 0.05 }
-
+trait = { "resolve" = 0.07, "aesthetics" = 0.06, "activity" = 0.04, "self_esteem" = 0.04, "family_background" = 0.04, "charm" = 0.04, "playfulness" = 0.03, "curiosity" = 0.03, "flexibility" = 0.03 }
+bias = -0.26
+gain = 2
 [derive."motif:cross"]
-trait = { morality = 0.05, resolve = 0.05 }
-
+trait = { "morality" = 0.09, "resolve" = 0.07, "chastity" = 0.05, "self_control" = 0.04, "flexibility" = 0.04, "intelligence" = 0.04, "shame" = 0.04, "courage" = 0.03, "observation" = 0.03 }
+bias = -0.3
+gain = 2
 [derive."vibe:primordial"]
-trait = { activity = 0.05, perversion = 0.03 }
-
+trait = { "activity" = 0.05, "perversion" = 0.04 }
+bias = -0.048
 [derive."theme:bdsm"]
-trait = { perversion = 0.30, morality = -0.20, shame = -0.15 }
-
+applies_to = "female"
+trait = { "perversion" = 0.33, "morality" = -0.2, "shame" = -0.17, "charm" = -0.13, "self_control" = 0.07, "self_destruction" = 0.06, "resolve" = 0.05 }
+bias = -0.184
+gain = 1.412
 [derive."theme:exhibitionism"]
-trait = { perversion = 0.25, shame = -0.30, courage = 0.10 }
-
+applies_to = "female"
+trait = { "shame" = -0.41, "perversion" = 0.26, "charm" = -0.16, "playfulness" = 0.09, "courage" = 0.09, "intelligence" = -0.08, "family_background" = -0.08, "resolve" = 0.07, "flexibility" = 0.05 }
+bias = -0.073
+gain = 1.303
 [derive."motif:religious"]
-trait = { morality = 0.20, resolve = 0.15 }
+trait = { "morality" = 0.17, "resolve" = 0.09, "observation" = -0.06, "activity" = -0.06, "chastity" = -0.05, "justice" = 0.05, "self_esteem" = -0.04 }
+trait_male = { "morality" = 0.17, "resolve" = 0.07, "activity" = -0.06, "observation" = -0.06, "chastity" = -0.05, "self_esteem" = -0.04, "justice" = 0.04 }
+archetype = { "chaste_saint" = 0.39, "noble_warrior" = 0.68, "sweet_neighbor" = 0.31 }
+archetype_male = { "noble_warrior" = 0.67 }
+bias = -0.509
+gain = 1.799
+[derive."exposure_comfort"]
+applies_to = "female"
+trait = { "shame" = -0.5, "chastity" = -0.26, "courage" = 0.16, "activity" = 0.1, "playfulness" = 0.1, "perversion" = 0.09, "flexibility" = 0.08, "curiosity" = 0.08, "self_control" = -0.07, "self_esteem" = 0.06, "charm" = 0.05, "observation" = 0.04, "morality" = -0.04, "resolve" = 0.03 }
+bias = 0.079
+gain = 1.137
+[derive."formality_preference"]
+applies_to = "female"
+trait = { "playfulness" = -0.2, "family_background" = 0.2, "self_control" = 0.18, "self_esteem" = 0.13, "charm" = -0.12, "activity" = -0.11, "curiosity" = -0.11, "aesthetics" = 0.09, "flexibility" = -0.07, "courage" = -0.07, "intelligence" = 0.06, "morality" = 0.05, "chastity" = 0.05, "perversion" = 0.04, "shame" = 0.03 }
+bias = -0.158
+gain = 1.278
+[derive."erotic_preference"]
+applies_to = "female"
+trait = { "perversion" = 0.45, "chastity" = -0.22, "shame" = -0.12, "charm" = -0.09, "morality" = -0.05, "curiosity" = 0.05, "courage" = 0.04, "flexibility" = 0.04, "family_background" = 0.03 }
+bias = -0.108
+gain = 1.267
+# 男性向语义轴：拟合数据里没有样本，按语义先验手写；可被后续数据覆盖。
+[derive."theme:cuckold"]
+trait = { perversion = 0.25, chastity = -0.25, shame = -0.15, self_esteem = -0.1, morality = -0.1 }
+[derive."theme:humiliation"]
+trait = { perversion = 0.2, shame = -0.2, self_esteem = -0.15, morality = -0.1 }
+
+# ── 生成模型参数 ────────────────────────────────────────
+# 性别调节：applies_to 让轴只对某性别生效；trait_male / archetype_male 覆盖男性。
+# 由 era 三库的 2373 个有完整个体值的角色拟合（1570 人有 1.18 万条人工偏好）；
+# 留出交叉验证 MAE 0.151（旧线性先验 0.212）。原型在偏好空间聚类后映射回特质空间。
+[model]
+archetype_temperature = 0.0186
+soft_threshold = 0.15
+
+# −100..100 的 H 个体值：50 为中性，负侧半幅 150；其余按 0..100。
+[trait_scales]
+resolve = "bipolar"
+morality = "bipolar"
+chastity = "bipolar"
+shame = "bipolar"
+
+# 粘性：与偏好轴分开的选择层加项。
+[stickiness]
+base = 0.2
+gain = 0.6
+trait = { self_control = 0.8, chastity = 0.5, resolve = 0.4, morality = 0.3, curiosity = -0.5, playfulness = -0.5, flexibility = -0.3, courage = -0.2 }
+
+[archetypes."genki"]
+name = "元气少女"
+centroid = { intelligence = 68, charm = 81, curiosity = 67, playfulness = 79, perversion = 65, self_esteem = 74, flexibility = 72, courage = 82, justice = 68, activity = 82, observation = 70, resolve = 71, morality = 63 }
+preferences = { "vibe:martial" = 0.42, "vibe:sporty" = 0.41, "vibe:whimsy" = 0.35, "vibe:boyish" = 0.33, "vibe:street" = 0.32, "vibe:wa" = 0.32, "vibe:childish" = 0.31, "motif:weaponry" = 0.29, "vibe:cozy" = 0.28, "vibe:rugged" = 0.28 }
+
+[archetypes."mischief"]
+name = "贪玩小恶魔"
+centroid = { intelligence = 64, charm = 83, aesthetics = 62, curiosity = 68, playfulness = 77, perversion = 59, self_esteem = 67, flexibility = 69, courage = 68, justice = 64, activity = 74, observation = 65, resolve = 61, morality = 63, chastity = 62, shame = 61 }
+preferences = { "vibe:cute" = 0.48, "vibe:martial" = 0.37, "vibe:cozy" = 0.36, "vibe:whimsy" = 0.36, "vibe:sporty" = 0.35, "theme:uniform" = 0.35, "vibe:modest" = 0.35, "vibe:theatrical" = 0.33, "vibe:maid" = 0.33, "culture:chinese" = 0.33 }
+
+[archetypes."intellectual_slut"]
+name = "知性骚货"
+centroid = { family_background = 75, intelligence = 83, charm = 90, aesthetics = 79, curiosity = 70, playfulness = 74, perversion = 79, self_esteem = 83, flexibility = 73, self_control = 61, courage = 78, activity = 65, observation = 81, resolve = 70 }
+preferences = { "vibe:regal" = 0.51, "vibe:ojou" = 0.49, "vibe:elegant" = 0.48, "theme:uniform" = 0.44, "vibe:sultry" = 0.43, "vibe:wa" = 0.41, "vibe:theatrical" = 0.4, "theme:dominance" = 0.4, "vibe:gothic" = 0.39, "vibe:scholarly" = 0.39 }
+
+[archetypes."chaste_saint"]
+name = "贞淑圣女"
+centroid = { intelligence = 77, charm = 86, aesthetics = 70, perversion = 63, self_destruction = 67, self_esteem = 78, self_control = 80, courage = 86, justice = 79, activity = 61, observation = 76, resolve = 83, morality = 80, chastity = 80, shame = 79 }
+preferences = { "vibe:martial" = 0.48, "vibe:elegant" = 0.43, "vibe:military" = 0.39, "vibe:modest" = 0.39, "motif:religious" = 0.39, "vibe:regal" = 0.37, "vibe:wa" = 0.36, "motif:floral" = 0.33, "motif:weaponry" = 0.29, "culture:chinese" = 0.27 }
+
+[archetypes."quiet_secret"]
+name = "文静闷骚"
+centroid = { intelligence = 71, charm = 82, aesthetics = 67, perversion = 60, self_destruction = 63, self_control = 71, courage = 65, justice = 69, observation = 70, resolve = 66, morality = 75, chastity = 76, shame = 80 }
+preferences = { "vibe:scholarly" = 0.49, "vibe:modest" = 0.41, "vibe:cozy" = 0.35, "vibe:elegant" = 0.34, "vibe:cute" = 0.31, "vibe:ethereal" = 0.31, "vibe:wa" = 0.3, "vibe:mystic" = 0.29, "motif:floral" = 0.29, "motif:book" = 0.29 }
+
+[archetypes."punk_scholar"]
+name = "朋克才女"
+centroid = { family_background = 60, intelligence = 77, charm = 74, aesthetics = 68, curiosity = 63, playfulness = 61, perversion = 72, self_destruction = 61, self_esteem = 70, flexibility = 72, courage = 67, observation = 74, resolve = 62 }
+preferences = { "vibe:scholarly" = 0.52, "vibe:artisan" = 0.5, "vibe:regal" = 0.47, "culture:chinese" = 0.45, "motif:taoist" = 0.45, "theme:uniform" = 0.42, "vibe:dapper" = 0.41, "theme:submission" = 0.41, "vibe:martial" = 0.4, "vibe:sultry" = 0.39 }
+preferences_male = { "vibe:elegant" = 0.32, "vibe:sultry" = 0.38, "vibe:martial" = 0.38, "vibe:scholarly" = 0.5, "vibe:dapper" = 0.39, "vibe:regal" = 0.49, "vibe:whimsy" = 0.38, "culture:chinese" = 0.44 }
+
+[archetypes."noble_warrior"]
+name = "高洁武士"
+centroid = { intelligence = 72, charm = 63, aesthetics = 60, perversion = 61, self_destruction = 62, self_esteem = 75, flexibility = 59, self_control = 77, courage = 80, justice = 77, observation = 70, resolve = 76, morality = 80, chastity = 83, shame = 83 }
+preferences = { "motif:religious" = 0.68, "motif:taoist" = 0.67, "vibe:modest" = 0.53, "vibe:martial" = 0.52, "culture:chinese" = 0.49, "vibe:scholarly" = 0.43, "vibe:guardian" = 0.43, "vibe:regal" = 0.42, "vibe:natural" = 0.38, "vibe:folk" = 0.36 }
+preferences_male = { "vibe:elegant" = 0.23, "vibe:martial" = 0.47, "vibe:scholarly" = 0.42, "culture:chinese" = 0.45, "vibe:guardian" = 0.41, "vibe:modest" = 0.5, "motif:taoist" = 0.66, "motif:religious" = 0.67 }
+
+[archetypes."sweet_neighbor"]
+name = "乖巧邻家"
+centroid = { intelligence = 66, charm = 84, aesthetics = 67, playfulness = 65, self_esteem = 63, flexibility = 62, self_control = 60, courage = 66, justice = 67, activity = 61, observation = 65, resolve = 64, morality = 71, chastity = 70, shame = 72 }
+preferences = { "vibe:cute" = 0.45, "vibe:wa" = 0.4, "vibe:whimsy" = 0.38, "vibe:childish" = 0.36, "vibe:cozy" = 0.35, "vibe:gothic" = 0.32, "vibe:modest" = 0.32, "motif:religious" = 0.31, "theme:concealment" = 0.29, "vibe:mystic" = 0.28 }
+
+[archetypes."fallen_beast"]
+name = "堕落淫兽"
+centroid = { intelligence = 67, curiosity = 59, playfulness = 59, perversion = 73, self_destruction = 62, self_esteem = 73, flexibility = 67, courage = 74, activity = 73, observation = 67, resolve = 64 }
+preferences = { "vibe:martial" = 0.55, "vibe:military" = 0.49, "motif:taoist" = 0.47, "vibe:rugged" = 0.45, "motif:weaponry" = 0.45, "theme:concealment" = 0.45, "motif:horse" = 0.43, "culture:chinese" = 0.42, "vibe:alter" = 0.42, "theme:dominance" = 0.41 }
+preferences_male = { "vibe:sultry" = 0.34, "vibe:martial" = 0.54, "vibe:military" = 0.47, "vibe:rugged" = 0.46, "motif:weaponry" = 0.45, "vibe:regal" = 0.38, "vibe:whimsy" = 0.39, "theme:dominance" = 0.4, "theme:uniform" = 0.38, "culture:chinese" = 0.45, "theme:concealment" = 0.44, "theme:taboo" = 0.42, "vibe:modest" = 0.13, "vibe:alter" = 0.41, "vibe:folk" = 0.37 }
+
+[archetypes."prim_honor"]
+name = "端庄优等生"
+centroid = { family_background = 70, intelligence = 79, charm = 87, aesthetics = 80, curiosity = 60, playfulness = 60, perversion = 68, self_destruction = 62, self_esteem = 80, flexibility = 64, self_control = 75, courage = 77, justice = 70, observation = 77, resolve = 78, morality = 72, chastity = 76, shame = 75 }
+preferences = { "vibe:elegant" = 0.49, "vibe:regal" = 0.48, "vibe:wa" = 0.47, "culture:chinese" = 0.45, "vibe:ojou" = 0.44, "vibe:modest" = 0.39, "vibe:martial" = 0.37, "vibe:gothic" = 0.36, "vibe:scholarly" = 0.36, "motif:floral" = 0.36 }
+
+[archetypes."cool_mature"]
+name = "冷硬熟女"
+centroid = { intelligence = 65, charm = 62, perversion = 59, self_destruction = 63, self_esteem = 78, self_control = 65, courage = 83, justice = 71, activity = 70, observation = 66, resolve = 76, morality = 71, chastity = 75, shame = 72 }
+preferences = { "vibe:martial" = 0.6, "vibe:military" = 0.49, "vibe:modest" = 0.49, "vibe:rugged" = 0.48, "motif:weaponry" = 0.48, "culture:chinese" = 0.48, "vibe:regal" = 0.46, "vibe:guardian" = 0.44, "vibe:folk" = 0.44, "theme:uniform" = 0.38 }
+preferences_male = { "vibe:elegant" = 0.18, "vibe:martial" = 0.58, "vibe:rugged" = 0.48, "motif:weaponry" = 0.46, "vibe:regal" = 0.43, "theme:uniform" = 0.33, "culture:chinese" = 0.47, "vibe:guardian" = 0.43, "vibe:modest" = 0.48, "vibe:folk" = 0.44 }
+
+[archetypes."total_nympho"]
+name = "彻底淫娃"
+centroid = { intelligence = 72, charm = 87, aesthetics = 66, curiosity = 75, playfulness = 79, perversion = 82, self_esteem = 68, flexibility = 76, courage = 74, activity = 70, observation = 71, resolve = 61, morality = 37, chastity = 36, shame = 30 }
+preferences = { "vibe:cute" = 0.44, "vibe:sultry" = 0.43, "vibe:martial" = 0.43, "vibe:theatrical" = 0.43, "theme:uniform" = 0.42, "vibe:idol" = 0.41, "vibe:gothic" = 0.39, "vibe:regal" = 0.39, "vibe:wa" = 0.38, "vibe:whimsy" = 0.35 }

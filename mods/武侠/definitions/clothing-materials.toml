@@ -1,0 +1,21 @@
+# 武侠 mod 补充材质（owner: 武侠）
+# 只补充默认库没有的材质；默认材质照常可用。
+# 字段含义见 docs/clothing-system.md：transparency/silhouette 是差值修正，0-1 之外可为负。
+
+[materials."草编"]
+name = "草编"
+transparency = 0.25
+silhouette = -0.15
+thickness_transparency = -0.05
+thickness_silhouette = -0.10
+wet_transparency = 0.05
+durability_factor = 0.4
+
+[materials."玉石"]
+name = "玉石"
+transparency = 0.10
+silhouette = 0.00
+thickness_transparency = -0.05
+thickness_silhouette = -0.05
+wet_transparency = 0.00
+durability_factor = 0.6

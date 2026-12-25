@@ -110,6 +110,8 @@ export interface OutfitState {
   wardrobe: string[]
   stashed: string[]
   preferences: Record<string, number>
+  /** 原型隶属度（archetype id → 0..1，top-k 归一化）。 */
+  archetypes: Record<string, number>
   /** 0-1：越接近 1 越倾向熟悉的默认套装/部件（0 = 总想换新的） */
   stickiness: number
 }
@@ -218,16 +220,99 @@ export interface AxisDef {
   fromTags?: string[]
 }
 
-/** 从 trait 语义角色派生偏好权重：weight = clamp(Σ 系数 × 个体值, -1, 1)。 */
+/** 从 trait 语义角色派生偏好权重的一项交互：两个语义角色的乘积。 */
+export interface InteractionTermDef {
+  traits: [string, string]
+  coefficient: number
+}
+
+/** 从 trait 语义角色派生偏好权重：weight = calibrate(clamp(Σ 系数 × 个体值))。 */
 export interface DerivationRule {
   axis: string
   coefficients: Record<string, number>
+  interactions: InteractionTermDef[]
+  /** 原型混合贡献（archetype id → -1..1 的轴向量） */
+  archetypeCoefficients: Record<string, number>
+  /** 适用性别：非对应性别直接跳过该规则（默认 all） */
+  appliesTo: 'all' | 'female' | 'male'
+  /** 男性专用线性系数（覆盖 coefficients；仅 appliesTo=all 时有意义） */
+  maleCoefficients?: Record<string, number>
+  /** 男性专用原型贡献（覆盖 archetypeCoefficients） */
+  maleArchetypeCoefficients?: Record<string, number>
+  /** 校准：w = clamp(raw × gain + bias) */
+  bias: number
+  gain: number
+}
+
+/** 偏好原型：特质空间中的一个中心 + 它对各轴的偏好向量。 */
+export interface ArchetypeDef {
+  id: string
+  name: string
+  /** 原始个体值尺度的中心（未写的 trait 不参与距离） */
+  centroid: Record<string, number>
+  preferences: Record<string, number>
+  /** 男性专用偏好向量（覆盖 preferences） */
+  malePreferences?: Record<string, number>
+}
+
+/** 偏好生成模型参数。 */
+export interface PreferenceModel {
+  /** 原型隶属度 softmax 温度：越小越接近硬分类 */
+  archetypeTemperature: number
+  /** 绝对权重低于该值的轴置 0，避免满屏噪声 */
+  softThreshold: number
+}
+
+/** 粘性派生规则：stickiness = base + gain × σ(Σ 系数 × 归一化个体值)。 */
+export interface StickinessRule {
+  base: number
+  gain: number
+  coefficients: Record<string, number>
+}
+
+/** 线性偏好模型的特征源：把角色运行态数据归一化为 0-1 / 原始数值。 */
+export type LinearFeatureDef =
+  | { id: string; kind: 'trait'; role: string; defaultValue: number }
+  | { id: string; kind: 'ability'; abilityId: string; scale: number }
+  | { id: string; kind: 'body'; field: string; defaultValue: number }
+  | { id: string; kind: 'age'; attribute: string; fallback?: string; defaultValue: number }
+  | { id: string; kind: 'setting'; value: string }
+
+/** 单个轴在某个性别下的线性规则：weight = clamp(bias + Σ coef × feature, -1, 1)。 */
+export interface LinearAxisRule {
+  axis: string
+  bias: number
+  coefficients: Record<string, number>
+}
+
+/** 拟合后的线性偏好模型（clothing-preference-linear.toml）；特征已是基础归一化值。 */
+export interface LinearPreferenceModel {
+  softThreshold: number
+  defaultSetting: string
+  features: Map<string, LinearFeatureDef>
+  female: Map<string, LinearAxisRule>
+  male: Map<string, LinearAxisRule>
 }
 
 export interface PreferenceCatalog {
   axes: Map<string, AxisDef>
   derivations: DerivationRule[]
+  archetypes: Map<string, ArchetypeDef>
+  model: PreferenceModel
+  stickiness: StickinessRule
+  /** 采用分段归一化的 −100..100 个体值角色（其余按 0..100）。 */
+  bipolarTraits: Set<string>
+  /** 可选：拟合线性模型；存在时 derivePreferences 优先使用它。 */
+  linearModel?: LinearPreferenceModel
 }
+
+/** 一次偏好派生：轴权重 + 原型隶属度。 */
+export interface PreferenceProfile {
+  preferences: Record<string, number>
+  archetypes: Record<string, number>
+}
+
+export type TraitGender = 'male' | 'female'
 
 /** 全部服装定义（一个 definition-registry 类型）。 */
 export interface ClothingCatalog {

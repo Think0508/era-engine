@@ -89,6 +89,17 @@ transparency = 0.05
 silhouette = 0.30
 tags = ["shoes", "heels", "formal", "sexy"]
 
+[styles."防水台高跟鞋"]
+name = "防水台高跟鞋"
+category = "shoes"
+gender = "female"
+materials = ["皮革", "通用聚酯纤维"]
+serious = 30
+erotic = 45
+transparency = 0.05
+silhouette = 0.25
+tags = ["shoes", "heels", "platform", "stripper", "sexy", "nightclub", "vibe:sultry"]
+
 [styles."小皮鞋"]
 name = "小皮鞋"
 category = "shoes"

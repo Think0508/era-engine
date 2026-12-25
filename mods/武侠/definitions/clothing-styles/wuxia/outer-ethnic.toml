@@ -1,0 +1,64 @@
+# 武侠补充外衣样式（二）：跨作品的族群/时代服装（owner: 武侠）
+# 只放默认库没有的样式；默认样式照常可用。
+
+[styles."乞丐装"]
+name = "乞丐装"
+category = "outer_full"
+gender = "unisex"
+materials = ["麻布", "纯棉"]
+serious = 25
+erotic = 8
+transparency = 0.15
+silhouette = 0.2
+tags = ["robe", "rags", "peasant", "traditional", "casual"]
+# 补丁摞补丁的破衣：到处是口子，遮不住多少。
+cover = { upper_body = { coverage = 0.60 }, chest = { coverage = 0.50 }, nipple = { coverage = 0.40 }, abdomen = { coverage = 0.45 }, back = { coverage = 0.50 }, arm = { coverage = 0.35 }, lower_body = { coverage = 0.55 }, thigh = { coverage = 0.25 }, groin_front = { coverage = 0.50 }, groin_back = { coverage = 0.45 }, vulva = { coverage = 0.40 }, anus = { coverage = 0.25 }, penis = { coverage = 0.50 }, leg = { coverage = 0.20 } }
+
+[styles."旗装"]
+name = "旗装"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "麻布", "天鹅绒", "纯棉"]
+serious = 68
+erotic = 18
+transparency = 0.06
+silhouette = 0.35
+tags = ["dress", "robe", "qing", "manchu", "traditional", "court"]
+cover = { upper_body = { coverage = 0.88 }, chest = { coverage = 0.80 }, nipple = { coverage = 0.75 }, abdomen = { coverage = 0.85 }, back = { coverage = 0.85 }, arm = { coverage = 0.70 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.75 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.78 }, anus = { coverage = 0.68 }, leg = { coverage = 0.40 } }
+
+[styles."清制朝服"]
+name = "清制朝服"
+category = "outer_full"
+gender = "unisex"
+materials = ["丝绸", "天鹅绒"]
+serious = 85
+erotic = 5
+transparency = 0.05
+silhouette = 0.35
+tags = ["robe", "qing", "official", "court", "formal", "traditional", "uniform", "vibe:regal"]
+# 朝袍加披领：里外多层，腰间束带。
+cover = { upper_body = { coverage = 0.90 }, chest = { coverage = 0.82 }, nipple = { coverage = 0.78 }, abdomen = { coverage = 0.88 }, back = { coverage = 0.88 }, arm = { coverage = 0.72 }, lower_body = { coverage = 0.93 }, thigh = { coverage = 0.78 }, groin_front = { coverage = 0.90 }, groin_back = { coverage = 0.90 }, vulva = { coverage = 0.80 }, anus = { coverage = 0.70 }, penis = { coverage = 0.90 }, leg = { coverage = 0.45 } }
+
+[styles."回部长裙"]
+name = "回部长裙"
+category = "outer_full"
+gender = "female"
+materials = ["丝绸", "雪纺", "麻布", "纯棉"]
+serious = 60
+erotic = 20
+transparency = 0.12
+silhouette = 0.35
+tags = ["dress", "skirt", "traditional", "ethnic", "exotic", "vibe:exotic"]
+cover = { upper_body = { coverage = 0.80 }, chest = { coverage = 0.72 }, nipple = { coverage = 0.65 }, abdomen = { coverage = 0.80 }, back = { coverage = 0.75 }, arm = { coverage = 0.55 }, lower_body = { coverage = 0.92 }, thigh = { coverage = 0.70 }, groin_front = { coverage = 0.88 }, groin_back = { coverage = 0.88 }, vulva = { coverage = 0.78 }, anus = { coverage = 0.68 }, leg = { coverage = 0.45 } }
+
+[styles."苗疆裙"]
+name = "苗疆裙"
+category = "outer_full"
+gender = "female"
+materials = ["麻布", "纯棉", "丝绸"]
+serious = 55
+erotic = 18
+transparency = 0.10
+silhouette = 0.30
+tags = ["dress", "skirt", "traditional", "ethnic", "miao", "exotic", "vibe:exotic"]
+cover = { upper_body = { coverage = 0.75 }, chest = { coverage = 0.68 }, nipple = { coverage = 0.60 }, abdomen = { coverage = 0.75 }, back = { coverage = 0.70 }, arm = { coverage = 0.50 }, lower_body = { coverage = 0.90 }, thigh = { coverage = 0.65 }, groin_front = { coverage = 0.85 }, groin_back = { coverage = 0.85 }, vulva = { coverage = 0.75 }, anus = { coverage = 0.65 }, leg = { coverage = 0.40 } }

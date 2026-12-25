@@ -226,3 +226,40 @@ name = "隐蔽"
 type = "passive"
 max_level = 8
 tags = ["technique"]
+
+# ═══ 扩展性能力（外部角色库的 H 评估字段；供服装偏好线性模型等读取）═══
+[abilities."暴露"]
+name = "暴露"
+type = "passive"
+max_level = 10
+tags = ["abl"]
+
+[abilities."NTL"]
+name = "NTL"
+type = "passive"
+max_level = 10
+tags = ["abl"]
+
+[abilities."NTR"]
+name = "NTR"
+type = "passive"
+max_level = 10
+tags = ["abl"]
+
+[abilities."NTRS"]
+name = "NTRS"
+type = "passive"
+max_level = 10
+tags = ["abl"]
+
+[abilities."出轨"]
+name = "出轨"
+type = "passive"
+max_level = 10
+tags = ["abl"]
+
+[abilities."侍奉精神"]
+name = "侍奉精神"
+type = "passive"
+max_level = 10
+tags = ["abl"]

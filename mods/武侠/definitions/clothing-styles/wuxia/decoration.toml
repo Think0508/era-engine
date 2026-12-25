@@ -1,0 +1,275 @@
+# 武侠补充装饰样式（owner: 武侠）
+
+[styles."玉佩"]
+name = "玉佩"
+category = "decoration"
+gender = "unisex"
+materials = ["玉石", "丝绸"]
+serious = 58
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["jewelry", "jade", "waist", "traditional", "hanfu", "accessory", "vibe:elegant"]
+placeable_on = ["abdomen", "neck"]
+
+[styles."道冠"]
+name = "道冠"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "丝绸", "麻布"]
+serious = 72
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["hat", "taoist", "traditional", "accessory", "vibe:mystic"]
+placeable_on = ["face"]
+
+[styles."长剑"]
+name = "长剑"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革", "玉石"]
+serious = 55
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "sword", "weapon", "martial", "jian", "traditional", "accessory", "motif:weaponry"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."古琴"]
+name = "古琴"
+category = "decoration"
+gender = "unisex"
+serious = 60
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "instrument", "guqin", "music", "traditional", "accessory", "vibe:elegant"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."胡琴"]
+name = "胡琴"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "麻布"]
+serious = 50
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "instrument", "erhu", "music", "traditional", "accessory"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."软鞭"]
+name = "软鞭"
+category = "decoration"
+gender = "unisex"
+materials = ["皮革", "金属"]
+serious = 40
+erotic = 15
+transparency = 0
+silhouette = 0
+tags = ["prop", "whip", "weapon", "martial", "accessory", "motif:weaponry"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."八卦刀"]
+name = "八卦刀"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 45
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "saber", "weapon", "martial", "accessory", "motif:weaponry"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."金笛"]
+name = "金笛"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 50
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "instrument", "flute", "weapon", "martial", "accessory", "vibe:elegant"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."屠龙刀"]
+name = "屠龙刀"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 55
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "saber", "weapon", "martial", "treasure", "accessory", "motif:weaponry"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."打狗棒"]
+name = "打狗棒"
+category = "decoration"
+gender = "unisex"
+serious = 55
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "staff", "weapon", "martial", "beggar", "accessory", "motif:weaponry"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."铁胆"]
+name = "铁胆"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 45
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "weapon", "martial", "accessory", "motif:weaponry"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."禅杖"]
+name = "禅杖"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 65
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["prop", "staff", "weapon", "martial", "buddhist", "accessory", "motif:weaponry", "motif:religious"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."蛇杖"]
+name = "蛇杖"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "皮革"]
+serious = 45
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["prop", "staff", "weapon", "martial", "snake", "accessory", "motif:weaponry"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."玉箫"]
+name = "玉箫"
+category = "decoration"
+gender = "unisex"
+materials = ["玉石"]
+serious = 55
+erotic = 8
+transparency = 0
+silhouette = 0
+tags = ["prop", "instrument", "flute", "weapon", "martial", "traditional", "accessory", "vibe:elegant"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."绣花针"]
+name = "绣花针"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 40
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["prop", "needle", "weapon", "embroidery", "accessory"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."金蛇锥"]
+name = "金蛇锥"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 40
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "dagger", "weapon", "martial", "accessory", "motif:weaponry"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."铁杖"]
+name = "铁杖"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 45
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "staff", "weapon", "martial", "accessory", "motif:weaponry"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."铁头面具"]
+name = "铁头面具"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 30
+erotic = 10
+transparency = 0
+silhouette = 0
+tags = ["prop", "mask", "helmet", "iron", "costume", "accessory", "dark"]
+placeable_on = ["face"]
+
+[styles."判官笔"]
+name = "判官笔"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 45
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "weapon", "martial", "brush", "accessory", "motif:weaponry"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."哭丧棒"]
+name = "哭丧棒"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "麻布"]
+serious = 35
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "staff", "weapon", "martial", "mourning", "accessory", "motif:weaponry"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."玄铁重剑"]
+name = "玄铁重剑"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 50
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "sword", "weapon", "martial", "heavy", "accessory", "motif:weaponry"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."熟铜棍"]
+name = "熟铜棍"
+category = "decoration"
+gender = "unisex"
+materials = ["金属"]
+serious = 45
+erotic = 5
+transparency = 0
+silhouette = 0
+tags = ["prop", "staff", "weapon", "martial", "accessory", "motif:weaponry"]
+placeable_on = ["arm", "abdomen"]
+
+[styles."清制朝冠"]
+name = "清制朝冠"
+category = "decoration"
+gender = "unisex"
+materials = ["金属", "丝绸"]
+serious = 80
+erotic = 0
+transparency = 0
+silhouette = 0
+tags = ["hat", "qing", "official", "formal", "traditional", "accessory", "vibe:regal"]
+placeable_on = ["face"]

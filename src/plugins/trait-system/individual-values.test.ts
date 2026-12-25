@@ -9,8 +9,8 @@ import { bootTestPlugins } from '../../utils/test-helpers'
 
 const UNIVERSAL_ATTRS = [
   '家境', '智力', '魅力', '审美', '好奇心',
-  '玩乐心', '倒错度', '自毁倾向', '自尊心', '变通程度',
-  '自制力', '勇气', '正义心', '好动程度', '观察力',
+  '玩乐心', '倒错度', '自毁倾向', '自信心', '自尊心',
+  '变通程度', '自制力', '勇气', '正义心', '好动程度', '观察力',
 ] as const
 
 const H_ATTRS = ['坚定度', '道德感', '贞操观', '羞耻心'] as const
@@ -26,6 +26,7 @@ const UNIVERSAL_ROLES = [
   ['playfulness', '玩乐心'],
   ['perversion', '倒错度'],
   ['self_destruction', '自毁倾向'],
+  ['self_confidence', '自信心'],
   ['self_esteem', '自尊心'],
   ['flexibility', '变通程度'],
   ['self_control', '自制力'],
@@ -44,7 +45,7 @@ const H_ROLES = [
 
 const VALUE_ROLES = [...UNIVERSAL_ROLES, ...H_ROLES]
 
-describe('通用个体值属性（19 项）集成', () => {
+describe('通用个体值属性（20 项）集成', () => {
   beforeAll(async () => {
     await bootTestPlugins('test-mod')
   })
@@ -53,7 +54,7 @@ describe('通用个体值属性（19 项）集成', () => {
     entitySystem.unregister('character', 'iv_override')
   })
 
-  it('19 项属性进入 mod.attributes（social / default 50 / display_group 个体值）', () => {
+  it('20 项属性进入 mod.attributes（social / default 50 / display_group 个体值）', () => {
     const attrs = modLoader.getMod()?.attributes ?? {}
     for (const name of INDIVIDUAL_ATTRS) {
       const def = attrs[name]
@@ -92,9 +93,10 @@ describe('通用个体值属性（19 项）集成', () => {
     expect(all.same_sex_orientation).toBeNull()
 
     const roles = apiSystem.callSync('trait', 'listRoles') as string[]
-    expect(roles).toHaveLength(20)
+    expect(roles).toHaveLength(21)
     expect(roles).toContain('shame')
     expect(roles).toContain('same_sex_orientation')
+    expect(roles).toContain('self_confidence')
   })
 
   it('玩家 base 覆盖 social 默认值：观察力 50 → base 80 读取 80；清理后回退 50', async () => {

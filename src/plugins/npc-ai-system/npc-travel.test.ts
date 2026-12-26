@@ -1,0 +1,93 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { bootTestPlugins } from '../../utils/test-helpers'
+import { apiSystem } from '../../core/api'
+import { eventBus } from '../../core/event-bus'
+import { entitySystem } from '../../core/entity-system'
+import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
+import { errorReporter } from '../../core/error-reporter'
+
+const GUARD = 'guard'
+const handlers: { event: string; fn: (p: any) => void }[] = []
+function listen(event: string, fn: (p: any) => void): void {
+  eventBus.on(event, fn as any)
+  handlers.push({ event, fn })
+}
+function guard(): any { return entitySystem.get('character', GUARD) as any }
+const now = (): number => gameTimeToTotalMinutes(gameContext.getContext().time)
+
+beforeAll(async () => { await bootTestPlugins('test-mod') })
+
+beforeEach(async () => {
+  gameContext.setTime({ minute: 0, hour: 8, day: 1, month: 1, year: 1 })
+  await apiSystem.call('map', 'teleport', { actorId: GUARD, target: 'town_square', atMinutes: now(), reason: 'test_reset' })
+  guard().sp_flag = { ...(guard().sp_flag ?? {}), is_follow: 0, offline: false, imprisonment: false }
+  guard().ai_behavior = { id: 'wait', type: 'wait', start_time: now(), duration: 600 }
+  errorReporter.clear()
+})
+
+afterEach(() => { for (const { event, fn } of handlers.splice(0)) eventBus.off(event as any, fn as any) })
+
+describe('npc travel', () => {
+  it('move 行为出发进入旅行，ETA 前不占地，到达时由 map:arrived 广播且只发一次', async () => {
+    const arrived: { payload: any; location: string | null; travel: any }[] = []
+    listen('map:arrived', (p) => {
+      if (p.actorId === GUARD) arrived.push({ payload: p, location: guard().current_location, travel: guard().travel })
+    })
+    const oldArrived: any[] = []
+    listen('npc:arrived', (p: any) => oldArrived.push(p))
+
+    await apiSystem.call('npc-ai', 'setBehavior', GUARD, 'move', { to: 'tavern' })
+    expect(guard().current_location).toBeNull()
+    expect(guard().travel).toMatchObject({
+      origin: 'town_square', destination: 'tavern', route: ['town_square_tavern:forward'], startedAt: now(), arriveAt: now() + 5,
+    })
+
+    await gameContext.advanceTime(4)
+    expect(guard().current_location).toBeNull()
+    expect(arrived).toHaveLength(0)
+
+    await gameContext.advanceTime(1)
+    expect(arrived).toHaveLength(1)
+    expect(arrived[0]).toMatchObject({
+      payload: { actorId: GUARD, from: 'town_square', to: 'tavern', method: 'travel', reason: 'eta' },
+      location: 'tavern',
+      travel: null,
+    })
+    expect(oldArrived).toHaveLength(0)
+  })
+
+  it('旧行为块已到期但出发时间在过去时，结算后已抵达且不滞留过期旅行', async () => {
+    const base = now()
+    const arrived: any[] = []
+    listen('map:arrived', (p) => { if (p.actorId === GUARD) arrived.push(p) })
+    guard().ai_behavior = { id: 'wait', type: 'wait', start_time: base - 10, duration: 5 }
+    await apiSystem.call('map', 'teleport', { actorId: GUARD, target: 'tavern', atMinutes: base, reason: 'test_place' })
+    // 8:00 旧块到期后 AI 从 tavern 走回 town_square（5 分钟），随后时间推进 10 分钟
+    await gameContext.advanceTime(10)
+    expect(arrived.some(p => p.to === 'town_square')).toBe(true)
+    expect(arrived.find(p => p.to === 'town_square')?.occurredAt).toBe(base)
+    expect(guard().travel).toBeNull()
+  })
+
+  it('目标 region 的 default_entry 等于当前所在地：startTravel no-op 时生成 stay，不得报不可达/进入 wait', async () => {
+    const events: any[] = []
+    listen('map:departed', (p) => { if (p.actorId === GUARD) events.push(p) })
+    listen('map:arrived', (p) => { if (p.actorId === GUARD) events.push(p) })
+    errorReporter.clear()
+    await apiSystem.call('npc-ai', 'setBehavior', GUARD, 'move', { to: 'town_area' })
+    expect(guard().travel).toBeNull()
+    expect(guard().current_location).toBe('town_square')
+    expect(guard().ai_behavior).toMatchObject({ type: 'stay', duration: 30, target: 'town_area' })
+    expect(events).toHaveLength(0)
+    expect(errorReporter.getErrors().some(e => e.source === 'npc-ai-system' && String(e.message).includes('无法到达'))).toBe(false)
+  })
+
+  it('强制 setBehavior 覆盖正在旅行的角色时先取消旧旅行再开始新行为', async () => {
+    await apiSystem.call('map', 'startTravel', { actorId: GUARD, target: 'tavern', atMinutes: now(), reason: 'npc_ai' })
+    expect(guard().travel?.destination).toBe('tavern')
+    await apiSystem.call('npc-ai', 'setBehavior', GUARD, 'wait', {})
+    expect(guard().travel).toBeNull()
+    expect(guard().current_location).toBe('town_square')
+    expect(guard().ai_behavior.type).toBe('wait')
+  })
+})

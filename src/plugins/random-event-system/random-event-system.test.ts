@@ -83,6 +83,51 @@ describe('random-event-system 集成', () => {
     expect(logs.length).toBe(0)
   })
 
+  it('NPC 行为开始：fromLocation 决定出发瞬间的同地点 targetId，缺席时回退 NPC 当前位置', async () => {
+    const player = entitySystem.get('character', PLAYER) as any
+    const guard = entitySystem.get('character', GUARD) as any
+    randomEventEngine.registerAll([
+      {
+        id: 'evt_from_loc_probe',
+        behavior: 'evt_from_loc_probe',
+        type: 2,
+        effects: [{ type: 'set_field', params: { path: 'from_loc_probe', value: 42 } }],
+      },
+    ])
+    try {
+      player.current_location = 'town_square'
+      // 已出发进入旅行（current_location=null），出发瞬间仍在 town_square → targetId=玩家
+      guard.current_location = null
+      await eventBus.emit('npc:behavior_started', {
+        character: GUARD, behavior_id: 'evt_from_loc_probe', type: 'move', fromLocation: 'town_square',
+      })
+      expect(player.from_loc_probe).toBe(42)
+      expect(guard.from_loc_probe).toBeUndefined()
+
+      delete player.from_loc_probe
+      // fromLocation 与玩家不同地点（即使 NPC 当前位置与玩家相同）→ targetId=null，回退 subject
+      guard.current_location = 'town_square'
+      await eventBus.emit('npc:behavior_started', {
+        character: GUARD, behavior_id: 'evt_from_loc_probe', type: 'rest', fromLocation: 'tavern',
+      })
+      expect(guard.from_loc_probe).toBe(42)
+      expect(player.from_loc_probe).toBeUndefined()
+
+      delete guard.from_loc_probe
+      // 未携带 fromLocation → 回退 npc.current_location
+      await eventBus.emit('npc:behavior_started', {
+        character: GUARD, behavior_id: 'evt_from_loc_probe', type: 'rest',
+      })
+      expect(player.from_loc_probe).toBe(42)
+      expect(guard.from_loc_probe).toBeUndefined()
+    } finally {
+      delete player.from_loc_probe
+      delete guard.from_loc_probe
+      guard.current_location = 'town_square'
+      randomEventEngine.registerAll(modLoader.getMod()?.events ?? [])
+    }
+  })
+
   it('父事件挂起子选项 → chooseOption 输出子事件文本并结算效果', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.75)
     const player = entitySystem.get('character', PLAYER) as any

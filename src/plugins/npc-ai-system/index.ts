@@ -23,7 +23,8 @@ import { registerResettable } from '../../core/runtime-registry'
 import { registerAiPremises } from './premise/ai'
 import { runSettlePass, resetPendingQueue } from './settle-pass'
 import { handleNpcSpawns } from './spawns'
-import { initBehaviorBlock, setBehaviorBlock, nowMinutes } from './behavior-block'
+import { initBehaviorBlock, nowMinutes } from './behavior-block'
+import { cancelActiveTravelForOverride, commitBehaviorBlock } from './behavior-commit'
 import { registerBehaviorHandler, getBehaviorHandler, type HandlerContext } from './behavior-handlers'
 import { registerPreCheck } from './pre-check'
 import { getBehaviorSpec, narrateBehaviorStart } from './narrative'
@@ -139,6 +140,9 @@ export function onEnable(ctx: PluginContext): void {
         return false
       }
       const now = nowMinutes()
+      // 注释：出发地必须在取消旅行之前捕获（覆盖正在旅行的角色时，取消会先回到起点）
+      const fromLocation = typeof char.current_location === 'string' ? char.current_location : null
+      await cancelActiveTravelForOverride(char, 'behavior_override')
       // 注释：强制设定 = 从现在开始（覆盖旧行为，不接续旧块的时间线）
       const ctx: HandlerContext = {
         charId, char, spec,
@@ -148,16 +152,17 @@ export function onEnable(ctx: PluginContext): void {
       }
       try {
         const block = await handler(ctx)
-        setBehaviorBlock(char, block)
+        const committed = await commitBehaviorBlock(char, block)
         // 注释：行为变更对外宣告（与结算通道一致——npc:behavior_started + 同地叙事）
         await eventBus.emit('npc:behavior_started', {
           character: charId,
-          behavior_id: block.id,
-          type: block.type,
-          duration: block.duration,
-          target: block.target,
+          behavior_id: committed.id,
+          type: committed.type,
+          duration: committed.duration,
+          target: committed.target,
+          ...(typeof fromLocation === 'string' ? { fromLocation } : {}),
         })
-        narrateBehaviorStart(char, block)
+        narrateBehaviorStart(char, committed, fromLocation)
         eventBus.emit('character:changed', { id: charId })
         return true
       } catch (e) {
@@ -252,6 +257,8 @@ function validateAiData(): void {
   const aiBehaviors = getAiBehaviors()
   const aiWorkTypes = getAiWorkTypes()
   const aiEntertainmentTypes = getAiEntertainmentTypes()
+  const hasPlace = (id: unknown): boolean =>
+    typeof id === 'string' && apiSystem.has('map', 'getPlace') && !!apiSystem.callSync('map', 'getPlace', id)
   // 目标引用的行为规格存在性
   for (const target of getAiTargets() as any[]) {
     if (!aiBehaviors?.[target.behavior?.type]) {
@@ -276,23 +283,23 @@ function validateAiData(): void {
   }
   // 工种地点存在性
   for (const [workId, def] of Object.entries(aiWorkTypes) as [string, any][]) {
-    if (!mod.locations?.has(def?.place)) {
+    if (!hasPlace(def?.place)) {
       errorReporter.report({
         source: 'npc-ai-system',
         severity: 'warning',
         message: `工种 '${workId}' 的工作地点 '${def?.place}' 不存在`,
-        suggestion: '检查 ai-work.toml 的 place 字段是否指向 maps/locations/ 下的地点 ID',
+        suggestion: '检查 map-system 的 places/regions/edges 定义与 ai-work.toml 的 place 字段',
       })
     }
   }
   // 娱乐类型地点存在性
   for (const [entId, def] of Object.entries(aiEntertainmentTypes) as [string, any][]) {
-    if (!mod.locations?.has(def?.place)) {
+    if (!hasPlace(def?.place)) {
       errorReporter.report({
         source: 'npc-ai-system',
         severity: 'warning',
         message: `娱乐类型 '${entId}' 的地点 '${def?.place}' 不存在`,
-        suggestion: '检查 ai-entertainment.toml 的 place 字段',
+        suggestion: '检查 map-system 的 places/regions/edges 定义与 ai-entertainment.toml 的 place 字段',
       })
     }
   }
@@ -349,12 +356,12 @@ function validateAiData(): void {
         })
         continue
       }
-      if (!mod.locations?.has(rule?.target)) {
+      if (!hasPlace(rule?.target)) {
         errorReporter.report({
           source: 'npc-ai-system',
           severity: 'warning',
           message: `角色 '${charId}' 的时间规律目标地点 '${rule?.target}' 不存在`,
-          suggestion: '检查 time_rules 的 target 是否指向 maps/locations/ 下的地点 ID',
+          suggestion: '检查 map-system 的 places/regions/edges 定义与 time_rules 的 target 字段',
         })
       }
     }

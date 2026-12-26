@@ -16,8 +16,6 @@ export interface BehaviorBlock {
   duration: number
   /** 目标地点 ID（move/work/entertainment）或角色 ID（socialize） */
   target?: string
-  /** move 行为路径（含起点，顺序经过）——erArk behavior.move_target */
-  move_path?: string[]
   /** move 行为最终目的地——erArk behavior.move_final_target */
   move_final_target?: string
   /** 处理器写入的额外参数（如 work_type/entertainment_type） */

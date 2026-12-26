@@ -24,9 +24,11 @@ export function getBehaviorSpec(specId: string): BehaviorSpec | undefined {
 }
 
 // 注释：行为开始叙事——玩家与 NPC 同地点才输出；返回是否输出了
-export function narrateBehaviorStart(char: any, block: BehaviorBlock): boolean {
+// fromLocation：决策提交前捕获的出发地（move 提交后 current_location 已清空为旅行态）
+export function narrateBehaviorStart(char: any, block: BehaviorBlock, fromLocation?: string | null): boolean {
   const playerLoc = gameContext.getContext().location?.id
-  if (!playerLoc || char.current_location !== playerLoc) return false
+  const npcLoc = fromLocation !== undefined ? fromLocation : char.current_location
+  if (!playerLoc || npcLoc !== playerLoc) return false
   const spec = getBehaviorSpec(block.id)
   let template = spec?.narrative
   if (!template) {

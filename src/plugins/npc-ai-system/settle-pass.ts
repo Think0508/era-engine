@@ -23,6 +23,7 @@ import { searchTarget } from './target-search'
 import { getBehaviorHandler, type HandlerContext } from './behavior-handlers'
 import { tryScheduleBehavior } from './schedule'
 import { getBehaviorSpec, narrateBehaviorStart } from './narrative'
+import { commitBehaviorBlock } from './behavior-commit'
 import type { BehaviorBlock } from './types'
 
 // 注释：连锁上限（超长窗口 + 短行为链的防御性封顶——正常长窗口（如睡 12h）也会
@@ -42,14 +43,12 @@ async function nearbyLocations(): Promise<Set<string>> {
   const loc = gameContext.getContext().location
   if (!loc) return result
   result.add(loc.id)
-  if (apiSystem.has('map', 'getReachable')) {
+  if (apiSystem.has('map', 'listEdgesFrom')) {
     try {
-      const reachable = await apiSystem.call('map', 'getReachable', loc.id) as any
-      if (Array.isArray(reachable)) {
-        for (const r of reachable) result.add(r.target)
-      }
+      const edges = await apiSystem.call('map', 'listEdgesFrom', loc.id) as { to?: string }[]
+      for (const edge of edges) if (typeof edge.to === 'string') result.add(edge.to)
     } catch {
-      // map 未就绪 → 只含玩家所在
+      // map 不可用 → 只含玩家所在
     }
   }
   return result
@@ -113,17 +112,12 @@ function restRecovery(char: any, minutes: number): void {
 }
 
 // 注释：行为完成结算（erArk settle_behavior.handle_settle_behavior）
-// move 到达先于效果（位置可能影响效果条件）
+// NPC 到达已由 map-system 的抽象旅行在时间边界统一提交并广播 map:arrived；
+// 此处只执行 on_complete_effects（不再写位置/发旧到达事件）
 // 玩家不在场时：结算数值静默执行（_silent），且显式叙事输出（narrative_output）不执行——
 // 远方的 NPC 行为不能被玩家看到（erArk show_info 同图检查同义；此前 _silent 只挡结算
 // 摘要，narrative_output 会泄漏到日志——2026-08-10 排查修复）
 async function settleCompletion(char: any, block: BehaviorBlock): Promise<void> {
-  if (block.type === 'move' && block.move_final_target && char.current_location !== block.move_final_target) {
-    const from = char.current_location
-    char.current_location = block.move_final_target
-    await eventBus.emit('npc:arrived', { character: char.id, from, to: block.move_final_target })
-    eventBus.emit('character:changed', { id: char.id })
-  }
   const spec = getBehaviorSpec(block.id)
   const effects = spec?.on_complete_effects
   if (effects && effects.length > 0) {
@@ -151,6 +145,7 @@ async function settleCompletion(char: any, block: BehaviorBlock): Promise<void> 
 
 // 注释：决策下一个行为——返回是否设定了新行为（false = 异常，等待下一 pass）
 async function decideNext(char: any, now: number, oldEnd: number): Promise<boolean> {
+  const fromLocation = typeof char.current_location === 'string' ? char.current_location : null
   // 1. 前置门控（tired 标记 / 监禁 / 跟随接管）
   if (runPreChecks(char.id, char, now)) {
     // 注释：门控接管——行为 start 对齐旧行为结束（erArk start_time = end_time；
@@ -159,14 +154,14 @@ async function decideNext(char: any, now: number, oldEnd: number): Promise<boole
     block.start_time = oldEnd
     // 注释：对外宣告（门控设了行为块——UI 状态同步；此前缺 announce 导致
     // 监禁/跟随等待的 NPC 状态陈旧——2026-08-10 排查修复）
-    await announceBehavior(char, block)
+    await announceBehavior(char, block, fromLocation)
     return true
   }
   // 2. 排班（time_rules / auto 工作 / 娱乐）
   const scheduled = await tryScheduleBehavior(char.id, char, now, oldEnd)
   if (scheduled) {
-    setBehaviorBlock(char, scheduled)
-    await announceBehavior(char, scheduled)
+    const committed = await commitBehaviorBlock(char, scheduled)
+    await announceBehavior(char, committed, fromLocation)
     return true
   }
   // 3. 目标搜索（前提权重 + 分层）
@@ -212,8 +207,8 @@ async function decideNext(char: any, now: number, oldEnd: number): Promise<boole
   }
   try {
     const block = await handler(ctx)
-    setBehaviorBlock(char, block)
-    await announceBehavior(char, block)
+    const committed = await commitBehaviorBlock(char, block)
+    await announceBehavior(char, committed, fromLocation)
     return true
   } catch (e) {
     errorReporter.report({
@@ -227,15 +222,16 @@ async function decideNext(char: any, now: number, oldEnd: number): Promise<boole
 }
 
 // 注释：行为开始对外宣告——npc:behavior_started 事件 + 同地叙事 + character:changed
-async function announceBehavior(char: any, block: BehaviorBlock): Promise<void> {
+async function announceBehavior(char: any, block: BehaviorBlock, fromLocation?: string | null): Promise<void> {
   await eventBus.emit('npc:behavior_started', {
     character: char.id,
     behavior_id: block.id,
     type: block.type,
     duration: block.duration,
     target: block.target,
+    ...(typeof fromLocation === 'string' ? { fromLocation } : {}),
   })
-  narrateBehaviorStart(char, block)
+  narrateBehaviorStart(char, block, fromLocation)
   eventBus.emit('character:changed', { id: char.id })
 }
 
@@ -303,6 +299,18 @@ async function settleOne(char: any, now: number, playerId: string | undefined): 
 export async function runSettlePass(_minutes: number): Promise<void> {
   const playerId = gameContext.getContext().player?.id
   const now = nowForSettle()
+  if (apiSystem.has('map', 'settleTravel')) {
+    try {
+      await apiSystem.call('map', 'settleTravel', now)
+    } catch (error) {
+      errorReporter.report({
+        source: 'npc-ai-system',
+        severity: 'warning',
+        message: `NPC 结算前旅行到达处理失败：${error instanceof Error ? error.message : String(error)}`,
+        suggestion: '检查 map-system 的 settleTravel 与当前旅行记录',
+      })
+    }
+  }
   const nearby = await nearbyLocations()
 
   // 注释：合并上轮未处理（不能丢）+ 本轮全部（2026-08-10 排查修复：此前 pendingQueue

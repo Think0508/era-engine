@@ -22,7 +22,11 @@ describe('npc-ai-system 集成', () => {
   beforeAll(async () => {
     await bootTestPlugins('test-mod')
 
-    eventBus.on('npc:arrived', (p: any) => { arrivedEvents.push(p) })
+    eventBus.on('map:arrived', (p: any) => {
+      if (p?.actorId !== GUARD) return
+      const guard = entitySystem.get('character', GUARD) as any
+      arrivedEvents.push({ ...p, character: p.actorId, locationAtArrival: guard?.current_location, travelAtArrival: guard?.travel })
+    })
     eventBus.on('npc:behavior_started', (p: any) => { behaviorStartedEvents.push(p) })
   })
 
@@ -103,7 +107,7 @@ describe('npc-ai-system 集成', () => {
     gameContext.setTime({ minute: 0, hour: 8, day: 1, month: 1, year: 1 })
   })
 
-  it('setBehavior API：强制设定行为（move → 到达 npc:arrived + 位置更新）', async () => {
+  it('setBehavior API：强制设定行为（move → 到达 map:arrived + 位置更新）', async () => {
     const guard = entitySystem.get('character', GUARD) as any
     guard.current_location = 'town_square'
     gameContext.setTime({ minute: 0, hour: 8, day: 1, month: 1, year: 1 })
@@ -117,6 +121,8 @@ describe('npc-ai-system 集成', () => {
     await gameContext.advanceTime(10)
     // 移动完成 → 到达 tavern + 事件；随后工作排班（8:00-12:00 站岗）把他拉回 town_square
     expect(arrivedEvents.some(e => e.character === GUARD && e.to === 'tavern')).toBe(true)
+    // map:arrived 监听中已观察到 settle-pass 提交后的位置（非监听器补写）
+    expect(arrivedEvents.every(e => e.locationAtArrival === e.to && e.travelAtArrival === null)).toBe(true)
     expect(guard.current_location).toBe('town_square')
     expect(guard.ai_behavior.type).toBe('work')
   })

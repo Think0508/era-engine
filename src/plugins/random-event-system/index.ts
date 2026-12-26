@@ -110,7 +110,8 @@ export function onEnable(ctx: PluginContext): void {
     const playerId = modLoader.getMod()?.playerCharacter ?? null
     const npc = entitySystem.get('character', charId) as any
     const player = playerId ? entitySystem.get('character', playerId) as any : null
-    const targetId = (player && npc?.current_location && player?.current_location === npc.current_location) ? playerId : null
+    const npcLocation = payload?.fromLocation ?? npc?.current_location
+    const targetId = (player && npcLocation && player?.current_location === npcLocation) ? playerId : null
     await triggerEventFor(charId, behaviorId, targetId)
   })
 

@@ -2,7 +2,6 @@
 // 计算在处理器）。本次注册 8 种日常类型；H 期在同一个注册表扩展 h_* 类型。
 // erArk 对应物：StateMachine/default.py 的状态函数（只保留 NPC 日常部分）
 
-import { apiSystem } from '../../core/api'
 import { entitySystem } from '../../core/entity-system'
 import { gameContext } from '../../core/game-context'
 import { errorReporter } from '../../core/error-reporter'
@@ -69,17 +68,6 @@ export function minutesUntilHour(hour: number): number {
   return m
 }
 
-// 注释：寻路（map-system findPath；未注册/失败 → null）
-async function findPath(from: string, to: string): Promise<{ path: string[]; total_minutes: number } | null> {
-  if (!apiSystem.has('map', 'findPath')) return null
-  try {
-    const result = await apiSystem.call('map', 'findPath', from, to)
-    return result ?? null
-  } catch {
-    return null
-  }
-}
-
 // ── 10 种日常处理器 ──
 
 // wait——原地等待（erArk WAIT_5/10/30_MIN）
@@ -110,7 +98,7 @@ export function stayHandler(ctx: HandlerContext): BehaviorBlock {
   }
 }
 
-// ── 寻路失败去重报告（防静默失败 + 防刷屏）——同一 (NPC, 目的地) 只报一次
+// ── 移动规划失败去重报告（防静默失败 + 防刷屏）——同一 (NPC, 目的地) 只报一次
 const reportedUnreachable = new Set<string>()
 const UNREACHABLE_REPORT_LIMIT = 200
 
@@ -120,7 +108,7 @@ export function resetBehaviorHandlers(): void {
   reportedUnreachable.clear()
 }
 
-function reportUnreachable(charId: string, to: string): void {
+export function reportUnreachable(charId: string, to: string, reason = '寻路失败'): void {
   const key = `${charId}->${to}`
   if (reportedUnreachable.has(key)) return
   if (reportedUnreachable.size >= UNREACHABLE_REPORT_LIMIT) return
@@ -128,8 +116,8 @@ function reportUnreachable(charId: string, to: string): void {
   errorReporter.report({
     source: 'npc-ai-system',
     severity: 'warning',
-    message: `NPC '${charId}' 无法到达目标地点 '${to}'（寻路失败）`,
-    suggestion: '检查地图图数据（maps/graph/）与 parent 链是否连通该地点',
+    message: `NPC '${charId}' 无法到达目标地点 '${to}'（${reason}）`,
+    suggestion: '检查地图定义（maps/places/、maps/edges/ 与通行条件）是否连通该地点，或 map.startTravel 的拒绝原因',
   })
 }
 
@@ -137,7 +125,7 @@ export function clearUnreachableReport(): void {
   reportedUnreachable.clear()
 }
 
-// move——寻路移动（erArk general_movement_module：move_path + duration = move_time）
+// move——意图移动（只产生意图块，出发规划/固化由 behavior-commit 调 map.startTravel 统一完成）
 export async function moveHandler(ctx: HandlerContext): Promise<BehaviorBlock> {
   const to = ctx.params.to as string | undefined
   if (!to) {
@@ -150,23 +138,19 @@ export async function moveHandler(ctx: HandlerContext): Promise<BehaviorBlock> {
     })
     return { id: ctx.spec.type, type: 'wait', start_time: ctx.start_time, duration: 30 }
   }
-  const from = ctx.char.current_location
-  if (from === to) {
-    return { id: ctx.spec.type, type: 'stay', start_time: ctx.start_time, duration: 30, target: to }
-  }
-  const path = await findPath(from, to)
-  if (!path || path.total_minutes <= 0) {
-    // 寻路失败（不可达/图缺失）→ 原地等待 30 分钟 + 去重上报（防静默失败）
-    reportUnreachable(ctx.charId, to)
+  if (!ctx.char.current_location) {
+    // 无当前位置（未落地/正在旅行）→ 原地等待，不在此处规划路线
     return { id: ctx.spec.type, type: 'wait', start_time: ctx.start_time, duration: 30, target: to }
+  }
+  if (ctx.char.current_location === to) {
+    return { id: ctx.spec.type, type: 'stay', start_time: ctx.start_time, duration: 30, target: to }
   }
   return {
     id: ctx.spec.type,
     type: 'move',
     start_time: ctx.start_time,
-    duration: path.total_minutes,
+    duration: 0,
     target: to,
-    move_path: path.path,
     move_final_target: to,
   }
 }
@@ -253,7 +237,7 @@ export async function socializeHandler(ctx: HandlerContext): Promise<BehaviorBlo
   const targetLoc = targetChar.current_location
   const from = ctx.char.current_location
   if (!targetLoc || targetLoc === from) {
-    // 同地（或目标角色无位置）→ 停留
+    // 同地（或目标角色无位置——正在旅行）→ 停留
     return {
       id: ctx.spec.type,
       type: 'stay',
@@ -263,18 +247,13 @@ export async function socializeHandler(ctx: HandlerContext): Promise<BehaviorBlo
       params: { to: targetCharId },
     }
   }
-  // 不同地 → 前往目标角色所在地
-  const path = await findPath(from, targetLoc)
-  if (!path || path.total_minutes <= 0) {
-    return { id: ctx.spec.type, type: 'wait', start_time: ctx.start_time, duration: 30 }
-  }
+  // 不同地 → 前往目标角色所在地（只产生意图块，实际路线由 commit 规划）
   return {
     id: ctx.spec.type,
     type: 'move',
     start_time: ctx.start_time,
-    duration: path.total_minutes,
+    duration: 0,
     target: targetLoc,
-    move_path: path.path,
     move_final_target: targetLoc,
     params: { to: targetCharId },
   }

@@ -28,11 +28,8 @@ let renameOrigin = ''
 const renaming = ref(false)
 
 let paneClickTimer: ReturnType<typeof setTimeout> | null = null
-let windowDrawMouseUpBound = false
 const SNAP_DISTANCE = 60
 
-const drawStartScreen = ref<{ x: number; y: number } | null>(null)
-const drawCurrentScreen = ref<{ x: number; y: number } | null>(null)
 const bgFileInput = ref<HTMLInputElement | null>(null)
 
 watch(() => mapStore.backgroundPath, (path) => {
@@ -130,17 +127,11 @@ function isRenderable(n: MapNode): boolean {
 }
 
 function plainNode(n: any): any {
-  return {
-    ...n,
-    attrs: n.attrs ? JSON.parse(JSON.stringify(n.attrs)) : undefined,
-  }
+  return { ...n }
 }
 
 function plainEdge(e: any): any {
-  return {
-    ...e,
-    attrs: e.attrs ? JSON.parse(JSON.stringify(e.attrs)) : undefined,
-  }
+  return { ...e }
 }
 
 function syncRender() {
@@ -162,13 +153,10 @@ function syncRender() {
 
   const nodes: Node[] = visible.map(n => {
     const plain = plainNode(n)
-    const style: Record<string, any> = {}
-    if (!n.visible) { style.opacity = 0.35; style.borderStyle = 'dashed' }
     return {
       id: n.id,
       type: 'location',
       position: (mapStore.isModeB && visualPositions[n.id] ? { ...visualPositions[n.id] } : { x: n.position.x, y: n.position.y }),
-      style,
       data: {
         ...plain,
         level: levelCache.get(n.id) ?? 1,
@@ -228,7 +216,6 @@ watch(() => mapStore.projectFilePath, () => {
 
 watch(() => ui.focusNodeId, (newFocus, oldFocus) => {
   if (mapStore.isModeB) {
-    mapStore.stopDrawZone()
     const oldMapId = oldFocus ?? ''
     const newMapId = newFocus ?? ''
     mapStore.saveVisualMapPositions(oldMapId)
@@ -242,7 +229,6 @@ watch(() => mapStore.isModeB, (on) => {
   if (on) {
     mapStore.activateVisualMap(mapId)
       } else {
-    mapStore.stopDrawZone()
     mapStore.saveVisualMapPositions(mapId)
   }
   syncRender()
@@ -250,10 +236,6 @@ watch(() => mapStore.isModeB, (on) => {
 
 onBeforeUnmount(() => {
   if (paneClickTimer) clearTimeout(paneClickTimer)
-  if (windowDrawMouseUpBound) {
-    window.removeEventListener('mouseup', onPaneMouseUp)
-    windowDrawMouseUpBound = false
-  }
 })
 
 function nextNodeId(prefix: string): string {
@@ -290,7 +272,6 @@ function onEdgeClick({ edge }: { edge: Edge }) {
 }
 
 function onPaneClick(event: MouseEvent) {
-  if (mapStore.drawingZone) return
   commitRename()
   if (paneClickTimer) {
     clearTimeout(paneClickTimer)
@@ -317,7 +298,6 @@ function createRootNode(event: MouseEvent) {
     type: 'region',
     parent,
     tags: [],
-    visible: true,
     position: { x: flowPoint.x, y: flowPoint.y },
     collapsed: false,
   })
@@ -454,7 +434,6 @@ function onKeyDown(event: KeyboardEvent) {
       type: 'area',
       parent,
       tags: [],
-      visible: true,
       position: { x: base.position.x + 80, y: base.position.y + 80 },
       collapsed: false,
     })
@@ -517,65 +496,6 @@ function onBgFileSelected(e: Event) {
   reader.onerror = () => alert('图片读取失败，请重试')
   reader.readAsDataURL(file)
   input.value = ''
-}
-
-function onPaneMouseDown(event: MouseEvent) {
-  if (!mapStore.drawingZone || !mapStore.drawTargetNodeId || !vueFlowStore.value) return
-  drawStartScreen.value = { x: event.clientX, y: event.clientY }
-  drawCurrentScreen.value = { x: event.clientX, y: event.clientY }
-  if (!windowDrawMouseUpBound) {
-    window.addEventListener('mouseup', onPaneMouseUp)
-    windowDrawMouseUpBound = true
-  }
-}
-
-function onPaneMouseMove(event: MouseEvent) {
-  if (!drawStartScreen.value || !vueFlowStore.value) return
-  drawCurrentScreen.value = { x: event.clientX, y: event.clientY }
-}
-
-function onPaneMouseUp() {
-  if (windowDrawMouseUpBound) {
-    window.removeEventListener('mouseup', onPaneMouseUp)
-    windowDrawMouseUpBound = false
-  }
-  if (!drawStartScreen.value || !drawCurrentScreen.value || !mapStore.drawTargetNodeId || !vueFlowStore.value) {
-    drawStartScreen.value = null; drawCurrentScreen.value = null; return
-  }
-  const startFlow = vueFlowStore.value.screenToFlowCoordinate(drawStartScreen.value)
-  const endFlow = vueFlowStore.value.screenToFlowCoordinate(drawCurrentScreen.value)
-  const x = Math.min(startFlow.x, endFlow.x)
-  const y = Math.min(startFlow.y, endFlow.y)
-  const w = Math.abs(endFlow.x - startFlow.x)
-  const h = Math.abs(endFlow.y - startFlow.y)
-  if (w > 5 && h > 5) {
-    const node = mapStore.nodes.find(n => n.id === mapStore.drawTargetNodeId)
-    if (node) {
-      const attrs = (node as any).attrs ?? {}
-      const zones = [...(attrs.clickZones ?? [])]
-      const bgW = mapStore.bgImageWidth
-      const bgH = mapStore.bgImageHeight
-      if (bgW > 0 && bgH > 0) {
-        zones.push({ x: x / bgW, y: y / bgH, w: w / bgW, h: h / bgH })
-      } else {
-        zones.push({ x, y, w, h })
-      }
-      mapStore.updateNode(mapStore.drawTargetNodeId, { attrs: { ...attrs, clickZones: zones } })
-    }
-  }
-  drawStartScreen.value = null
-  drawCurrentScreen.value = null
-  mapStore.stopDrawZone()
-  if (mapStore.drawTargetNodeId) ui.selectNode(mapStore.drawTargetNodeId)
-}
-
-function getDrawStyle() {
-  if (!drawStartScreen.value || !drawCurrentScreen.value) return {}
-  const x = Math.min(drawStartScreen.value.x, drawCurrentScreen.value.x)
-  const y = Math.min(drawStartScreen.value.y, drawCurrentScreen.value.y)
-  const w = Math.abs(drawCurrentScreen.value.x - drawStartScreen.value.x)
-  const h = Math.abs(drawCurrentScreen.value.y - drawStartScreen.value.y)
-  return { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` }
 }
 
 function onConnect(connection: Connection) {
@@ -678,11 +598,6 @@ function onNodeDragStop({ node }: { node: Node }) {
     @dragover.prevent="onCanvasDragOver"
     @drop.prevent="onCanvasDrop"
   >
-    <div
-      v-if="drawStartScreen && drawCurrentScreen && mapStore.drawingZone"
-      class="draw-zone-preview"
-      :style="getDrawStyle()"
-    />
     <VueFlow
       v-model:nodes="renderNodes"
       v-model:edges="renderEdges"
@@ -691,7 +606,7 @@ function onNodeDragStop({ node }: { node: Node }) {
       :min-zoom="0.1"
       :max-zoom="3"
       :zoom-on-double-click="false"
-      :pan-on-drag="!mapStore.drawingZone"
+      :pan-on-drag="true"
       @nodes-change="onNodesChange"
       @node-click="onNodeClick"
       @node-double-click="onNodeDoubleClick"
@@ -704,9 +619,6 @@ function onNodeDragStop({ node }: { node: Node }) {
       @move="onMove"
       @node-context-menu="onNodeContextMenu"
       @edge-context-menu="onEdgeContextMenu"
-      @mousedown="onPaneMouseDown"
-      @mousemove="onPaneMouseMove"
-      
       @dragover.prevent="onCanvasDragOver"
       @drop.prevent="onCanvasDrop"
     >
@@ -756,9 +668,5 @@ function onNodeDragStop({ node }: { node: Node }) {
   font-size: 13px; font-family: sans-serif;
   border: 2px solid #3b82f6; border-radius: 4px;
   background: #fff; outline: none;
-}
-.draw-zone-preview {
-  position: fixed; border: 2px dashed #3b82f6;
-  background: rgba(59,130,246,0.15); pointer-events: none; z-index: 999;
 }
 </style>

@@ -42,7 +42,6 @@ export async function parseTopologyFiles(files: Record<string, string>): Promise
           parent: typeof entry.parent === 'string' && entry.parent ? entry.parent : null,
           tags: Array.isArray(entry.tags) ? entry.tags.map(String) : [],
           ...(typeof entry.access_condition === 'string' ? { accessCondition: entry.access_condition } : {}),
-          visible: true,
           position: { x: 0, y: 0 },
           collapsed: false,
         })
@@ -62,7 +61,6 @@ export async function parseTopologyFiles(files: Record<string, string>): Promise
           parent: typeof entry.parent === 'string' && entry.parent ? entry.parent : null,
           tags: Array.isArray(entry.tags) ? entry.tags.map(String) : [],
           ...(typeof entry.default_entry === 'string' ? { defaultEntry: entry.default_entry } : {}),
-          visible: true,
           position: { x: 0, y: 0 },
           collapsed: false,
         })

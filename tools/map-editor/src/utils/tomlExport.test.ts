@@ -5,19 +5,19 @@ import type { MapNode } from '../types/node'
 import type { MapEdge } from '../types/edge'
 
 const place = (id: string, over: Partial<MapNode> = {}): MapNode => ({
-  id, name: id, kind: 'place', type: 'room', parent: null, tags: [], visible: true,
+  id, name: id, kind: 'place', type: 'room', parent: null, tags: [],
   position: { x: 0, y: 0 }, collapsed: false, ...over,
 })
 const region = (id: string, over: Partial<MapNode> = {}): MapNode => ({
-  id, name: id, kind: 'region', type: 'sect', parent: null, tags: [], defaultEntry: 'hall', visible: true,
+  id, name: id, kind: 'region', type: 'sect', parent: null, tags: [], defaultEntry: 'hall',
   position: { x: 0, y: 0 }, collapsed: false, ...over,
 })
 const edge = (over: Partial<MapEdge> = {}): MapEdge => ({ id: 'e1', from: 'hall', to: 'cliff', timeCost: 5, direction: 'directed', ...over })
 
 describe('exportToToml', () => {
-  it('按新 schema 导出 places/regions/edges，不写 visible/attrs 等死字段', async () => {
+  it('按新 schema 导出 places/regions/edges，不写死字段', async () => {
     const result = await exportToToml([
-      place('hall', { type: 'hall', tags: ['public'], parent: 'sect', accessCondition: 'traveler.talents.fly >= 1', attrs: { clickZones: [] } }),
+      place('hall', { type: 'hall', tags: ['public'], parent: 'sect', accessCondition: 'traveler.talents.fly >= 1' }),
       region('sect', { defaultEntry: 'hall' }),
     ], [edge({ condition: 'traveler.talents.fly >= 1', blockedMessage: '轻功不足' })])
 
@@ -35,7 +35,6 @@ describe('exportToToml', () => {
       edges: [{ id: 'e1', from: 'hall', to: 'cliff', time_cost: 5, condition: 'traveler.talents.fly >= 1', blocked_message: '轻功不足' }],
     })
     expect(result.files['maps/places/exported.toml']).not.toContain('visible')
-    expect(result.files['maps/places/exported.toml']).not.toContain('clickZones')
   })
 
   it('双向只写一条 bidirectional = true；reverse 导出时交换 from/to；按 id 稳定排序', async () => {

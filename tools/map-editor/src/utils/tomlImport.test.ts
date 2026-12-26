@@ -12,6 +12,7 @@ describe('parseTopologyFiles', () => {
       ['hall', 'place', 'sect', undefined],
       ['sect', 'region', null, 'hall'],
     ])
+    expect(result.nodes.every((node) => !('visible' in node) && !('attrs' in node))).toBe(true)
     expect(result.edges).toEqual([
       expect.objectContaining({
         id: 'hall_cliff', from: 'hall', to: 'cliff', timeCost: 7,

@@ -3,12 +3,14 @@ import { ref } from 'vue'
 import { useMapStore } from '../stores/mapStore'
 import { useUiStore } from '../stores/uiStore'
 import { exportToToml } from '../utils/tomlExport'
-import { exportLayout } from '../utils/layoutExport'
+import { exportLayoutToml } from '../utils/layoutExport'
 import { validateMap } from '../utils/validate'
 
 const mapStore = useMapStore()
 const ui = useUiStore()
 const exportStatus = ref('')
+
+const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 
 async function handleExport() {
   try {
@@ -73,7 +75,7 @@ async function handleExportLayout() {
 
     let rootMapId = ''
     if (mapIds.includes('')) {
-      const input = prompt('主地图（未聚焦区域）对应的地点 ID（将导出为 maps/layout/{id}.json）:', mapStore.projectName || '')
+      const input = prompt('主地图（未聚焦区域）对应的地点 ID（将导出为 maps/layout/{id}.toml）:', mapStore.projectName || '')
       if (input === null) return
       rootMapId = input.trim()
       if (!rootMapId) {
@@ -90,23 +92,12 @@ async function handleExportLayout() {
       }
     }
 
-    const existingFiles: string[] = []
-    const { exists } = await import('@tauri-apps/plugin-fs')
-    for (const mapId of mapIds) {
-      const fileId = mapId === '' ? rootMapId : mapId
-      if (!fileId) continue
-      if (await exists(`${dir}/maps/layout/${fileId}.json`)) existingFiles.push(fileId)
-    }
-    if (existingFiles.length > 0) {
-      if (!confirm(`以下 Layout 文件已存在，将覆盖：\n${existingFiles.join('\n')}\n\n继续？`)) return
-    }
-
-    const { mkdir, writeTextFile } = await import('@tauri-apps/plugin-fs')
-    await mkdir(`${dir}/maps/layout`, { recursive: true })
-
-    const orderedMapIds = mapIds.filter(id => id !== '').concat(mapIds.includes('') ? [''] : [])
-    const writtenFiles = new Set<string>()
-    let count = 0
+    const orderedMapIds = mapIds
+      .filter(id => id !== '')
+      .sort(compareText)
+      .concat(mapIds.includes('') ? [''] : [])
+    const layoutFiles: Record<string, string> = {}
+    const targets: { fileId: string; content: string }[] = []
     for (const mapId of orderedMapIds) {
       const ctx = mapStore.getVisualMapContext(mapId)
       const mapNodes = mapStore.nodes.filter(n => n.parent === (mapId || null))
@@ -117,8 +108,7 @@ async function handleExportLayout() {
       }))
       const nodeIds = new Set(layoutNodes.map(n => n.id))
       const layoutEdges = mapStore.edges.filter(e => nodeIds.has(e.from) && nodeIds.has(e.to))
-
-      const layout = exportLayout(
+      const layoutToml = await exportLayoutToml(
         layoutNodes,
         layoutEdges,
         ctx.bgImageWidth ?? 0,
@@ -127,9 +117,33 @@ async function handleExportLayout() {
       )
 
       const fileId = mapId === '' ? rootMapId : mapId
-      if (!fileId || writtenFiles.has(fileId)) continue
-      writtenFiles.add(fileId)
-      await writeTextFile(`${dir}/maps/layout/${fileId}.json`, JSON.stringify(layout, null, 2))
+      if (!fileId || fileId in layoutFiles) continue
+      layoutFiles[fileId] = layoutToml
+      targets.push({ fileId, content: layoutToml })
+    }
+
+    const { errors, warnings } = await validateMap(mapStore.nodes, mapStore.edges, layoutFiles)
+    if (errors.length > 0) {
+      alert(`导出被阻止：\n${errors.join('\n')}`)
+      return
+    }
+    if (warnings.length > 0) {
+      if (!confirm(`导出警告：\n${warnings.join('\n')}\n\n仍然导出？`)) return
+    }
+
+    const existingFiles: string[] = []
+    const { mkdir, writeTextFile, exists } = await import('@tauri-apps/plugin-fs')
+    for (const target of targets) {
+      if (await exists(`${dir}/maps/layout/${target.fileId}.toml`)) existingFiles.push(`${dir}/maps/layout/${target.fileId}.toml`)
+    }
+    if (existingFiles.length > 0) {
+      if (!confirm(`以下 Layout 文件已存在，将覆盖：\n${existingFiles.join('\n')}\n\n继续？`)) return
+    }
+
+    await mkdir(`${dir}/maps/layout`, { recursive: true })
+    let count = 0
+    for (const target of targets) {
+      await writeTextFile(`${dir}/maps/layout/${target.fileId}.toml`, target.content)
       count++
     }
 
@@ -143,7 +157,7 @@ async function handleExportLayout() {
 <template>
   <div class="export-bar">
     <button @click="handleExport" title="选择目录后导出 maps/places/*.toml、maps/regions/*.toml 和 maps/edges/*.toml">导出 TOML</button>
-    <button @click="handleExportLayout" title="导出全部视觉地图 layout JSON（每个已配置背景图的聚焦地图一个文件）">导出全部 Layout</button>
+    <button @click="handleExportLayout" title="导出全部视觉地图 layout TOML">导出全部 Layout</button>
     <span v-if="exportStatus" class="status">{{ exportStatus }}</span>
   </div>
 </template>

@@ -1,3 +1,5 @@
+import type { LayoutPoint } from './layout'
+
 export type EdgeDirection = 'directed' | 'reverse' | 'bidirectional'
 
 export interface MapEdge {
@@ -8,5 +10,6 @@ export interface MapEdge {
   direction: EdgeDirection
   condition?: string
   blockedMessage?: string
-  attrs?: Record<string, any>
+  points?: LayoutPoint[]
+  zoom?: [number, number]
 }

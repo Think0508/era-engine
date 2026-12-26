@@ -50,7 +50,7 @@ function tagStyle(tag: string) {
 <template>
   <div
     class="location-node"
-    :class="{ invisible: !node.visible, collapsed: node.collapsed }"
+    :class="{ collapsed: node.collapsed }"
     :style="{ background: bgColor, borderColor: borderColor }"
   >
     <Handle type="target" :position="Position.Top" />
@@ -76,7 +76,6 @@ function tagStyle(tag: string) {
   font-family: sans-serif;
   transition: background 0.2s, border-color 0.2s;
 }
-.location-node.invisible { opacity: 0.35; border-style: dashed; background: #f1f5f9; }
 .location-node.collapsed { border-color: #94a3b8; background: #f1f5f9; }
 .node-header { display: flex; align-items: center; gap: 6px; }
 .level-badge {

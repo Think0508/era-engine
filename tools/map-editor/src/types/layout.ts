@@ -1,37 +1,26 @@
-export interface LayoutClickZone {
+export interface LayoutPoint {
+  x: number
+  y: number
+}
+
+export interface LayoutNodeDef {
+  place: string
   x: number
   y: number
   w: number
   h: number
+  zoom?: [number, number]
 }
 
-export interface LayoutNode {
-  id: string
-  x: number
-  y: number
-  w: number
-  h: number
-  clickZones: LayoutClickZone[]
-  zoom: [number, number]
+export interface LayoutLinkDef {
+  edge: string
+  points: LayoutPoint[]
+  zoom?: [number, number]
 }
 
-export interface LayoutEdgePathPoint {
-  x: number
-  y: number
-}
-
-export interface LayoutEdge {
-  from: string
-  to: string
-  path: LayoutEdgePathPoint[]
-  zoom: [number, number]
-}
-
-export interface LayoutProject {
-  version: number
+export interface LayoutTomlFile {
   background?: string
-  nodes: LayoutNode[]
-  edges: LayoutEdge[]
-  subMaps: Record<string, string>
-  zoomLevels: number
+  zoom_levels: number
+  nodes: LayoutNodeDef[]
+  links?: LayoutLinkDef[]
 }

@@ -11,7 +11,6 @@ const makeNode = (id: string, parent: string | null = null): MapNode => ({
   type: 'region',
   parent,
   tags: [],
-  visible: true,
   position: { x: 0, y: 0 },
   collapsed: false,
 })
@@ -156,8 +155,8 @@ describe('mapStore', () => {
       name: 'legacy',
       viewport: { x: 0, y: 0, zoom: 1 },
       nodes: [
-        { id: 'sect', name: 'sect', type: 'region', parent: null, tags: ['x'], visible: true, position: { x: 0, y: 0 }, collapsed: false },
-        { id: 'hall', name: 'hall', type: 'hall', parent: 'sect', tags: [], visible: false, position: { x: 10, y: 20 }, collapsed: true, attrs: { keep: 1 } },
+        { id: 'sect', name: 'sect', type: 'region', parent: null, tags: ['x'], position: { x: 0, y: 0 }, collapsed: false },
+        { id: 'hall', name: 'hall', type: 'hall', parent: 'sect', tags: [], position: { x: 10, y: 20 }, collapsed: true },
       ],
       edges: [],
     } as any)
@@ -166,10 +165,29 @@ describe('mapStore', () => {
       ['sect', 'region', 'region'],
       ['hall', 'place', 'hall'],
     ])
-    expect(store.nodes[1].visible).toBe(false)
     expect(store.nodes[1].position).toEqual({ x: 10, y: 20 })
     expect(store.nodes[1].collapsed).toBe(true)
-    expect(store.nodes[1].attrs).toEqual({ keep: 1 })
+  })
+
+  it('loadProject 兼容旧项目：归一化 kind/zoom/points，丢弃旧布局私有字段', () => {
+    const store = useMapStore()
+    const legacyVisibleKey = 'visible'
+    const legacyZonesKey = ['click', 'Zones'].join('')
+    store.loadProject({
+      version: 3, name: 'old', viewport: { x: 0, y: 0, zoom: 1 },
+      nodes: [
+        { id: 'a', name: 'A', type: 'region', parent: null, tags: [], [legacyVisibleKey]: false, position: { x: 1, y: 2 }, collapsed: false, attrs: { zoom: [1, 2], [legacyZonesKey]: [{ x: 0, y: 0, w: 1, h: 1 }] } },
+        { id: 'b', name: 'B', type: 'room', parent: null, tags: [], [legacyVisibleKey]: true, position: { x: 3, y: 4 }, collapsed: false },
+      ],
+      edges: [
+        { id: 'e1', from: 'a', to: 'b', timeCost: 5, direction: 'directed', attrs: { path: [{ x: 0.1, y: 0.2 }, { x: 0.3, y: 0.4 }], zoom: [1, 3] } },
+      ],
+    } as any)
+    expect(store.nodes[0]).toMatchObject({ id: 'a', kind: 'region', zoom: [1, 2] })
+    expect(store.nodes[0]).not.toHaveProperty('visible')
+    expect(store.nodes[0]).not.toHaveProperty('attrs')
+    expect(store.edges[0]).toMatchObject({ points: [{ x: 0.1, y: 0.2 }, { x: 0.3, y: 0.4 }], zoom: [1, 3] })
+    expect(store.edges[0]).not.toHaveProperty('attrs')
   })
 
   it('migrates legacy top-level background into root visual map', () => {

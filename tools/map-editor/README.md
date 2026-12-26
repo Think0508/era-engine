@@ -37,11 +37,11 @@ npm run build   # vue-tsc 类型检查 + Vite 构建
 - **地点**：`maps/places/*.toml`，使用 `[[places]]`，字段 `id`、`name`、`type`、`tags`、`parent`、可选 `access_condition`。
 - **区域**：`maps/regions/*.toml`，使用 `[[regions]]`，字段 `id`、`name`、可选 `type`、`tags`、`parent`、必填 `default_entry`。
 - **通道**：`maps/edges/*.toml`，使用 `[[edges]]`，字段 `id`、`from`、`to`、`time_cost`、可选 `bidirectional`、`condition`、`blocked_message`。
-- **视觉布局**：`maps/layout/*.toml`，只提供坐标、尺寸、背景与缩放，不生成拓扑。
+- **视觉布局**：`maps/layout/*.toml`，布局只含坐标、尺寸、背景与缩放，不含拓扑；校验复用引擎 `compileMap`。
 - **模式 A（拓扑）**：导出 `maps/places/exported.toml`、`maps/regions/exported.toml` 与 `maps/edges/exported.toml`
 - **模式 B（视觉）**：每张视觉地图跟随“面包屑/焦点”独立保存背景图与节点坐标
   - 主地图（未聚焦）导出时需指定一个地点 ID
-  - 聚焦到某地点后，该地点的视觉子地图按地点 ID 导出
+  - 聚焦到某地点后，该地点的视觉子地图按地点 ID 导出为 `maps/layout/<fileId>.toml`
   - “导出全部 Layout”会一次导出所有已配置背景图的视觉地图
 - **项目文件**：`.mapedit`（JSON，v3，保存画布 viewport、背景图与全部视觉地图上下文）
 

@@ -32,8 +32,6 @@ export const useMapStore = defineStore('map', () => {
   const bgImageWidth = ref(1920)
   const bgImageHeight = ref(1080)
   const visualMaps = ref<Record<string, VisualMapContext>>({})
-  const drawingZone = ref(false)
-  const drawTargetNodeId = ref<string | null>(null)
 
   const undoStack: HistorySnapshot[] = []
   const redoStack: HistorySnapshot[] = []
@@ -361,11 +359,41 @@ export const useMapStore = defineStore('map', () => {
   }
 
   function loadProject(project: MapProject) {
-    nodes.value = project.nodes.map(n => ({
-      ...n,
-      kind: (n as any).kind ?? ((n as any).type === 'region' ? 'region' : 'place'),
-    }))
-    edges.value = project.edges
+    const loadedNodes: MapNode[] = project.nodes.map((node: any) => {
+      const legacyAttrs = node['attrs'] ?? {}
+      const zoom = node.zoom ?? legacyAttrs.zoom
+      return {
+        id: node.id,
+        name: node.name,
+        kind: node.kind ?? (node.type === 'region' ? 'region' : 'place'),
+        type: node.type,
+        parent: node.parent ?? null,
+        tags: Array.isArray(node.tags) ? [...node.tags] : [],
+        ...(node.accessCondition ? { accessCondition: node.accessCondition } : {}),
+        ...(node.defaultEntry ? { defaultEntry: node.defaultEntry } : {}),
+        position: { x: node.position?.x ?? 0, y: node.position?.y ?? 0 },
+        collapsed: Boolean(node.collapsed),
+        ...(zoom ? { zoom: zoom as [number, number] } : {}),
+      }
+    })
+    const loadedEdges: MapEdge[] = project.edges.map((edge: any) => {
+      const legacyAttrs = edge['attrs'] ?? {}
+      const points = edge.points ?? legacyAttrs.path
+      const zoom = edge.zoom ?? legacyAttrs.zoom
+      return {
+        id: edge.id,
+        from: edge.from,
+        to: edge.to,
+        timeCost: edge.timeCost,
+        direction: edge.direction,
+        ...(edge.condition ? { condition: edge.condition } : {}),
+        ...(edge.blockedMessage ? { blockedMessage: edge.blockedMessage } : {}),
+        ...(points ? { points: points.map((p: any) => ({ x: p.x, y: p.y })) } : {}),
+        ...(zoom ? { zoom: zoom as [number, number] } : {}),
+      }
+    })
+    nodes.value = loadedNodes
+    edges.value = loadedEdges
     projectName.value = project.name
     sourcePath.value = project.sourcePath ?? ''
     viewport.value = project.viewport ?? { x: 0, y: 0, zoom: 1 }
@@ -381,8 +409,6 @@ export const useMapStore = defineStore('map', () => {
         bgImageHeight: project.bgImageHeight ?? 1080,
       }
     }
-    drawingZone.value = false
-    drawTargetNodeId.value = null
     dirty.value = false
     undoStack.length = 0
     redoStack.length = 0
@@ -409,9 +435,6 @@ export const useMapStore = defineStore('map', () => {
 
   function toggleModeB() { isModeB.value = !isModeB.value }
 
-  function startDrawZone(nodeId: string) { drawingZone.value = true; drawTargetNodeId.value = nodeId }
-  function stopDrawZone() { drawingZone.value = false; drawTargetNodeId.value = null }
-
   function clear() {
     nodes.value = []
     edges.value = []
@@ -423,8 +446,6 @@ export const useMapStore = defineStore('map', () => {
     bgImageWidth.value = 1920
     bgImageHeight.value = 1080
     visualMaps.value = {}
-    drawingZone.value = false
-    drawTargetNodeId.value = null
     dirty.value = false
     undoStack.length = 0
     redoStack.length = 0
@@ -443,7 +464,7 @@ export const useMapStore = defineStore('map', () => {
     loadProject, toProject, markSaved, clear,
     visualMaps, getVisualMapContext, saveVisualMap, saveCurrentVisualMapMeta,
     saveVisualMapPositions, loadVisualMapPositions, activateVisualMap,
-    isModeB, backgroundPath, bgImageWidth, bgImageHeight, drawingZone, drawTargetNodeId,
-    toggleModeB, startDrawZone, stopDrawZone,
+    isModeB, backgroundPath, bgImageWidth, bgImageHeight,
+    toggleModeB,
   }
 })

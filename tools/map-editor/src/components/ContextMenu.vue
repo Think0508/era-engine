@@ -35,14 +35,6 @@ function deleteEdge() {
   emit('close')
 }
 
-function toggleVisible() {
-  if (props.nodeId) {
-    const node = mapStore.nodes.find(n => n.id === props.nodeId)
-    if (node) mapStore.updateNode(props.nodeId, { visible: !node.visible })
-  }
-  emit('close')
-}
-
 function toggleCollapse() {
   if (props.nodeId) mapStore.toggleCollapse(props.nodeId)
   emit('close')
@@ -110,7 +102,6 @@ function toggleDirection() {
     <template v-if="nodeId">
       <div class="menu-item" @click="rename">重命名</div>
       <div class="menu-item" @click="editId">修改 ID</div>
-      <div class="menu-item" @click="toggleVisible">切换显隐</div>
       <div class="menu-item" @click="toggleCollapse">折叠/展开</div>
       <div class="menu-item" @click="focusNode">聚焦到此节点</div>
       <div class="menu-item danger" @click="deleteNode">删除节点</div>

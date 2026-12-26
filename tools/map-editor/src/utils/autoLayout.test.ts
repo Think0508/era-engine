@@ -5,7 +5,7 @@ import type { MapNode } from '../types/node'
 describe('autoLayout', () => {
   it('positions root at center', () => {
     const nodes: MapNode[] = [
-      { id: 'root', name: 'Root', kind: 'place', type: 'region', parent: null, tags: [], visible: true, position: { x: 0, y: 0 }, collapsed: false },
+      { id: 'root', name: 'Root', kind: 'place', type: 'region', parent: null, tags: [], position: { x: 0, y: 0 }, collapsed: false },
     ]
     const laid = autoLayout(nodes)
     expect(laid[0].position).toEqual({ x: 400, y: 100 })
@@ -13,9 +13,9 @@ describe('autoLayout', () => {
 
   it('centers children under root', () => {
     const nodes: MapNode[] = [
-      { id: 'root', name: 'Root', kind: 'place', type: 'region', parent: null, tags: [], visible: true, position: { x: 0, y: 0 }, collapsed: false },
-      { id: 'c1', name: 'C1', kind: 'place', type: 'city', parent: 'root', tags: [], visible: true, position: { x: 0, y: 0 }, collapsed: false },
-      { id: 'c2', name: 'C2', kind: 'place', type: 'city', parent: 'root', tags: [], visible: true, position: { x: 0, y: 0 }, collapsed: false },
+      { id: 'root', name: 'Root', kind: 'place', type: 'region', parent: null, tags: [], position: { x: 0, y: 0 }, collapsed: false },
+      { id: 'c1', name: 'C1', kind: 'place', type: 'city', parent: 'root', tags: [], position: { x: 0, y: 0 }, collapsed: false },
+      { id: 'c2', name: 'C2', kind: 'place', type: 'city', parent: 'root', tags: [], position: { x: 0, y: 0 }, collapsed: false },
     ]
     const laid = autoLayout(nodes)
     const root = laid.find(n => n.id === 'root')!
@@ -30,9 +30,9 @@ describe('autoLayout', () => {
 
   it('handles 3-level tree', () => {
     const nodes: MapNode[] = [
-      { id: 'r', name: 'R', kind: 'place', type: 'region', parent: null, tags: [], visible: true, position: { x: 0, y: 0 }, collapsed: false },
-      { id: 'c', name: 'C', kind: 'place', type: 'city', parent: 'r', tags: [], visible: true, position: { x: 0, y: 0 }, collapsed: false },
-      { id: 'gc', name: 'GC', kind: 'place', type: 'building', parent: 'c', tags: [], visible: true, position: { x: 0, y: 0 }, collapsed: false },
+      { id: 'r', name: 'R', kind: 'place', type: 'region', parent: null, tags: [], position: { x: 0, y: 0 }, collapsed: false },
+      { id: 'c', name: 'C', kind: 'place', type: 'city', parent: 'r', tags: [], position: { x: 0, y: 0 }, collapsed: false },
+      { id: 'gc', name: 'GC', kind: 'place', type: 'building', parent: 'c', tags: [], position: { x: 0, y: 0 }, collapsed: false },
     ]
     const laid = autoLayout(nodes)
     const child = laid.find(n => n.id === 'c')!
@@ -47,8 +47,8 @@ describe('autoLayout', () => {
 
   it('detects parent cycle', () => {
     const nodes: MapNode[] = [
-      { id: 'a', name: 'A', kind: 'place', type: 'r', parent: 'b', tags: [], visible: true, position: { x: 0, y: 0 }, collapsed: false },
-      { id: 'b', name: 'B', kind: 'place', type: 'r', parent: 'a', tags: [], visible: true, position: { x: 0, y: 0 }, collapsed: false },
+      { id: 'a', name: 'A', kind: 'place', type: 'r', parent: 'b', tags: [], position: { x: 0, y: 0 }, collapsed: false },
+      { id: 'b', name: 'B', kind: 'place', type: 'r', parent: 'a', tags: [], position: { x: 0, y: 0 }, collapsed: false },
     ]
     expect(findParentCycle(nodes)).not.toBeNull()
     expect(() => autoLayout(nodes)).toThrow(/环/)
@@ -56,9 +56,9 @@ describe('autoLayout', () => {
 
   it('wouldCreateParentCycle detects self/descendant assignment', () => {
     const nodes: MapNode[] = [
-      { id: 'root', name: 'Root', kind: 'place', type: 'r', parent: null, tags: [], visible: true, position: { x: 0, y: 0 }, collapsed: false },
-      { id: 'child', name: 'Child', kind: 'place', type: 'r', parent: 'root', tags: [], visible: true, position: { x: 0, y: 0 }, collapsed: false },
-      { id: 'grand', name: 'Grand', kind: 'place', type: 'r', parent: 'child', tags: [], visible: true, position: { x: 0, y: 0 }, collapsed: false },
+      { id: 'root', name: 'Root', kind: 'place', type: 'r', parent: null, tags: [], position: { x: 0, y: 0 }, collapsed: false },
+      { id: 'child', name: 'Child', kind: 'place', type: 'r', parent: 'root', tags: [], position: { x: 0, y: 0 }, collapsed: false },
+      { id: 'grand', name: 'Grand', kind: 'place', type: 'r', parent: 'child', tags: [], position: { x: 0, y: 0 }, collapsed: false },
     ]
     expect(wouldCreateParentCycle(nodes, 'root', 'root')).toBe(true)
     expect(wouldCreateParentCycle(nodes, 'root', 'child')).toBe(true)

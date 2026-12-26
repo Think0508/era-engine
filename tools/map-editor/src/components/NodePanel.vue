@@ -16,7 +16,6 @@ const selectedNodes = computed(() =>
 
 const bulkTagInput = ref('')
 const bulkTypeInput = ref('')
-const bulkVisible = ref(true)
 
 function update(field: string, value: any) {
   if (!node.value) return
@@ -68,37 +67,14 @@ function addTag(e: Event) {
   if (v) { update('tags', [...node.value.tags, v]); el.value = '' }
 }
 
-const nodeAttrs = computed(() => (node.value as any)?.attrs ?? {})
-
-function addClickZone() {
-  if (!node.value) return
-  const zones = [...(nodeAttrs.value.clickZones ?? []), { x: 0.3, y: 0.3, w: 0.1, h: 0.1 }]
-  mapStore.updateNode(node.value.id, { attrs: { ...nodeAttrs.value, clickZones: zones } })
-}
-
-function removeClickZone(index: number) {
-  if (!node.value) return
-  const zones = [...(nodeAttrs.value.clickZones ?? [])]
-  zones.splice(index, 1)
-  mapStore.updateNode(node.value.id, { attrs: { ...nodeAttrs.value, clickZones: zones } })
-}
-
-function updateClickZone(index: number, field: string, event: Event) {
-  if (!node.value) return
-  const val = parseFloat((event.target as HTMLInputElement).value)
-  if (isNaN(val)) return
-  const zones = [...(nodeAttrs.value.clickZones ?? [])]
-  zones[index] = { ...zones[index], [field]: Math.max(0, Math.min(1, val)) }
-  mapStore.updateNode(node.value.id, { attrs: { ...nodeAttrs.value, clickZones: zones } })
-}
-
 function updateZoom(index: number, event: Event) {
   if (!node.value) return
   const val = parseInt((event.target as HTMLInputElement).value, 10)
   if (isNaN(val) || val < 1) return
-  const zoom = [...((nodeAttrs.value.zoom as [number, number]) ?? [1, 1])]
+  const current = node.value.zoom ?? [1, 3]
+  const zoom: [number, number] = [current[0], current[1]]
   zoom[index] = val
-  mapStore.updateNode(node.value.id, { attrs: { ...nodeAttrs.value, zoom } })
+  mapStore.updateNode(node.value.id, { zoom })
 }
 
 function applyBulkType() {
@@ -106,11 +82,6 @@ function applyBulkType() {
   if (!value || selectedNodes.value.length === 0) return
   mapStore.bulkUpdateNodes(selectedNodes.value.map(n => n.id), { type: value })
   bulkTypeInput.value = ''
-}
-
-function applyBulkVisible() {
-  if (selectedNodes.value.length === 0) return
-  mapStore.bulkUpdateNodes(selectedNodes.value.map(n => n.id), { visible: bulkVisible.value })
 }
 
 function applyBulkTag() {
@@ -136,10 +107,6 @@ function deleteSelected() {
       <input v-model="bulkTypeInput" placeholder="统一设置类型..." @keydown.enter="applyBulkType" />
     </label>
     <button class="bulk-btn" @click="applyBulkType">应用类型</button>
-    <label>
-      <input v-model="bulkVisible" type="checkbox" @change="applyBulkVisible" />
-      可见
-    </label>
     <label>添加 Tag
       <input v-model="bulkTagInput" placeholder="给所有选中节点加 tag..." @keydown.enter="applyBulkTag" />
     </label>
@@ -178,16 +145,12 @@ function deleteSelected() {
       </label>
     </template>
     <label>父节点 <input :value="node.parent ?? ''" @change="e => update('parent', (e.target as HTMLInputElement).value || null)" /></label>
-    <label>
-      <input type="checkbox" :checked="node.visible" @change="e => update('visible', (e.target as HTMLInputElement).checked)" />
-      可见
-    </label>
     <template v-if="mapStore.isModeB">
       <label>Zoom 范围</label>
       <div class="zoom-row">
-        <input type="number" min="1" :value="(nodeAttrs.zoom ?? [1,1])[0]" @change="updateZoom(0, $event)" placeholder="min" />
+        <input type="number" min="1" :value="(node.zoom ?? [1,3])[0]" @change="updateZoom(0, $event)" placeholder="min" />
         <span>—</span>
-        <input type="number" min="1" :value="(nodeAttrs.zoom ?? [1,1])[1]" @change="updateZoom(1, $event)" placeholder="max" />
+        <input type="number" min="1" :value="(node.zoom ?? [1,3])[1]" @change="updateZoom(1, $event)" placeholder="max" />
       </div>
     </template>
     <div class="tag-section">
@@ -198,24 +161,6 @@ function deleteSelected() {
         </span>
       </div>
       <input placeholder="添加标签..." @keydown.enter="addTag" />
-    </div>
-    <div v-if="mapStore.isModeB" class="panel-section">
-      <label>点击区域</label>
-      <button
-        v-if="!mapStore.drawingZone"
-        class="draw-btn"
-        @click="mapStore.startDrawZone(node.id)"
-        :disabled="mapStore.drawingZone"
-      >绘制点击区域</button>
-      <span v-else class="draw-hint">在画布上拖动绘制矩形</span>
-      <div v-for="(zone, zi) in (nodeAttrs.clickZones ?? [])" :key="zi" class="click-zone-row">
-        <input type="number" step="0.01" min="0" max="1" :value="zone.x" @change="updateClickZone(zi, 'x', $event)" placeholder="x" />
-        <input type="number" step="0.01" min="0" max="1" :value="zone.y" @change="updateClickZone(zi, 'y', $event)" placeholder="y" />
-        <input type="number" step="0.01" min="0" max="1" :value="zone.w" @change="updateClickZone(zi, 'w', $event)" placeholder="w" />
-        <input type="number" step="0.01" min="0" max="1" :value="zone.h" @change="updateClickZone(zi, 'h', $event)" placeholder="h" />
-        <button @click="removeClickZone(zi)">×</button>
-      </div>
-      <button @click="addClickZone" class="add-btn">+ 添加点击区域</button>
     </div>
   </div>
   <div v-else class="panel panel-empty"><p>未选中节点</p></div>
@@ -231,13 +176,6 @@ function deleteSelected() {
 .tag { background: #e2e8f0; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
 .tag-remove { cursor: pointer; margin-left: 4px; color: #ef4444; }
 .panel-empty { color: #94a3b8; text-align: center; padding-top: 40px; }
-.draw-btn { padding: 4px 12px; cursor: pointer; font-size: 12px; margin-bottom: 8px; }
-.draw-hint { font-size: 11px; color: #3b82f6; display: block; margin-bottom: 8px; }
-.panel-section { margin-top: 12px; border-top: 1px solid #e2e8f0; padding-top: 12px; }
-.click-zone-row { display: flex; gap: 4px; margin-bottom: 4px; align-items: center; }
-.click-zone-row input { width: 48px; padding: 2px 4px; font-size: 11px; }
-.click-zone-row button { padding: 2px 6px; cursor: pointer; }
-.add-btn { margin-top: 4px; padding: 2px 8px; font-size: 12px; cursor: pointer; }
 .zoom-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
 .zoom-row input { width: 60px; padding: 4px 8px; }
 .bulk-btn { display: block; width: 100%; margin-bottom: 6px; padding: 4px 8px; cursor: pointer; }

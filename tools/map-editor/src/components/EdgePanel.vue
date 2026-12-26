@@ -8,8 +8,6 @@ const ui = useUiStore()
 
 const edge = computed(() => mapStore.edges.find(e => e.id === ui.selectedEdgeId) ?? null)
 
-const edgeAttrs = computed(() => (edge.value as any)?.attrs ?? {})
-
 function update(field: string, value: any) {
   if (!edge.value) return
   mapStore.updateEdge(edge.value.id, { [field]: value })
@@ -17,33 +15,34 @@ function update(field: string, value: any) {
 
 function addPathPoint() {
   if (!edge.value) return
-  const path = [...(edgeAttrs.value.path ?? []), { x: 0.5, y: 0.5 }]
-  mapStore.updateEdge(edge.value.id, { attrs: { ...edgeAttrs.value, path } })
+  const points = [...(edge.value.points ?? []), { x: 0.5, y: 0.5 }]
+  mapStore.updateEdge(edge.value.id, { points })
 }
 
 function removePathPoint(index: number) {
   if (!edge.value) return
-  const path = [...(edgeAttrs.value.path ?? [])]
-  path.splice(index, 1)
-  mapStore.updateEdge(edge.value.id, { attrs: { ...edgeAttrs.value, path } })
+  const points = [...(edge.value.points ?? [])]
+  points.splice(index, 1)
+  mapStore.updateEdge(edge.value.id, { points })
 }
 
 function updatePathPoint(index: number, field: string, event: Event) {
   if (!edge.value) return
   const val = parseFloat((event.target as HTMLInputElement).value)
   if (isNaN(val)) return
-  const path = [...(edgeAttrs.value.path ?? [])]
-  path[index] = { ...path[index], [field]: Math.max(0, Math.min(1, val)) }
-  mapStore.updateEdge(edge.value.id, { attrs: { ...edgeAttrs.value, path } })
+  const points = [...(edge.value.points ?? [])]
+  points[index] = { ...points[index], [field]: Math.max(0, Math.min(1, val)) }
+  mapStore.updateEdge(edge.value.id, { points })
 }
 
 function updateZoom(index: number, event: Event) {
   if (!edge.value) return
   const val = parseInt((event.target as HTMLInputElement).value, 10)
   if (isNaN(val) || val < 1) return
-  const zoom = [...((edgeAttrs.value.zoom as [number, number]) ?? [1, 1])]
+  const current = edge.value.zoom ?? [1, 1]
+  const zoom: [number, number] = [current[0], current[1]]
   zoom[index] = val
-  mapStore.updateEdge(edge.value.id, { attrs: { ...edgeAttrs.value, zoom } })
+  mapStore.updateEdge(edge.value.id, { zoom })
 }
 </script>
 
@@ -64,7 +63,7 @@ function updateZoom(index: number, event: Event) {
     <label>阻挡提示<textarea :value="edge.blockedMessage ?? ''" rows="2" placeholder="无法通行时显示的文本" @change="e => update('blockedMessage', (e.target as HTMLTextAreaElement).value || undefined)" /></label>
     <div v-if="mapStore.isModeB" class="panel-section">
       <label>路径控制点</label>
-      <div v-for="(pt, pi) in (edgeAttrs.path ?? [])" :key="pi" class="path-point-row">
+      <div v-for="(pt, pi) in (edge.points ?? [])" :key="pi" class="path-point-row">
         <input type="number" step="0.01" min="0" max="1" :value="pt.x" @change="updatePathPoint(pi, 'x', $event)" placeholder="x" />
         <input type="number" step="0.01" min="0" max="1" :value="pt.y" @change="updatePathPoint(pi, 'y', $event)" placeholder="y" />
         <button @click="removePathPoint(pi)">×</button>
@@ -74,9 +73,9 @@ function updateZoom(index: number, event: Event) {
     <template v-if="mapStore.isModeB">
       <label>Zoom 范围</label>
       <div class="zoom-row">
-        <input type="number" min="1" :value="(edgeAttrs.zoom ?? [1,1])[0]" @change="updateZoom(0, $event)" placeholder="min" />
+        <input type="number" min="1" :value="(edge.zoom ?? [1,1])[0]" @change="updateZoom(0, $event)" placeholder="min" />
         <span>—</span>
-        <input type="number" min="1" :value="(edgeAttrs.zoom ?? [1,1])[1]" @change="updateZoom(1, $event)" placeholder="max" />
+        <input type="number" min="1" :value="(edge.zoom ?? [1,1])[1]" @change="updateZoom(1, $event)" placeholder="max" />
       </div>
     </template>
   </div>

@@ -260,4 +260,193 @@ describe('compileMap', () => {
     expect(err?.file).toBe('/mods/demo/maps/edges/cond.toml')
     expect(err?.suggestion).toContain('origin')
   })
+
+  it('受影响 descendant 各自产生指向因果祖先的诊断且不重复矛盾', () => {
+    const result = compileMap({
+      '/mods/demo/maps/places/chain.toml': [
+        '[[places]]',
+        'id = "ghost"',
+        'name = "幽灵"',
+        'type = "room"',
+        'parent = "missing"',
+        '',
+        '[[places]]',
+        'id = "orphan_child"',
+        'name = "孤子"',
+        'type = "room"',
+        'parent = "ghost"',
+        '',
+        '[[places]]',
+        'id = "orphan_grandchild"',
+        'name = "孤孙"',
+        'type = "room"',
+        'parent = "orphan_child"',
+        '',
+        '[[places]]',
+        'id = "blocked"',
+        'name = "封禁"',
+        'type = "room"',
+        'access_condition = "traveler.blocked == 1"',
+        '',
+        '[[places]]',
+        'id = "blocked_child"',
+        'name = "封禁子"',
+        'type = "room"',
+        'parent = "blocked"',
+        '',
+        '[[places]]',
+        'id = "cycle_a"',
+        'name = "环甲"',
+        'type = "room"',
+        'parent = "cycle_b"',
+        '',
+        '[[places]]',
+        'id = "cycle_b"',
+        'name = "环乙"',
+        'type = "room"',
+        'parent = "cycle_a"',
+        '',
+        '[[places]]',
+        'id = "cycle_child"',
+        'name = "环子"',
+        'type = "room"',
+        'parent = "cycle_a"',
+      ].join('\n'),
+    }, 'demo', {
+      validateCondition: expr => expr.includes('traveler.blocked')
+        ? { ok: false, message: '条件字段 traveler.blocked 不存在', suggestion: '改用已有字段' }
+        : { ok: true },
+    })
+    const errors = errorsOf(result.diagnostics)
+    expect(result.map.catalog.placeMap.size).toBe(0)
+    for (const id of [
+      'ghost',
+      'orphan_child',
+      'orphan_grandchild',
+      'blocked',
+      'blocked_child',
+      'cycle_a',
+      'cycle_b',
+      'cycle_child',
+    ]) {
+      expect(result.map.catalog.getPlace(id)).toBeNull()
+    }
+    const parentErrors = (index: number) => errors.filter(d => d.path === `places[${index}].parent`)
+    expect(parentErrors(0)).toHaveLength(1)
+    expect(parentErrors(1)).toHaveLength(1)
+    expect(parentErrors(1)[0]).toMatchObject({ severity: 'error', file: '/mods/demo/maps/places/chain.toml' })
+    expect(parentErrors(1)[0].message).toContain('ghost')
+    expect(parentErrors(1)[0].suggestion.length).toBeGreaterThan(0)
+    expect(parentErrors(1)[0].message).not.toContain('不存在')
+    expect(parentErrors(2)).toHaveLength(1)
+    expect(parentErrors(2)[0].message).toContain('ghost')
+    expect(errors.filter(d => d.path === 'places[3].access_condition')).toHaveLength(1)
+    expect(parentErrors(3)).toHaveLength(0)
+    expect(parentErrors(4)).toHaveLength(1)
+    expect(parentErrors(4)[0].message).toContain('blocked')
+    expect(parentErrors(6)).toHaveLength(1)
+    expect(parentErrors(6)[0].message).toContain('环')
+    expect(parentErrors(7)).toHaveLength(1)
+    expect(parentErrors(7)[0].message).toContain('cycle_a')
+  })
+
+  it('检测嵌套同 stem 布局文件的重复 id 并报告两个文件而非覆盖', () => {
+    const first = '/mods/demo/maps/layout/a/town.toml'
+    const second = '/mods/demo/maps/layout/b/town.toml'
+    const result = compileMap({
+      '/mods/demo/maps/places/base.toml': [
+        '[[places]]',
+        'id = "square"',
+        'name = "广场"',
+        'type = "room"',
+      ].join('\n'),
+      [first]: ['[layout]', 'background = "a.png"', 'zoom_levels = 2'].join('\n'),
+      [second]: ['[layout]', 'background = "b.png"', 'zoom_levels = 2'].join('\n'),
+    }, 'demo', { validateCondition: () => ({ ok: true }) })
+    const errors = errorsOf(result.diagnostics)
+    const duplicates = errors.filter(d =>
+      d.message.includes('town') && d.message.includes(first) && d.message.includes(second))
+    expect(duplicates).toHaveLength(1)
+    expect(duplicates[0].path.length).toBeGreaterThan(0)
+    expect(duplicates[0].suggestion.length).toBeGreaterThan(0)
+    expect(duplicates[0].message).toContain('重复')
+    expect(result.map.layouts.size).toBe(1)
+    expect(result.map.layouts.get('town')).toMatchObject({
+      file: first,
+      background: 'a.png',
+      zoomLevels: 2,
+    })
+  })
+
+  it('边 ID 冲突独立于端点/条件/成本拒绝，后续声明不能静默顶替', () => {
+    const result = compileMap({
+      '/mods/demo/maps/places/base.toml': [
+        '[[places]]',
+        'id = "square"',
+        'name = "广场"',
+        'type = "room"',
+        '',
+        '[[places]]',
+        'id = "inn"',
+        'name = "客栈"',
+        'type = "room"',
+      ].join('\n'),
+      '/mods/demo/maps/edges/dup.toml': [
+        '[[edges]]',
+        'id = "dup-endpoint"',
+        'from = "square"',
+        'to = "missing"',
+        'time_cost = 1',
+        '',
+        '[[edges]]',
+        'id = "dup-endpoint"',
+        'from = "square"',
+        'to = "inn"',
+        'time_cost = 1',
+        '',
+        '[[edges]]',
+        'id = "bi"',
+        'from = "square"',
+        'to = "inn"',
+        'time_cost = 1',
+        'bidirectional = true',
+        'condition = "bad"',
+        '',
+        '[[edges]]',
+        'id = "bi:reverse"',
+        'from = "inn"',
+        'to = "square"',
+        'time_cost = 1',
+        '',
+        '[[edges]]',
+        'id = "dup-cost"',
+        'from = "square"',
+        'to = "inn"',
+        'time_cost = 2',
+        '',
+        '[[edges]]',
+        'id = "dup-cost"',
+        'from = "square"',
+        'to = "inn"',
+        'time_cost = -1',
+      ].join('\n'),
+    }, 'demo', {
+      validateCondition: expr => expr === 'bad'
+        ? { ok: false, message: '条件非法', suggestion: '修正条件' }
+        : { ok: true },
+    })
+    const errors = errorsOf(result.diagnostics)
+    expect(errors.some(d => d.path === 'edges[0].to')).toBe(true)
+    expect(errors.some(d => d.path === 'edges[1].id' && d.message.includes('冲突'))).toBe(true)
+    expect(result.map.graph.getEdge('dup-endpoint')).toBeNull()
+    expect(errors.some(d => d.path === 'edges[2].condition')).toBe(true)
+    expect(errors.some(d => d.path === 'edges[3].id' && d.message.includes('冲突'))).toBe(true)
+    expect(errors.some(d => d.path === 'edges[3].id' && d.message.includes('bi:reverse'))).toBe(true)
+    expect(result.map.graph.getEdge('bi:forward')).toBeNull()
+    expect(result.map.graph.getEdge('bi:reverse')).toBeNull()
+    expect(errors.some(d => d.path === 'edges[5].time_cost')).toBe(true)
+    expect(errors.some(d => d.path === 'edges[5].id' && d.message.includes('冲突'))).toBe(true)
+    expect(result.map.graph.edges().filter(e => e.id === 'dup-cost')).toHaveLength(1)
+    expect(result.map.graph.getEdge('dup-cost')?.timeCost).toBe(2)
+  })
 })

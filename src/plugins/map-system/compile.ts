@@ -461,6 +461,10 @@ function validateParentsAndCycles(
 ): { nodesById: Map<string, NodeDeclaration>; validity: Map<string, boolean> } {
   const nodesById = new Map<string, NodeDeclaration>()
   for (const candidate of candidates) nodesById.set(candidate.def.id, candidate)
+  const directInvalidIds = new Set<string>()
+  for (const candidate of candidates) {
+    if (candidate.excluded) directInvalidIds.add(candidate.def.id)
+  }
 
   for (const candidate of candidates) {
     const parent = candidate.def.parent
@@ -473,6 +477,7 @@ function validateParentsAndCycles(
         '将 parent 改为已声明的 place/region id，或删除 parent 字段',
       )
       candidate.excluded = true
+      directInvalidIds.add(candidate.def.id)
     }
   }
 
@@ -499,7 +504,20 @@ function validateParentsAndCycles(
             `parent 链成环：${chain}`,
             '断开环中任一节点的 parent 引用，使层级成为无环树',
           )
-          for (const id of cycle) cycleIds.add(id)
+          for (const id of cycle) {
+            cycleIds.add(id)
+            directInvalidIds.add(id)
+          }
+          for (let memberIndex = 1; memberIndex < cycle.length; memberIndex++) {
+            const member = nodesById.get(cycle[memberIndex])!
+            pushError(
+              diagnostics,
+              member.file,
+              `${member.entryPath}.parent`,
+              `parent 链与 '${first.def.id}' 成环（${chain}），节点已排除出目录`,
+              '断开环中任一节点的 parent 引用，使层级成为无环树',
+            )
+          }
         }
         break
       }
@@ -566,26 +584,34 @@ function validateParentsAndCycles(
 
   for (const candidate of candidates) {
     const id = candidate.def.id
-    if (cycleIds.has(id) || candidate.excluded || validity.get(id) === true) continue
+    if (validity.get(id) === true || directInvalidIds.has(id)) continue
     let cur = candidate.def.parent
     const walked = new Set<string>()
-    let reachesCycle = false
+    let causalId: string | null = null
     while (cur !== null) {
       if (walked.has(cur)) break
       walked.add(cur)
-      if (cycleIds.has(cur)) {
-        reachesCycle = true
+      if (directInvalidIds.has(cur)) {
+        causalId = cur
         break
       }
       cur = nodesById.get(cur)?.def.parent ?? null
     }
-    if (reachesCycle) {
+    if (causalId !== null) {
       pushError(
         diagnostics,
         candidate.file,
         `${candidate.entryPath}.parent`,
-        'parent 链通向成环节点，节点已随环排除出目录',
-        '解除 parent 链中的环，或将节点的 parent 指向无环的上级节点',
+        `parent 链经过已排除的祖先 '${causalId}'，节点已排除出目录`,
+        `修复祖先 '${causalId}' 的校验错误，或将 parent 链改为指向有效的上级节点`,
+      )
+    } else {
+      pushError(
+        diagnostics,
+        candidate.file,
+        `${candidate.entryPath}.parent`,
+        'parent 链无效，节点已排除出目录',
+        '将 parent 链改为指向有效的上级节点',
       )
     }
   }
@@ -884,7 +910,7 @@ export function compileMap(
   }
 
   const edges: EdgeDef[] = []
-  const usedEdgeIds = new Set<string>()
+  const edgeIdOwners = new Map<string, { file: string; index: number }>()
   for (const file of collectFiles(rawTomlMap, modName, 'edges')) {
     const data = parseSafe(file, rawTomlMap[file], diagnostics)
     if (!data) continue
@@ -902,6 +928,28 @@ export function compileMap(
       }
       reportUnknownFields(raw, EDGE_FIELDS, file, `edges[${index}]`, diagnostics, 'edge')
       const expanded = expandEdge(raw, file, index, defaultCost, diagnostics)
+      const rawId = typeof raw.id === 'string' && raw.id.trim() !== '' ? raw.id : null
+      const declaredIds = rawId === null
+        ? []
+        : raw.bidirectional === true
+          ? [`${rawId}:forward`, `${rawId}:reverse`]
+          : [rawId]
+      let idConflict = false
+      for (const declaredId of declaredIds) {
+        const owner = edgeIdOwners.get(declaredId)
+        if (owner) {
+          idConflict = true
+          pushError(
+            diagnostics,
+            file,
+            `edges[${index}].id`,
+            `边 id '${declaredId}' 与已有声明冲突（${owner.file} edges[${owner.index}]；双向边展开为 :forward 与 :reverse）`,
+            '修改边 id，避免与已声明边及双向展开后的 id 重名',
+          )
+        } else {
+          edgeIdOwners.set(declaredId, { file, index })
+        }
+      }
       if (expanded.length === 0) continue
       const condition = expanded[0].condition
       if (
@@ -930,28 +978,29 @@ export function compileMap(
         endpointsOk = false
       }
       if (!endpointsOk) continue
-      const conflictId = expanded.map(edge => edge.id).find(id => usedEdgeIds.has(id))
-      if (conflictId !== undefined) {
-        pushError(
-          diagnostics,
-          file,
-          `edges[${index}].id`,
-          `边 id '${conflictId}' 与已有边冲突（双向边会展开为 :forward 与 :reverse）`,
-          '修改边 id，避免与已有边及双向展开后的 id 重名',
-        )
-        continue
-      }
-      for (const edge of expanded) {
-        usedEdgeIds.add(edge.id)
-        edges.push(edge)
-      }
+      if (idConflict) continue
+      for (const edge of expanded) edges.push(edge)
     }
   }
 
   const graph = new NavigationGraph(edges)
 
   const layouts = new Map<string, MapLayoutDef>()
+  const layoutFilesById = new Map<string, string>()
   for (const file of collectFiles(rawTomlMap, modName, 'layout')) {
+    const layoutId = layoutIdFromPath(file)
+    const existingFile = layoutFilesById.get(layoutId)
+    if (existingFile !== undefined) {
+      pushError(
+        diagnostics,
+        file,
+        'layout',
+        `布局 id '${layoutId}' 重复：'${existingFile}' 与 '${file}' 使用相同文件名`,
+        `重命名布局文件使去掉 .toml 后的 id 唯一（当前与 '${existingFile}' 冲突）`,
+      )
+      continue
+    }
+    layoutFilesById.set(layoutId, file)
     const data = parseSafe(file, rawTomlMap[file], diagnostics)
     if (!data) continue
     const layout = parseLayoutFile(data, file, catalog, graph, diagnostics)

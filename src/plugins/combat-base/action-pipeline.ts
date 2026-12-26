@@ -352,7 +352,7 @@ async function executeHit(
   await runPhase(combat, 'attack_pre', attacker, baseCtx, preOverlay)
   await runPhase(combat, 'attack_launch', attacker, baseCtx, preOverlay)
 
-  // c. 命中判定（命中公式钩子 + hit_roll 相位叠加；不截断——>100 必中 / <0 必 Miss）
+  // c. 命中判定（命中公式钩子 + hit_roll 相位叠加；本层不额外 clamp，命中率范围由规则集决定）
   const hitOverlay = await runPhaseStats(combat, 'hit_roll', attacker, baseCtx)
   const hitChannels = {
     source: channelBagOf(attacker, actionOverlay, preOverlay, hitOverlay),
@@ -476,7 +476,8 @@ async function executeHit(
     hook: 'defense_value', sourceId: job.source, targetId: job.target, skillId: job.skillId, hitIdx,
     parts: {
       ...defNorm.parts, 减伤: dmgInReduction, 防御: defVal, 扣防前: pending,
-      ...finalNorm.parts, 扣防御后: afterDefense, 最终伤害: final,
+      扣防御后: afterDefense,
+      ...finalNorm.parts, 最终伤害: final,
     },
     channels: { source: attackerFullBag, target: defenderChannels }, value: defVal,
   })

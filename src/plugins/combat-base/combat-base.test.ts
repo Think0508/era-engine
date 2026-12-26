@@ -79,9 +79,9 @@ function registerChars(): void {
   })
   entitySystem.register('character', 'enemy', {
     id: 'enemy', name: '敌人',
-    // speed 6（不是 5）：10/6 = 1.67 < 2 → 不触发先攻碾压连动，本文件其余用例保持
-    // 「一次 playerAct = 走完一轮」的节奏；连动专项见 describe「先攻碾压连动」
-    base: { hp: 60, mp: 30, attack: 10, defense: 0, speed: 6, hp_max: 60, mp_max: 30 },
+    // speed 9.9（略低于玩家 10）：先攻期望连动 = log2(10/9.9) ≈ 0.0145，余数要 ~69 轮才攒出 1 次
+    // → 本文件其余用例保持「一次 playerAct = 走完一轮」的节奏；连动专项见 describe「先攻连动」
+    base: { hp: 60, mp: 30, attack: 10, defense: 0, speed: 9.9, hp_max: 60, mp_max: 30 },
     abilities: { '三连击': { level: 1, xp: 0 } },
   })
 }
@@ -244,9 +244,9 @@ describe('combat-base 命中/暴击/浮动', () => {
   })
 })
 
-// ── 先攻碾压连动（先攻 ≥ 对方最快者 2 倍 → 连续行动）────────────────────
+// ── 先攻连动（期望余数模型）────────────────────────────────────────────
 
-describe('combat-base 先攻碾压连动', () => {
+describe('combat-base 先攻连动', () => {
   beforeEach(async () => { await boot() })
 
   // 直接注入先攻值（绕过速度属性，精确控制比值）
@@ -255,7 +255,7 @@ describe('combat-base 先攻碾压连动', () => {
   }
   const combatState = () => apiSystem.callSync('combat', 'getCombatState')
 
-  it('档位：比值 1.99/2/3.99/4/8/16 → 额外 0/1/1/2/3/3（封顶 3）', async () => {
+  it('连续期望：首轮整数部分为 0/1/1/2/3/3，小数余数跨轮累进（1.5× 第2轮+1）', async () => {
     const cases: [number, number, number][] = [
       [199, 100, 0], [200, 100, 1], [399, 100, 1], [400, 100, 2], [800, 100, 3], [1600, 100, 3],
     ]
@@ -271,6 +271,18 @@ describe('combat-base 先攻碾压连动', () => {
       // 轮初连动日志（extra = 0 时不写）
       expect(narrativeLog.getEntries().some(e => e.text.includes('轻功碾压'))).toBe(extra > 0)
     }
+
+    await boot()
+    await setInitiative({ player: 150, enemy: 100 }) // log2(1.5) ≈ 0.585 → 第1轮0次，余0.585
+    await startBattle()
+    let st = combatState()
+    expect(st.combatants.player.extraTurns).toBe(0)
+    expect(st.order).toEqual(['player', 'enemy'])
+    await playerAct(null) // 玩家第1动 → 敌人行动 → 第2轮：余数 1.17 → +1
+    st = combatState()
+    expect(st.round).toBe(2)
+    expect(st.combatants.player.extraTurns).toBe(1)
+    expect(st.order).toEqual(['player', 'player', 'enemy'])
   })
 
   it('除零：对方先攻 0 → 满档 +3；双方全 0 → 双双不连动', async () => {
@@ -602,7 +614,7 @@ describe('combat-base 相位叠加与命中', () => {
     expect(result.damage).toBe(20)
   })
 
-  it('命中不截断：>100 必中（rng 0.99）、<0 必 Miss（rng 0）', async () => {
+  it('combat-base 层不 clamp 命中：规则集返回 >100 / <0 时照原值判定（夹值由规则集负责）', async () => {
     await startBattle(() => 0.99)
     await registerHook('float_mul', () => 1.0)
     await registerHook('hit_rate', () => 130)

@@ -1,23 +1,27 @@
-// 注释：combat-wuxia 插件——武侠回合制战斗（合同 v1.0 实现 / 2026-09-11 公式修订 v1.1）
-// extends combat-base：覆盖公式钩子（initiative/hit_rate/base_damage/crit_rate/crit_mul/float_mul/defense_value）
+// 注释：combat-wuxia 插件——武侠回合制战斗（2026-12-26 公式修订：防御/命中/连动/阴阳适性）
+// extends combat-base：覆盖公式钩子（initiative/hit_rate/base_damage/crit_rate/crit_mul/float_mul/final_damage）
 // + combatant_init 编译钩子（被动技能/战斗天赋 → 效果区）+ 动态技能指令 + 数据校验 + 测试指令
 //
-// 公式（合同 v1.1 冻结；实现见 ./formula.ts）：
+// 公式（合同 v1.3；实现见 ./formula.ts）：
 //   标准系（拳法/掌法/指腿/刀剑/奇兵）：
 //     base = (力道×3 + 武功威力(L) + 武器基础) × (1 + 武功系数/1000) × 风格系数 × 精通系数
-//            + 当前内力/25 + 其他加成
+//            + 当前内力/25；核心伤害 × 阴阳适性倍率；+ 其他加成
+//   阴阳适性倍率 = 1 + (招式适性 × 当前内功对应适性) / 10000
+//           （阴招取内功阴 / 阳招取内功阳 / 调和取内功 max(阴,阳)；无适性或无内功 = 1.0；负值不截断倍率）
 //   暗毒系：同式以 灵敏×3 代 力道×3
 //   气功/异术：per-skill 沙箱脚本（scripts/damage_<skillId>.js，只替换"基础伤害数字"）
 //   风格系数 = (轻²+厚²+巧²)/(轻+厚+巧)；得分 = (1+技能值/1000)×(1+人物值/50)；技能缺省 0 → 得分 1×(1+人物/50)
 //   精通系数 = 1 + (人物轻灵+人物厚重+人物巧技)/250（单次乘法）
-//   先攻 = 轻功系数
-//   命中率 = 90 + (准头比率−0.5)×180 + 攻方命中 − 守方闪避 + 通道（不截断：>100 必中 / <0 必 Miss）
-//           准头 = 轻功系数×2 + 灵敏；准头比率 = 攻方准头/(攻方准头+守方准头)
+//   先攻 = 轻功系数（连动见 turn-loop 的期望值模型）
+//   命中率 = clamp(90 + (准头比率−0.5)×90 + 攻方命中 − 守方闪避 + 通道, 5, 95)
+//           准头 = 轻功系数×1 + 灵敏；准头比率 = 攻方准头/(攻方准头+守方准头)
 //   暴击 = 福缘/5 + 修正（%点）；倍率 1.5 + 修正；浮动 ±10%
-//   防御 = 根骨×0.8 + 定力×0.5（再 ×(1+defense_mult) 并套「防御」通道；最终伤害扣减；伤害<防御=0）
+//   防御：D = (根骨×1 + 定力×1) × (1+defense_mult) 再过「防御」通道
+//         减伤率 = min(75%, D/(D+500))；伤害 ×(1−减伤率)
 //   多段：武功威力(总)/N 每段，每段完整管线（力道/武器/内力项按段全量重复），每段加当前内力/25
 //   中间量通道（可被效果/天赋加值，见 ./formula.ts 的 CH）：
-//     先攻 / 命中率 / 闪避率 / 浮动系数 / 防御 / 武功威力 / 风格系数 / 其他加成
+//     先攻 / 命中率 / 闪避率 / 浮动系数 / 防御 / 最终伤害 / 武功威力 / 风格系数 / 其他加成 /
+//     毒伤害 / 准头 / 力道项 / 灵敏项
 
 import type { PluginContext } from '../../../../src/core/types'
 import { entitySystem } from '../../../../src/core/entity-system'
@@ -32,11 +36,12 @@ import { getEntityAttr } from '../../../../src/core/entity-utils'
 import type { CommandDef } from '../../../../src/core/command-registry'
 import {
   CH, WUXIA_CHANNEL_DEFS, applyChannel, channelOf, computeHitRate, computeStandardDamage,
-  computeDefaultAttack, defenseBase, powerCurve, computePoisonBase,
+  computeDefaultAttack, defenseBase, defenseReduction, powerCurve, computePoisonBase,
   applyPoisonMitigation, lostHpInitiative, POISON_M_RATE,
   SKILL_STYLE_KEYS,
 } from './formula'
-import type { ChannelBag, CharStyleValues } from './formula'
+import type { ChannelBag, CharStyleValues, YinYangInput } from './formula'
+import { selectCurrentInternalArt, skillAffinities, internalAffinities } from './internal-art'
 import { displayNameOf, resolveEffectRef, scaleValue, valueAmount, POINT_STATS, STAT_KEYS } from '../../../../src/plugins/combat-base/effect-entry'
 import { getBattleEffects } from '../../../../src/plugins/combat-base/load'
 import { getTalents, getAbilities } from '../../../../src/plugins/ability-progression/load'
@@ -134,6 +139,13 @@ function getSnapshot(charId: string): WuxiaSnapshot {
 
 // 威力曲线/风格系数/精通系数/命中与伤害公式一律走 ./formula.ts 纯函数（本文件只做取值与接线）
 
+/** 组装阴阳适性输入：招式侧取 skill 定义，内功侧取角色当前内功（玩家 equipped / NPC 自动选） */
+function yinYangInputFor(charId: string, skill: any): YinYangInput {
+  const char = entitySystem.get('character', charId) as any
+  const internal = selectCurrentInternalArt(char, getAbilities())
+  return { ...skillAffinities(skill), ...internalAffinities(internal) }
+}
+
 // ── onLoad ──────────────────────────────────────────────────────────────
 
 export function onLoad(_ctx: PluginContext): void {
@@ -194,7 +206,7 @@ export function onEnable(ctx: PluginContext): void {
     const value = (staticValue + dyn.flat) * (1 + dyn.percent)
     return { value, parts: { 轻功系数: base, 先攻: value, 失血先攻加成: dyn.percent } }
   })
-  // 命中率 = 90 + (准头比率−0.5)×180 + 攻方命中 − 守方闪避 + 通道（不截断）
+  // 命中率 = clamp(90 + (准头比率−0.5)×90 + 攻方命中 − 守方闪避 + 通道, 5, 95)
   hook('hit_rate', (hctx: any) => {
     const channels = hctx.channels ?? { source: {}, target: {} }
     const result = computeHitRate({
@@ -236,26 +248,35 @@ export function onEnable(ctx: PluginContext): void {
     }
     return false
   })
-  // 防御值 = (根骨×0.8 + 定力×0.5) × (1 + defense_mult) → 通道「防御」(set 0 = 无视防御)
-  hook('defense_value', (hctx: any) => {
-    const base = defenseBase(readNum(hctx.target.entityId, '根骨'), readNum(hctx.target.entityId, '定力'))
-    const mult = (hctx.target.stats?.defense_mult ?? 0)
-    const bag: ChannelBag | undefined = hctx.channels?.target
-    const withMult = base * (1 + mult)
-    const value = applyChannel(withMult, channelOf(bag, CH.DEFENSE))
-    return {
-      value: Math.max(0, Math.round(value)),
-      parts: { 根骨定力基准: base, 防御加成: mult, 防御: Math.max(0, Math.round(value)) },
-    }
-  })
+  // 第⑧步「防御」改为第⑩步前的百分比减伤：combat-base 的 defense_value 恒返回 0，
+  // 实际减伤在 final_damage 内按有效防御值 D 计算：减伤率 = min(75%, D/(D+500))。
+  hook('defense_value', () => ({ value: 0, parts: {} }))
 
-  // 最终伤害 = 扣防御后的值 → 通道「最终伤害」（这是"最终伤害 ×0.5 / +N 点"的落点）
+  // 最终伤害 = 扣防前 × (1 − 防御减伤率) → 通道「最终伤害」（这是"最终伤害 ×0.5 / +N 点"的落点）
   // 攻守双方的修正**合并后只应用一次**（flat/percent 相加、set 后者覆盖），保证多个来源可预测叠加
   hook('final_damage', (hctx: any) => {
     const base = typeof hctx.input === 'number' ? hctx.input : 0
+    const target = hctx.target
+    const targetBag: ChannelBag | undefined = hctx.channels?.target
+    const defBase = defenseBase(readNum(target.entityId, '根骨'), readNum(target.entityId, '定力'))
+    const mult = target.stats?.defense_mult ?? 0
+    const defense = Math.max(0, applyChannel(defBase * (1 + mult), channelOf(targetBag, CH.DEFENSE)))
+    const reduction = defenseReduction(defense)
+    const afterDefense = Math.max(0, base * (1 - reduction))
     const merged = mergeBagsLocal(hctx.channels?.source ?? {}, hctx.channels?.target ?? {})
-    const value = Math.max(0, Math.round(applyChannel(base, channelOf(merged, CH.FINAL))))
-    return { value, parts: { 扣防御后: base, 最终伤害: value } }
+    const value = Math.max(0, Math.round(applyChannel(afterDefense, channelOf(merged, CH.FINAL))))
+    return {
+      value,
+      parts: {
+        根骨定力基准: defBase,
+        防御加成: mult,
+        防御: defense,
+        减伤率: reduction,
+        扣防前: base,
+        扣防御后: Math.max(0, Math.round(afterDefense)),
+        最终伤害: value,
+      },
+    }
   })
 
   // ── 编译钩子（链式）：被动技能 + 战斗天赋 → 效果区 ──
@@ -372,6 +393,7 @@ export function onEnable(ctx: PluginContext): void {
       const power = (typeof (skillDef as any)?.power === 'number' ? (skillDef as any).power : 0)
         * powerCurve(skillDef, lv) / hits
       const dark = category === '暗毒'
+      const standardYinYang = skillDef && category !== '气功' && category !== '异术'
       const damage = computeStandardDamage({
         stat: readNum(sourceId, dark ? '灵敏' : '力道'),
         dark,
@@ -382,6 +404,7 @@ export function onEnable(ctx: PluginContext): void {
         charStyle,
         mp: typeof mp === 'number' ? mp : 0,
         channels: channels.source,
+        yinYang: standardYinYang ? yinYangInputFor(sourceId, skillDef) : undefined,
       })
       // 毒预览：即时毒伤并入（M′ 过受方通道）
       const poison = poisonImmediate(
@@ -803,6 +826,7 @@ async function wuxiaBaseDamage(hctx: any): Promise<{ value: number; parts: Recor
     charStyle: readCharStyle(source.entityId),
     mp,
     channels,
+    yinYang: yinYangInputFor(source.entityId, skill),
   })
 
   // 天赋伤害修正（combat_damage 类，当次攻击按技能过滤）
@@ -1365,6 +1389,17 @@ export function validateBattleData(): void {
           source: 'combat-wuxia', severity: 'error',
           message: `能力 '${id}' 是 type='${String(w.type)}' 却写了 passive_kind——被动类别只属于被动技能`,
           suggestion: '主动技能的系别请写 category（八系：' + WUXIA_CATEGORIES.join('、') + '）；两者是不同字段',
+        })
+      }
+    }
+    // 阴阳适性（招式 × 当前内功）：字段必须为有限数值（缺省=0）
+    for (const key of ['yin_affinity', 'yang_affinity'] as const) {
+      const v = w[key]
+      if (v !== undefined && (typeof v !== 'number' || !Number.isFinite(v))) {
+        errorReporter.report({
+          source: 'combat-wuxia', severity: 'error',
+          message: `能力 '${id}' 的 ${key} 必须是有限数值（收到 ${String(v)}）`,
+          suggestion: '阴阳适性填数字（可为负/0）；无适性可省略或填 0',
         })
       }
     }

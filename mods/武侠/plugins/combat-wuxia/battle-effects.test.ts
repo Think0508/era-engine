@@ -42,7 +42,7 @@ const DEFAULT_DEFS: Record<string, BattleEffectDef> = (() => {
 const REQ_IDS = '连绵 饮血 增伤 增加暴击几率 增加暴击伤害 乘势 消内 吸内 追击 即时回血 即时回内 回血 回内 流血 破甲 失势 缓慢 致盲 封穴 截脉 破绽 毒 火毒 寒毒'.split(' ')
 const ELEMENT_IDS = '毒 火毒 寒毒'.split(' ')
 const P = ((): Record<string, string> => {
-  const keys = '准头守基准 准头守 准头攻基准 准头攻 力道项'.split(' ')
+  const keys = '准头守基准 准头守 准头攻基准 准头攻 力道项 命中率原始'.split(' ')
   return Object.fromEntries(keys.map(k => [k, k]))
 })()
 
@@ -53,7 +53,7 @@ const PLAYER_STATS = {
 }
 const ENEMY_STATS = {
   力道: 90, 根骨: 50, 定力: 30, 灵敏: 60, 福缘: 30, 悟性: 20,
-  拳法系数: 40, 掌法系数: 40, 轻功系数: 30,
+  拳法系数: 40, 掌法系数: 40, 轻功系数: 49,
   轻灵: 30, 厚重: 45, 巧技: 20, 毒功: 0,
 }
 const PLAYER_HP = 20000
@@ -209,7 +209,7 @@ async function bootWithSkill(
   wuxiaOnLoad({} as any)
   wuxiaOnEnable(makeMockCtx())
   await apiSystem.call('combat', 'start', ['enemy'], ['player'])
-  apiSystem.callSync('combat', 'setRng', () => 0.2)   // 必中（准头比 180:120 → 108%）、不暴击
+  apiSystem.callSync('combat', 'setRng', () => 0.5)   // 玩家命中≈94%（>50 命中）；极限高先攻时敌方命中下限45%（<50 闪避）
   await apiSystem.call('combat', 'registerRuleSet', { id: 'test', hooks: { float_mul: () => 1.0, crit_rate: () => 0 } })   // 固定浮动、排除暴击
 }
 
@@ -245,7 +245,7 @@ describe('战斗效果全集：实战行为', () => {
 
   it('饮血：按本次**实际扣血量**回血（先自损再打）', async () => {
     // 玩家根骨极高 → 敌方反击 0 伤（排除敌方回合干扰），只看饮血回血
-    await bootWithSkill('饮血掌', [{ effect: '饮血', value: { percent: 0.5 } }], { playerStats: { 根骨: 99999 } })
+    await bootWithSkill('饮血掌', [{ effect: '饮血', value: { percent: 0.5 } }], { playerStats: { 根骨: 99999, 轻功系数: 99999 } })
     await apiSystem.call('combat', 'applyDamage', 'player', PLAYER_HP - 100, { source: 'x', kind: 'external' })
     expect(state().combatants.player.hp).toBe(100)
     const enemy = await playerAct('饮血掌')
@@ -299,7 +299,7 @@ describe('战斗效果全集：实战行为', () => {
     await bootWithSkill(
       '调息诀',
       [{ effect: '即时回血', value: { percent: 0.1 } }, { effect: '即时回内', value: { percent: 0.1 } }],
-      { playerStats: { 根骨: 99999 }, playerMp: 100 },
+      { playerStats: { 根骨: 99999, 轻功系数: 99999 }, playerMp: 100 },
     )
     await apiSystem.call('combat', 'applyDamage', 'player', 1000, { source: 'x', kind: 'external' })
     const hpBefore = state().combatants.player.hp
@@ -316,7 +316,7 @@ describe('战斗效果全集：实战行为', () => {
     await bootWithSkill(
       '内功心法·调息',
       [{ effect: '回血', value: { percent: 0.1 } }, { effect: '回内', value: { percent: 0.1 } }],
-      { playerStats: { 根骨: 99999 }, playerMp: 100 },
+      { playerStats: { 根骨: 99999, 轻功系数: 99999 }, playerMp: 100 },
     )
     await apiSystem.call('combat', 'applyDamage', 'player', 1000, { source: 'x', kind: 'external' })
     const hpBefore = state().combatants.player.hp
@@ -388,9 +388,9 @@ describe('战斗效果全集：实战行为', () => {
     // 取**玩家出手**那条命中公式（敌方回合那条守方是玩家）
     const rec = (apiSystem.callSync('combat', 'getFormulaHistory') as any[])
       .filter(r => r.hook === 'hit_rate' && r.sourceId === 'player').pop()
-    expect(rec.parts[P.准头守基准]).toBe(120)                 // 轻功30×2 + 灵敏60
-    expect(rec.parts[P.准头守]).toBeCloseTo(60, 5)            // ×0.5
-    expect(rec.value).toBeGreaterThan(108)                    // 命中率上升
+    expect(rec.parts[P.准头守基准]).toBe(109)                 // 轻功49 + 灵敏60
+    expect(rec.parts[P.准头守]).toBeCloseTo(54.5, 5)          // ×0.5
+    expect(rec.parts[P.命中率原始]).toBeGreaterThan(93.95)     // 基础 93.95 → 失势后 108.41（最终封顶 95）
   })
 
   it('致盲：攻方准头通道倍率（×0.7）', async () => {
@@ -399,8 +399,8 @@ describe('战斗效果全集：实战行为', () => {
     await playerAct('平A')
     const rec = (apiSystem.callSync('combat', 'getFormulaHistory') as any[])
       .filter(r => r.hook === 'hit_rate' && r.sourceId === 'player').pop()
-    expect(rec.parts[P.准头攻基准]).toBe(180)                 // 轻功50×2 + 灵敏80
-    expect(rec.parts[P.准头攻]).toBeCloseTo(126, 5)           // ×0.7
+    expect(rec.parts[P.准头攻基准]).toBe(130)                 // 轻功50 + 灵敏80
+    expect(rec.parts[P.准头攻]).toBeCloseTo(91, 5)            // ×0.7
   })
 
   it('截脉：力道项通道倍率（属性分项 ×0.7；暗毒系的灵敏项不受影响）', async () => {

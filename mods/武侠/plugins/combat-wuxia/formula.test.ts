@@ -2,9 +2,10 @@
 // 威力曲线/防御基准/伤害公式（力道×3、暗毒灵敏×3、系数 /1000、多段、平A）与通道应用
 import { describe, it, expect } from 'vitest'
 import {
-  BASE_HIT_RATE, HIT_K, aimValue, applyChannel, computeDefaultAttack, computeHitRate, computePoisonBase,
-  computePoisonDot, computeStandardDamage, defenseBase, lostHpInitiative, masteryCoefficient, powerCurve,
-  styleCoefficient, styleScores, SKILL_STYLE_KEYS,
+  HIT_K, HIT_RATE_FLOOR, HIT_RATE_CEIL, aimValue, applyChannel, computeDefaultAttack,
+  computeHitRate, computePoisonBase, computePoisonDot, computeStandardDamage, computeYinYangMultiplier,
+  defenseBase, defenseReduction,
+  lostHpInitiative, masteryCoefficient, powerCurve, styleCoefficient, styleScores, SKILL_STYLE_KEYS,
 } from './formula'
 import { applyChannel as baseApplyChannel } from '../../../../src/plugins/combat-base/formula-channels'
 
@@ -19,25 +20,26 @@ const noChannels = { source: {}, target: {} }
 const part = (parts: any, key: string): any => parts?.[key]
 
 describe('formula：准头与命中', () => {
-  it('准头 = 轻功系数×2 + 灵敏×1（负值下限 0）', () => {
-    expect(aimValue(50, 80)).toBe(180)
+  it('准头 = 轻功系数×1 + 灵敏×1（负值下限 0）', () => {
+    expect(aimValue(50, 80)).toBe(130)
     expect(aimValue(0, 0)).toBe(0)
     expect(aimValue(-10, -5)).toBe(0)
   })
 
-  it('命中率 = 90 + (准头比率−0.5)×180：准头高者 >100（不截断），低者 <90', () => {
+  it('命中率 = clamp(90 + (准头比率−0.5)×90, 5, 95)：高者封顶 95、低者低于 90', () => {
     const high = computeHitRate({
       attacker: { ...PLAYER, hitBonus: 0 }, defender: { ...ENEMY, dodgeBonus: 0 }, channels: noChannels,
     })
-    // 180/(180+120) = 0.6 → 90 + 0.1×180 = 108
-    expect(high.value).toBeCloseTo(108, 10)
-    expect(part(high.parts, '准头比率')).toBeCloseTo(0.6, 10)
+    // 攻130 / (130+90)=0.590909 → 90 + 0.090909×90 = 98.1818 → 封顶 95
+    expect(part(high.parts, '准头比率')).toBeCloseTo(130 / 220, 10)
+    expect(part(high.parts, '命中率原始')).toBeCloseTo(90 + (130 / 220 - 0.5) * 90, 10)
+    expect(high.value).toBe(HIT_RATE_CEIL)
     const low = computeHitRate({
       attacker: { ...ENEMY, hitBonus: 0 }, defender: { ...PLAYER, dodgeBonus: 0 }, channels: noChannels,
     })
-    expect(low.value).toBeCloseTo(72, 10)
-    // 数学恒等：90 与 K/2 抵消 → 命中率 = 180 × 比率
-    expect(BASE_HIT_RATE - (HIT_K / 2)).toBe(0)
+    // 守90 / (130+90)=0.40909 → 90 − 0.090909×90 = 81.8182
+    expect(low.value).toBeCloseTo(90 + (90 / 220 - 0.5) * 90, 10)
+    expect(HIT_K).toBe(90)
   })
 
   it('双方准头全 0 → 比率兜底 0.5 → 90%（防除零/NaN）', () => {
@@ -48,19 +50,23 @@ describe('formula：准头与命中', () => {
     expect(part(r.parts, '准头比率')).toBe(0.5)
   })
 
-  it('旧统计键（命中/闪避点数）与通道叠加，均不截断', () => {
+  it('旧统计键（命中/闪避点数）与通道叠加后仍夹在 5–95', () => {
     const r = computeHitRate({
       attacker: { ...PLAYER, hitBonus: 15 },
       defender: { ...ENEMY, dodgeBonus: 25 },
       channels: { source: { 命中率: { flat: 10, percent: 0 } }, target: { 闪避率: { flat: 5, percent: 0 } } },
     })
-    // 108 + 15 − 25 + 10 − 5
-    expect(r.value).toBeCloseTo(103, 10)
+    // 98.1818 + 15 − 25 + 10 − 5 = 93.1818
+    expect(r.value).toBeCloseTo(93.1818, 3)
     const miss = computeHitRate({
       attacker: { ...ENEMY, hitBonus: 0 }, defender: { ...PLAYER, dodgeBonus: 0 },
       channels: { source: {}, target: { 闪避率: { flat: 0, percent: 0, set: 999 } } },
     })
-    expect(miss.value).toBeLessThan(0)
+    expect(miss.value).toBe(HIT_RATE_FLOOR)
+    const capped = computeHitRate({
+      attacker: { ...PLAYER, hitBonus: 50 }, defender: { ...ENEMY, dodgeBonus: 0 }, channels: noChannels,
+    })
+    expect(capped.value).toBe(HIT_RATE_CEIL)
   })
 })
 
@@ -107,9 +113,65 @@ describe('formula：风格与精通', () => {
     expect(powerCurve(table, 0)).toBe(1.0)
   })
 
-  it('防御基准 = 根骨×0.8 + 定力×0.5', () => {
-    expect(defenseBase(50, 30)).toBeCloseTo(55, 10)
+  it('防御基准 = 根骨×1 + 定力×1；百分比减伤 = D/(D+500)，封顶 75%', () => {
+    expect(defenseBase(50, 30)).toBeCloseTo(80, 10)
     expect(defenseBase(0, 0)).toBe(0)
+    expect(defenseReduction(0)).toBe(0)
+    expect(defenseReduction(-10)).toBe(0)
+    expect(defenseReduction(80)).toBeCloseTo(80 / 580, 10)
+    expect(defenseReduction(238)).toBeCloseTo(238 / 738, 10)
+    expect(defenseReduction(1_000_000)).toBe(0.75)
+  })
+})
+
+describe('formula：阴阳适性', () => {
+  const yy = (skillYin: number, skillYang: number, internalYin: number, internalYang: number) =>
+    computeYinYangMultiplier({ skillYin, skillYang, internalYin, internalYang })
+
+  it('无适性招式 / 无内功 → 倍率 1.0（不加不扣）', () => {
+    expect(yy(0, 0, 100, 100).multiplier).toBe(1)
+    expect(yy(100, 0, 0, 0).multiplier).toBe(1)
+    expect(yy(0, 140, 0, 0).multiplier).toBe(1)
+  })
+
+  it('阳招取内功阳、阴招取内功阴；倍率 = 1 + 招式×内功/10000', () => {
+    const yang = yy(0, 140, 40, 100) // 降龙十八掌 × 九阳神功
+    expect(yang.type).toBe('yang')
+    expect(yang.internalAffinity).toBe(100)
+    expect(yang.gain).toBeCloseTo(140, 10)
+    expect(yang.multiplier).toBeCloseTo(2.4, 10)
+    const yin = yy(150, 0, 100, -100) // 葵花武学 × 葵花宝典
+    expect(yin.type).toBe('yin')
+    expect(yin.internalAffinity).toBe(100)
+    expect(yin.multiplier).toBeCloseTo(2.5, 10)
+  })
+
+  it('调和招取内功阴/阳较高者（负值也参与取 max）；双正不等按较大侧归阴阳', () => {
+    const harmony = yy(100, 100, -50, 100)
+    expect(harmony.type).toBe('harmony')
+    expect(harmony.internalAffinity).toBe(100)
+    expect(harmony.multiplier).toBeCloseTo(2.0, 10)
+    const unequal = yy(80, 20, 30, 90) // 阴>阳 → 阴性，取内功阴 30
+    expect(unequal.type).toBe('yin')
+    expect(unequal.internalAffinity).toBe(30)
+    expect(unequal.multiplier).toBeCloseTo(1.24, 10)
+  })
+
+  it('负内功适性产生负倍率且不截断（错误搭配 → 伤害归零由结算负责）', () => {
+    const bad = yy(0, 140, 0, -100) // 降龙十八掌 × 葵花宝典
+    expect(bad.gain).toBeCloseTo(-140, 10)
+    expect(bad.multiplier).toBeCloseTo(-0.4, 10)
+    const zero = yy(150, 0, -30, 50) // 葵花武学 × 少林九阳功（阴 -30）
+    expect(zero.multiplier).toBeCloseTo(0.55, 10)
+  })
+
+  it('伤害公式接入：核心伤害（含内力项）× 阴阳倍率，再加其他加成', () => {
+    const base = { stat: 100, dark: false, power: 90, categoryCoeff: 50, mp: 480, channels: {}, skillStyle: { 厚重: 60 }, charStyle: CHAR_STYLE, weaponBase: 0 }
+    const plain = computeStandardDamage(base)
+    const withYy = computeStandardDamage({ ...base, yinYang: { skillYin: 0, skillYang: 100, internalYin: 0, internalYang: 80 } })
+    expect(part(withYy.parts, '阴阳适性倍率')).toBeCloseTo(1.8, 10)
+    expect(part(withYy.parts, '适性增益')).toBeCloseTo(80, 10)
+    expect(withYy.value).toBeCloseTo(plain.value * 1.8, 6)
   })
 })
 

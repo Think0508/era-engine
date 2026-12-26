@@ -1,5 +1,5 @@
 // 注释：combat-wuxia 测试——合同 v1.1 公式（力道×3 平值威力/系数 /1000/风格 /1000/精通 /250/
-// 新命中公式/防御 0.5）+ 公式中间量通道（常驻/相位/set/天赋 combat_channel）+ 明细 + 校验
+// 命中公式（K=90，5–95 夹值）/防御百分比减伤（D/(D+500)，封顶 75%）+ 公式中间量通道（常驻/相位/set/天赋 combat_channel）+ 明细 + 校验
 import { describe, it, expect, beforeEach } from 'vitest'
 import { onLoad as baseOnLoad, onEnable as baseOnEnable, __resetCombatModule } from '../../../../src/plugins/combat-base/index'
 import { onLoad, onEnable, validateBattleData } from './index'
@@ -164,7 +164,7 @@ const PLAYER_STATS = {
 }
 const ENEMY_STATS = {
   力道: 90, 根骨: 50, 定力: 30, 灵敏: 60, 福缘: 30, 悟性: 20,
-  拳法系数: 40, 掌法系数: 40, 轻功系数: 30,
+  拳法系数: 40, 掌法系数: 40, 轻功系数: 49,
   轻灵: 30, 厚重: 45, 巧技: 20, 毒功: 0,
 }
 
@@ -265,12 +265,13 @@ const lastFormula = (hook: string, sourceId = 'player'): any =>
 // 手算基准（面板：力道100/灵敏80/轻功50/根骨50/定力30，风格 40·40·30，拳法/掌法系数各50，武器0）：
 //   风格系数（技能 厚重60）= (1.8² + 1.908² + 1.6²)/(1.8+1.908+1.6) = 1.7785347
 //   风格系数（无技能风格）  = (1.8² + 1.8²   + 1.6²)/(1.8+1.8+1.6)     = 1.7384615
-//   精通系数 = 1 + 110/250 = 1.44；防御 = 50×0.8 + 30×0.5 = 55
-//   铁砂掌 L5：威力 = 100×0.9 = 90 → (300+90)×1.05×1.7785347×1.44 + 480/25 = 1067.97 → 1068−55 = 1013
-//   黑蜂针 L5：威力 90 → (灵敏240+90)×1.04×1.7785347×1.44 + 485/25 = 898.37 → 898−55 = 843
-//   空手平A：  300×1×1.7384615×1.44 + 500/25 = 771.02 → 771−55 = 716
-//   命中：准头 玩家 50×2+80=180 / 敌人 30×2+60=120 → 玩家打敌人 r=0.6 → 108%（必中）；敌人打玩家 r=0.4 → 72%
-const IRON_PALM_DAMAGE = 1013
+//   精通系数 = 1 + 110/250 = 1.44；防御 D = 50×1 + 30×1 = 80
+//   百分比减伤 = 80/(80+500) = 0.137931；承伤乘区 = 500/580 = 25/29
+//   铁砂掌 L5：威力 = 100×0.9 = 90 → (300+90)×1.05×1.7785347×1.44 + 480/25 = 1067.97 → round(1068×25/29) = 921
+//   黑蜂针 L5：威力 90 → (灵敏240+90)×1.04×1.7785347×1.44 + 485/25 = 898.37 → round(898×25/29) = 774
+//   空手平A：  300×1×1.7384615×1.44 + 500/25 = 771.02 → round(771×25/29) = 665
+//   命中：准头 玩家 50+80=130 / 敌人 49+60=109 → 玩家打敌人 93.95%；敌人打玩家 86.05%（K=90，最终夹 5–95）
+const IRON_PALM_DAMAGE = 921
 
 // ── 公式 ───────────────────────────────────────────────────────────────
 
@@ -288,32 +289,32 @@ describe('combat-wuxia 公式', () => {
     await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     const result = await playerAct('黑蜂针')
-    expect(result.damage).toBe(843)
+    expect(result.damage).toBe(774)
   })
 
-  it('空手平A：同公式、威力与系数为 0（防御扣减后）', async () => {
+  it('空手平A：同公式、威力与系数为 0（防御百分比减伤后）', async () => {
     await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     const result = await playerAct(null)
-    expect(result.damage).toBe(716)
+    expect(result.damage).toBe(665)
   })
 
   it('多段：每段完整公式（力道/武器/内力项全量重复），仅威力按段均分', async () => {
     await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
-    // 三连掌 L5：威力总 90×0.9 = 81 → 每段 27 → (300+27)×1.05×1.7785347×1.44 + 500/25 = 899.35 → 899−55 = 844/段
+    // 三连掌 L5：威力总 90×0.9 = 81 → 每段 27 → (300+27)×1.05×1.7785347×1.44 + 500/25 = 899.35 → round(899×25/29) = 775/段
     // （力道项/内力项每段全量重复 → 3 段总伤远高于同威力单段技）
     const result = await playerAct('三连掌')
     expect(result.hits).toBe(3)
-    expect(result.damage).toBe(844 * 3)
+    expect(result.damage).toBe(775 * 3)
   })
 
   it('气功系：太玄经脚本（当前内力/5）', async () => {
     await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
-    // 太玄经：mp 500 → 500/5 = 100 → 100−55 = 45
+    // 太玄经：mp 500 → 500/5 = 100 → round(100×25/29) = 86
     const result = await playerAct('太玄经')
-    expect(result.damage).toBe(45)
+    expect(result.damage).toBe(86)
   })
 
   it('特殊系脚本缺失：数据校验报错（无脚本的气功按加载期错误处理，不作为攻击技）', () => {
@@ -333,21 +334,26 @@ describe('combat-wuxia 公式', () => {
     expect(result.damage).toBeGreaterThan(0)
   })
 
-  it('命中：新公式（准头比率式）——准头高者命中率 >100 必中', async () => {
+  it('命中：K=90 + 5–95 封顶——rng 0.99 打不中，rng 0.9 命中', async () => {
     await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.99)
-    // 玩家准头 180 / 敌人 120 → r=0.6 → 90+(0.6−0.5)×180 = 108% → rng 0.99×100=99 < 108 仍命中
-    const result = await playerAct('铁砂掌')
-    expect(result.damage).toBe(IRON_PALM_DAMAGE)
+    // 玩家准头 130 / 敌人 109 → r=130/239 → 90+(r−0.5)×90=93.95%；rng 0.99×100=99 ≥ 93.95 → Miss
+    const miss = await playerAct('铁砂掌')
+    expect(miss.damage).toBe(0)
+    await boot()
+    await registerHook('float_mul', () => 1.0)
+    await startBattle(() => 0.9) // 90 < 93.95 → 命中
+    const hit = await playerAct('铁砂掌')
+    expect(hit.damage).toBe(IRON_PALM_DAMAGE)
   })
 
-  it('命中：不截断——守方闪避加成压到 <0 必 Miss', async () => {
+  it('命中：下限 5——守方闪避加成压到下限后仍 Miss', async () => {
     await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'enemy', {
       id: '迷踪', action: 'modify_stat', stat: 'dodge_bonus', value: { flat: 200 }, duration: 'battle',
     })
-    // 108% − 200 = −92% → Miss
+    // 93.95% − 200 → 夹到下限 5% → 90 ≥ 5 → Miss
     const result = await playerAct('铁砂掌')
     expect(result.damage).toBe(0)
   })
@@ -364,25 +370,144 @@ describe('combat-wuxia 公式', () => {
   })
 
   it('先攻 = 轻功系数（不再用灵敏）', async () => {
-    // 敌人灵敏堆到 999 但轻功系数 30 < 玩家 50 → 玩家仍先手
+    // 敌人灵敏堆到 999 但轻功系数 49 < 玩家 50 → 玩家仍先手
     const e = entitySystem.get('character', 'enemy') as any
     e.base['灵敏'] = 999
     await startBattle(() => 0.9)
     expect(state().order[0]).toBe('player')
   })
 
-  it('防御 = 根骨×0.8 + 定力×0.5（通道可加减）', async () => {
+  it('防御百分比减伤：D=80 → 80/(80+500)；通道「防御」percent 改有效 D', async () => {
     await registerHook('float_mul', () => 1.0)
     await registerHook('base_damage', () => 1000)
     await startBattle(() => 0.9)
     const r1 = await playerAct('铁砂掌')
-    expect(r1.damage).toBe(1000 - 55)
-    // 通道「防御」percent 0.2 → 55×1.2 = 66
+    expect(r1.damage).toBe(Math.round(1000 * 500 / 580)) // 862
+    // 通道「防御」percent 0.2 → D=80×1.2=96 → 承伤 500/596
     apiSystem.callSync('combat', 'addZoneEffect', 'enemy', {
       id: '铁布衫（防御）', action: 'modify_channel', channel: '防御', value: { percent: 0.2 }, duration: 'battle',
     })
     const r2 = await playerAct('铁砂掌')
-    expect(r2.damage).toBe(1000 - 66)
+    expect(r2.damage).toBe(Math.round(1000 * 500 / 596)) // 839
+  })
+})
+
+// ── 阴阳适性（招式 × 当前内功）────────────────────────────────────────────
+
+const YY_PART = (() => {
+  const keys = '阴阳适性倍率 招式适性 内功适性 适性增益'.split(' ')
+  return Object.fromEntries(keys.map(k => [k, k])) as Record<string, string>
+})()
+
+describe('combat-wuxia 阴阳适性', () => {
+  beforeEach(async () => { await boot() })
+
+  function addYinYangDefs(): void {
+    Object.assign(getAbilities(), {
+      阳掌: {
+        id: '阳掌', name: '阳掌', type: 'active', power: 100, cost: 20, hits: 1,
+        category: '掌法', style: { 厚重: 60 }, tags: ['掌法'], effects: [],
+        yin_affinity: 0, yang_affinity: 100,
+      },
+      阳掌140: {
+        id: '阳掌140', name: '阳掌140', type: 'active', power: 100, cost: 20, hits: 1,
+        category: '掌法', style: { 厚重: 60 }, tags: ['掌法'], effects: [],
+        yin_affinity: 0, yang_affinity: 140,
+      },
+      内功阳80: internalDef('内功阳80', '超一流', 0, 80),
+      内功顶级弱: internalDef('内功顶级弱', '顶级', 0, 20),
+      内功超一流强: internalDef('内功超一流强', '超一流', 0, 100),
+      内功负阳: internalDef('内功负阳', '超一流', 0, -100),
+    })
+    const p = entitySystem.get('character', 'player') as any
+    p.abilities['阳掌'] = { level: 5, xp: 0 }
+    p.abilities['阳掌140'] = { level: 5, xp: 0 }
+  }
+  function internalDef(id: string, grade: string, yin: number, yang: number): any {
+    return {
+      id, name: id, type: 'passive', passive_kind: '内功', grade, tags: [],
+      yin_affinity: yin, yang_affinity: yang,
+    }
+  }
+
+  it('玩家：装配内功 → 核心伤害 × (1 + 招式×内功/10000)；未装配不自动兜底', async () => {
+    addYinYangDefs()
+    const p = entitySystem.get('character', 'player') as any
+    p.abilities['内功阳80'] = { level: 10, xp: 0 }
+    // 未装配：倍率 1.0（即使已学会）
+    const previewNoEquip = apiSystem.callSync('combat-wuxia', 'previewDamage', 'player', '阳掌', 5, 'enemy')
+    expect(part(previewNoEquip.parts, YY_PART.阴阳适性倍率)).toBe(1)
+    // 装配 → 100×80/10000 = 0.8 → 1.8 倍
+    p.equipped_abilities = ['内功阳80']
+    const previewEquip = apiSystem.callSync('combat-wuxia', 'previewDamage', 'player', '阳掌', 5, 'enemy')
+    expect(part(previewEquip.parts, YY_PART.阴阳适性倍率)).toBeCloseTo(1.8, 10)
+    expect(part(previewEquip.parts, YY_PART.适性增益)).toBeCloseTo(80, 10)
+    expect(previewEquip.value).toBeCloseTo(previewNoEquip.value * 1.8, 6)
+    // 实战伤害同源：铁砂掌基准 1068（无适性）→ 阳掌 ×1.8 → 扣防后 1657
+    await registerHook('float_mul', () => 1.0)
+    await startBattle(() => 0.9)
+    const r = await playerAct('阳掌')
+    expect(r.damage).toBe(Math.round(Math.round(1067.9663 * 1.8) * 500 / 580))
+  })
+
+  it('NPC：多本内功 → 品级高者优先；同品级比适性 max(阴,阳)；并列按代码顺序', () => {
+    addYinYangDefs()
+    const e = entitySystem.get('character', 'enemy') as any
+    e.abilities['阳掌'] = { level: 5, xp: 0 }
+    e.abilities['内功超一流强'] = { level: 10, xp: 0 }
+    e.abilities['内功顶级弱'] = { level: 10, xp: 0 }
+    const top = apiSystem.callSync('combat-wuxia', 'previewDamage', 'enemy', '阳掌', 5, 'player')
+    // 顶级弱（阳20）压过超一流强（阳100）→ 1 + 100×20/10000 = 1.2
+    expect(part(top.parts, YY_PART.招式适性)).toBe(100)
+    expect(part(top.parts, YY_PART.内功适性)).toBe(20)
+    expect(part(top.parts, YY_PART.阴阳适性倍率)).toBeCloseTo(1.2, 10)
+    // 同品级：再给一本顶级阳60 → 适性 max(阴,阳) 更高者胜出
+    Object.assign(getAbilities(), { 内功顶级强: internalDef('内功顶级强', '顶级', 0, 60) })
+    e.abilities['内功顶级强'] = { level: 10, xp: 0 }
+    const upgraded = apiSystem.callSync('combat-wuxia', 'previewDamage', 'enemy', '阳掌', 5, 'player')
+    expect(part(upgraded.parts, YY_PART.内功适性)).toBe(60)
+    expect(part(upgraded.parts, YY_PART.阴阳适性倍率)).toBeCloseTo(1.6, 10)
+    // 同品级同适性：按代码顺序（先出现的顶层弱...这里构造两本同名值，先用先写的那个）
+    Object.assign(getAbilities(), { 内功顶级同B: internalDef('内功顶级同B', '顶级', 0, 60) })
+    const tieChar = entitySystem.get('character', 'enemy') as any
+    tieChar.abilities = {
+      阳掌: { level: 5, xp: 0 },
+      内功顶级强: { level: 10, xp: 0 },
+      内功顶级同B: { level: 10, xp: 0 },
+      内功顶级弱: { level: 10, xp: 0 },
+    }
+    const tie = apiSystem.callSync('combat-wuxia', 'previewDamage', 'enemy', '阳掌', 5, 'player')
+    // 两个都是顶级 60，但结果相同无法区分；改写其中一个为不同值会破坏并列——这条由 internal-art 单测守住顺序
+    expect(part(tie.parts, YY_PART.内功适性)).toBe(60)
+  })
+
+  it('NPC：无内功 / 招式无适性 → 倍率 1.0', () => {
+    addYinYangDefs()
+    const e = entitySystem.get('character', 'enemy') as any
+    e.abilities['阳掌'] = { level: 5, xp: 0 }
+    const r = apiSystem.callSync('combat-wuxia', 'previewDamage', 'enemy', '阳掌', 5, 'player')
+    expect(part(r.parts, YY_PART.阴阳适性倍率)).toBe(1)
+  })
+
+  it('负倍率不截断（倍率本身），结算伤害归 0', async () => {
+    addYinYangDefs()
+    const p = entitySystem.get('character', 'player') as any
+    p.abilities['内功负阳'] = { level: 10, xp: 0 }
+    p.equipped_abilities = ['内功负阳']
+    const preview = apiSystem.callSync('combat-wuxia', 'previewDamage', 'player', '阳掌140', 5, 'enemy')
+    expect(part(preview.parts, YY_PART.阴阳适性倍率)).toBeCloseTo(-0.4, 10)
+    await registerHook('float_mul', () => 1.0)
+    await startBattle(() => 0.9)
+    const r = await playerAct('阳掌140')
+    expect(r.damage).toBe(0)
+  })
+
+  it('校验：阴阳适性必须为有限数值', () => {
+    Object.assign(getAbilities(), {
+      坏适性: { id: '坏适性', name: '坏适性', type: 'passive', passive_kind: '内功', tags: [], yin_affinity: '高' },
+    })
+    validateBattleData()
+    expect(errorReporter.getErrors().some(e => e.message.includes('yin_affinity') && e.message.includes('有限数值'))).toBe(true)
   })
 })
 
@@ -408,7 +533,7 @@ describe('combat-wuxia 公式中间量通道', () => {
     expect(part(preview.parts, '武功威力')).toBeCloseTo(90, 5)
     // 战外 mp 满 500 → 内力项 20 → 1048.77 + 20 = 1068.77
     expect(preview.value).toBeCloseTo(1068.7663, 3)
-    expect(preview.hitRate).toBeCloseTo(108, 10) // 准头 180 vs 120 → 108% 必中
+    expect(preview.hitRate).toBeCloseTo(90 + (130 / 239 - 0.5) * 90, 6) // 准头 130 vs 109 → 93.95%
   })
 
   it('常驻通道：风格系数 ×1.1 → 伤害 ×1.1（风格项在乘法链内）', async () => {
@@ -417,9 +542,9 @@ describe('combat-wuxia 公式中间量通道', () => {
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '飘逸', action: 'modify_channel', channel: '风格系数', value: { percent: 0.1 }, duration: 'battle',
     })
-    // (300+90)×1.05×(1.7785347×1.1)×1.44 + 19.2 = 1172.84 → 1173−55 = 1118
+    // (300+90)×1.05×(1.7785347×1.1)×1.44 + 19.2 = 1172.84 → round(1173×25/29) = 1011
     const result = await playerAct('铁砂掌')
-    expect(result.damage).toBe(1118)
+    expect(result.damage).toBe(1011)
   })
 
   it('武功威力通道：percent 作用于威力分项', async () => {
@@ -428,9 +553,9 @@ describe('combat-wuxia 公式中间量通道', () => {
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '蓄势', action: 'modify_channel', channel: '武功威力', value: { percent: 0.3 }, duration: 'battle',
     })
-    // 威力 90×1.3 = 117 → (300+117)×1.05×1.7785347×1.44 + 19.2 = 1140.6 → 1141−55 = 1086
+    // 威力 90×1.3 = 117 → (300+117)×1.05×1.7785347×1.44 + 19.2 = 1140.6 → round(1141×25/29) = 984
     const result = await playerAct('铁砂掌')
-    expect(result.damage).toBe(1086)
+    expect(result.damage).toBe(984)
   })
 
   it('set 覆盖：防御 set 0 = 无视防御', async () => {
@@ -461,12 +586,12 @@ describe('combat-wuxia 公式中间量通道', () => {
     ;(entitySystem.get('character', 'player') as any).abilities[蓄力掌Id] = { level: 5, xp: 0 }
     await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
-    // 1067.97 + 50 = 1117.97 → 1118 − 55 = 1063
+    // 1067.97 + 50 = 1117.97 → round(1118×25/29) = 964
     const result = await playerAct('蓄力掌')
-    expect(result.damage).toBe(1063)
-    // 相位每次重新收集（常驻包未被污染）；第二次内力 480−20=460 → 内力项 18.4 → 1117.17 → 1117−55 = 1062
+    expect(result.damage).toBe(964)
+    // 相位每次重新收集（常驻包未被污染）；第二次内力 480−20=460 → 内力项 18.4 → 1117.17 → round(1117×25/29) = 963
     const again = await playerAct('蓄力掌')
-    expect(again.damage).toBe(1062)
+    expect(again.damage).toBe(963)
   })
 
   it('when_skill 过滤：条目只对指定技能生效', async () => {
@@ -497,39 +622,39 @@ describe('combat-wuxia 公式中间量通道', () => {
     await boot({ playerTalents: { 飘逸: 1 } })
     await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
-    // 飘逸 L1 × 0.1 = 风格系数 ×1.1（when_tag 掌法 → 铁砂掌命中）→ 1118
+    // 飘逸 L1 × 0.1 = 风格系数 ×1.1（when_tag 掌法 → 铁砂掌命中）→ 1011
     const result = await playerAct('铁砂掌')
-    expect(result.damage).toBe(1118)
+    expect(result.damage).toBe(1011)
     // 黑蜂针（tags=[暗毒]）不匹配 when_tag → 无加成
     const poison = await playerAct('黑蜂针')
-    expect(poison.damage).toBe(843)
+    expect(poison.damage).toBe(774)
   })
 
   // ── 最终伤害通道（数值链⑨→⑩之间的最后一道修正）──────────────────────────
-  // 基准：铁砂掌 扣防前 1068、防御 55 → 扣防御后 1013
+  // 基准：铁砂掌 扣防前 1068，防御减伤 80/580 → 扣防御后 921
 
-  it('最终伤害通道 percent：−50% → 1013×0.5 = 507（扣防前不变）', async () => {
+  it('最终伤害通道 percent：−50% → 920.69×0.5 = 460（扣防前不变）', async () => {
     await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'enemy', {
       id: '铁布衫减伤', action: 'modify_channel', channel: '最终伤害', value: { percent: -0.5 }, duration: 'battle',
     })
     const result = await playerAct('铁砂掌')
-    expect(result.damage).toBe(507)
+    expect(result.damage).toBe(460)
     const rec = lastFormula('defense_value')
-    expect(part(rec.parts, '扣防前')).toBe(1068)   // 减伤落在⑨之后，⑧之前的值不动
-    expect(part(rec.parts, '扣防御后')).toBe(1013)
-    expect(part(rec.parts, '最终伤害')).toBe(507)
+    expect(part(rec.parts, '扣防前')).toBe(1068)   // 最终伤害通道在防御减伤之后
+    expect(part(rec.parts, '扣防御后')).toBe(921)
+    expect(part(rec.parts, '最终伤害')).toBe(460)
   })
 
-  it('最终伤害通道 flat：+100 点 → 1013+100 = 1113（平加在扣防御之后）', async () => {
+  it('最终伤害通道 flat：+100 点 → 920.69+100 = 1021（平加在防御减伤之后）', async () => {
     await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '摧心', action: 'modify_channel', channel: '最终伤害', value: { flat: 100 }, duration: 'battle',
     })
     const result = await playerAct('铁砂掌')
-    expect(result.damage).toBe(1113)
+    expect(result.damage).toBe(1021)
   })
 
   it('最终伤害通道 set 0：该次伤害归 0（不是"无视防御"）', async () => {
@@ -552,7 +677,7 @@ describe('combat-wuxia 公式中间量通道', () => {
       id: '守方终伤', action: 'modify_channel', channel: '最终伤害', value: { percent: -0.5 }, duration: 'battle',
     })
     const result = await playerAct('铁砂掌')
-    expect(result.damage).toBe(608)                 // 1013 ×(1+0.1−0.5) = 607.8 → 608
+    expect(result.damage).toBe(552)                 // 920.69 ×(1+0.1−0.5) = 552.4 → 552
   })
 
   it('同通道多来源：percent **相加后只乘一次**（+10% 与 +20% → ×1.30，不是 ×1.32）', async () => {
@@ -565,9 +690,9 @@ describe('combat-wuxia 公式中间量通道', () => {
       id: '风格乙', action: 'modify_channel', channel: '风格系数', value: { percent: 0.2 }, duration: 'battle',
     })
     const result = await playerAct('铁砂掌')
-    // 相加：(300+90)×1.05×(1.7785347×1.30)×1.44 + 19.2 = 1382.6 → 1383−55 = 1328
-    // 若按复利 1.1×1.2=1.32 则为 1349——本条断言即"相加而非复利"的守卫
-    expect(result.damage).toBe(1328)
+    // 相加：(300+90)×1.05×(1.7785347×1.30)×1.44 + 19.2 = 1382.6 → 1383; round(1383×25/29) = 1192
+    // 若按复利 1.1×1.2=1.32 则为 1210——本条断言即"相加而非复利"的守卫
+    expect(result.damage).toBe(1192)
     expect(part(lastFormula('base_damage').parts, '风格系数')).toBeCloseTo(1.7785347 * 1.3, 3)
   })
 })
@@ -603,7 +728,7 @@ describe('combat-wuxia 统计键计费', () => {
 
   it('常驻 crit_mul +1.0 → 暴击倍率 = 2.5（不双计费）', async () => {
     await registerHook('float_mul', () => 1.0)
-    await startBattle(() => 0)                     // rng 0 → 必中且必暴（基准暴击率 4）
+    await startBattle(() => 0)                     // rng 0 → rng0<命中且必暴（基准暴击率 4）
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '测试暴伤', action: 'modify_stat', stat: 'crit_mul', value: { percent: 1.0 }, duration: 'battle',
     })
@@ -620,14 +745,16 @@ describe('combat-wuxia 统计键计费', () => {
     expect(part(lastFormula('float_mul').parts, '暴击率')).toBeCloseTo(14, 6)
   })
 
-  it('对照组：常驻 hit_bonus +50 → 命中率 +50（本来就是单计费）', async () => {
+  it('对照组：常驻 hit_bonus +50 → 命中率原始 +50（最终封顶 95）', async () => {
     await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     apiSystem.callSync('combat', 'addZoneEffect', 'player', {
       id: '测试命中', action: 'modify_stat', stat: 'hit_bonus', value: { flat: 50 }, duration: 'battle',
     })
     await playerAct('铁砂掌')
-    expect(lastFormula('hit_rate').value).toBeCloseTo(158, 6)  // 108 + 50
+    const rec = lastFormula('hit_rate')
+    expect(part(rec.parts, '命中率原始')).toBeCloseTo(90 + (130 / 239 - 0.5) * 90 + 50, 6)
+    expect(rec.value).toBeCloseTo(95, 6)  // 夹到上限 95
   })
 })
 
@@ -641,7 +768,7 @@ describe('combat-wuxia 编译与效果', () => {
     await startBattle(() => 0.9)
     const st = state()
     expect(st.combatants.player.stats.dodge_bonus).toBe(10)
-    // 敌人打玩家：准头 120/(120+180) = 0.4 → 72% − 10 = 62% → rng 0.9×100=90 ≥ 62 → miss
+    // 敌人打玩家：准头 109/(109+130) → 86.05% − 10 = 76.05% → rng 0.9×100=90 ≥ 76.05 → miss
     const r = await playerAct(null)
     expect(r).not.toBeNull()
     expect(state().combatants.player.hp).toBe(PLAYER_HP) // 敌方第一击被闪避
@@ -651,9 +778,9 @@ describe('combat-wuxia 编译与效果', () => {
     await boot({ playerTalents: { 剑骨: 3 } })
     await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
-    // 剑骨 3 级 × 0.05 = +15% → 1067.97×1.15 = 1228.16 → 1228−55 = 1173
+    // 剑骨 3 级 × 0.05 = +15% → 1067.97×1.15 = 1228.16 → 1228; round(1228×25/29) = 1059
     const result = await playerAct('铁砂掌')
-    expect(result.damage).toBe(1173)
+    expect(result.damage).toBe(1059)
   })
 
   it('天赋数值编译：combat_in（铁布衫）减伤', async () => {
@@ -672,7 +799,7 @@ describe('combat-wuxia 编译与效果', () => {
       },
     })
     ;(entitySystem.get('character', 'enemy') as any).abilities = { 猛击: { level: 1, xp: 0 } }
-    // 每段 2000−55 = 1945，玩家 1000 血 → 第一段死 → 复活；第二段再死 → 判败
+    // 每段 2000×500/580 ≈ 1724，玩家 1000 血 → 第一段死 → 复活；第二段再死 → 判败
     await registerHook('initiative', (hctx: any) => hctx.sourceId === 'enemy' ? 100 : 0)
     await registerHook('base_damage', () => 2000)
     await registerHook('hit_rate', () => 100)
@@ -687,15 +814,15 @@ describe('combat-wuxia 编译与效果', () => {
 
   it('蛤蟆功：用后不攻击，挂蓄势；受击时以蛤蟆功反击（触发一次即消）', async () => {
     await registerHook('float_mul', () => 1.0)
-    await startBattle(() => 0.5) // 敌人命中需 rng×100 < 62（玩家有凌波微步 +10 闪避）
+    await startBattle(() => 0.5) // 敌人命中 86.05% > 50 → 命中玩家
     const r1 = await playerAct('蛤蟆功')
     expect(r1).not.toBeNull()
     expect(r1.hits).toBe(0) // 增益技：本回合不攻击
-    // 敌人命中玩家（815 伤）→ 蓄势反击：485/5 = 97 → 97−55 = 42，触发一次即消
+    // 敌人命中玩家（870×25/29 = 750 伤）→ 蓄势反击：485/5 = 97 → round(97×25/29) = 84，触发一次即消
     const st = state()
-    expect(st.combatants.enemy.hp).toBe(ENEMY_HP - 42)
+    expect(st.combatants.enemy.hp).toBe(ENEMY_HP - 84)
     expect(st.combatants.player.effects.some((e: any) => e.id === '蛤蟆功蓄势')).toBe(false)
-    expect(st.combatants.player.hp).toBe(PLAYER_HP - 815)
+    expect(st.combatants.player.hp).toBe(PLAYER_HP - 750)
     const counters = narrativeLog.getEntries().filter(e => e.text.includes('发动反击'))
     expect(counters.length).toBe(1)
   })
@@ -703,17 +830,17 @@ describe('combat-wuxia 编译与效果', () => {
   it('寒冰掌：命中后施加战中毒（毒性数值 20 覆盖）；层数递增', async () => {
     await boot({ playerAbilities: { 寒冰掌: { level: 2, xp: 0 } } })
     await registerHook('float_mul', () => 1.0)
-    await startBattle(() => 0.5) // 敌人需要命中玩家（72%）以推进回合
+    await startBattle(() => 0.5) // 敌人需要命中玩家（86.05%）以推进回合
     await playerAct('寒冰掌')
     let st = state()
     const poison = st.combatants.enemy.effects.find((e: any) => e.id === '战中毒')
     expect(poison).toBeDefined()
     expect(poison.stack).toBe(1)
-    // 再中一掌 → stack 2；2 次命中（首段 mp480→973、次段 mp460→972）+ 两轮回合初毒（技能覆盖毒值 20 → 20+40）
+    // 再中一掌 → stack 2；2 次命中（首段 pending1028→886、次段1027→885）+ 两轮回合初毒（技能覆盖毒值 20 → 20+40）
     await playerAct('寒冰掌')
     st = state()
     expect(st.combatants.enemy.effects.find((e: any) => e.id === '战中毒').stack).toBe(2)
-    expect(st.combatants.enemy.hp).toBe(ENEMY_HP - 973 - 20 - 972 - 40)
+    expect(st.combatants.enemy.hp).toBe(ENEMY_HP - 886 - 20 - 885 - 40)
   })
 
   it('公式明细：getLastFormula 返回中间量分项与通道', async () => {
@@ -738,16 +865,16 @@ describe('combat-wuxia 编译与效果', () => {
 // 手算基准（面板：毒性40/毒功40/暗毒系数40，毒沙掌 L5 威力90）：
 //   M = 90 × (1+40/1000) × [(1+40/1000)×(1+40/50)] × (1+40/200)
 //     = 90 × 1.04 × 1.872 × 1.2 = 210.263
-//   普通伤害 D = 1067.9664（同铁砂掌）；命中伤害 = D + M − 防御55 = 1278 − 55 = 1223
+//   普通伤害 D = 1067.9664（同铁砂掌）；命中伤害 = round(D + M) × 500/580 = 1278×25/29 = 1102
 //   持续毒伤（目标气血上限 20000）：k=1 → 1.0×(200+21.03)=221；k=2 → 276；k=3 → 1.5×221.03=332
 const POISON_M = 210.26304
-const POISON_HIT_DAMAGE = 1223
+const POISON_HIT_DAMAGE = 1102
 const POISON_DOT_K3 = 332
 
 describe('combat-wuxia 毒（v1.2）', () => {
   beforeEach(async () => { await boot() })
 
-  it('即时毒伤：M 并入同一次命中判定（普通伤害 + M − 防御）', async () => {
+  it('即时毒伤：M 并入同一次命中判定（普通伤害 + M，再过防御减伤）', async () => {
     await registerHook('float_mul', () => 1.0)
     await startBattle(() => 0.9)
     const result = await playerAct('毒沙掌')
@@ -830,7 +957,7 @@ describe('combat-wuxia 毒（v1.2）', () => {
     })
     const result = await playerAct('毒沙掌')
     const 半M = POISON_M / 2
-    expect(result.damage).toBe(Math.round(1067.9664 + 半M) - 55)
+    expect(result.damage).toBe(Math.round(Math.round(1067.9664 + 半M) * 500 / 580))
     const rec = (apiSystem.callSync('combat', 'getFormulaHistory') as any[])
       .filter(r => r.hook === 'poison_dot').pop()
     // DoT 原值 = 1.5×(1%上限 + M原值×0.1)，再减半取整
@@ -845,7 +972,7 @@ describe('combat-wuxia 毒（v1.2）', () => {
       id: '毒免疫', action: 'modify_channel', channel: '毒伤害', value: { set: 0 }, duration: 'battle',
     })
     const result = await playerAct('毒沙掌')
-    expect(result.damage).toBe(1068 - 55)      // 只剩普通伤害
+    expect(result.damage).toBe(Math.round(1068 * 500 / 580))   // 只剩普通伤害 921
     expect((state().combatants.enemy.effects as any[]).some(e => e.id === '毒')).toBe(true)
   })
 

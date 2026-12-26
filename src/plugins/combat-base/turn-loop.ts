@@ -1,4 +1,4 @@
-// 战斗回合循环：每轮重排行动序（先攻碾压连动）、回合初/末相位与时长扣减、推进到下一个行动者。
+// 战斗回合循环：每轮重排行动序（先攻期望连动）、回合初/末相位与时长扣减、推进到下一个行动者。
 // 单向依赖：combat-state + phase-executor + action-pipeline（NPC 自动行动）+ lifecycle（胜负检查）。
 import { narrativeLog } from '../../core/narrative-log'
 import {
@@ -19,20 +19,32 @@ function aliveActors(combat: CombatScene): string[] {
   })
 }
 
-// 轻功碾压连动：先攻比值每翻一倍多一次行动（2 倍 +1、4 倍 +2、8 倍 +3…），封顶后快方每轮最多 1+3 = 4 次行动。
-// 调平衡改这一行即可（刻意不做数据配置/API——避免新增数据桶）。
+// 轻功碾压连动（2026-12-26 连续化）：
+//   期望连动次数 = clamp(log2(先攻 / 对方最快者先攻), 0, 3)（2 倍 = 1、4 倍 = 2、8 倍 = 3）
+//   每轮把期望值累进自身的「余数」；整数部分本轮兑现，小数部分留到下一轮（行动条式连续化）。
+//   这样 1.99× 与 2.00× 之间不再出现「0 → 1 整次行动」的断崖；封顶后快方每轮最多 1+3 = 4 次行动。
+// 调平衡改这里的分段/上限即可（刻意不做数据配置/API——避免新增数据桶）。
 const EXTRA_TURN_CAP = 3
 
-/** 先攻比值 → 本轮额外行动次数（采样时机 = 轮初，与「缓慢下一轮生效」同源） */
-function extraTurnsFor(own: number, bestOpponent: number): number {
+/** 轮初计算某角色本轮额外行动次数（累进余数；采样时机 = 轮初，与「缓慢下一轮生效」同源） */
+function extraTurnsFor(combat: CombatScene, actorId: string, own: number, bestOpponent: number): number {
   if (!(own > 0)) return 0                        // 自己没先攻（含 NaN/负）→ 谈不上碾压
-  if (!(bestOpponent > 0)) return EXTRA_TURN_CAP  // 对方先攻 ≤ 0 → 比值无穷 = 满档
-  // 容差：0.6/0.3 = 1.9999999999999998，不补容差会把「正好 2/4/8 倍」判低一档
-  const tiers = Math.floor(Math.log2(own / bestOpponent) + 1e-9)
-  return Math.min(Math.max(tiers, 0), EXTRA_TURN_CAP)
+  if (!(bestOpponent > 0)) {
+    combat.extraTurnCarry.delete(actorId)
+    return EXTRA_TURN_CAP                         // 对方先攻 ≤ 0 → 比值无穷 = 满档
+  }
+  const expected = Math.min(EXTRA_TURN_CAP, Math.max(0, Math.log2(own / bestOpponent)))
+  if (expected <= 0) {
+    combat.extraTurnCarry.delete(actorId)
+    return 0
+  }
+  const carry = (combat.extraTurnCarry.get(actorId) ?? 0) + expected
+  const extra = Math.min(EXTRA_TURN_CAP, Math.floor(carry + 1e-9))
+  combat.extraTurnCarry.set(actorId, Math.max(0, carry - extra))
+  return extra
 }
 
-// 每轮重排行动序（initiative 钩子；平速 rng）+ 先攻碾压连动（按展开后的行动序连续行动）
+// 每轮重排行动序（initiative 钩子；平速 rng）+ 先攻期望连动（按展开后的行动序连续行动）
 // 每个参战者只求值一次（排序比较器内多次调用会重复触发钩子/明细记录，且带状态钩子结果不稳定）
 function buildRound(combat: CombatScene): void {
   const alive = aliveActors(combat)
@@ -57,7 +69,7 @@ function buildRound(combat: CombatScene): void {
   for (const id of order) {
     const foes = alive.filter(o => o !== id && isFoe(id, o))
     const extra = foes.length
-      ? extraTurnsFor(initiative.get(id) ?? 0, Math.max(...foes.map(o => initiative.get(o) ?? 0)))
+      ? extraTurnsFor(combat, id, initiative.get(id) ?? 0, Math.max(...foes.map(o => initiative.get(o) ?? 0)))
       : 0
     extras.set(id, extra)
     for (let i = 0; i <= extra; i++) expanded.push(id)

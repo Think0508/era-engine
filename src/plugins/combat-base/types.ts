@@ -54,8 +54,10 @@ export interface CombatScene {
   round: number
   order: string[]
   orderIndex: number
-  /** 本轮每人额外行动次数（先攻碾压连动；轮初冻结，与 order 的重复项对应） */
+  /** 本轮每人额外行动次数（先攻期望连动的整数部分；轮初冻结，与 order 的重复项对应） */
   extraTurns: Map<string, number>
+  /** 先攻期望连动的小数余数（跨轮累进，实现连续行动条） */
+  extraTurnCarry: Map<string, number>
   rng: () => number
   pendingJobs: AttackJob[]
   depthBudget: number       // 递归/反击防护预算（每次行动重置）

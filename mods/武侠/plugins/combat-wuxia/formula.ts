@@ -1,4 +1,4 @@
-// 注释：combat-wuxia 公式层（纯函数 + 中间量通道词表）——2026-09-11 合同 v1.2（毒）
+// 注释：combat-wuxia 公式层（纯函数 + 中间量通道词表）——2026-12-26 修订（毒 v1.2 / 防御·命中·连动·阴阳）
 //
 // ⚠️ 侧前缀命名铁律（2026-09-11）：技能侧与人物侧存在**同名维度**，一律带侧前缀，杜绝
 //    "用人物厚重去改技能厚重"这类串线：
@@ -9,22 +9,26 @@
 //    除数差异也是绊线：技能侧 /1000、人物侧 /50、毒功精通 /200。
 //
 // 公式（唯一权威定义；index.ts 的钩子只做取值与接线）：
-//   命中：准头 = 轻功系数×2 + 灵敏×1（各自下限 0）
+//   命中：准头 = 轻功系数×1 + 灵敏×1（各自下限 0）
 //         比率 r = 准头攻 /(准头攻 + 准头守)（双方全 0 → 0.5）
-//         命中率 = 90 + (r − 0.5)×180 + 攻方 hit_bonus − 守方 dodge_bonus
-//                  + 通道「命中率」(0 基准) − 通道「闪避率」(0 基准)   ← 不截断
+//         命中率 = clamp(90 + (r − 0.5)×90 + 攻方 hit_bonus − 守方 dodge_bonus
+//                        + 通道「命中率」(0 基准) − 通道「闪避率」(0 基准), 5, 95)
 //   伤害（每段一次；标准系/暗毒系）：
 //         力道项 = 力道×3（暗毒系：灵敏×3）
 //         武功威力 = power × 威力曲线(L) / 段数
-//         伤害 = (力道项 + 武功威力 + 武器项) × (1 + 武功系数/1000) × 风格系数 × 精通系数
-//                + 当前内力/25 + 其他加成
+//         阴阳适性倍率 = 1 + (招式适性 × 当前内功对应适性) / 10000
+//                    （阴招取内功阴 / 阳招取内功阳 / 调和取内功 max(阴,阳)；
+//                      无适性或无内功 = 1.0；负值不截断倍率）
+//         伤害 = [(力道项 + 武功威力 + 武器项) × (1 + 武功系数/1000) × 风格系数 × 精通系数
+//                + 当前内力/25] × 阴阳适性倍率 + 其他加成
 //   毒（v1.2）：
 //         M = 该段武功威力 × (1 + 暗毒系数/1000) × 毒功系数 × 毒功精通系数
 //         毒功系数 = (1 + 技能毒性/1000) × (1 + 人物毒功/50)
 //         毒功精通系数 = 1 + 人物毒功/200
 //         即时：M′ = M 过通道「毒伤害」→ 并入该段基础伤害（同一次判定）
 //         持续：每回合开始 (1 + 0.25×(k−1)) × (1%×目标气血上限 + M×0.1) → 过「毒伤害」→ 扣血
-//   防御：根骨×0.8 + 定力×0.5（再 ×(1+defense_mult)，最后套通道「防御」）
+//   防御：D = (根骨×1 + 定力×1) × (1+defense_mult) 再过通道「防御」
+//         减伤率 = min(75%, D / (D + 500))；最终伤害 ×(1 − 减伤率)
 //
 // ⚠️ 本文件不 import combat-base（父插件源文件——引擎在加载时建立链接，不跨插件 import）。
 //    通道读取/应用在此按 combat-base/formula-channels.ts 的同一语义本地实现（3 行），
@@ -106,16 +110,16 @@ export function lostHpInitiative(
 
 export const WUXIA_CHANNEL_DEFS: WuxiaChannelDef[] = [
   { id: CH.INIT, label: '先攻', description: '先攻比较值（默认 = 轻功系数）：flat/percent/set' },
-  { id: CH.HIT, label: '命中率', description: '最终命中率附加（攻方，0 基准；flat=点数，percent=倍率，set=覆盖贡献，如 set 999 = 必中）' },
+  { id: CH.HIT, label: '命中率', description: '最终命中率附加（攻方，0 基准；flat=点数，percent=倍率，set=覆盖贡献；最终命中率夹在 5–95）' },
   { id: CH.DODGE, label: '闪避率', description: '守方侧命中率扣减（0 基准；与「命中率」相减）' },
   { id: CH.FLOAT, label: '浮动系数', description: '伤害浮动（默认 0.9–1.1；set 1.0 = 稳定输出）' },
-  { id: CH.DEFENSE, label: '防御', description: '防御值（根骨×0.8+定力×0.5；flat=平加，percent=倍率，set 0 = 无视防御）' },
+  { id: CH.DEFENSE, label: '防御', description: '防御值 D（根骨×1+定力×1；flat=平加，percent=倍率，set 0 = 无视防御）；减伤率 = D/(D+500)，封顶 75%' },
   { id: CH.FINAL, label: '最终伤害', description: '扣防御**之后**的最后一道修正（flat=平加，percent=倍率，set 0 = 该次伤害归 0）；攻守双方的修正合并后只应用一次' },
   { id: CH.POWER, label: '武功威力', description: '该段武功威力（power×威力曲线/段数）：flat/percent/set' },
   { id: CH.STYLE, label: '风格系数', description: '风格系数 (轻²+厚²+巧²)/(轻+厚+巧)：flat=平加，percent=×1.1 类加成，set=覆盖' },
   { id: CH.EXTRA, label: '其他加成', description: '公式末尾平加伤害（只认 flat/set；percent 对 0 基准无效）' },
   { id: CH.POISON, label: '毒伤害', description: '毒伤害减免（即时毒伤与持续毒伤共用；flat 平减、percent 百分比、set 0 = 免疫毒伤。只作用于伤害数字，不阻止挂毒）' },
-  { id: CH.AIM, label: '准头', description: '准头（轻功系数×2+灵敏）的比例修正：percent -0.5 = 闪避/命中能力减半（失势/致盲用它；「命中率/闪避率」是 0 基准，percent 对它们无效）' },
+  { id: CH.AIM, label: '准头', description: '准头（轻功系数+灵敏）的比例修正：percent -0.5 = 闪避/命中能力减半（失势/致盲用它；「命中率/闪避率」是 0 基准，percent 对它们无效）' },
   { id: CH.STAT_POWER, label: '力道项', description: '伤害公式的力道项（力道×3）的比例修正：percent -0.3 = 力道减三成（截脉用它）' },
   { id: CH.STAT_AGI, label: '灵敏项', description: '暗毒系伤害公式的灵敏项（灵敏×3）的比例修正' },
 ]
@@ -141,9 +145,13 @@ export interface CharStyleValues {
 // ── 公式常量（常量即不注册通道；要变成可被天赋改，注册通道再读即可）────────
 
 export const BASE_HIT_RATE = 90      // 基础命中率（%）
-export const HIT_K = 180             // 准头比率修正幅度（%）
-export const AIM_W_QINGGONG = 2      // 准头 = 轻功系数×2 + 灵敏×1
+export const HIT_K = 90              // 准头比率修正幅度（%）；命中率再做 5–95 截断
+export const HIT_RATE_FLOOR = 5      // 实际命中率下限（%）
+export const HIT_RATE_CEIL = 95      // 实际命中率上限（%）
+export const AIM_W_QINGGONG = 1      // 准头 = 轻功系数×1 + 灵敏×1
 export const AIM_W_AGI = 1
+export const DEFENSE_K = 500         // 减伤率 = D / (D + 500)
+export const DEFENSE_DR_CAP = 0.75   // 防御减伤上限 75%
 export const COEFF_DIVISOR = 1000    // 武功系数 → 1 + 系数/1000
 export const SKILL_STYLE_DIVISOR = 1000   // 技能风格/技能毒性除数
 export const CHAR_STYLE_DIVISOR = 50      // 人物风格/人物毒功除数
@@ -152,8 +160,8 @@ export const POISON_MASTERY_DIVISOR = 200 // 毒功精通系数 = 1 + 人物毒�
 export const POISON_HP_RATE = 0.01        // 持续毒伤：1% × 目标气血上限
 export const POISON_M_RATE = 0.1          // 持续毒伤：M × 0.1
 export const POISON_K_STEP = 0.25         // 持续毒伤：k 每级 +25%
-export const DEF_CON = 0.8
-export const DEF_WILL = 0.5
+export const DEF_CON = 1.0
+export const DEF_WILL = 1.0
 export const MP_DIVISOR = 25
 
 /** 人物风格三维（风格系数/精通系数的输入维度——毒功不在此列） */
@@ -161,7 +169,7 @@ export const STYLE_KEYS = ['轻灵', '厚重', '巧技'] as const
 /** 技能风格四维（技能 style 表允许的键；毒性走独立毒线，不进风格/精通系数） */
 export const SKILL_STYLE_KEYS = ['轻灵', '厚重', '巧技', '毒性'] as const
 
-/** 准头 = 轻功系数×2 + 灵敏×1（各项下限 0——负值属性不应反向加权） */
+/** 准头 = 轻功系数×1 + 灵敏×1（各项下限 0——负值属性不应反向加权） */
 export function aimValue(qinggong: number, agi: number): number {
   return Math.max(0, qinggong) * AIM_W_QINGGONG + Math.max(0, agi) * AIM_W_AGI
 }
@@ -186,7 +194,8 @@ export function computeHitRate(input: HitRateInput): { value: number; parts: Rec
   // 命中率/闪避率通道以 0 为基准（纯加值/覆盖），不覆盖整条公式
   const hitChannel = applyChannel(0, channelOf(input.channels.source, CH.HIT))
   const dodgeChannel = applyChannel(0, channelOf(input.channels.target, CH.DODGE))
-  const value = base + input.attacker.hitBonus - input.defender.dodgeBonus + hitChannel - dodgeChannel
+  const raw = base + input.attacker.hitBonus - input.defender.dodgeBonus + hitChannel - dodgeChannel
+  const value = Math.min(HIT_RATE_CEIL, Math.max(HIT_RATE_FLOOR, raw))
   return {
     value,
     parts: {
@@ -200,6 +209,7 @@ export function computeHitRate(input: HitRateInput): { value: number; parts: Rec
       守方闪避加成: input.defender.dodgeBonus,
       命中率通道: hitChannel,
       闪避率通道: dodgeChannel,
+      命中率原始: raw,
       命中率: value,
     },
   }
@@ -245,9 +255,63 @@ export function powerCurve(def: any, level: number): number {
   return 0.7 + 0.05 * (Math.max(1, level) - 1)
 }
 
-/** 防御基准值 = 根骨×0.8 + 定力×0.5 */
+/** 防御基准值 D = 根骨×1 + 定力×1 */
 export function defenseBase(con: number, will: number): number {
   return con * DEF_CON + will * DEF_WILL
+}
+
+/** 防御值 D → 减伤率（边际递减）：D/(D+K)，封顶 75%。负值/非数按 0 处理。 */
+export function defenseReduction(defense: number): number {
+  if (!Number.isFinite(defense) || defense <= 0) return 0
+  return Math.min(DEFENSE_DR_CAP, defense / (defense + DEFENSE_K))
+}
+
+/**
+ * 阴阳适性输入（招式侧 + 当前内功侧；缺省/无 = 0）
+ * 招式类型由数值自身决定：阴/阳单边、阴=阳（调和）、双 0（无适性）
+ */
+export interface YinYangInput {
+  skillYin: number
+  skillYang: number
+  internalYin: number
+  internalYang: number
+}
+
+export interface YinYangResult {
+  /** 最终伤害倍率 = 1 + (招式适性 × 内功对应适性 / 100) / 100 */
+  multiplier: number
+  /** 适性增益 G = 招式适性 × 内功对应适性 / 100（百分比数值） */
+  gain: number
+  /** 招式侧取用的适性值 */
+  skillAffinity: number
+  /** 内功侧取用的适性值 */
+  internalAffinity: number
+  type: 'none' | 'yin' | 'yang' | 'harmony'
+}
+
+/** 阴阳适性倍率：1 + 招式适性×内功对应适性/10000；无适性/无内功 = 1.0；负值不截断 */
+export function computeYinYangMultiplier(input: YinYangInput): YinYangResult {
+  const skillYin = Number.isFinite(input.skillYin) ? input.skillYin : 0
+  const skillYang = Number.isFinite(input.skillYang) ? input.skillYang : 0
+  const internalYin = Number.isFinite(input.internalYin) ? input.internalYin : 0
+  const internalYang = Number.isFinite(input.internalYang) ? input.internalYang : 0
+  if (skillYin === 0 && skillYang === 0) {
+    return { multiplier: 1, gain: 0, skillAffinity: 0, internalAffinity: 0, type: 'none' }
+  }
+  let type: YinYangResult['type']
+  let skillAffinity: number
+  if (skillYin === skillYang) {
+    type = 'harmony'; skillAffinity = skillYin
+  } else if (skillYang > skillYin) {
+    type = 'yang'; skillAffinity = skillYang
+  } else {
+    type = 'yin'; skillAffinity = skillYin
+  }
+  const internalAffinity = type === 'yang' ? internalYang
+    : type === 'yin' ? internalYin
+      : Math.max(internalYin, internalYang)
+  const gain = skillAffinity * internalAffinity / 100
+  return { multiplier: 1 + gain / 100, gain, skillAffinity, internalAffinity, type }
 }
 
 // ── 伤害公式 ─────────────────────────────────────────────────────────────
@@ -266,10 +330,12 @@ export interface DamageInput {
   skillStyle?: SkillStyleValues
   /** 人物风格四维（轻/厚/巧；毒功不参与本式） */
   charStyle: CharStyleValues | undefined
-  /** 战斗内实时内力（已扣技能消耗） */
+  /** 当前内力（已扣技能消耗） */
   mp: number
   /** 攻击方通道包 */
   channels: ChannelBag | undefined
+  /** 阴阳适性（招式 × 当前内功；缺省 = 不乘，等价倍率 1.0） */
+  yinYang?: YinYangInput
 }
 
 export interface DamageResult {
@@ -293,7 +359,9 @@ export function computeStandardDamage(input: DamageInput): DamageResult {
   const coeffFactor = 1 + input.categoryCoeff / COEFF_DIVISOR
 
   const subtotal = statTerm + power + input.weaponBase
-  const value = subtotal * coeffFactor * style * mastery + mpTerm + extra
+  const base = subtotal * coeffFactor * style * mastery + mpTerm
+  const yy = input.yinYang ? computeYinYangMultiplier(input.yinYang) : null
+  const value = (yy ? base * yy.multiplier : base) + extra
 
   return {
     value,
@@ -306,6 +374,12 @@ export function computeStandardDamage(input: DamageInput): DamageResult {
       风格系数: style,
       精通系数: mastery,
       内力项: mpTerm,
+      ...(yy ? {
+        招式适性: yy.skillAffinity,
+        内功适性: yy.internalAffinity,
+        适性增益: yy.gain,
+        阴阳适性倍率: yy.multiplier,
+      } : {}),
       其他加成: extra,
       基础伤害: value,
     },

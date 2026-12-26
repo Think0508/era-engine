@@ -2,8 +2,9 @@
 // 2026-08-31 全量重写（grill 合同 v1.0）：战斗孤立场景 + 相位管线 + 效果区 + 反击/递归防护 + 死亡/复活 + 隔离回写
 // 2026-09-11 修订（合同 v1.1）：① 公式中间量通道（formula-channels）——效果/天赋可给公式的某一步加值
 //   ② 补齐 action_pre（行动前相位：禁技/技能加成）③ 修正 attack_pre/attack_launch/damage_output/
-//   damage_on_target/damage_taken 相位的统计被静默丢弃 ④ 命中不再 clamp（>100 必中/<0 必 Miss）
+//   命中率范围由规则集负责（combat-wuxia 夹 5–95）；combat-base 层不做 clamp
 //   ⑤ 效果条目 when_skill 过滤（只在施展该技能时生效）
+//   ⑥ 命中率范围由规则集负责（combat-wuxia 夹 5–95）；combat-base 层不再 clamp
 // 通用战斗机制层：上层战斗规则集插件 extends 本插件，覆盖 initiative/hit_rate/base_damage/crit_rate/
 // crit_mul/float_mul/defense_value 公式钩子 + combatant_init 编译钩子（被动/天赋→效果区）
 //
@@ -422,6 +423,7 @@ async function startCombat(enemies: string[], allies: string[], _sourceId: strin
     order: [],
     orderIndex: 0,
     extraTurns: new Map(),
+    extraTurnCarry: new Map(),
     rng: Math.random,
     pendingJobs: [],
     depthBudget: MAX_JOB_DEPTH,

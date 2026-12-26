@@ -309,15 +309,21 @@ describe('h-exposure 露出系统集成', () => {
 
   describe('卫生检查（has_indoor 覆盖）', () => {
     it('模组无任何 has_indoor 地点 → warning', () => {
-      const mod = modLoader.getMod()!
-      const tavern = mod.locations.get('tavern') as any
+      const tavern = apiSystem.callSync('map', 'getPlace', 'tavern') as any
+      expect((modLoader.getMod() as any).locations).toBeUndefined()
       const saved = tavern.tags
       tavern.tags = saved.filter((t: string) => t !== 'has_indoor')
+      try {
+        errorReporter.clear()
+        checkIndoorTagCoverage()
+        const errs = errorReporter.getErrors()
+        expect(errs.some((e: any) => e.source === 'h-exposure' && e.severity === 'warning' && e.message.includes('has_indoor'))).toBe(true)
+      } finally {
+        tavern.tags = saved
+      }
       errorReporter.clear()
       checkIndoorTagCoverage()
-      const errs = errorReporter.getErrors()
-      expect(errs.some((e: any) => e.source === 'h-exposure' && e.severity === 'warning' && e.message.includes('has_indoor'))).toBe(true)
-      tavern.tags = saved
+      expect(errorReporter.getErrors().some((e: any) => e.source === 'h-exposure' && e.message.includes('has_indoor'))).toBe(false)
     })
   })
 })

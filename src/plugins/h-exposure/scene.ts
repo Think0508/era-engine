@@ -15,7 +15,6 @@ import type { PluginContext } from '../../core/types'
 import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
 import { gameContext } from '../../core/game-context'
-import { modLoader } from '../../core/mod-loader'
 import { apiSystem } from '../../core/api'
 import { errorReporter } from '../../core/error-reporter'
 import { commandRegistry } from '../../core/command-registry'
@@ -54,22 +53,22 @@ function getObservers(charId: string): any[] {
   return getSceneChars(ch.current_location).filter((c: any) => c.id !== charId && c.id !== targetId)
 }
 
-// 注释：地点是否为室内（mod 数据 tag 约定——缺省=室外；门未锁条件已砍，见 ADR-0014）
+// 注释：地点是否为室内（地图目录 place tags——缺省=室外；门未锁条件已砍，见 ADR-0014）
 function isIndoor(locId: string): boolean {
-  const mod = modLoader.getMod()
-  const loc = (mod?.locations as Map<string, any> | undefined)?.get(locId)
-  return loc?.tags?.includes('has_indoor') === true
+  if (!apiSystem.has('map', 'getPlace')) return false
+  const place = apiSystem.callSync('map', 'getPlace', locId) as { tags?: readonly string[] } | null
+  return place?.tags?.includes('has_indoor') === true
 }
 
 // 注释：checkIndoorTagCoverage — 加载期卫生检查
 // 模组没有任何 has_indoor 地点 → 一次性 warning（露出模式 1 不可达——室内外判定缺省=室外，
 // 全部 2 人场景恒为模式 2；tag 是自由约定，漏打不报错，此检查帮作者知晓而非静默）
 export function checkIndoorTagCoverage(): void {
-  const mod = modLoader.getMod()
-  const locations = mod?.locations as Map<string, any> | undefined
-  if (!locations || locations.size === 0) return
+  if (!apiSystem.has('map', 'listPlaces')) return
+  const places = (apiSystem.callSync('map', 'listPlaces') ?? []) as { tags?: readonly string[] }[]
+  if (places.length === 0) return
   let hasIndoor = false
-  for (const loc of locations.values()) {
+  for (const loc of places) {
     if (loc?.tags?.includes('has_indoor')) { hasIndoor = true; break }
   }
   if (!hasIndoor) {

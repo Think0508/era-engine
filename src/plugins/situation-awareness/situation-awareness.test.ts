@@ -4,7 +4,6 @@ import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
 import { setEntityAttr } from '../../core/entity-utils'
 import { errorReporter } from '../../core/error-reporter'
-import { gameContext } from '../../core/game-context'
 import { bootTestPlugins } from '../../utils/test-helpers'
 import { clearEventFacts } from '../event-fact-system/store'
 import { clearPending } from '../interaction-system/state'
@@ -25,7 +24,6 @@ function setup(): void {
     if (entity.sp_flag) entity.sp_flag.offline = false
     setEntityAttr(entity as never, '观察力', 50)
   }
-  gameContext.setLocation(entitySystem.get('location', 'town_square') as never)
 }
 
 function recordGenericEvent(id: string, difficulty = 30): void {

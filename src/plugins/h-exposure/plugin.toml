@@ -6,4 +6,4 @@ description = "4级露出模式/动态切换/持续快感/露出经验/成就（
 
 [data_dependencies]
 provides = ["exposure:ready"]
-depends_on = ["h:ready"]
+depends_on = ["h:ready", "map:loaded"]

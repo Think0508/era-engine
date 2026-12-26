@@ -27,11 +27,13 @@ import {
 import { eventBus } from './event-bus'
 import { entitySystem } from './entity-system'
 import { errorReporter } from './error-reporter'
+import { apiSystem } from './api'
+import { commandRegistry } from './command-registry'
 import { gameContext } from './game-context'
 import { narrativeLog } from './narrative-log'
 import { modLoader } from './mod-loader'
 import { setCurrentMod } from './mod-state'
-import { onLoad as mapOnLoad } from '../plugins/map-system/index'
+import { onLoad as mapOnLoad, onEnable as mapOnEnable } from '../plugins/map-system/index'
 
 // 注释：save-system 测试——Dexie(IndexedDB) 用 fake-indexeddb 提供
 // 双表分离：save_heads（列表只读）+ save_data（读档才读）
@@ -51,13 +53,18 @@ function makeSaveData(overrides: Record<string, any> = {}): any {
 describe('save-system', () => {
   beforeEach(async () => {
     entitySystem.clear()
+    apiSystem.clear()
+    commandRegistry.clear()
+    eventBus.clear()
     gameContext.reset()
     narrativeLog.clear()
     localStorage.clear()
     await __saveDb.saveHeads.clear()
     await __saveDb.saveData.clear()
-    mapOnLoad({} as any)
+    const stubCtx = { api: apiSystem, events: eventBus, commands: commandRegistry } as any
+    mapOnLoad(stubCtx)
     await modLoader.loadMod('test-mod')
+    mapOnEnable(stubCtx)
     gameContext.setPlayer('player')
     // 注释：h-core 插件注册的 noSaveMode（测试环境无插件，手动注册模拟）
     registerNoSaveMode('h_scene')
@@ -74,8 +81,7 @@ describe('save-system', () => {
     expect(player?.name).toBe('玩家')
   })
 
-  // 注释：读档后地点系统恢复（audit-a C2）——restoreFromSave 曾清掉 location 池且不恢复
-  // 当前地点 → 读档后移动静默无操作 / moveTo 抛"当前地点未设置"
+  // 注释：读档后地点实体与当前地点由 map-system restore hook 恢复（syncLocationEntities + recoverSavedPresence）
   it('restoreFromSave 恢复 location 实体与当前地点', async () => {
     const data = makeSaveData({
       characters: [{
@@ -89,7 +95,7 @@ describe('save-system', () => {
     expect(gameContext.getContext().location?.id).toBe('tavern')
   })
 
-  it('restoreFromSave：玩家无 current_location → 用 mod starting_location 兜底', async () => {
+  it('restoreFromSave：玩家无 current_location → map 恢复用 starting_location 落位', async () => {
     const data = makeSaveData({ characters: [{ id: 'player', name: '玩家', base: { hp: 100 } }] })
     await restoreFromSave(data)
     expect(gameContext.getContext().location?.id).toBe('town_square')

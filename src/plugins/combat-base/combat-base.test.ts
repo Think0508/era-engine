@@ -870,7 +870,6 @@ describe('combat-base 属性修正（modify_attribute）', () => {
     // ① 战斗中存档：走 saveGame 同款快照（characters = 角色池整对象深拷贝 → attr_mods 一并入档）。
     //    可达路径不是假设：pagehide 自动存档与崩溃存档在战斗中也会触发，mod 脚本还能直调 saveGame。
     const mod = modLoader.getMod() as any
-    mod.locations = new Map()   // 假 mod 无地点池；restoreFromSave 会遍历它重建地点实体
     const data = {
       modId: mod.id, modVersion: '1.0.0',
       gameTime: { ...gameContext.getContext().time },

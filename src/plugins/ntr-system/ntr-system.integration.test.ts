@@ -165,7 +165,6 @@ describe('ntr-system 领域模型与反应闭环（真实 boot）', () => {
     errorReporter.clear()
     apiSystem.callSync('relationship', 'resetToInitial')
     gameContext.setTime({ year: 1, month: 1, day: 1, hour: 8, minute: 0 })
-    gameContext.setLocation(entitySystem.get('location', 'town_square') as never)
     resetCharacters()
   })
 
@@ -511,7 +510,6 @@ describe('ntr-system 领域模型与反应闭环（真实 boot）', () => {
 
     const charA = entitySystem.get('character', A) as { current_location?: string }
     charA.current_location = 'tavern'
-    gameContext.setLocation(entitySystem.get('location', 'tavern') as never)
     await eventBus.emit('map:arrived', { actorId: 'player', from: 'town_square', to: 'tavern', method: 'travel', reason: 'eta', occurredAt: 0 })
     await new Promise(resolve => setTimeout(resolve, 0))
 

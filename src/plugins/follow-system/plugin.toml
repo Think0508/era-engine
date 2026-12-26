@@ -17,8 +17,8 @@ provides = ["follow:ready"]
 depends_on = ["characters:initialized", "narrative:ready"]
 
 [[events.listen]]
-name = "location:enter"
-description = "玩家移动 → 原地点跟随者瞬移同步（priority -100，先于 dialogue greet）"
+name = "map:arrived"
+description = "角色到达地点 → 原地点跟随者瞬移同步（priority -100，先于 dialogue greet）"
 
 [[events.listen]]
 name = "game:hour_changed"

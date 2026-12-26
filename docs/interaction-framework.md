@@ -63,7 +63,7 @@
 
 ## 时间驱动模拟内核
 
-- 时间源与玩家指令解耦（指令耗时/等待/休息/自动推进）；相位顺序确定性：时间推进 → NPC 日常行为/移动（`npc-ai-system`）→ 到期社交机会/待办意图（`interaction-system` 监听 `game:time_advanced` priority 100 与 `location:enter`）→ 产生新事实/信念 → 后续调度；不重入时间推进。
+- 时间源与玩家指令解耦（指令耗时/等待/休息/自动推进）；相位顺序确定性：时间推进 → NPC 日常行为/移动（`npc-ai-system`）→ 到期社交机会/待办意图（`interaction-system` 监听 `game:time_advanced` priority 100 与 `map:arrived`）→ 产生新事实/信念 → 后续调度；不重入时间推进。
 - 调度队列按 `dueAt + id` 排序；随机选择使用可注入确定性来源；单条异常 `errorReporter` 隔离上报。
 - 存档包含待办/信念/事实/证据/响应状态等 provider；读档后继续运行。
 - LOD：只处理事件相关/有到期机会的角色；远处角色不逐 tick 全细节评价；不可把后台全知日志直接呈现给玩家。
@@ -111,7 +111,7 @@
   - outcome 可感知时对同地点/可见候选调用 `perceiveEvent`，为实际感知者处理结构化 claim/deception 信念并调度后续待办（延迟 = 当前待办延迟 >0 ? 其值 : 30 分钟）。
   - 默认防护常量（`types.ts`）：`MAX_CAUSAL_DEPTH = 3`（事件因果 depth 超过不再排期）、`MAX_CAUSAL_CHAIN = 8`（chain 长度达到不再排期）、`REACTION_COOLDOWN_MINUTES = 10`（同一 root 链内角色在该窗口内有 action 事实则跳过）；同角色同源事件或同 root 链已有待办时去重。
 - **执行器契约**：`InteractionActionExecutor = (context) => { status: 'wait' } | { status: 'cancel' } | { status: 'done', targetIds?, summary?, results?, payload?, narrate?, narrativeParams? }`。`context = { actionId, rule, pending, actorId, targetIds, primaryTargetId, sourceEvent, situation: SituationSnapshot, profile（主体基础画像）, targetProfiles, now, services }`；`services` 提供 `now/getPlayerId/getCharacter/getLocation/charactersAt/playerCanObserve/hasBelief/learnEvent/hasPending/scheduleReaction（经循环防护，可返回 null）`。内置 `wait_for_target`（等待全部目标同地点后完成/无目标取消）与 `share_information`（告知同地点一位不知情 NPC 并排期其反应）。领域插件经 `registerExecutor(id, fn)` 注册（重复 id 报错）。
-- **驱动**：监听 `game:time_advanced`（priority 100）与 `location:enter`；到期处理按 `dueAt + id` 排序；kernel 到期复用同一纯决策（`pending.actionId` 为 null 时采用 `recommended` 的 `{actionId,targetIds}`，否则用既定 actionId/targetIds）；单条异常隔离上报。待办存档 provider `interaction-system` `{ pending: PendingReaction[] }`（`PendingReaction = { id, characterId, sourceEventId, targetIds, situationType, dueAt, reactionDelayMinutes, actionId, rootEventId, causalDepth, createdAt, contextValues? }`）；resettable `plugin:interaction-system`。
+- **驱动**：监听 `game:time_advanced`（priority 100）与 `map:arrived`（忽略 `method === 'cancel'`）；到期处理按 `dueAt + id` 排序；kernel 到期复用同一纯决策（`pending.actionId` 为 null 时采用 `recommended` 的 `{actionId,targetIds}`，否则用既定 actionId/targetIds）；单条异常隔离上报。待办存档 provider `interaction-system` `{ pending: PendingReaction[] }`（`PendingReaction = { id, characterId, sourceEventId, targetIds, situationType, dueAt, reactionDelayMinutes, actionId, rootEventId, causalDepth, createdAt, contextValues? }`）；resettable `plugin:interaction-system`。
 - **真实入口**：
   - `interaction_attempt` 效果委托 `attempt`，支持 `target: "selected"` 把选中角色纳入 `targetIds` 与感知候选、以及结构化 claim/offer/threat/deception 参数；
   - h-core 代表性触摸/亲吻指令（`touch_head/touch_breast/touch_buttocks/kiss`）经 `interaction_attempt` 记录事实/信念/待办/叙事，不直接写目标关系/知识/服从；

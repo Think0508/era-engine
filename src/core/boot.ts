@@ -1,5 +1,5 @@
 // 引擎启动装配的唯一实现：main.ts 与测试基座（src/utils/test-helpers.ts）共用。
-// 顺序：loadMod → 上下文（玩家/地点）→ 插件发现 → onLoad/onEnable → 依赖/绑定校验。
+// 顺序：loadMod → 上下文（玩家）→ 插件发现 → onLoad/onEnable → 依赖/绑定校验。
 import { modLoader } from './mod-loader'
 import { bindingResolver } from './binding-resolver'
 import { conditionRegistry } from './condition-registry'

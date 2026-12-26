@@ -40,8 +40,6 @@ describe('favorite（喜欢的体位/部位）', () => {
     await modLoader.loadMod('test-mod')
     gameContext.setPlayer('player')
     setTestLocation()
-    // 注释：保持玩家不在城镇广场，避免计入同地点人群修正（本测试只验证喜好加成）
-    ;(entitySystem.get('character', 'player') as any).current_location = 'tavern'
 
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
@@ -53,6 +51,8 @@ describe('favorite（喜欢的体位/部位）', () => {
       entitySystem.register('character', id, { id, name: `测试${id}`, base: {} })
       resetCharacterEntity(npc(id), DEFAULT_NPC_BASE)
     }
+    // 注释：场景固定为玩家 + 两个判定目标（3 人）；npc_1 移出避免改变他人存在修正
+    ;(entitySystem.get('character', 'npc_1') as any).current_location = 'elsewhere'
   })
 
   it('默认配置：体位阈值 100 / 部位阈值 1000 / 加成与女体侧', () => {

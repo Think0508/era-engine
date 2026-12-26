@@ -32,6 +32,7 @@ describe('h-group-sex SCENE_* 前提（B7 同地点过滤）', () => {
     const mod = modLoader.getMod()!
     bindingResolver.loadBindings(mod.bindings)
     await bootPlugins()
+    gameContext.setPlayer('player')
   })
 
   // 注释：幂等注册（多个测试共用 setupScene）
@@ -43,9 +44,7 @@ describe('h-group-sex SCENE_* 前提（B7 同地点过滤）', () => {
   }
 
   function setupScene() {
-    // 当前地点 loc_a
-    const locA = entitySystem.get('location', 'town_square') as any
-    gameContext.setLocation(locA)
+    // 当前地点 town_square
     // 先把 test-mod 存量角色全部移到异地（initCharacterLocations 在 boot 时把全员放在 home）
     for (const ch of entitySystem.getAll('character')) {
       if (!['gs_c1', 'gs_c2', 'gs_c3', 'gs_c4'].includes(ch.id)) {

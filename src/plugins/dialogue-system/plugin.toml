@@ -14,5 +14,5 @@ provides = ["dialogue:ready"]
 depends_on = ["characters:initialized"]
 
 [[events.listen]]
-name = "location:enter"
+name = "map:arrived"
 description = "触发 enter/greet 口上"

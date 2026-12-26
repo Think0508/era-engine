@@ -20,6 +20,7 @@ import { eventBus } from './event-bus'
 import { getCurrentMod, setCurrentMod } from './mod-state'
 import { runDefinitionLoaders, clearDefinitionData, hasDefinitionLoaders, runPostDefinitionValidators, getDefinition } from './definition-registry'
 import { SELF_LOADED_DATA_DIRS } from './data-paths'
+import { runWorldResetHooks } from './world-hooks'
 import type { EntityData, LoadedMod, RawTomlMap } from './mod-types'
 import type { ModSource } from './mod-source'
 
@@ -219,7 +220,7 @@ export class ModLoader {
   private registerEntities(mod: LoadedMod): void {
     // 注释：⚠️ 2026-08-14 第四轮审查——深拷贝注册：entitySystem 持有运行时可变实体，
     // 直接存 mod.entities 的引用会让运行时修改（移动/物品/状态）污染静态初始数据——
-    // "退出到标题→新游戏"需干净的初始世界，污染后无法重建。mod.entities/locations
+    // "退出到标题→新游戏"需干净的初始世界，污染后无法重建。mod.entities
     // 保持纯净模板（读档恢复/新游戏重置的数据源）
     const characters = mod.entities.get('character')
     if (!characters) return
@@ -228,32 +229,24 @@ export class ModLoader {
     }
   }
 
-  private syncLocationEntities(mod: LoadedMod): void {
-    for (const [id, data] of mod.locations) {
-      if (entitySystem.get('location', id)) entitySystem.unregister('location', id)
-      entitySystem.register('location', id, JSON.parse(JSON.stringify(data)))
-    }
-  }
-
   // 注释：重建世界实体（新游戏/退出到标题后的干净世界）——entitySystem.clear +
   // 从 mod 初始数据深拷贝注册。不重新解析 TOML（插件默认层 + mod 定义全量解析代价不可接受；
   // 且插件自加载的大块数据本不在 rawTomlMap，见 SELF_LOADED_DATA_DIRS——重建世界
-  // 无需重载静态数据）。mod.entities 因深拷贝注册保持纯净，可直接作重建来源）
+  // 无需重载静态数据）。mod.entities 因深拷贝注册保持纯净，可直接作重建来源。
   resetWorld(): void {
     const mod = getCurrentMod()
-    const catalogIds = new Set(mod?.locations.keys() ?? [])
-    const extras: { id: string; data: EntityData }[] = []
+    // 注释：保留外部测试预注册的地点实体（非目录地点）；目录投影由 world reset hooks 覆盖
+    const locationExtras: { id: string; data: EntityData }[] = []
     for (const id of entitySystem.getAllIds('location')) {
-      if (catalogIds.has(id)) continue
       const data = entitySystem.get('location', id)
-      if (data) extras.push({ id, data: JSON.parse(JSON.stringify(data)) })
+      if (data) locationExtras.push({ id, data: JSON.parse(JSON.stringify(data)) })
     }
     entitySystem.clear()
     if (mod) this.registerEntities(mod)
-    for (const extra of extras) {
+    for (const extra of locationExtras) {
       entitySystem.register('location', extra.id, extra.data)
     }
-    if (mod) this.syncLocationEntities(mod)
+    runWorldResetHooks()
   }
 
   getMod(): LoadedMod | null {
@@ -266,7 +259,6 @@ export class ModLoader {
     if (!mod || !this.rawTomlMap) return
     runDefinitionLoaders(this.rawTomlMap, mod, this.loadedModName)
     runPostDefinitionValidators(mod, this.loadedModName)
-    this.syncLocationEntities(mod)
   }
 }
 

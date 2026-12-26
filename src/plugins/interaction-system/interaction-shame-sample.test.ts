@@ -63,7 +63,6 @@ describe('交互模型 v3 羞耻样例（真实 boot 集成）', () => {
     clearPropositions()
     clearPending()
     gameContext.setTime({ year: 1, month: 1, day: 1, hour: 8, minute: 0 })
-    gameContext.setLocation(entitySystem.get('location', 'town_square') as never)
     const player = entitySystem.get('character', PLAYER) as any
     player.current_location = 'town_square'
     pinGirl(20)

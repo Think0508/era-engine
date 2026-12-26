@@ -8,7 +8,7 @@ import { parseModData } from './mod-parse'
 import { errorReporter } from './error-reporter'
 import { getDefinition, putDefinition, runDefinitionLoaders } from './definition-registry'
 import { loadMapWorld } from '../plugins/map-system/load'
-import { projectLegacyLocations } from '../plugins/map-system/projection'
+import { syncLocationEntities } from '../plugins/map-system/projection'
 import { validateMapPlaceReferences } from '../plugins/map-system/validate'
 import { onLoad as npcAiOnLoad } from '../plugins/npc-ai-system/index'
 
@@ -64,7 +64,7 @@ describe('validate——全 mod 数据文件离线校验（npm run validate）',
       const entertainmentTypes = getDefinition<Record<string, unknown>>('ai_entertainment_type')
       const map = loadMapWorld(rawMap, mod, modName)
       putDefinition('map_world', map)
-      projectLegacyLocations(mod, map)
+      syncLocationEntities(map.catalog)
       if (map.catalog.placeMap.size > 0) {
         expect(Object.keys(workTypes ?? {}).length).toBeGreaterThan(0)
         expect(Object.keys(entertainmentTypes ?? {}).length).toBeGreaterThan(0)

@@ -250,7 +250,7 @@ objective.type 可选值：
 
 | type | 监听什么 | 匹配方式 | 示例 |
 |------|---------|---------|------|
-| `reach_location` | `location:enter` | `target == 到达的地点ID` | `{ type = "reach_location", target = "华山_正殿" }` |
+| `reach_location` | `map:arrived` | 玩家 `method` 为 `travel`/`teleport` 且 `payload.to == 到达的地点ID`（非时停） | `{ type = "reach_location", target = "华山_正殿" }` |
 | `kill_count` | `combat:end` | 匹配敌人类型（TODO 计数） | `{ type = "kill_count", target = "山贼", count = 5 }` |
 | `collect_items` | `item:added` | 匹配物品 ID（TODO 计数） | `{ type = "collect_items", item = "草药", count = 3 }` |
 | `talk_to` | `dialogue:end` | `character == 对话的角色` | `{ type = "talk_to", character = "岳不群" }` |
@@ -403,7 +403,7 @@ effects = [{ type = "..." }]       # 没有 next → 完成
 
 ### 1. `condition` 自动触发
 
-在 `location:enter` / `dialogue:end` / `combat:end` 等标准事件后（quest-system 监听并调用 `checkAutoStart`），引擎检查所有 scene 的 `condition`。满足条件且未开始未完成的 scene 自动开始。
+在 `map:arrived` / `dialogue:end` / `combat:end` 等标准事件后（quest-system 监听并调用 `checkAutoStart`），引擎检查所有 scene 的 `condition`。满足条件且未开始未完成的 scene 自动开始。
 
 ```toml
 # events/first_meeting.toml
@@ -614,7 +614,7 @@ effects = [
    玩家继续在酒馆喝酒（场景开始不打断当前操作）
      ↓
 3. 玩家移动到后山
-   location:enter 触发 → objective: reach_location 匹配
+   map:arrived 触发 → objective: reach_location 匹配
      ↓
 4. 面板更新：📍 收集草药 → 采集 5 株
    玩家正常探索，走到草药旁采集
@@ -689,7 +689,7 @@ choices = [
 ```
 玩家走进华山正殿
   ↓
-location:enter → quest.checkAutoStart() → condition 满足
+map:arrived → quest.checkAutoStart() → condition 满足
   ↓
 quest-system.startScene("learn_sword")
   ↓

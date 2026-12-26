@@ -8,14 +8,14 @@ import { entitySystem } from '../../core/entity-system'
 import type { CompiledMap } from './model'
 
 describe('map runtime integration', () => {
-  it('test-mod 迁移后只有一个目录/图，区域解析与旧 API 共用同一图', async () => {
+  it('test-mod 目录/图是唯一来源，查询/规划只走新契约', async () => {
     await bootTestPlugins('test-mod')
     const world = getDefinition<CompiledMap>('map_world')!
     expect(world.catalog.placeMap.size).toBe(6)
     expect(world.catalog.getRegion('town_area')?.defaultEntry).toBe('town_square')
     expect(world.catalog.resolvePlace('town_area')?.id).toBe('town_square')
-    expect(modLoader.getMod()!.locations).toBe(world.catalog.placeMap)
-    expect(entitySystem.get('location', 'town_square')).not.toBeNull()
+    expect((modLoader.getMod() as any).locations).toBeUndefined()
+    expect(entitySystem.get('location', 'town_square')?.name).toBe(world.catalog.getPlace('town_square')?.name)
 
     const atMinutes = gameTimeToTotalMinutes(gameContext.getContext().time)
     const plan = await apiSystem.call('map', 'planRoute', {
@@ -38,12 +38,25 @@ describe('map runtime integration', () => {
       legs: [{ edgeId: 'town_square_tavern:forward', from: 'town_square', to: 'tavern', timeCost: 5 }],
       totalMinutes: 5,
     })
-    const reachable = await apiSystem.call('map', 'getReachable', 'town_square')
-    expect(reachable).toEqual(expect.arrayContaining([
-      expect.objectContaining({ target: 'tavern', name: '酒馆', time_cost: 5 }),
-      expect.objectContaining({ target: 'detention_corridor', name: '关押区走廊', time_cost: 30 }),
+    const edges = await apiSystem.call('map', 'listEdgesFrom', 'town_square')
+    expect(edges).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'town_square_tavern:forward', to: 'tavern', timeCost: 5 }),
+      expect.objectContaining({ id: 'town_square_detention:forward', to: 'detention_corridor', timeCost: 30 }),
     ]))
-    const path = await apiSystem.call('map', 'findPath', 'town_square', 'prison_cell_1')
-    expect(path).toEqual({ path: ['town_square', 'detention_corridor', 'prison_cell_1'], total_minutes: 35 })
+    const planToCell = await apiSystem.call('map', 'planRoute', {
+      actorId: 'player',
+      from: 'town_square',
+      target: 'prison_cell_1',
+      atMinutes,
+    })
+    expect(planToCell).toMatchObject({
+      ok: true,
+      destination: 'prison_cell_1',
+      legs: [
+        { edgeId: 'town_square_detention:forward', from: 'town_square', to: 'detention_corridor', timeCost: 30 },
+        { edgeId: 'detention_prison_cell_1:forward', from: 'detention_corridor', to: 'prison_cell_1', timeCost: 5 },
+      ],
+      totalMinutes: 35,
+    })
   })
 })

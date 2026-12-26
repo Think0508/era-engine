@@ -63,10 +63,6 @@ function defaultDefinitions(): InteractionDefinitions {
   }, 'test-mod')
 }
 
-function sceneLocation(id: string): any {
-  return entitySystem.get('location', id)
-}
-
 function pinChar(id: string, location: string, traits: Record<string, number> = {}): void {
   const char = entitySystem.get('character', id) as any
   if (!char) throw new Error(`测试角色不存在：${id}`)
@@ -97,7 +93,6 @@ function resetScene(): void {
   narrativeLog.clear()
   errorReporter.clear()
   gameContext.setTime({ year: 1, month: 1, day: 1, hour: 8, minute: 0 })
-  gameContext.setLocation(sceneLocation('town_square'))
   const player = entitySystem.get('character', PLAYER) as any
   player.current_location = 'town_square'
   pinOtherNpcs()

@@ -191,15 +191,28 @@ const level = abilities.getLevel(charId, '华山剑法')   // 参数/返回都�
 #### map — 地图与导航服务
 
 ```typescript
-// 新 API（当前权威查询/规划接口；同步返回，经 ctx.api.call 包装为 Promise）
-ctx.api.call('map', 'planRoute', query)          // → RoutePlan（确定性 Dijkstra 路线规划/失败原因）
-ctx.api.call('map', 'getPlace', id)              // → PlaceDef | null（place 详情）
-ctx.api.call('map', 'getRegion', id)             // → RegionDef | null（region 详情）
-ctx.api.call('map', 'getNode', id)               // → MapNodeDef | null（place 或 region）
-ctx.api.call('map', 'getNodeChildren', id)       // → MapNodeDef[]（按 ID 排序的直接子节点）
-ctx.api.call('map', 'getNodeAncestors', id)      // → MapNodeDef[]（parent 链祖先，由近到远，防环）
-ctx.api.call('map', 'resolvePlace', targetId)    // → PlaceDef | null（place 直接返回；region 解析 default_entry）
-ctx.api.call('map', 'listEdgesFrom', placeId)    // → readonly EdgeDef[]（按 edge ID 排序的出边）
+// 查询/规划（同步返回，经 ctx.api.call 包装为 Promise；同步消费用 callSync）
+ctx.api.call('map', 'planRoute', query)             // → RoutePlan（确定性 Dijkstra 路线规划/失败原因）
+ctx.api.call('map', 'getPlace', id)                 // → PlaceDef | null（place 详情）
+ctx.api.call('map', 'getRegion', id)                // → RegionDef | null（region 详情）
+ctx.api.call('map', 'getNode', id)                  // → MapNodeDef | null（place 或 region）
+ctx.api.call('map', 'getNodeChildren', id)          // → MapNodeDef[]（按 ID 排序的直接子节点）
+ctx.api.call('map', 'getNodeAncestors', id)         // → MapNodeDef[]（parent 链祖先，由近到远，防环）
+ctx.api.call('map', 'resolvePlace', targetId)       // → PlaceDef | null（place 直接返回；region 解析 default_entry）
+ctx.api.call('map', 'listEdgesFrom', placeId)       // → readonly EdgeDef[]（按 edge ID 排序的出边）
+ctx.api.call('map', 'listPlaces', { tag? })         // → readonly PlaceDef[]（按 id 排序的 place 快照）
+ctx.api.call('map', 'getLayoutForPlace', placeId)   // → MapLayoutView | null（只读视觉布局，不参与寻路）
+
+// 抽象旅行与显式移动（写入方法为 Promise；状态提交后经 outbox 依次派发 character:changed → map:*）
+await ctx.api.call('map', 'movePlayer', { target, reason? })          // 玩家相邻移动（EXECUTING/时停/旅行收口）
+await ctx.api.call('map', 'startTravel', { actorId, target, atMinutes, reason }) // → StartTravelResult
+await ctx.api.call('map', 'teleport', { actorId, target, atMinutes, reason })    // 仅合法 place，非空 reason
+await ctx.api.call('map', 'cancelTravel', { actorId, atMinutes, reason })        // → CancelTravelResult
+await ctx.api.call('map', 'settleTravel', atMinutes?)                 // 幂等结算到期旅行
+ctx.api.call('map', 'getTravel', actorId)             // → TravelState | null
+ctx.api.call('map', 'getPresence', actorId)           // → MapPresence（offline/traveling/present/unplaced）
+ctx.api.call('map', 'placeActor', { actorId, target, reason }) // 非旅行直接放置（初始化/生成/恢复）
+ctx.api.call('map', 'leaveWorld', { actorId, reason })         // 清空位置与旅行（离开世界）
 ```
 
 - `RouteQuery = { actorId, from, target, atMinutes }`；`atMinutes` 为查询时刻的累计分钟（≥ 0 整数）。
@@ -210,7 +223,9 @@ ctx.api.call('map', 'listEdgesFrom', placeId)    // → readonly EdgeDef[]（按
 - 导航条件是纯查询，按旅行者求值：`traveler.*`（查询路线的角色）、`origin.*` / `destination.*`（当前边起点/终点 place：`id` / `name` / `type` / `parent` / `tags.{tag}`）、`game.time.*` 五字段（`minute` / `hour` / `day` / `month` / `year`）、显式 `player.*` 始终只表示玩家；不允许 `location.*`。经过一条边同时检查边 `condition` 与目标地点 `access_condition`。
 - 通用根域扩展：`GameContext.scopes` 可注入命名根域快照（条件内 `<scope>.<field>`）；**内置根优先于同名 scope**（如 `player` / `location` / `game` 不会被 scope 覆盖）。求值时 `scopes` 的键自动作为额外根域；静态校验用 `inspectCondition(expr, { scopes })` 声明额外根域名，具体字段再经 `conditionRegistry.validateField` 校验。内置 `game.time.*` 提供上述五字段（`minute` / `hour` / `day` / `month` / `year`）。
 - 条件在编译期由 `validateNavigationCondition` 校验语法/字段；未注册前提在 `game:plugins_loaded` 时统一报错。
-- 旧 API 仅保留在 `src/plugins/map-system/legacy-api.ts` 作为**临时门面，下一子计划迁移消费者后移除**（委托新目录/规划器，不保留永久兼容层）：`getCurrentLocation` / `getReachable` / `findPath` / `getChildren` / `getAncestors` / `getLocation` / `hasTag` / `getMapLayout` / `moveTo`。其中 `getReachable` 只按显式边返回 `{ target, name, time_cost, via: 'graph' }`（不再沿 `parent` 自动到达）；`moveTo` 经 `planRoute` 要求单段直达并保留 `h-time-stop.moveStart` 集成。旧 API 的条件始终以**当前玩家**作为 `traveler`/`actorId` 求值（`getReachable` 不因传入 `locationId` 切换为地点占用者/NPC 视角；无玩家时 `traveler` 为 `null`）。
+- 位置写入归 `map-system`：`character.current_location` / `character.travel` 只能由 `map` API 改变（`startTravel` / `teleport` / `cancelTravel` / `placeActor` / `leaveWorld` / `movePlayer`），禁止其他插件直接赋值；`gameContext.location` 只是派生只读视图（离线/旅行/非法地点为 `null`）。
+- 统一移动事件只有 `map:departed` 与 `map:arrived`，载荷 `{ actorId, from, to, method, reason, route?, occurredAt }`，`method = 'travel' | 'teleport' | 'cancel'`。`map:departed` 只在进入抽象旅行时发出；`map:arrived` 在旅行完成（`reason: 'eta'`）、取消返回起点（保留原因）与传送完成时发出。事件顺序固定为状态提交 → `character:changed` → `map:*`。消费者必须按 `actorId` / `method` / 时停状态显式过滤（各插件过滤表见 `docs/map-system.md` §7.5）。旧的地点进入/离开与 NPC 到达事件已删除，不得再声明监听。
+- `TravelState = { id, origin, destination, route: edgeId[], startedAt, arriveAt }`；旅行中 `current_location === null`，到达前不占地点。`teleport` 只接受合法 place 且必须传非空 `reason`；`settleTravel` 由 `game:hour_changed` / `game:time_advanced`（priority `-1000`）驱动且幂等。读档恢复与旧档 `move_path` 安全取消规则见 `docs/map-system.md` §7.6 与 ADR-0051。
 - 地图数据格式、字段表与校验见 `docs/map-system.md`；移动默认耗时在 `definitions/move.toml` 的 `[move] edge_default_time_cost` 配置（默认 10，仅此字段）。
 
 #### npc-ai — NPC 行为系统（2026-08-10）
@@ -226,7 +241,7 @@ ctx.api.call('npc-ai', 'registerPreCheck', id, handler)                // → vo
 
 - 行为处理器签名：`(ctx: { charId, char, spec, params, start_time, now }) => BehaviorBlock | Promise<BehaviorBlock>`——`spec` 是 ai-behaviors.toml 规格（含 duration/on_complete_effects/narrative），处理器负责状态依赖计算（时长/目标/路径）
 - 前置门控签名：`(charId, char, now) => { handled: boolean }`——`handled=true` 表示接管决策（须已设行为块）
-- 事件：`npc:behavior_started` `{character, behavior_id, type, duration, target?}`、`npc:arrived` `{character, from, to}`（移动完成到达）
+- 事件：`npc:behavior_started` `{character, behavior_id, type, duration, target?}`；NPC 到达统一由 `map:arrived` 广播（`actorId = NPC id`、`method: 'travel'`、`reason: 'eta'`），不再有 NPC 专属到达事件
 - 条件字段：`character.{id}.state`（行为类型）、`character.{id}.current_behavior`（行为规格 ID）、`character.{id}.current_location`（NPC 当前位置）——口上/任务/目标条件可直接用（如 `character.令狐冲.state == 'sleep'`、AI 目标条件 `selected.current_location == 'X'`）
 - AI 前提 handler ctx 约定：`{ sourceId: 被决策的 NPC id }`，返回数值即权重（0 = 淘汰）
 - 完整说明见 `docs/npc-ai-system.md`
@@ -462,7 +477,7 @@ ctx.api.call('interaction', 'registerExecutor', id, executor) // → void
   - 三层校验：loader（`interaction.toml:` 前缀）→ post-definition（dim/trait/新 situation 字段/source）→ `game:plugins_loaded` 运行期引用（executor/narrative 事件/provider 字段/范围；经 `errorReporter`）。
   - 默认数据：`interaction-system` default(confront/gossip)+offer(`offer_accept/offer_decline/offer_negotiate`)；`ntr-system` `ntr_*`（stakeholder/bonded/third 角色门控）；`h-exposure` `exposure_*`；`evidence-system` `threat_*/leverage_*/deception_*`；`data/samples/shame.toml` 为保留的 v3 样例。
 - **执行器契约**：`context = { actionId, rule, pending, actorId, targetIds, primaryTargetId, sourceEvent, situation, profile, targetProfiles, now, services }`；返回 `{status:'wait'}` / `{status:'cancel'}` / `{status:'done', targetIds?, summary?, results?, payload?, narrate?, narrativeParams?}`；内置 `wait_for_target`（等待全部目标同地点）/ `share_information`（告知并排期）；`ntr-system` 注册领域执行器 `ntr_complete`（立即完成自我行动）/ `ntr_disclose`（定向告知 `targetIds` 并排期反应）；自定义执行器经 `registerExecutor` 注册。
-- **待办与驱动**：`PendingReaction = { id, characterId, sourceEventId, targetIds, situationType, dueAt, reactionDelayMinutes, actionId, rootEventId, causalDepth, createdAt, contextValues? }`；监听 `game:time_advanced`（priority 100）与 `location:enter`，按 `dueAt+id` 排序处理；单条异常上报隔离；存档 provider `interaction-system` `{ pending }`；resettable `plugin:interaction-system`。
+- **待办与驱动**：`PendingReaction = { id, characterId, sourceEventId, targetIds, situationType, dueAt, reactionDelayMinutes, actionId, rootEventId, causalDepth, createdAt, contextValues? }`；监听 `game:time_advanced`（priority 100）与 `map:arrived`（忽略 `method === 'cancel'`），按 `dueAt+id` 排序处理；单条异常上报隔离；存档 provider `interaction-system` `{ pending }`；resettable `plugin:interaction-system`。
 - 依赖：`event-fact-system ^2` / `observation-system ^2` / `proposition-system ^2` / `evaluation-system ^4` / `trait-system ^1`；`narrative` 与 `talents` 为软依赖。完整架构与 trace 说明见 `docs/interaction-framework.md` 与 ADR-0040/0041/0042。
 
 #### situation-awareness — 通用情境感知编排（situation-awareness 1.0）
@@ -477,7 +492,7 @@ ctx.api.call('situation-awareness', 'runKnowledgeDisplayPass')                 /
 - 通用自动感知/知识传播编排层（不依赖 H/NTR）：
   - `registerActivitySource({ id, listActiveAtLocation(locationId) => [{ eventId, locationId }] })`：领域活动源只读查询，不复制领域状态；
   - `observeEventAtLocation`：让同地点非参与者/非排除/非离线角色经 `interaction.ingest` 观察事件（`observation.perceiveEvent` 观察力 vs 难度）；`observeActivityForObserver` 指定单个观察者；
-  - 自动监听：`location:enter`（priority 200，玩家进入者）与 `npc:arrived` 查询活动源并观察进行中活动；`game:time_advanced`（priority 200）和进入地点时运行 `runKnowledgeDisplayPass`；
+  - 自动监听：`map:arrived`（priority 200，过滤 `method` 为 `travel`/`teleport`）查询活动源并观察进行中活动；`game:time_advanced`（priority 200）和到达地点时运行 `runKnowledgeDisplayPass`；
   - 知识显示/泄漏：对 `event:<id>` 已知情者 A，同地点观察者经 `observation.perceiveCue` 察觉其神态；难度 `clamp(30,95,70+round((self_control-50)*0.5))`；元命题 id `knowledge:<A>:event:<id>`（`proposition-system/meta.ts`：category `meta.knowledge`、truth `true`、显式二层）。
 - 公开行动揭示知识归 `interaction`：`outcome.reveals = { source_event = true }`（TOML 内 `reveals = { source_event = true }`）→ 观察者感知行动事实后自动得到“行动者知道源事件”的元知识（`believe/inference`）。
 - H 领域适配器 `h-scene-source`：`h:start` 写带顶层 `locationId` 的 `h_scene`（difficulty 非隐藏 30/隐奸 80；target intent 由 `sp_flag.unconscious_h/sleeping` 推断）并调用 `observeEventAtLocation`；注册活动源（参与者仍 `h_state.is_h`）。NTR 不监听 H/时间/地点事件。
@@ -516,7 +531,7 @@ ctx.api.call('ntr', 'react', input)            // → NtrReactionResult
 - 上下文 provider `ntr`（数值结构字段，不暴露 bss/绿帽标签）：`role.stakeholder/bonded/third`、`involvement.realized/attempt/actorCount`、`knowledge.level`、`event.voluntary`、`subject.violation/permitted`、`pair.bonded/third/partner/involved`、`pair.agreement.exclusive/open/permission`、`pair.violation/permitted`、`pair.perceivedClaim`、`pair.voluntary`（详见 `docs/ntr-system.md`）。
 - 域默认规则包 `data/default/interaction.toml`（schema v3）按 `ntr.role.*`/`ntr.pair.*` 门控：stakeholder 行动（`ntr_confront/ntr_confide/ntr_hide_deny/ntr_observe_probe/ntr_tease/ntr_arrange_encourage/ntr_leave`）、bonded 行动（`ntr_confess/ntr_report/ntr_continue/ntr_end`）、third 行动（`ntr_pursue/ntr_report/ntr_withdraw`）；领域执行器 `ntr_complete`（即时完成自我行动）与 `ntr_disclose`（定向告知 `targetIds` 并排期反应）。口上见 `data/default/narrative/blocks/ntr-reactions.toml`。
 - `data/default/ntr.toml`（mod 可覆盖 `definitions/ntr.toml`）：`schema_version = 1`；`[involvement] realized_facets / attempt_facets / roles`。
-- 内容接入：自动发现/进入地点观察/二阶知情/公开行动揭示已属通用层（`situation-awareness` + `h-scene-source` + `interaction.outcome.reveals`，见 ADR-0047）；`ntr-system` 不再监听 `h:start/location:enter/npc:arrived/game:time_advanced`。NTR 保留：参与者过滤（忽略 `witness/present/observer/audience`）、NTR 规则公开行动声明 `outcome.reveals.source_event`、手动内容指令 `data/default/instructions/ntr-actions.toml` 的 `ntr_flirt / ntr_investigate / ntr_collect_evidence / ntr_threaten / ntr_disclose`（效果与叙事见 `docs/ntr-system.md`）。现状与分组见 `docs/ntr-content-plan.md`。
+- 内容接入：自动发现/到达地点观察/二阶知情/公开行动揭示已属通用层（`situation-awareness` + `h-scene-source` + `interaction.outcome.reveals`，见 ADR-0047）；`ntr-system` 不再监听 `h:start/map:arrived/game:time_advanced`。NTR 保留：参与者过滤（忽略 `witness/present/observer/audience`）、NTR 规则公开行动声明 `outcome.reveals.source_event`、手动内容指令 `data/default/instructions/ntr-actions.toml` 的 `ntr_flirt / ntr_investigate / ntr_collect_evidence / ntr_threaten / ntr_disclose`（效果与叙事见 `docs/ntr-system.md`）。现状与分组见 `docs/ntr-content-plan.md`。
 - 依赖 `intimacy-situation / proposition-system / stake-system / relationship-system / event-fact-system / observation-system / response-system / interaction-system / evidence-system`；无状态、无存档 provider。作者提示词见 `docs/ntr-authoring.md`，完整契约见 `docs/ntr-system.md`。
 
 #### body-shape — 身体特征（2026-11）
@@ -1168,12 +1183,13 @@ ctx.api.call('h-time-stop', 'setAutoMove', on)                 // → void（设
 自动时停移动开关（`getAutoMove`/`setAutoMove`）为 UI 偏好，不随存档。
 旧 `getTSP/getTSPMax/getXP`（TSP/tsp_max 属性）已删除。
 
-移动集成（2026-08-15，Task 3）：`moveStart` 由 map-system 的 `moveTo` 在可达性校验后调用——
-时停中返回 `{mode:'teleport', cost}`（扣 `cost` 精力，归零自动解除），map-system 以零耗时
-`gameContext.moveTo(id, 0)` 瞬移；未时停但 `setAutoMove(true)` 且前置满足（精力>0、
-TIRED_LE_84、NOT_H）→ 自动 时停on→瞬移→时停off 完整循环（完全静默，无叙事输出）；
-前置不满足或开关关 → `{mode:'normal', cost:0}`，走普通移动。时停中玩家移动时，
-搬运目标（`time_stop_carry` 设的 `carryTargetId`）`current_location` 跟随同步。
+移动集成：`map.movePlayer` 在可达性校验后调用 `h-time-stop.moveStart`——时停中返回
+`{mode:'teleport', cost}`（扣 `cost` 精力，归零自动解除），map-system 以零耗时
+`map.teleport(reason:'time_stop')` 瞬移（`execution_end.timeCost = 0`）；未时停但 `setAutoMove(true)` 且前置满足
+（精力>0、TIRED_LE_84、NOT_H）→ 自动 时停on→瞬移→时停off 完整循环（完全静默，无叙事输出）；
+前置不满足或开关关 → `{mode:'normal', cost:0}`，走普通相邻旅行（`startTravel` 推进耗时并 `settleTravel`）。
+时停中玩家 `map:arrived` 到达时，搬运目标（`time_stop_carry` 的 `carryTargetId`）经
+`map.teleport(reason:'time_stop_carry')` 跟随同步。
 
 ### 辅助系统
 
@@ -1224,8 +1240,8 @@ ctx.api.call('engine', 'premises.getRegisteredIds')            // → string[]
 
 | 事件 | 发出者 | 参数 | 说明 |
 |------|--------|------|------|
-| location:enter | game-context | `{ to, from }` | 玩家进入地点 |
-| location:leave | game-context | `{ from }` | 玩家离开地点 |
+| map:departed | map-system | `{ actorId, from, to, method, reason, route?, occurredAt }` | 进入抽象旅行（`method: 'travel'`，带固化 edgeId 路线） |
+| map:arrived | map-system | `{ actorId, from, to, method, reason, route?, occurredAt }` | 旅行到达（`reason: 'eta'`）/ 取消返回（`method: 'cancel'`）/ 传送完成（`method: 'teleport'`）；消费者按 actor/method/时停过滤 |
 | game:hour_changed | game-context | `{ hour, minute }` | 每小时 |
 | game:new_day | game-context | `{ day, reason }` | 每天开始时 |
 | game:night_start | game-context | `{ hour }` | 夜晚开始（默认 22:00） |
@@ -1249,7 +1265,7 @@ ctx.api.call('engine', 'premises.getRegisteredIds')            // → string[]
 | item:used | inventory-system | `{ character, itemId, targetId? }` | 物品使用 |
 | narrative:written | narrative-log | `{ text, type, source }` | 日志条目写入（未登记类型） |
 
-你的插件自定义事件必须加插件名前缀（`myplugin:xxx`），防止冲突。标准事件不加前缀。
+你的插件自定义事件必须加插件名前缀（`myplugin:xxx`），防止冲突。标准事件不加前缀。位置变化只消费 `map:departed` / `map:arrived`，不要直接写 `character.current_location` / `character.travel`；事件处理器内再次调用 `map` 写入 API 时只提交状态并排队新事件，不会递归重入。
 
 ## 指令的 effects vs handler
 

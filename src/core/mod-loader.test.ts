@@ -14,11 +14,12 @@ import { gameContext, gameTimeToTotalMinutes } from './game-context'
 import { conditionRegistry } from './condition-registry'
 import { errorReporter } from './error-reporter'
 import { checkUpgrade } from '../plugins/ability-progression/index'
-import { putDefinition } from './definition-registry'
+import { putDefinition, getDefinition } from './definition-registry'
 import { loadAbilities, loadTalents } from '../plugins/ability-progression/load'
 import { loadQuestDefinitions } from '../plugins/quest-system/quest-load'
 import { onAbilityDefinitionsLoaded, onTalentDefinitionsLoaded } from '../plugins/ability-progression/validate'
 import { onLoad as mapOnLoad } from '../plugins/map-system/index'
+import type { CompiledMap } from '../plugins/map-system/model'
 
 const rawTomlMap = import.meta.glob('/mods/test-mod/**/*.toml', {
   import: 'default',
@@ -199,7 +200,7 @@ describe('parseModData', () => {
     expect(result.attributes).toEqual({})
     expect(result.bindings).toEqual({})
     expect(result.theme).toEqual({})
-    expect(result.locations.size).toBe(0)
+    expect('locations' in result).toBe(false)
     expect(result.entities.get('character')!.size).toBe(0)
   })
 
@@ -366,7 +367,8 @@ describe('mod-loader integration', () => {
       expect(migration).toHaveLength(1)
       expect(migration[0].message).toContain('maps/layout')
       expect(migration[0].suggestion).toContain('maps/layout/*.toml')
-      expect(loader.getMod()!.locations.size).toBe(6)
+      expect((loader.getMod() as any).locations).toBeUndefined()
+      expect(getDefinition<CompiledMap>('map_world')!.catalog.placeMap.size).toBe(6)
     } finally {
       if (hadKey) legacyLayoutModules[key] = original
       else delete legacyLayoutModules[key]

@@ -1,5 +1,5 @@
 // 模组数据 schema 类型定义（2026-08-15 E1 拆分——mod-loader 类型段独立）
-import type { EntityData, LocationData, MigrationStep } from './types'
+import type { EntityData, MigrationStep } from './types'
 import type { Effect } from './effect-type-registry'
 import type { StyledTalkDisplay } from './talk-display'
 // 转导出（mod-parse/mod-validate/外部消费者统一从本文件或 mod-loader 导入）
@@ -294,8 +294,6 @@ export interface LoadedMod {
   // mod 按 key 覆盖（如"存档"→"神经连接柜"）。core 不认具体世界观词
   uiTexts: Record<string, string>
   entities: Map<string, Map<string, EntityData>>
-  /** 过渡只读投影：与 CompiledMap.catalog.placeMap 为同一 Map；下一子计划移除 */
-  locations: ReadonlyMap<string, LocationData>
   bindings: Record<string, Record<string, string>>
   theme: Record<string, Record<string, string>>
   attributes: Record<string, AttributeDefinition>

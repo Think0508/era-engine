@@ -1,10 +1,11 @@
 // move.toml 与 map_world 加载（owner: map-system）的单元测试。
 import { afterEach, describe, expect, it } from 'vitest'
 import { clearDefinitionData } from '../../core/definition-registry'
+import { entitySystem } from '../../core/entity-system'
 import { errorReporter } from '../../core/error-reporter'
 import { createEmptyMod } from '../../core/mod-parse/meta'
 import { getMapWorld, getMoveConfig, loadMapWorld, loadMoveConfig } from './load'
-import { projectLegacyLocations } from './projection'
+import { syncLocationEntities } from './projection'
 import { DEFAULT_MOVE_CONFIG } from './types'
 
 afterEach(() => errorReporter.clear())
@@ -45,13 +46,20 @@ describe('loadMapWorld', () => {
     expect(getMapWorld()).toBeNull()
   })
 
-  it('loadMapWorld 保持纯 loader；projectLegacyLocations 指向同一目录 Map', () => {
+  it('loadMapWorld 保持纯 loader；目录投影到地点实体池且以目录为权威', () => {
     const mod = createEmptyMod()
     const map = loadMapWorld({
-      '/mods/demo/maps/places/a.toml': '[[places]]\nid = "a"\nname = "甲"\ntype = "room"\n',
+      '/mods/demo/maps/places/a.toml': '[[places]]\nid = "a"\nname = "甲"\ntype = "room"\ntags = ["t"]\n',
     }, mod, 'demo')
-    expect(mod.locations.size).toBe(0)
-    projectLegacyLocations(mod, map)
-    expect(mod.locations).toBe(map.catalog.placeMap)
+    expect(map.catalog.placeMap.size).toBe(1)
+    expect((mod as any).locations).toBeUndefined()
+
+    entitySystem.clear()
+    entitySystem.register('location', 'a', { id: 'a', name: '旧名', parent: 'old', type: 'old', tags: [] })
+    entitySystem.register('location', 'extra', { id: 'extra', name: '外部', parent: null, type: 'room', tags: [] })
+    syncLocationEntities(map.catalog)
+    expect(entitySystem.get('location', 'a')).toMatchObject({ id: 'a', name: '甲', parent: null, type: 'room', tags: ['t'] })
+    expect(entitySystem.get('location', 'extra')).toMatchObject({ id: 'extra', name: '外部' })
+    entitySystem.clear()
   })
 })

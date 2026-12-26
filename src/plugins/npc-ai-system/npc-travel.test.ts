@@ -33,9 +33,6 @@ describe('npc travel', () => {
     listen('map:arrived', (p) => {
       if (p.actorId === GUARD) arrived.push({ payload: p, location: guard().current_location, travel: guard().travel })
     })
-    const oldArrived: any[] = []
-    listen('npc:arrived', (p: any) => oldArrived.push(p))
-
     await apiSystem.call('npc-ai', 'setBehavior', GUARD, 'move', { to: 'tavern' })
     expect(guard().current_location).toBeNull()
     expect(guard().travel).toMatchObject({
@@ -53,7 +50,6 @@ describe('npc travel', () => {
       location: 'tavern',
       travel: null,
     })
-    expect(oldArrived).toHaveLength(0)
   })
 
   it('旧行为块已到期但出发时间在过去时，结算后已抵达且不滞留过期旅行', async () => {

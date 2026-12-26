@@ -33,7 +33,6 @@ function setup() {
   errorReporter.clear()
   apiSystem.callSync('relationship', 'resetToInitial')
   gameContext.setTime({ year: 1, month: 1, day: 1, hour: 8, minute: 0 })
-  gameContext.setLocation(entitySystem.get('location', 'town_square') as never)
   for (const id of [PLAYER, GIRL, OTHER]) setLocation(id, 'town_square')
 
   apiSystem.callSync('relationship', 'setValue', PLAYER, GIRL, 'affection', 70)

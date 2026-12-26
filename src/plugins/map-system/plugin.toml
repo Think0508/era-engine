@@ -2,12 +2,8 @@
 id = "map-system"
 name = "地图系统"
 version = "1.0.0"
-description = "地图与移动系统：places/regions/edges 地点图与导航、MapView 渲染"
+description = "地图与移动系统：places/regions/edges 地点图与导航、抽象旅行与统一移动事件（map:departed/map:arrived）、MapView 渲染"
 
 [data_dependencies]
 provides = ["map:loaded"]
 depends_on = []
-
-[[events.listen]]
-name = "map:arrived"
-description = "角色到达地点"

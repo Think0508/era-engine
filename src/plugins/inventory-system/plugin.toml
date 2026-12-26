@@ -7,7 +7,3 @@ description = "物品增删/使用/装备穿脱"
 [data_dependencies]
 provides = ["inventory:ready"]
 depends_on = ["effects:ready"]
-
-[[events.listen]]
-name = "location:enter"
-description = "tags 驱动指令注册"

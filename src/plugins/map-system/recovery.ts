@@ -5,6 +5,7 @@ import type { CharacterEntity } from '../../core/types'
 import { errorReporter } from '../../core/error-reporter'
 import { getMapWorld } from './load'
 import type { CompiledMap } from './model'
+import { syncLocationEntities } from './projection'
 import { restorePresenceState } from './travel'
 import type { TravelState } from './travel-types'
 
@@ -152,12 +153,12 @@ export function recoverCharacterPresence(char: CharacterEntity, ctx: RecoveryCon
     recoverLegacyMove(char, ctx)
     return
   }
-  const travel = char.travel
-  if (travel) {
-    const issue = validateTravel(travel, ctx.world)
+  const persistedTravel = char.travel
+  if (persistedTravel) {
+    const issue = validateTravel(persistedTravel, ctx.world)
     if (issue) {
-      reportInvalidTravel(char, ctx, travel, issue)
-      const origin = validPlace(ctx.world, travel.origin)
+      reportInvalidTravel(char, ctx, persistedTravel, issue)
+      const origin = validPlace(ctx.world, persistedTravel.origin)
       const target = fallbackPlace(char, ctx, origin)
       restorePresenceState(char, { location: target, travel: null })
       return
@@ -171,10 +172,10 @@ export function recoverCharacterPresence(char: CharacterEntity, ctx: RecoveryCon
         suggestion: '旅行中 current_location 应为 null；按已校验的旅行记录恢复，并检查写入位置的其他逻辑',
       })
     }
-    if (ctx.nowMinutes >= travel.arriveAt) {
-      restorePresenceState(char, { location: travel.destination, travel: null })
+    if (ctx.nowMinutes >= persistedTravel.arriveAt) {
+      restorePresenceState(char, { location: persistedTravel.destination, travel: null })
     } else {
-      restorePresenceState(char, { location: null, travel: copyTravel(travel) })
+      restorePresenceState(char, { location: null, travel: copyTravel(persistedTravel) })
     }
     return
   }
@@ -214,6 +215,8 @@ export function recoverSavedPresence(input: RecoverSavedPresenceInput): void {
     })
     return
   }
+  // 注释：存档恢复先于 game:load；重建地点实体投影使 entitySystem 与目录一致
+  syncLocationEntities(world.catalog)
   const ctx: RecoveryContext = {
     world,
     modName: input.modName,

@@ -61,7 +61,7 @@ mods/     内容模组——TOML数据，一次只启用一个
 | entity-system | core/entity-system.ts | 按 type+id 存取实体 |
 | binding-resolver | core/binding-resolver.ts | 插件通用名 ↔ mod 属性名映射 |
 | event-bus | core/event-bus.ts | async 串行/优先级/通配符/循环检测 |
-| game-context | core/game-context.ts | 全局状态（时间/地点/模式栈/执行状态/moveTo） |
+| game-context | core/game-context.ts | 全局状态（时间/派生地点视图/模式栈/执行状态/选中角色） |
 | condition-engine | core/condition-engine.ts | 条件表达式 + 命名前提统一求值（比较/逻辑/数组包含/premise()） |
 | condition-registry | core/condition-registry.ts | 条件字段动态收集+手册生成 |
 | api | core/api.ts | 公共API系统（register/call） |
@@ -81,7 +81,7 @@ mods/     内容模组——TOML数据，一次只启用一个
 
 | 插件 | provides | API namespace | 职责 |
 |------|----------|---------------|------|
-| map-system | map:loaded | map | 地图定义加载器（`map_world`/`move_config`）/确定性导航规划与地图查询 API（旧 API 为临时门面）/MapView 渲染 |
+| map-system | map:loaded | map | 地图定义加载器（`map_world`/`move_config`）、目录/导航规划、抽象旅行与统一移动事件（`map:departed`/`map:arrived`）与 `map` API、MapView 渲染 |
 | character-system | characters:initialized | character | 角色位置初始化/AI移动/NPC生成/属性读写 |
 | dialogue-system | dialogue:ready | dialogue | 交互对话(startConversation)/对话树运行时 |
 | narrative-system | narrative:ready | narrative | 口上/叙事演出(emit/explain/interpolate)/事件与短语注册表 |
@@ -312,7 +312,7 @@ boot 在全部 onLoad 之后、onEnable 之前运行它（例：body-shape-syste
 ```typescript
 interface GameContext {
   player: EntityData | null           // 玩家实体
-  location: LocationData | null       // 当前地点
+  location: LocationData | null       // 派生只读当前地点（离线/旅行/非法地点为 null）
   time: GameTimeData                  // 游戏时间
   scopes?: Readonly<Record<string, unknown>> // 插件提供的命名根域快照（内置根优先）
   getEntity: (type: string, id: string) => EntityData | null  // 查询任意实体
@@ -560,7 +560,9 @@ effects = [{type = "exit_mode", params = {}}]
         [继续冒险] → 存档列表 → 选择 → 读档 → 进入游戏
 ```
 
-**地图定义与地点初始化顺序**：`loadMod` 不解析地图文件。全部插件 `onLoad` 注册 `map_world` / `move_config` 定义 loader 后，`applyDefinitionLoaders()` 先运行定义加载器（`map-system` 纯解析校验出 `CompiledMap`）与 post-definition 校验/投影（`projectLegacyLocations` 把 `mod.locations` 设为 `CompiledMap.catalog.placeMap` 同引用并校验起始/家/工作地引用），再同步 location 实体；随后 boot 才设置初始地点（`starting_location` 指向 `maps/places/` 的 place）。插件的 `onEnable` 只在此之后读取地图定义并注册 `map` API。
+**地图定义与地点初始化顺序**：`loadMod` 不解析地图文件。全部插件 `onLoad` 注册 `map_world` / `move_config` 定义 loader、世界重置 hook 后，`applyDefinitionLoaders()` 运行纯定义加载器（`map-system` 解析校验出 `CompiledMap`）与 post-definition 引用校验（`validateMapPlaceReferences` 检查起始/家/工作/娱乐地点引用，不修改 `mod`、不写 `mod.locations`）。`map-system.onEnable` 注册地点 resolver、调用 `syncLocationEntities(getMapWorld()?.catalog)` 初始化地点实体只读投影、注册 `map` API；`character-system.onEnable` 首步通过 `map.placeActor` 将玩家按 `starting_location`、NPC 按合法 `home_locations` 落位。`gameContext.location` 无存储字段，只由 resolver 或玩家 `current_location` → 地点实体池派生。`game:plugins_loaded` 时 `validateMapPremises` 检查未注册前提。世界重建（`modLoader.resetWorld()`）先清实体并重建角色，再运行 world reset hooks（`map-system` 重新同步地点投影）。
+
+**存读档与恢复顺序**：`save-system.restoreFromSave` 校验存档 → `entitySystem.clear()` → 补齐契约并注册角色 → `gameContext.reset()` / 恢复时间 / 恢复玩家 → 恢复 completedScenes 与 gameState providers → 按 `order` 升序（同序按 `id` 字典序）运行 restore hooks（异常隔离上报）→ 广播 `game:load`。`map-system` restore hook（order 100）在 `game:load` 前同步地点实体投影并按“原起点 → 家地点 → 起始地点”修复角色位置/旅行与旧档 `move_path` 安全取消，恢复阶段不发 `map:*` / 口上 / 任务事件。详见 `docs/map-system.md` §7.6 与 ADR-0051。
 
 mod 的 `meta.toml` 可声明标题信息：
 ```toml

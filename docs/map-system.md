@@ -2,7 +2,7 @@
 
 > 最后核对：2026-12-26 · `src/plugins/map-system/`
 
-地点图与导航的权威使用手册：`place` / `region` / `edge` / 布局 TOML schema、校验、唯一编译目录与图、确定性路线规划及公共 API。本手册只描述当前已实现行为（子计划 1 地基）；抽象旅行、`map:departed` / `map:arrived` 与 UI 地图工具不在本阶段。
+地点图、导航与抽象旅行的权威使用手册：`place` / `region` / `edge` / 布局 TOML schema、校验、唯一编译目录与图、确定性路线规划、抽象旅行状态、统一移动事件、存读档恢复及公共 API。
 
 ## 1. 数据与所有权
 
@@ -16,18 +16,20 @@
   - `maps/layout/*.toml`（`[layout]` + `[[layout.nodes]]` + `[[layout.links]]`）
   - `definitions/move.toml`（`[move]`）
 - 加载器是**纯解析/校验**：`loadMapWorld(rawTomlMap, mod, modName)` 不修改 `mod`；它返回只读 `CompiledMap`，诊断经 `errorReporter.report({ source: 'map-system', ... })` 上报。
-- 唯一事实来源是 `CompiledMap`：`MapCatalog` 是构造后不可变的只读目录，`NavigationGraph` 是只读显式边图；其他插件通过 `map` 公共 API 查询，不直接读取 `mod.locations` / `mod.graph` / `mod.layouts`。
-- `mod.locations` 仅是过渡只读视图：post-definition 阶段由 `projectLegacyLocations(mod, map)` 赋值为 `map.catalog.placeMap` 的**同一对象引用**（只含 place），供下一子计划前未迁移的消费者使用；下一子计划迁移消费者时移除，不新增兼容字段。
+- 唯一事实来源是 `CompiledMap`：`MapCatalog` 是构造后不可变的只读目录，`NavigationGraph` 是只读显式边图；其他插件通过 `map` 公共 API 查询，不直接读取 `mod` 上已不存在的地图数据。
+- 运行时地点事实是 `character.current_location: string | null` 与 `character.travel: TravelState | null`，归 `map-system` 所有；生产代码唯一写入点是 `src/plugins/map-system/travel.ts` 的提交函数。其他插件不得直接赋值 `current_location` / `travel`，只走 `map` 公共 API（测试夹具 `setTestLocation` 除外）。
+- `CharacterEntity.current_location` 只在驻留时是合法 place id；抽象旅行中为 `null`，`travel` 记录进行中的旅行。`gameContext.location` 是派生只读视图（先走 resolver，否则由玩家 `current_location` 读取地点实体池；离线/旅行/非法地点返回 `null`）。
+- 地点实体池（`entitySystem` 的 `location` 类型）是 `projection.ts` 维护的只读投影：`syncLocationEntities(catalog)` 在不存在时注册、已存在时以目录字段为准更新，并保留外部测试预注册的非目录地点；它不是地点事实来源。
 
 ### 加载顺序
 
-1. 插件 `onLoad`：`map-system` 注册 `move_config` / `map_world` loader、post-definition validator 与可重置标记。
+1. 插件 `onLoad`：`map-system` 注册 `move_config` / `map_world` loader、post-definition validator、世界重置 hook 与可重置标记。
 2. 全部插件 `onLoad` 完成后运行 `applyDefinitionLoaders()`：
    - 定义 loader 按注册顺序执行（`move_config`、`map_world`）。
-   - post-definition validator 执行：`projectLegacyLocations(mod, map)` 投影 `mod.locations`，再运行 `validateMapPlaceReferences` 检查起始/家/工作/娱乐地点引用。
-   - 随后 `syncLocationEntities(mod)` 从 `mod.locations` 同步 location 实体。
-3. `boot` 在定义加载器与 post-definition 投影之后设置初始地点。
-4. 插件 `onEnable` 注册 `map` API（新方法 + 下一子计划移除的旧方法临时门面）；`game:plugins_loaded` 时运行 `validateMapPremises` 检查未注册前提。
+   - post-definition validator 执行 `validateMapPlaceReferences` 检查起始/家/工作/娱乐地点引用（不再修改或投影 `mod`）。
+3. `map-system.onEnable`：注册地点 resolver，调用 `syncLocationEntities(getMapWorld()?.catalog)` 初始化地点实体池，注册 `map` API 与 `move` 指令；restore hook 在存读档时再次同步目录与恢复角色位置。
+4. `game:plugins_loaded` 时运行 `validateMapPremises` 检查未注册前提。
+5. 世界重建（`modLoader.resetWorld()`）先重建角色，再运行 `world-hooks` 注册的 hook（`map-system` 重新投影地点实体）；`core-resettables` 负责清理 world reset hooks。
 
 ### 旧路径（已移除）
 
@@ -304,9 +306,9 @@ condition = "traveler.talents.key == 1 && origin.id == 'town_square' && destinat
 
 ## 7. 公共 API（`map`）
 
-类型定义见 `src/plugins/map-system/api-types.ts`；`ctx.api.call('map', method, ...args)` 调用，全部方法为同步返回（经 `call` 包装为 Promise）。类型门面用 `apiSystem.bindSync<MapApi>('map')`。
+类型定义见 `src/plugins/map-system/api-types.ts` 与 `travel-types.ts`；`ctx.api.call('map', method, ...args)` 调用。只读查询/规划与 `placeActor` / `leaveWorld` 同步返回（`call` 包装为 Promise；同步消费用 `callSync`），会派发事件的旅行/传送写入方法为异步。类型门面用 `apiSystem.bindSync<MapApi>('map')`。
 
-### 新 API（当前权威查询/规划接口）
+### 7.1 查询/规划 API
 
 | 方法 | 参数 | 返回 | 说明 |
 |------|------|------|------|
@@ -318,20 +320,71 @@ condition = "traveler.talents.key == 1 && origin.id == 'town_square' && destinat
 | `getNodeAncestors` | `id: string` | `MapNodeDef[]` | 沿 `parent` 链的祖先（由近到远，防环） |
 | `resolvePlace` | `targetId: string` | `PlaceDef \| null` | place 直接返回；region 仅当 `default_entry` 归属该 region 时返回该 place |
 | `listEdgesFrom` | `placeId: string` | `readonly EdgeDef[]` | 从该 place 出发的出边（按 edge ID 排序） |
+| `listPlaces` | `filter?: { tag?: string }` | `readonly PlaceDef[]` | 按 id 排序的全部 place 快照，可按 tag 过滤 |
+| `getLayoutForPlace` | `placeId: string` | `MapLayoutView \| null` | 包含该 place 的布局视图（按布局 id 排序取首个；仅视觉，不参与寻路） |
 
-### 旧 API（临时门面，下一子计划移除）
+### 7.2 抽象旅行与显式移动 API
 
-`src/plugins/map-system/legacy-api.ts` 中的旧方法**仅供尚未迁移的消费者过渡使用**，委托 `CompiledMap` 与 `planRoute`，不读取 `mod.locations` / `mod.graph` / `mod.layouts`；下一子计划迁移消费者后删除，不新增兼容字段。旧 API **不支持任意旅行者视角**：`getReachable`、`findPath` 与 `moveTo` 都以当前玩家（`runtime.getTraveler(base.player?.id ?? '')` / `planRoute` 的 `actorId = base.player?.id ?? ''`）作为 `traveler` 求值条件——即使 `getReachable(locationId)` 传入 NPC 相关或其他地点、无玩家实体时 `traveler` 为 `null`，也不会改用该地点的占用者。
+| 方法 | 参数 | 返回 | 说明 |
+|------|------|------|------|
+| `startTravel` | `{ actorId, target, atMinutes, reason }` | `Promise<StartTravelResult>` | 校验合法 place/region 目标、经 `planRoute` 固化 `edgeId[]` 路线并进入旅行；`target` 为 region 解析到 `default_entry`；`atMinutes` 非负整数、`reason` 非空；ETA 已到立即结算；起点=终点返回 `travel: null, arrived: true` |
+| `teleport` | `{ actorId, target, atMinutes, reason }` | `Promise<TeleportResult>` | 只接受合法 place（拒绝 region），必须非空 `reason`；绕过通行条件；清空进行中旅行并直接到达；同地点返回 `changed: false` 不发事件 |
+| `cancelTravel` | `{ actorId, atMinutes, reason }` | `Promise<CancelTravelResult>` | 取消进行中旅行，回到 `origin`，发 `map:arrived`（`method: 'cancel'`，保留调用方 reason） |
+| `settleTravel` | `atMinutes?: number` | `Promise<void>` | 幂等结算所有 `arriveAt <= atMinutes` 的旅行（缺省当前游戏时间）；按 `(arriveAt, id)` 排序 |
+| `getTravel` | `actorId` | `TravelState \| null` | 返回旅行记录深拷贝（含 route 副本） |
+| `getPresence` | `actorId` | `MapPresence` | `offline` / `traveling` / `present` / `unplaced` 结构化在场状态 |
+| `placeActor` | `{ actorId, target, reason }` | `PlaceActorResult` | 非旅行状态下直接放置到合法 place（不走事件、不花时间）；供初始化/生成/恢复使用 |
+| `leaveWorld` | `{ actorId, reason }` | `LeaveWorldResult` | 清空位置与旅行（离线/离开世界）；返回 `hadPlace` |
+| `movePlayer` | `{ target, reason? }` | `Promise<PlayerMoveResult>` | 玩家相邻移动收口：`EXECUTING` 生命周期、单段 `planRoute`、`h-time-stop.moveStart`（时停走 `teleport(reason:'time_stop')`）、普通旅行推进耗时并结算到达；非相邻返回 `not_adjacent` |
 
-| 旧方法 | 委托行为 |
-|--------|----------|
-| `getCurrentLocation()` | 返回 `gameContext` 当前地点 |
-| `getReachable(locationId?)` | 以当前 place（或指定 place）的出边逐条按**当前玩家**的 `traveler` 条件（及目标 `access_condition`）检查，按目标去重返回 `{ target, name, time_cost, via: 'graph' }`；不再沿 `parent` 自动到达 |
-| `findPath(fromId, toId)` | 调用 `planRoute`（当前玩家为 `actorId`、当前游戏时间为 `atMinutes`），成功返回 `{ path: [fromId, ...legs.to], total_minutes }`，否则 `null` |
-| `getChildren(locationId)` / `getAncestors(locationId)` / `getLocation(locationId)` | 查询目录并转换为旧 `LocationData` 视图 |
-| `hasTag(locationId, tag)` | 查该 place 是否含 tag |
-| `getMapLayout(locationId?)` | 从 `layouts` 只读生成旧 `MapLayout` 视图（沿 `parent` 链找最近有布局的祖先；视觉连线来自布局定义） |
-| `moveTo(targetLocationId)` | 以当前玩家为 `actorId` 调用 `planRoute` 校验单段直达（`plan.legs.length === 1` 且目标相等），再走旧 `gameContext.moveTo` 与 `h-time-stop.moveStart` 集成；失败抛错 |
+### 7.3 `TravelState` 字段
+
+```typescript
+interface TravelState {
+  id: string          // travel:${actorId}:${startedAt}:${ordinal}
+  origin: string      // 出发地 place id
+  destination: string // 解析后的目的地 place id
+  route: string[]     // 出发时固化的 edgeId 序列
+  startedAt: number   // 出发累计分钟
+  arriveAt: number    // 计划到达累计分钟（startedAt + 路线总耗时）
+}
+```
+
+旅行记录不保存 `legIndex`、中间节点或边内进度；到达前角色不占地点。
+
+### 7.4 统一移动事件与写入顺序
+
+`MapMoveEvent = { actorId, from: string | null, to: string, method: 'travel' | 'teleport' | 'cancel', reason: string, route?: string[], occurredAt: number }`。
+
+- 每次状态提交固定顺序：提交一致的 `current_location` / `travel` → `character:changed { id }` → `map:departed` 或 `map:arrived`；事件 handler 必须能观察到提交后的最终状态。
+- `map:departed`：只在进入抽象旅行时发出（`method: 'travel'`，带 `route`，`occurredAt = startedAt`）。
+- `map:arrived`：旅行完成（`method: 'travel'`、`reason: 'eta'`、`occurredAt = arriveAt`，带 `route`）；取消（`method: 'cancel'`、`from === origin === to`、`reason` 为调用方原因）；传送（`method: 'teleport'`、`reason` 为调用方语义原因）。
+- 事件经 `map-system` 内部 outbox 串行 drain；handler 内重入调用 `startTravel` / `teleport` / `cancelTravel` 只入队，不递归发同种事件，不触发 same-tick 警告。
+
+### 7.5 消费者过滤表
+
+| 消费者 | 事件/优先级 | 过滤 | 行为 |
+|--------|-------------|------|------|
+| `follow-system` | `map:arrived` -100 | 玩家 actor、`travel`/`teleport`、`from !== to` | 跟随者经 `map.teleport(reason:'follow')` 同步 |
+| `dialogue-system` | `map:arrived` 0 | 玩家 actor、`method === 'travel'`、非时停 | 场景口上 + 附近角色 `character:greet` |
+| `quest-system` | `map:arrived` 0 | 玩家 actor、`travel`/`teleport`、非时停 | `reach_location` objective + `checkAutoStart` |
+| `random-event-system` | `map:arrived` 0 | 非时停、玩家 actor、`method === 'travel'` | 清挂起选项 + 玩家 `move` 事件 |
+| `interaction-system` | `map:arrived` 100 | `method !== 'cancel'` | 到期待办 `processDue()` |
+| `situation-awareness` | `map:arrived` 200 | actor/to 有效、`travel`/`teleport` | 观察到达地活动 + 排期知识显示 |
+| `h-time-stop` | `map:arrived` 0 | 时停中、玩家 actor、`travel`/`teleport`、`from !== to` | 搬运目标经 `map.teleport(reason:'time_stop_carry')` 同步 |
+| `npc-ai-system` | `map:arrived` 0 | 玩家 actor、`travel`/`teleport`、非时停 | 到达地 NPC 生成 |
+| `ui/engine-ui-bridge` | `map:arrived` | 任意；玩家到达时用派生 `gameContext.location` 更新 store | 刷新在场角色/清选中 |
+
+### 7.6 存读档恢复与旧档迁移
+
+- `save-system.restoreFromSave` 在恢复角色/时间/玩家/gameState providers 之后、`game:load` 之前按 order 运行 restore hooks；`map-system` 的 hook（order 100）开头 `syncLocationEntities(catalog)`，再逐角色恢复位置/旅行，不发任何 `map:*` / 口上 / 任务事件。
+- 合法未到期旅行保留（深拷贝 `route`，`current_location = null`）；已到期直接提交目的地；非法路线/终点报 `errorReporter` 并按“原起点 → 合法家地点（最高权重） → 模组起始地点”修复。
+- 旧档中 `ai_behavior.type === 'move'` 且带 `move_path` / `move_final_target` 的未完成移动一次性安全取消到合法起点/原位置/fallback，清除旧字段并重置过期 wait；不将旧节点序列映射为新边。
+- 离线角色无位置/旅行；普通 NPC 合法空位置保持 unplaced，玩家空位置按 `starting_location` 落位；非法非空位置报错并 fallback。
+
+### 7.7 已移除 legacy
+
+子计划 1 的 `legacy-api.ts` 临时旧 `map` API 门面、`projectLegacyLocations` 与 `mod.locations` 投影已全部删除，不存在兼容层。迁移读者请改用本表查询/规划/旅行 API：地点/目录用 `getPlace` / `getRegion` / `getNode*` / `listPlaces`，出边用 `listEdgesFrom`，布局用 `getLayoutForPlace`，移动用 `movePlayer` / `startTravel` / `teleport` / `cancelTravel`。`event` 方面只使用 `map:departed` / `map:arrived`。
 
 ## 8. 回归守卫
 

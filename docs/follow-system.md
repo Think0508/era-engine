@@ -119,7 +119,7 @@ follow-system 注册 `character:greet` 过滤器：**跟随者到达不打招呼
 | narrative-system | `registerEventFilter('character:greet')` greet 抑制 + `emit('character:follow_tired', ...)` 疲劳提示 |
 | h-hidden | 隐奸开始调 follow API 解除跟随（曾直写 sp_flag，已重构） |
 | h-time-stop | 时停（unconscious_h=3）冻结跟随 AI（直接读 sp_flag，先例同 h-core） |
-| map-system | 移动消费 `location:enter` payload 的 `from` 字段（2026-08-10 新增） |
+| map-system | 移动消费 `map:arrived` payload 的 `actorId` / `method` / `from` / `to` / `occurredAt`（玩家到达后同步跟随者） |
 | quest/口上 | 通过条件字段/事件集成：`follow:started/ended` 可驱动任务或口上 |
 
 **事件**（自定义域，带插件前缀）：`follow:started` / `follow:ended`，payload 见 §三。

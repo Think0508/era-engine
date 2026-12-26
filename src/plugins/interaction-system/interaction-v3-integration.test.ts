@@ -41,7 +41,6 @@ function sceneReset(): void {
   narrativeLog.clear()
   errorReporter.clear()
   gameContext.setTime({ year: 1, month: 1, day: 1, hour: 8, minute: 0 })
-  gameContext.setLocation(entitySystem.get('location', 'town_square') as never)
   for (const ch of entitySystem.getAll('character')) {
     const c = ch as any
     if (!c?.id) continue

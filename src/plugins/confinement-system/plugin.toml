@@ -2,7 +2,7 @@
 id = "confinement-system"
 name = "监禁调教系统"
 version = "1.0.0"
-description = "复刻 erArk 监禁系统——装袋搬运/投入监牢/囚犯状态/逃脱结算/追捕委托/监狱长/调教三件套。阶段A=核心闭环+逃脱结算+管理面板；阶段B=追捕委托闭环；阶段C=监狱长+调教。"
+description = "复刻 erArk 监禁系统（地图 API 查询/传送）——装袋搬运/投入监牢/囚犯状态/逃脱结算/追捕委托/监狱长/调教三件套。阶段A=核心闭环+逃脱结算+管理面板；阶段B=追捕委托闭环；阶段C=监狱长+调教。"
 
 dependencies = [
   { plugin = "h-core", version = "^1.0.0" },

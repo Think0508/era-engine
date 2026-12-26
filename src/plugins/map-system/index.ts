@@ -14,8 +14,9 @@ import { registerDefinitionLoader, registerPostDefinitionValidator } from '../..
 import { modLoader } from '../../core/mod-loader'
 import { registerRestoreHook } from '../../core/save-system'
 import { registerResettable } from '../../core/runtime-registry'
+import { registerWorldResetHook } from '../../core/world-hooks'
+import { apiSystem } from '../../core/api'
 import { createMapApi } from './api'
-import { createLegacyMapApi } from './legacy-api'
 import { recoverSavedPresence } from './recovery'
 import {
   getMapWorld,
@@ -23,12 +24,17 @@ import {
   loadMoveConfig,
   MAP_WORLD_DEFINITION,
 } from './load'
-import { projectLegacyLocations, registerMapLocationResolver } from './projection'
+import type { EdgeDef } from './model'
+import { registerMapLocationResolver, syncLocationEntities } from './projection'
 import { resetTravelRuntime, settleTravel } from './travel'
 import { validateMapPlaceReferences, validateMapPremises } from './validate'
 
 // 注释：game:plugins_loaded 监听器只注册一次；onEnable 在启用/重载切换时会重复执行。
 let mapPluginsLoadedListener = false
+
+function syncCatalogLocationEntities(): void {
+  syncLocationEntities(getMapWorld()?.catalog)
+}
 
 // 注释：onLoad——注册移动配置、地图世界定义 loader 与定义后引用校验
 export function onLoad(_ctx: PluginContext): void {
@@ -54,12 +60,12 @@ export function onLoad(_ctx: PluginContext): void {
     owner: 'map-system',
     load: loadMapWorld,
   })
+  registerWorldResetHook(syncCatalogLocationEntities)
   registerPostDefinitionValidator({
     owner: 'map-system',
     run: (mod, modName) => {
       const map = getMapWorld()
       if (!map) return
-      projectLegacyLocations(mod, map)
       const issues = validateMapPlaceReferences(mod, modName)
       for (const d of issues) {
         errorReporter.report({
@@ -77,6 +83,7 @@ export function onLoad(_ctx: PluginContext): void {
 // 注释：onEnable——注册 map API + move 指令
 export function onEnable(ctx: PluginContext): void {
   registerMapLocationResolver()
+  syncCatalogLocationEntities()
   // 注释：前提注册在所有插件 onEnable 之后才完整，延迟到 plugins_loaded 校验地图条件前提
   if (!mapPluginsLoadedListener) {
     mapPluginsLoadedListener = true
@@ -121,11 +128,28 @@ export function onEnable(ctx: PluginContext): void {
     await settleTravel(gameTimeToTotalMinutes(gameContext.getContext().time))
   }, -1000)
 
-  // 注释：注册 map API（新查询/规划 + 下一子计划前临时旧方法门面）
-  const legacyApi = createLegacyMapApi()
+  // 注释：注册 map API（目录/寻路查询 + 抽象旅行/传送/摆放）
+  const mapApi = createMapApi()
   ctx.api.register('map', {
-    ...createMapApi(),
-    ...legacyApi,
+    planRoute: mapApi.planRoute,
+    getPlace: mapApi.getPlace,
+    getRegion: mapApi.getRegion,
+    getNode: mapApi.getNode,
+    getNodeChildren: mapApi.getNodeChildren,
+    getNodeAncestors: mapApi.getNodeAncestors,
+    resolvePlace: mapApi.resolvePlace,
+    listEdgesFrom: mapApi.listEdgesFrom,
+    listPlaces: mapApi.listPlaces,
+    getLayoutForPlace: mapApi.getLayoutForPlace,
+    startTravel: mapApi.startTravel,
+    teleport: mapApi.teleport,
+    cancelTravel: mapApi.cancelTravel,
+    settleTravel: mapApi.settleTravel,
+    getTravel: mapApi.getTravel,
+    getPresence: mapApi.getPresence,
+    placeActor: mapApi.placeActor,
+    leaveWorld: mapApi.leaveWorld,
+    movePlayer: mapApi.movePlayer,
   })
 
   // 注释：注册 move 指令（从 native-commands 移除占位）
@@ -141,11 +165,25 @@ export function onEnable(ctx: PluginContext): void {
       const loc = gameContext.getContext().location
       if (!loc) return
       // 有视觉布局则进入地图模式；否则输出文本可达列表
-      const hasLayout = legacyApi.getMapLayout(loc.id) !== null
+      const hasLayout = apiSystem.callSync('map', 'getLayoutForPlace', loc.id) !== null
       if (hasLayout) {
         await gameContext.enterMode('map')
       } else {
-        const reachable = legacyApi.getReachable(loc.id)
+        const edges = apiSystem.callSync('map', 'listEdgesFrom', loc.id) as readonly EdgeDef[]
+        const byTarget = new Map<string, { target: string; name: string; time_cost: number; via: 'edge' }>()
+        for (const edge of edges) {
+          const place = apiSystem.callSync('map', 'getPlace', edge.to) as { name?: string } | null
+          const previous = byTarget.get(edge.to)
+          if (!previous || edge.timeCost < previous.time_cost) {
+            byTarget.set(edge.to, {
+              target: edge.to,
+              name: place?.name ?? edge.to,
+              time_cost: edge.timeCost,
+              via: 'edge',
+            })
+          }
+        }
+        const reachable = [...byTarget.values()]
         narrativeLog.write('地图', 'map', 'map-system', true, {
           locationId: loc.id,
           locationName: loc.name,

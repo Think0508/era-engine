@@ -1,13 +1,11 @@
-import type { LoadedMod } from '../../core/mod-types'
-import type { CharacterEntity, LocationData } from '../../core/types'
+// 地图目录 → 只读地点实体投影与派生 gameContext.location（owner: map-system）。
+// 地点实体池只服务实体查询；唯一地点事实来源仍是 CompiledMap.catalog 与角色位置字段。
+import type { CharacterEntity, EntityData, LocationData } from '../../core/types'
+import { entitySystem } from '../../core/entity-system'
 import { gameContext } from '../../core/game-context'
-import type { CompiledMap, PlaceDef } from './model'
+import type { MapCatalog } from './catalog'
+import type { PlaceDef } from './model'
 import { getMapWorld } from './load'
-
-/** 过渡投影：只由 map-system 的 post-definition validator 调用；下一子计划移除。 */
-export function projectLegacyLocations(mod: LoadedMod, map: CompiledMap): void {
-  mod.locations = map.catalog.placeMap as unknown as ReadonlyMap<string, LocationData>
-}
 
 export function toLocationData(place: PlaceDef): LocationData {
   return { id: place.id, name: place.name, parent: place.parent, type: place.type, tags: [...place.tags] }
@@ -15,20 +13,37 @@ export function toLocationData(place: PlaceDef): LocationData {
 
 /**
  * 派生 gameContext.location（只读视图）。
- * - 旅行/离线 → null（明确无位置）
- * - current_location === null → null（明确无位置）
- * - current_location === undefined/missing → undefined（允许 Task 6 前 legacy 位置缝回退）
- * - 未知 place → undefined（允许 legacy 回退；Task 6 收紧为 null）
+ * - 旅行/离线 → null
+ * - current_location 缺失/null/非字符串/未知 place → null
  */
-export function resolveContextLocation(player: CharacterEntity | null): LocationData | null | undefined {
-  if (!player) return undefined
+export function resolveContextLocation(player: CharacterEntity | null): LocationData | null {
+  if (!player) return null
   if (player.sp_flag?.offline || player.travel) return null
-  if (player.current_location === undefined) return undefined
-  if (player.current_location === null) return null
-  if (typeof player.current_location !== 'string' || player.current_location.length === 0) return null
-  const place = getMapWorld()?.catalog.getPlace(player.current_location)
-  if (!place) return undefined
-  return toLocationData(place)
+  const id = typeof player.current_location === 'string' ? player.current_location : null
+  if (!id) return null
+  const place = getMapWorld()?.catalog.getPlace(id)
+  return place ? toLocationData(place) : null
+}
+
+/**
+ * 将目录中的 place 同步到 entitySystem 地点实体池（只读投影）。
+ * 保留外部测试预注册的非目录地点；目录中地点不存在则注册，已存在则以目录为准更新。
+ */
+export function syncLocationEntities(catalog: MapCatalog | undefined): void {
+  if (!catalog) return
+  for (const place of catalog.placeMap.values()) {
+    const current = entitySystem.get('location', place.id)
+    if (!current) {
+      entitySystem.register('location', place.id, JSON.parse(JSON.stringify(toLocationData(place))) as EntityData)
+    } else {
+      const target = current as any
+      target.id = place.id
+      target.name = place.name
+      target.parent = place.parent
+      target.type = place.type
+      target.tags = [...place.tags]
+    }
+  }
 }
 
 export function registerMapLocationResolver(): void {

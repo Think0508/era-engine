@@ -11,7 +11,6 @@ export function createEmptyMod(): LoadedMod {
     upgradeSettings: { player_sleep: true, npc_sleep: true, npc_h_end: true },
     uiTexts: {},
     entities: new Map(),
-    locations: new Map(),
     bindings: {},
     theme: {},
     attributes: {},

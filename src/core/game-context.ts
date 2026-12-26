@@ -43,8 +43,7 @@ export function isPlayerChar(charId: string | null | undefined): boolean {
 
 class GameContextManager {
   private player: CharacterEntity | null = null
-  private location: LocationData | null = null
-  private locationResolver: ((player: CharacterEntity | null) => LocationData | null | undefined) | null = null
+  private locationResolver: ((player: CharacterEntity | null) => LocationData | null) | null = null
   private time: GameTimeData = {
     minute: 0, hour: 8, day: 1, month: 1, year: 1
   }
@@ -58,10 +57,9 @@ class GameContextManager {
   private selectedCharacterId: string | null = null
 
   getContext(): GameContext {
-    const resolved = this.locationResolver ? this.locationResolver(this.player) : undefined
     return {
       player: this.player,
-      location: resolved === undefined ? this.location : resolved,
+      location: this.resolveLocation(),
       time: { ...this.time },
       // 注释：当前模式（模式栈栈顶）——条件引擎 game.mode 路径取值源（B1 修复）
       mode: this.getCurrentMode(),
@@ -88,12 +86,17 @@ class GameContextManager {
     }
   }
 
-  setLocation(location: LocationData): void {
-    this.location = location
+  resolveLocation(): LocationData | null {
+    if (this.locationResolver) return this.locationResolver(this.player)
+    const player = this.player
+    if (!player || player.sp_flag?.offline || player.travel) return null
+    const id = player.current_location
+    if (typeof id !== 'string' || id.length === 0) return null
+    return entitySystem.get<LocationData>('location', id)
   }
 
   registerLocationResolver(
-    resolver: (player: CharacterEntity | null) => LocationData | null | undefined,
+    resolver: (player: CharacterEntity | null) => LocationData | null,
   ): void {
     this.locationResolver = resolver
   }
@@ -239,7 +242,6 @@ class GameContextManager {
 
   reset(): void {
     this.player = null
-    this.location = null
     this.time = { minute: 0, hour: 8, day: 1, month: 1, year: 1 }
     this.executionState = 'IDLE'
     this.modeStack = ['exploration']

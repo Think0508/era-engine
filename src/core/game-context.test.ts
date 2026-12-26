@@ -109,7 +109,7 @@ describe('game-context', () => {
     entitySystem.register('character', 'p', char)
     gameContext.setPlayer('p')
     gameContext.registerLocationResolver((player) => {
-      if (!player) return undefined
+      if (!player) return null
       if (player.travel) return null
       return player.current_location === 'a'
         ? { id: 'a', name: '甲', parent: null, type: 'room', tags: [] }
@@ -126,24 +126,21 @@ describe('game-context', () => {
     }
   })
 
-  it('resolver 返回 undefined 回退 legacy location，返回 null 表示无位置', () => {
+  it('无 resolver 时由 location 实体池派生；resolver 返回 null 不回退', () => {
     entitySystem.clear()
-    const char: any = { id: 'p', travel: null }
+    const char: any = { id: 'p', travel: null, current_location: 'derived' }
     entitySystem.register('character', 'p', char)
-    gameContext.setPlayer('p')
-    gameContext.setLocation({ id: 'legacy', name: '旧地点', parent: null, type: 'room', tags: [] })
-    gameContext.registerLocationResolver((player) => {
-      if (!player) return undefined
-      if (player.current_location === undefined) return undefined
-      if (player.current_location === null) return null
-      return { id: player.current_location, name: '派生', parent: null, type: 'room', tags: [] }
+    entitySystem.register('location', 'derived', {
+      id: 'derived', name: '派生', parent: null, type: 'room', tags: [],
     })
+    gameContext.setPlayer('p')
     try {
-      expect(gameContext.getContext().location?.id).toBe('legacy')
-      char.current_location = null
+      expect(gameContext.getContext().location?.id).toBe('derived')
+      gameContext.registerLocationResolver(() => null)
       expect(gameContext.getContext().location).toBeNull()
-      char.current_location = 'a'
-      expect(gameContext.getContext().location?.id).toBe('a')
+      char.current_location = null
+      gameContext.clearLocationResolver()
+      expect(gameContext.getContext().location).toBeNull()
     } finally {
       gameContext.clearLocationResolver()
       gameContext.reset()

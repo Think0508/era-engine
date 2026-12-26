@@ -238,7 +238,7 @@ active agreement(terms) + 事件/行动（安排、鼓励、报告、挑逗、�
 
 ### 与通用自动机制的关系（ADR-0047）
 
-自动发现、进入地点观察、知识显示/二阶知情、公开行动揭示知识属于**通用层**，NTR 只做消费方；`ntr-system` 不再监听 `h:start/location:enter/npc:arrived/game:time_advanced`，不读取 `h_state`/`sp_flag`：
+自动发现、到达地点观察、知识显示/二阶知情、公开行动揭示知识属于**通用层**，NTR 只做消费方；`ntr-system` 不再监听 `h:start/map:arrived/game:time_advanced`，不读取 `h_state`/`sp_flag`：
 
 - **H 领域源 `h-scene-source`**：监听 `h:start`，记录带顶层 `locationId` 的 `h_scene` 事实（target intent 由 `sp_flag.unconscious_h/sleeping` 推断；难度非隐藏 30 / 隐奸 80），并调用通用 `situation-awareness.observeEventAtLocation`；注册活动源（`h_state.is_h` 视为进行中）供进入地点者观察。
 - **通用编排 `situation-awareness`**：同地点/进入地点自动观察（`interaction.ingest → observation.perceiveEvent` 观察力 vs 难度）、知识显示/神态泄漏（`knowledge:<A>:event:<E>` 元命题，难度由自制力决定）、并监听时间/地点事件。

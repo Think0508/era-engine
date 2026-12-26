@@ -28,7 +28,7 @@ import { onLoad as hiddenOnLoad, onEnable as hiddenOnEnable } from './h-hidden/i
 import { onLoad as groupSexOnLoad, onEnable as groupSexOnEnable } from './h-group-sex/index'
 import { eventBus } from '../core/event-bus'
 import { clearBehaviorHistory } from '../core/command-executor'
-import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE } from '../utils/test-helpers'
+import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE, setTestLocation } from '../utils/test-helpers'
 
 const stubCtx: any = {
   api: apiSystem,
@@ -61,10 +61,12 @@ function bathroomLocation(): any {
 function resetChars(): void {
   const p = player()
   resetCharacterEntity(p, DEFAULT_PLAYER_BASE)
+  p.current_location = 'bathroom'
   delete (p as any).dirty
   delete (p as any).body_semen
   const n = npc()
   resetCharacterEntity(n, DEFAULT_NPC_BASE)
+  n.current_location = 'bathroom'
   delete (n as any).dirty
   delete (n as any).body_semen
 }
@@ -78,7 +80,7 @@ describe('take_shower（1015）复刻', () => {
     narrativeLog.clear()
     await modLoader.loadMod('test-mod')
     gameContext.setPlayer('player')
-    gameContext.setLocation(bathroomLocation())
+    setTestLocation(bathroomLocation())
 
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
@@ -118,7 +120,7 @@ describe('take_shower（1015）复刻', () => {
 
   beforeEach(() => {
     clearBehaviorHistory()
-    gameContext.setLocation(bathroomLocation())
+    setTestLocation(bathroomLocation())
   })
 
   it('成功链：全 5 可执行 ID 数值精确（time=30, 无目标只扣自己）', async () => {
@@ -196,14 +198,14 @@ describe('take_shower（1015）复刻', () => {
     resetChars()
     const p = player()
     // 非浴室
-    gameContext.setLocation({ id: 'town_square', name: '城镇广场', type: 'town', tags: ['public'], exits: [] } as any)
+    setTestLocation({ id: 'town_square', name: '城镇广场', type: 'town', tags: ['public'], exits: [] } as any)
     const beforeNonBath = gameContext.getContext().time
     await commandExecutor.execute('take_shower', execCtx())
     expect(gameContext.getContext().time.hour * 60 + gameContext.getContext().time.minute).toBe(beforeNonBath.hour * 60 + beforeNonBath.minute)
     expect(p.base['气力']).toBe(30)
 
     // 浴室 + 疲劳>134 → TIRED_LE_84 false
-    gameContext.setLocation(bathroomLocation())
+    setTestLocation(bathroomLocation())
     p.base['疲劳度'] = 135
     const beforeTired = gameContext.getContext().time
     await commandExecutor.execute('take_shower', execCtx())

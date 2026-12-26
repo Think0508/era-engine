@@ -84,7 +84,7 @@ effects = [{ type = "modify_attribute", params = { attr = "hp", value = -5 } }]
 
 | 触发点 | 说明 |
 |--------|------|
-| **玩家** | 每次指令/移动/等待结算后（`game:execution_end`）——基于**刚完成的指令 id** 选择事件。`move` 指令例外：它只打开地图界面（map 模式）不经 commandExecutor，移动事件由**到达信号** `location:enter {from}` 触发（挂载键 `move`） |
+| **玩家** | 每次指令/移动/等待结算后（`game:execution_end`）——基于**刚完成的指令 id** 选择事件。`move` 指令例外：它只打开地图界面（map 模式）不经 commandExecutor，移动事件由**到达信号** `map:arrived`（玩家 actor、`method: 'travel'`、非时停，payload `to`/`from`）触发（挂载键 `move`） |
 | **NPC** | 每次新行为开始时（`npc:behavior_started`）——基于行为块 id 选择 |
 
 **地点门控**：NPC 的**文本事件**仅当玩家与该 NPC 同地点时触发；**静默事件**（`text` 空）任意地点触发（效果照常结算，如破处标记类状态）。玩家不可见时（NPC 远处静默事件）效果数值结算**不输出**叙事日志（`_silent` + `narrative_output` 过滤，与 npc-ai 行为完成效果同语义）。

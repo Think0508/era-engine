@@ -334,10 +334,10 @@ auto_start_condition = "game.time.day >= 3"
 叙事块、对话节点、任务步**三者都支持 `effects` 字段**，可以互相串联：
 
 ```toml
-# 叙事块输出后→启动对话（blocks/**）
+# 叙事块输出后→启动对话（blocks/**；到达事件用 map:arrived，条件可用 locationId 参数）
 [[blocks]]
-event = "location:enter"
-when = "location.id == '华山_正殿' && quest.华山初遇.status == 'not_started'"
+event = "map:arrived"
+when = "params.locationId == '华山_正殿' && quest.华山初遇.status == 'not_started'"
 lines = ["你走进华山正殿，一个青衣少年迎了上来。"]
 effects = [{ type = "start_conversation", params = { character = "令狐冲", conversation = "初见" } }]
 

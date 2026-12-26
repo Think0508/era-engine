@@ -33,8 +33,6 @@ describe('quest-system combat 步骤推进（B3）', () => {
     bindingResolver.loadBindings(mod.bindings)
     await bootPlugins()
     gameContext.setPlayer('player')
-    const startLoc = entitySystem.get('location', 'town_square') as any
-    if (startLoc) gameContext.setLocation(startLoc)
     entitySystem.register('character', 'enemy_bandit', {
       id: 'enemy_bandit',
       name: '山贼',

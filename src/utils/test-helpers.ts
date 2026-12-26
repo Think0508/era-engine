@@ -46,8 +46,6 @@ export function setTestLocation(location: LocationData = TEST_LOCATION): void {
     player.current_location = copy.id
     player.travel = null
   }
-  // Task 6 前无地图测试兼容缝：生产代码不得调用 setLocation
-  gameContext.setLocation(copy)
 }
 
 /** 只做「发现全部引擎插件 → loadPlugins」；调用方自己完成 mod 加载与上下文准备 */

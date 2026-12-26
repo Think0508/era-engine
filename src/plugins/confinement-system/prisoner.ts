@@ -22,7 +22,7 @@ export const HUMILIATION_ROOM_TAG = 'humiliation_room'
 // 注释：监狱长办公室 tag（erArk Warden_Office，阶段C 用）
 export const WARDEN_OFFICE_TAG = 'warden_office'
 
-// 注释：按 tag 查询地图地点 id（统一走 map.listPlaces 目录，不读 legacy mod.locations）
+// 注释：按 tag 查询地图地点 id（统一走 map.listPlaces 地图目录）
 export function placesWithTag(tag: string): string[] {
   return (apiSystem.callSync('map', 'listPlaces', { tag }) as { id: string }[]).map(p => p.id)
 }

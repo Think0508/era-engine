@@ -9,7 +9,7 @@ import { modLoader } from '../core/mod-loader'
 import { getAiTargets } from './npc-ai-system/load'
 import { getTalents, getAbilities } from './ability-progression/load'
 import type { LoadedMod } from '../core/mod-types'
-import { gameContext } from '../core/game-context'
+import { gameContext, gameTimeToTotalMinutes } from '../core/game-context'
 import { getDefinition } from '../core/definition-registry'
 import { conditionEngine } from '../core/condition-engine'
 import type { GameContext } from '../core/types'
@@ -19,6 +19,8 @@ import { getInstructions } from './h-core/instruction-load'
 import { getConversations } from './dialogue-system/conversation-load'
 import { getQuests } from './quest-system/quest-load'
 import type { CompiledMap } from './map-system/model'
+import { createNavigationConditionContext } from './map-system/conditions'
+import { createNavigationRuntime } from './map-system/navigation'
 
 describe('全模组条件运行时求值冒烟', () => {
   let mod: LoadedMod
@@ -93,11 +95,43 @@ describe('全模组条件运行时求值冒烟', () => {
     expect(bad.slice(0, 20)).toEqual([])
   })
 
-  it('地图 edge condition 全部可求值', () => {
+  it('地图 edge / place access condition 全部可求值（导航条件上下文）', () => {
     const bad: string[] = []
     const map = getDefinition<CompiledMap>('map_world')
-    for (const e of map?.graph.edges() ?? []) {
-      if (e.condition) evalCond(e.condition, `地图边 ${e.id}`, bad)
+    if (map) {
+      const runtime = createNavigationRuntime()
+      const base = runtime.getBaseContext()
+      const atMinutes = gameTimeToTotalMinutes(base.time)
+      const traveler = runtime.getTraveler(base.player?.id ?? '')
+      const evalNavigation = (expr: string, where: string, originId: string, destinationId: string): void => {
+        const origin = map.catalog.getPlace(originId)
+        const destination = map.catalog.getPlace(destinationId)
+        if (!origin || !destination) {
+          bad.push(`${where}: 无法解析 origin/destination place`)
+          return
+        }
+        try {
+          const ctx = createNavigationConditionContext({
+            base,
+            traveler,
+            origin,
+            destination,
+            atMinutes,
+          })
+          const r = conditionEngine.evaluate(expr, ctx)
+          if (typeof r !== 'boolean') bad.push(`${where}: ${expr} -> 非布尔 ${typeof r}`)
+        } catch (err) {
+          bad.push(`${where}: ${expr} -> ${err instanceof Error ? err.message : String(err)}`)
+        }
+      }
+      for (const e of map.graph.edges()) {
+        if (e.condition) evalNavigation(e.condition, `地图边 ${e.id}`, e.from, e.to)
+      }
+      for (const place of map.catalog.placeMap.values()) {
+        if (!place.accessCondition) continue
+        const incoming = map.graph.edges().find(edge => edge.to === place.id)
+        evalNavigation(place.accessCondition, `地点 ${place.id}.access_condition`, incoming?.from ?? place.id, place.id)
+      }
     }
     expect(bad.slice(0, 20)).toEqual([])
   })

@@ -10,6 +10,10 @@
 
 权威契约见 `docs/ntr-system.md`、决策见 `ADR-0046`、作者提示词见 `docs/ntr-authoring.md`；`ntr-system` 5.0 实现只读情境/长期报告、`ntr` 结构上下文 provider、按角色门控的默认规则包与 `inspectSituation / inspectBond / react` API（旧 `getView` 移除）。
 
+### ~~抽象旅行与移动消费者迁移~~（已完成，2026-12-26）
+
+`map-system` 独占 `character.current_location` / `character.travel` 写入（唯一提交点 `travel.ts`），统一发出 `map:departed` / `map:arrived`（状态提交 → `character:changed` → `map:*`），完成玩家/NPC/跟随/监禁/任务/口上/交互/UI 消费者迁移与存读档恢复；临时 legacy `map` API 与 `mod.locations` 投影已删除。权威说明见 `docs/map-system.md`、决策见 ADR-0051。
+
 ### NTR 玩法内容（逐组实现/接线）
 
 现状矩阵、内容分组（C0–C6）、绑定形态（指令/自行行动）与完成定义见 `docs/ntr-content-plan.md`。**不再以“领域 API/测试通过”作为完成标准**。

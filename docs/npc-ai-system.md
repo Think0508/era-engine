@@ -34,7 +34,7 @@ src/plugins/npc-ai-system/
 └── data/default/          # 插件默认层（ai-behaviors.toml/ai-targets.toml）
 ```
 
-依赖：map-system（findPath）、character-system（角色 API）、effect-system（行为完成效果）。跨插件通信只走 API/事件/注册表（core 中介）。
+依赖：map-system（`map` 公共 API：`placeActor` / `startTravel` / `settleTravel` / `getPlace` 等）、character-system（角色 API）、effect-system（行为完成效果）。跨插件通信只走 API/事件/注册表（core 中介）。
 
 **core 的配合**（通用机制，无玩法语义）：
 - `game:time_advanced {minutes}` 事件（`advanceTime` 窗口结束发出）——结算通道的驱动
@@ -136,8 +136,8 @@ isPinned（玩家正在交互：选中 + 非探索模式）→ 本轮完全不�
     睡眠 → 疲劳 2 倍削减 + 熟睡值积累（erArk settle_sleep）
     尿意 / 饥饿积累（全角色，有上限钳）
   行为未到期 → 结束
-  到期 → 完成结算（move 先到达 + 发 npc:arrived；再执行 on_complete_effects，
-         玩家同地输出结算文本，否则 _silent）→ 决策下一个 → 循环
+  到期 → 完成结算（move 的到达已由 map-system 在时间边界提交并发 map:arrived；
+         执行 on_complete_effects，玩家同地输出结算文本，否则 _silent）→ 决策下一个 → 循环
 ```
 
 - **连锁**：新行为 `start = 旧行为结束时刻`（erArk `start_time = end_time`），窗口结算自然覆盖"间隙"
@@ -184,7 +184,7 @@ ctx.api.call('npc-ai', 'registerPreCheck', id, handler)             // → void�
 | 事件 | payload | 说明 |
 |------|---------|------|
 | `npc:behavior_started` | `{character, behavior_id, type, duration, target?}` | 行为开始（结算通道与 setBehavior 都发） |
-| `npc:arrived` | `{character, from, to}` | 移动完成到达（quest/口上消费；NPC 移动**不**复用玩家 location:enter） |
+| `map:arrived`（map-system 统一广播） | `{ actorId, from, to, method, reason, route?, occurredAt }` | NPC 到达 `actorId = NPC id`、`method: 'travel'`、`reason: 'eta'`；与玩家共用统一移动事件 |
 
 条件字段：`character.{id}.state`（行为类型字符串）、`character.{id}.current_behavior`（行为规格 ID）——数据存实体顶层镜像字段（`state`/`current_behavior`，引擎独占层 L3），与 `ai_behavior` 单点同步。口上/任务/指令条件可直接用，如：
 

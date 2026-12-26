@@ -35,8 +35,7 @@
 
 | 事件 | 行为 |
 |------|------|
-| `location:enter`（priority 200） | 取玩家为进入者，向所有活动源查询该地点进行中活动并观察；随后运行 `runKnowledgeDisplayPass` |
-| `npc:arrived`（priority 200） | 同上，进入者为 `payload.character` |
+| `map:arrived`（priority 200） | 过滤 `method` 为 `travel`/`teleport` 且 `actorId`/`to` 有效；向所有活动源查询该地点进行中活动并观察；随后运行 `runKnowledgeDisplayPass` |
 | `game:time_advanced`（priority 200） | 运行知识显示/泄漏判定（在 interaction 待办处理之后） |
 
 ### 知识显示/泄漏（通用策略）

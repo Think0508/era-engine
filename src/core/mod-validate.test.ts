@@ -3,13 +3,14 @@
 // 零重复实现；插件默认层（src/plugins/*/data/default/）与 loadMod 一致地并入。
 // 判定：parse 不 throw + errorReporter 无 severity=error；warning 打印供人工查看。
 
-import { describe, it, expect } from 'vitest'
+import { beforeAll, describe, it, expect } from 'vitest'
 import { parseModData } from './mod-parse'
 import { errorReporter } from './error-reporter'
-import { putDefinition } from './definition-registry'
+import { getDefinition, putDefinition, runDefinitionLoaders } from './definition-registry'
 import { loadMapWorld } from '../plugins/map-system/load'
 import { projectLegacyLocations } from '../plugins/map-system/projection'
 import { validateMapPlaceReferences } from '../plugins/map-system/validate'
+import { onLoad as npcAiOnLoad } from '../plugins/npc-ai-system/index'
 
 // 注释：eager 同步 glob（与 loadMod 组装逻辑一致）
 const modMetaModules = import.meta.glob('/mods/*/meta.toml', {
@@ -41,6 +42,11 @@ function buildRawMap(modName: string): Record<string, string> {
 }
 
 describe('validate——全 mod 数据文件离线校验（npm run validate）', () => {
+  beforeAll(() => {
+    // 只注册 npc-ai 定义 loader（不 onEnable / boot 玩法系统），确保工作/娱乐地点引用真实被校验
+    npcAiOnLoad({} as any)
+  })
+
   it('发现 mod 列表（mods/*/meta.toml）', () => {
     expect(modNames.length).toBeGreaterThan(0)
   })
@@ -53,9 +59,16 @@ describe('validate——全 mod 数据文件离线校验（npm run validate）',
       expect(mod).toBeDefined()
       expect(mod.id).toBe(modName)
 
+      runDefinitionLoaders(rawMap, mod, modName)
+      const workTypes = getDefinition<Record<string, unknown>>('ai_work_type')
+      const entertainmentTypes = getDefinition<Record<string, unknown>>('ai_entertainment_type')
       const map = loadMapWorld(rawMap, mod, modName)
       putDefinition('map_world', map)
       projectLegacyLocations(mod, map)
+      if (map.catalog.placeMap.size > 0) {
+        expect(Object.keys(workTypes ?? {}).length).toBeGreaterThan(0)
+        expect(Object.keys(entertainmentTypes ?? {}).length).toBeGreaterThan(0)
+      }
       expect(validateMapPlaceReferences(mod, modName)).toEqual([])
 
       const errors = errorReporter.getErrors()

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { ModLoader, tomlModules, pluginDefaultModules } from './mod-loader'
+import { ModLoader, tomlModules, pluginDefaultModules, legacyLayoutModules } from './mod-loader'
 import { parseModData } from './mod-parse'
 import { onLoad as inventoryOnLoad } from '../plugins/inventory-system/index'
 import { onLoad as abilityOnLoad } from '../plugins/ability-progression/index'
@@ -312,6 +312,65 @@ describe('mod-loader integration', () => {
     expect(fresh.current_location).toBeUndefined()
     expect(fresh.base.hp).toBe(200)
     expect(entitySystem.get('location', 'town_square')).not.toBeNull()
+  })
+
+  it('resetWorld 保留 beforePlugins 预注册的非目录地点，且目录定义在冲突时权威', async () => {
+    const loader = new ModLoader()
+    mapOnLoad({} as any)
+    entitySystem.register('location', 'forest', {
+      id: 'forest',
+      name: '森林',
+      parent: 'town_square',
+      type: 'field',
+      tags: ['wild'],
+    })
+    await loader.loadMod('test-mod')
+    // 模拟同名冲突：目录 town_square 必须覆盖预注册的旧数据
+    entitySystem.unregister('location', 'town_square')
+    entitySystem.register('location', 'town_square', {
+      id: 'town_square',
+      name: '旧广场',
+      parent: null,
+      type: 'old',
+      tags: [],
+    })
+    loader.resetWorld()
+    expect(entitySystem.get('location', 'forest')).toMatchObject({
+      id: 'forest',
+      name: '森林',
+      parent: 'town_square',
+      type: 'field',
+      tags: ['wild'],
+    })
+    expect(entitySystem.get('location', 'town_square')).toMatchObject({
+      id: 'town_square',
+      name: '城镇广场',
+      parent: 'town_area',
+      type: 'town',
+      tags: ['public'],
+    })
+  })
+
+  it('loadMod 将打包的旧 maps/layout/*.json 交给 map-system 迁移诊断且不解析布局', async () => {
+    const key = '/mods/test-mod/maps/layout/legacy.json'
+    const hadKey = Object.prototype.hasOwnProperty.call(legacyLayoutModules, key)
+    const original = legacyLayoutModules[key]
+    legacyLayoutModules[key] = async () => '{ not json'
+    try {
+      const loader = new ModLoader()
+      errorReporter.clear()
+      mapOnLoad({} as any)
+      await loader.loadMod('test-mod')
+      const diagnostics = errorReporter.getErrorsBySource('map-system')
+      const migration = diagnostics.filter(e => e.severity === 'error' && e.file === key)
+      expect(migration).toHaveLength(1)
+      expect(migration[0].message).toContain('maps/layout')
+      expect(migration[0].suggestion).toContain('maps/layout/*.toml')
+      expect(loader.getMod()!.locations.size).toBe(6)
+    } finally {
+      if (hadKey) legacyLayoutModules[key] = original
+      else delete legacyLayoutModules[key]
+    }
   })
 
   it('should load bindings into bindingResolver via loadMod', async () => {

@@ -20,7 +20,7 @@ import { eventBus } from './event-bus'
 import { getCurrentMod, setCurrentMod } from './mod-state'
 import { runDefinitionLoaders, clearDefinitionData, hasDefinitionLoaders, runPostDefinitionValidators, getDefinition } from './definition-registry'
 import { SELF_LOADED_DATA_DIRS } from './data-paths'
-import type { LoadedMod, RawTomlMap } from './mod-types'
+import type { EntityData, LoadedMod, RawTomlMap } from './mod-types'
 import type { ModSource } from './mod-source'
 
 // Vite 要求 glob 字面量：以下两处与 data-paths 的契约一致
@@ -44,6 +44,14 @@ export const pluginDefaultModules = import.meta.glob([
   '!/src/plugins/*/data/default/bondage/types.toml',
   '!/src/plugins/h-hypnosis/data/default/roleplay.toml',
 ], {
+  import: 'default',
+  eager: false,
+})
+
+// 注释：旧布局 JSON 仅作发现层：以 ?raw 懒加载原始文本交给 map-system 诊断（不在此解析）。
+// 显式导出供所有权/回归测试注入合成路径。
+export const legacyLayoutModules = import.meta.glob<string>('/mods/**/maps/layout/*.json', {
+  query: '?raw',
   import: 'default',
   eager: false,
 })
@@ -128,6 +136,12 @@ export class ModLoader {
       for (const path of await modSource.list(prefix)) {
         const raw = await modSource.read(path)
         if (raw !== null) rawTomlMap[path] = raw
+      }
+    }
+    // 注释：旧 maps/layout/*.json 仅合并原始文本供 map-system 产生迁移诊断，不在此解析。
+    for (const [path, loader] of Object.entries(legacyLayoutModules)) {
+      if (path.startsWith(prefix)) {
+        rawTomlMap[path] = await loader() as string
       }
     }
     const mod = parseModData(modName, rawTomlMap)
@@ -226,12 +240,20 @@ export class ModLoader {
   // 且插件自加载的大块数据本不在 rawTomlMap，见 SELF_LOADED_DATA_DIRS——重建世界
   // 无需重载静态数据）。mod.entities 因深拷贝注册保持纯净，可直接作重建来源）
   resetWorld(): void {
-    entitySystem.clear()
     const mod = getCurrentMod()
-    if (mod) {
-      this.registerEntities(mod)
-      this.syncLocationEntities(mod)
+    const catalogIds = new Set(mod?.locations.keys() ?? [])
+    const extras: { id: string; data: EntityData }[] = []
+    for (const id of entitySystem.getAllIds('location')) {
+      if (catalogIds.has(id)) continue
+      const data = entitySystem.get('location', id)
+      if (data) extras.push({ id, data: JSON.parse(JSON.stringify(data)) })
     }
+    entitySystem.clear()
+    if (mod) this.registerEntities(mod)
+    for (const extra of extras) {
+      entitySystem.register('location', extra.id, extra.data)
+    }
+    if (mod) this.syncLocationEntities(mod)
   }
 
   getMod(): LoadedMod | null {

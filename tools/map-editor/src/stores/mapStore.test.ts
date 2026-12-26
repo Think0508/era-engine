@@ -7,6 +7,7 @@ import type { MapEdge } from '../types/edge'
 const makeNode = (id: string, parent: string | null = null): MapNode => ({
   id,
   name: id,
+  kind: 'place',
   type: 'region',
   parent,
   tags: [],
@@ -146,6 +147,29 @@ describe('mapStore', () => {
     const positions = store.getVisualMapContext('root').nodePositions
     expect(positions?.renamed).toEqual({ x: 10, y: 20 })
     expect(positions?.child).toBeUndefined()
+  })
+
+  it('normalizes legacy project nodes without kind using type === region', () => {
+    const store = useMapStore()
+    store.loadProject({
+      version: 2,
+      name: 'legacy',
+      viewport: { x: 0, y: 0, zoom: 1 },
+      nodes: [
+        { id: 'sect', name: 'sect', type: 'region', parent: null, tags: ['x'], visible: true, position: { x: 0, y: 0 }, collapsed: false },
+        { id: 'hall', name: 'hall', type: 'hall', parent: 'sect', tags: [], visible: false, position: { x: 10, y: 20 }, collapsed: true, attrs: { keep: 1 } },
+      ],
+      edges: [],
+    } as any)
+
+    expect(store.nodes.map(n => [n.id, n.kind, n.type])).toEqual([
+      ['sect', 'region', 'region'],
+      ['hall', 'place', 'hall'],
+    ])
+    expect(store.nodes[1].visible).toBe(false)
+    expect(store.nodes[1].position).toEqual({ x: 10, y: 20 })
+    expect(store.nodes[1].collapsed).toBe(true)
+    expect(store.nodes[1].attrs).toEqual({ keep: 1 })
   })
 
   it('migrates legacy top-level background into root visual map', () => {

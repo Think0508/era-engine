@@ -1,73 +1,28 @@
-import { describe, it, expect } from 'vitest'
-import { parseLocationsToml, parseGraphToml, edgesToMapEdges } from './tomlImport'
+import { describe, expect, it } from 'vitest'
+import { parseTopologyFiles } from './tomlImport'
 
-const sampleLocations = `
-[[locations]]
-id = "town_square"
-name = "城镇广场"
-type = "town"
-tags = ["public"]
-
-[[locations]]
-id = "tavern"
-name = "酒馆"
-parent = "town_square"
-type = "building"
-tags = ["has_drink"]
-`
-
-const sampleGraph = `
-[[edges]]
-from = "town_square"
-to = "tavern"
-time_cost = 5
-`
-
-describe('tomlImport', () => {
-  it('parses [[locations]] into MapNodes', async () => {
-    const nodes = await parseLocationsToml(sampleLocations, 'test')
-    expect(nodes).toHaveLength(2)
-    expect(nodes[0].id).toBe('town_square')
-    expect(nodes[0].parent).toBeNull()
-    expect(nodes[1].parent).toBe('town_square')
-    expect(nodes[1].tags).toContain('has_drink')
-  })
-
-  it('parses graph [[edges]] into MapEdges', async () => {
-    const raw = await parseGraphToml(sampleGraph)
-    const edges = edgesToMapEdges(raw)
-    expect(edges).toHaveLength(1)
-    expect(edges[0].from).toBe('town_square')
-    expect(edges[0].to).toBe('tavern')
-    expect(edges[0].timeCost).toBe(5)
-    expect(edges[0].direction).toBe('directed')
-  })
-
-  it('collapses symmetric reverse pair into one bidirectional edge', () => {
-    const edges = edgesToMapEdges([
-      { from: 'a', to: 'b', time_cost: 10 },
-      { from: 'b', to: 'a', time_cost: 10 },
+describe('parseTopologyFiles', () => {
+  it('解析 places/regions/edges 新 TOML 为编辑器节点与边', async () => {
+    const result = await parseTopologyFiles({
+      'places/test.toml': '[[places]]\nid = "hall"\nname = "大殿"\ntype = "hall"\ntags = ["public"]\nparent = "sect"\n',
+      'regions/test.toml': '[[regions]]\nid = "sect"\nname = "华山派"\ndefault_entry = "hall"\n',
+      'edges/test.toml': '[[edges]]\nid = "hall_cliff"\nfrom = "hall"\nto = "cliff"\ntime_cost = 7\nbidirectional = true\ncondition = "traveler.talents.fly >= 1"\nblocked_message = "轻功不足"\n',
+    })
+    expect(result.nodes.map((node) => [node.id, node.kind, node.parent, node.defaultEntry])).toEqual([
+      ['hall', 'place', 'sect', undefined],
+      ['sect', 'region', null, 'hall'],
     ])
-    expect(edges).toHaveLength(1)
-    expect(edges[0].direction).toBe('bidirectional')
-    expect(edges[0].from).toBe('a')
-    expect(edges[0].to).toBe('b')
-  })
-
-  it('keeps asymmetric reverse pair as two directed edges', () => {
-    const edges = edgesToMapEdges([
-      { from: 'a', to: 'b', time_cost: 5 },
-      { from: 'b', to: 'a', time_cost: 30 },
+    expect(result.edges).toEqual([
+      expect.objectContaining({
+        id: 'hall_cliff', from: 'hall', to: 'cliff', timeCost: 7,
+        direction: 'bidirectional', condition: 'traveler.talents.fly >= 1', blockedMessage: '轻功不足',
+      }),
     ])
-    expect(edges).toHaveLength(2)
-    expect(edges.every(e => e.direction === 'directed')).toBe(true)
-    expect(edges[0].timeCost).toBe(5)
-    expect(edges[1].timeCost).toBe(30)
   })
 
-  it('keeps single edge as directed', () => {
-    const edges = edgesToMapEdges([{ from: 'a', to: 'b', time_cost: 7 }])
-    expect(edges).toHaveLength(1)
-    expect(edges[0].direction).toBe('directed')
+  it('缺少必填 id 时抛出含文件路径与条目位置的错误', async () => {
+    await expect(parseTopologyFiles({
+      'places/bad.toml': '[[places]]\nname = "无ID"\ntype = "room"\n',
+    })).rejects.toThrow('places/bad.toml')
   })
 })

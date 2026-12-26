@@ -1,45 +1,44 @@
+import { compileMap } from '../../../../src/plugins/map-system/compile'
+import { validateNavigationCondition } from '../../../../src/plugins/map-system/conditions'
+import type { MapDiagnostic } from '../../../../src/plugins/map-system/model'
+import { exportToToml } from './tomlExport'
 import type { MapNode } from '../types/node'
 import type { MapEdge } from '../types/edge'
-import { findParentCycle } from './autoLayout'
 
 export interface ValidationResult {
   errors: string[]
   warnings: string[]
 }
 
-export function validateMap(nodes: MapNode[], edges: MapEdge[]): ValidationResult {
-  const errors: string[] = []
-  const warnings: string[] = []
-  const ids = new Set(nodes.map(n => n.id))
+function formatDiagnostic(diagnostic: MapDiagnostic): string {
+  return `${diagnostic.file} ${diagnostic.path}：${diagnostic.message}（修复：${diagnostic.suggestion}）`
+}
 
-  const seen = new Set<string>()
-  for (const n of nodes) {
-    if (seen.has(n.id)) errors.push(`重复地点 ID：${n.id}`)
-    seen.add(n.id)
+export async function validateMap(
+  nodes: MapNode[],
+  edges: MapEdge[],
+  layoutFiles: Record<string, string> = {},
+): Promise<ValidationResult> {
+  const exported = await exportToToml(nodes, edges)
+  const raw: Record<string, string> = {}
+  for (const [relative, content] of Object.entries(exported.files)) {
+    raw[`/mods/editor/${relative}`] = content
   }
-
-  for (const n of nodes) {
-    if (n.parent && !ids.has(n.parent)) {
-      errors.push(`地点 '${n.id}' 的 parent '${n.parent}' 不存在`)
-    }
+  for (const [layoutId, content] of Object.entries(layoutFiles)) {
+    raw[`/mods/editor/maps/layout/${layoutId}.toml`] = content
   }
-
-  for (const e of edges) {
-    if (!ids.has(e.from)) errors.push(`边 '${e.id}' 起点 '${e.from}' 不存在`)
-    if (!ids.has(e.to)) errors.push(`边 '${e.id}' 终点 '${e.to}' 不存在`)
+  const result = compileMap(raw, 'editor', {
+    validateCondition: (expression) => {
+      const check = validateNavigationCondition(expression)
+      return {
+        ok: check.ok,
+        message: check.ok ? undefined : (check.error ?? `未知条件字段：${check.unknown.join('、')}`),
+        suggestion: '导航条件只使用 traveler/origin/destination/game.time/player 字段',
+      }
+    },
+  })
+  return {
+    errors: result.diagnostics.filter((d) => d.severity === 'error').map(formatDiagnostic),
+    warnings: result.diagnostics.filter((d) => d.severity === 'warning').map(formatDiagnostic),
   }
-
-  const cycle = findParentCycle(nodes)
-  if (cycle) errors.push(`parent 环：${cycle.join(' -> ')}`)
-
-  const referenced = new Set<string>()
-  for (const e of edges) referenced.add(e.to)
-  for (const n of nodes) if (n.parent) referenced.add(n.id)
-  for (const n of nodes) {
-    if (!n.parent && !referenced.has(n.id)) {
-      warnings.push(`顶级地点 '${n.id}' 不可达（无 graph 边指向它，也无 parent）`)
-    }
-  }
-
-  return { errors, warnings }
 }

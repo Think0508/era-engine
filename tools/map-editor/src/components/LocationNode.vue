@@ -59,7 +59,7 @@ function tagStyle(tag: string) {
       <span class="node-name">{{ displayText }}</span>
       <span v-if="childCount > 0" class="child-badge">+{{ childCount }}</span>
     </div>
-    <div class="node-type">{{ node.type }}</div>
+    <div class="node-type">{{ node.kind === 'region' ? '区域' : '地点' }} · {{ node.type }}</div>
     <div v-if="node.tags.length > 0" class="node-tags">
       <span v-for="tag in node.tags" :key="tag" class="tag" :style="tagStyle(tag)">{{ tag }}</span>
     </div>

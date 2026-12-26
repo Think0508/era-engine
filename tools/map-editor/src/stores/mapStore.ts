@@ -361,7 +361,10 @@ export const useMapStore = defineStore('map', () => {
   }
 
   function loadProject(project: MapProject) {
-    nodes.value = project.nodes
+    nodes.value = project.nodes.map(n => ({
+      ...n,
+      kind: (n as any).kind ?? ((n as any).type === 'region' ? 'region' : 'place'),
+    }))
     edges.value = project.edges
     projectName.value = project.name
     sourcePath.value = project.sourcePath ?? ''

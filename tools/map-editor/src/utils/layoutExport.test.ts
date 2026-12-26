@@ -5,6 +5,7 @@ import type { MapNode } from '../types/node'
 const node = (id: string, attrs: Record<string, any> = {}): MapNode => ({
   id,
   name: id,
+  kind: 'place',
   type: 'region',
   parent: null,
   tags: [],

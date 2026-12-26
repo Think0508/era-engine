@@ -1,61 +1,58 @@
-import { describe, it, expect } from 'vitest'
 import { parse } from '@iarna/toml'
+import { describe, expect, it } from 'vitest'
 import { exportToToml } from './tomlExport'
+import type { MapNode } from '../types/node'
+import type { MapEdge } from '../types/edge'
 
-describe('tomlExport', () => {
-  it('exports nodes to [[locations]] TOML', async () => {
-    const nodes = [
-      { id: 'a', name: 'A', type: 'r', parent: null, tags: ['x'], visible: true, position: { x: 0, y: 0 }, collapsed: false },
-      { id: 'b', name: 'B', type: 'c', parent: 'a', tags: [], visible: true, position: { x: 0, y: 0 }, collapsed: false },
-    ] as any
-    const r = await exportToToml(nodes, [])
-    expect(r.locationCount).toBe(2)
-    expect(r.locationsToml).toContain('id = "a"')
-    expect(r.locationsToml).toContain('parent = "a"')
+const place = (id: string, over: Partial<MapNode> = {}): MapNode => ({
+  id, name: id, kind: 'place', type: 'room', parent: null, tags: [], visible: true,
+  position: { x: 0, y: 0 }, collapsed: false, ...over,
+})
+const region = (id: string, over: Partial<MapNode> = {}): MapNode => ({
+  id, name: id, kind: 'region', type: 'sect', parent: null, tags: [], defaultEntry: 'hall', visible: true,
+  position: { x: 0, y: 0 }, collapsed: false, ...over,
+})
+const edge = (over: Partial<MapEdge> = {}): MapEdge => ({ id: 'e1', from: 'hall', to: 'cliff', timeCost: 5, direction: 'directed', ...over })
+
+describe('exportToToml', () => {
+  it('按新 schema 导出 places/regions/edges，不写 visible/attrs 等死字段', async () => {
+    const result = await exportToToml([
+      place('hall', { type: 'hall', tags: ['public'], parent: 'sect', accessCondition: 'traveler.talents.fly >= 1', attrs: { clickZones: [] } }),
+      region('sect', { defaultEntry: 'hall' }),
+    ], [edge({ condition: 'traveler.talents.fly >= 1', blockedMessage: '轻功不足' })])
+
+    expect(result).toMatchObject({ placeCount: 1, regionCount: 1, edgeCount: 1 })
+    expect(Object.keys(result.files).sort()).toEqual([
+      'maps/edges/exported.toml', 'maps/places/exported.toml', 'maps/regions/exported.toml',
+    ])
+    expect(parse(result.files['maps/places/exported.toml'])).toEqual({
+      places: [{ id: 'hall', name: 'hall', type: 'hall', parent: 'sect', tags: ['public'], access_condition: 'traveler.talents.fly >= 1' }],
+    })
+    expect(parse(result.files['maps/regions/exported.toml'])).toEqual({
+      regions: [{ id: 'sect', name: 'sect', type: 'sect', tags: [], default_entry: 'hall' }],
+    })
+    expect(parse(result.files['maps/edges/exported.toml'])).toEqual({
+      edges: [{ id: 'e1', from: 'hall', to: 'cliff', time_cost: 5, condition: 'traveler.talents.fly >= 1', blocked_message: '轻功不足' }],
+    })
+    expect(result.files['maps/places/exported.toml']).not.toContain('visible')
+    expect(result.files['maps/places/exported.toml']).not.toContain('clickZones')
   })
 
-  it('exports invisible flag', async () => {
-    const nodes = [
-      { id: 'x', name: 'X', type: 'r', parent: null, tags: [], visible: false, position: { x: 0, y: 0 }, collapsed: false },
-    ] as any
-    const r = await exportToToml(nodes, [])
-    expect(r.locationsToml).toContain('visible = false')
+  it('双向只写一条 bidirectional = true；reverse 导出时交换 from/to；按 id 稳定排序', async () => {
+    const result = await exportToToml([place('hall'), place('cliff')], [
+      edge({ id: 'hall-cliff', direction: 'bidirectional' }),
+      edge({ id: 'back', from: 'hall', to: 'cliff', direction: 'reverse', timeCost: 9 }),
+    ])
+    expect(parse(result.files['maps/edges/exported.toml'])).toEqual({
+      edges: [
+        { id: 'back', from: 'cliff', to: 'hall', time_cost: 9 },
+        { id: 'hall-cliff', from: 'hall', to: 'cliff', time_cost: 5, bidirectional: true },
+      ],
+    })
   })
 
-  it('handles empty input', async () => {
-    const r = await exportToToml([], [])
-    expect(r.locationCount).toBe(0)
-    expect(r.edgeCount).toBe(0)
-  })
-
-  it('exports bidirectional edge as two directed edges', async () => {
-    const edges = [
-      { id: 'e1', from: 'a', to: 'b', timeCost: 10, direction: 'bidirectional' as const, attrs: undefined },
-    ]
-    const r = await exportToToml([], edges)
-    const parsed = parse(r.edgesToml) as any
-    expect(parsed.edges).toHaveLength(2)
-    expect(parsed.edges[0]).toMatchObject({ from: 'a', to: 'b', time_cost: 10 })
-    expect(parsed.edges[1]).toMatchObject({ from: 'b', to: 'a', time_cost: 10 })
-  })
-
-  it('exports reverse edge with from/to swapped', async () => {
-    const edges = [
-      { id: 'e1', from: 'a', to: 'b', timeCost: 6, direction: 'reverse' as const, attrs: undefined },
-    ]
-    const r = await exportToToml([], edges)
-    const parsed = parse(r.edgesToml) as any
-    expect(parsed.edges).toHaveLength(1)
-    expect(parsed.edges[0]).toMatchObject({ from: 'b', to: 'a', time_cost: 6 })
-  })
-
-  it('exports directed edge as-is', async () => {
-    const edges = [
-      { id: 'e1', from: 'a', to: 'b', timeCost: 3, direction: 'directed' as const, attrs: undefined },
-    ]
-    const r = await exportToToml([], edges)
-    const parsed = parse(r.edgesToml) as any
-    expect(parsed.edges).toHaveLength(1)
-    expect(parsed.edges[0]).toMatchObject({ from: 'a', to: 'b', time_cost: 3 })
+  it('省略空类别文件', async () => {
+    const result = await exportToToml([place('hall')], [])
+    expect(Object.keys(result.files)).toEqual(['maps/places/exported.toml'])
   })
 })

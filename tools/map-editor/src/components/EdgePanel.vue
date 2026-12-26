@@ -60,7 +60,8 @@ function updateZoom(index: number, event: Event) {
         <option value="reverse">单向 B→A</option>
       </select>
     </label>
-    <label>条件<textarea :value="edge.condition ?? ''" rows="2" @change="e => update('condition', (e.target as HTMLTextAreaElement).value || undefined)" /></label>
+    <label>条件（导航表达式）<textarea :value="edge.condition ?? ''" rows="2" @change="e => update('condition', (e.target as HTMLTextAreaElement).value || undefined)" /></label>
+    <label>阻挡提示<textarea :value="edge.blockedMessage ?? ''" rows="2" placeholder="无法通行时显示的文本" @change="e => update('blockedMessage', (e.target as HTMLTextAreaElement).value || undefined)" /></label>
     <div v-if="mapStore.isModeB" class="panel-section">
       <label>路径控制点</label>
       <div v-for="(pt, pi) in (edgeAttrs.path ?? [])" :key="pi" class="path-point-row">

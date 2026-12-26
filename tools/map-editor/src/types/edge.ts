@@ -7,5 +7,6 @@ export interface MapEdge {
   timeCost: number
   direction: EdgeDirection
   condition?: string
+  blockedMessage?: string
   attrs?: Record<string, any>
 }

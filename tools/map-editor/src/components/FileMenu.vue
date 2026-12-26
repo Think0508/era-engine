@@ -76,8 +76,9 @@ async function importFromMod() {
       alert(`所选目录中未找到地点数据。
 
 工具会读取：
-  {mod目录}/maps/locations/*.toml
-  {mod目录}/maps/graph/*.toml
+  {mod目录}/maps/places/*.toml
+  {mod目录}/maps/regions/*.toml
+  {mod目录}/maps/edges/*.toml
 
 建议选择 era-engine/mods/下的 mod 目录（如 test-mod 或 武侠）。`)
       return
@@ -92,8 +93,9 @@ async function importFromMod() {
     alert(`导入失败: ${err}
 
 工具期望的目录结构：
-  {mod目录}/maps/locations/*.toml
-  {mod目录}/maps/graph/*.toml`)
+  {mod目录}/maps/places/*.toml
+  {mod目录}/maps/regions/*.toml
+  {mod目录}/maps/edges/*.toml`)
   }
 }
 </script>
@@ -103,7 +105,7 @@ async function importFromMod() {
     <button @click="newProject">新建</button>
     <button @click="openProject">打开项目</button>
     <button @click="saveProject">保存</button>
-    <button @click="importFromMod" title="导入 mod 的 maps/ 目录（需包含 locations/*.toml 和 graph/*.toml）">导入 Mod</button>
+    <button @click="importFromMod" title="导入 mod 的 maps/ 目录（读取 places/*.toml、regions/*.toml 和 edges/*.toml）">导入 Mod</button>
   </div>
 </template>
 

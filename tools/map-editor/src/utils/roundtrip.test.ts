@@ -1,122 +1,24 @@
-import { describe, it, expect } from 'vitest'
-import { parse } from '@iarna/toml'
-import { stringify } from '@iarna/toml'
+import { describe, expect, it } from 'vitest'
+import { exportToToml } from './tomlExport'
+import { parseTopologyFiles } from './tomlImport'
+import type { MapNode } from '../types/node'
 
-describe('TOML round-trip', () => {
-  const KNOWN = new Set(['id', 'name', 'type', 'parent', 'tags', 'visible'])
-
-  it('preserves unknown fields through import/export', () => {
-    const toml = `
-[[locations]]
-id = "huashan"
-name = "华山"
-type = "sect_hq"
-tags = ["sword", "martial"]
-description = "五岳之一"
-
-[[locations]]
-id = "huashan_inn"
-name = "华山客栈"
-type = "inn"
-parent = "huashan"
-tags = ["rest"]
-custom_field = { foo = "bar", num = 42 }
-`
-
-    // Import
-    const data = parse(toml) as any
-    const entries: any[] = data.locations
-
-    // Extract known + unknown fields
-    const imported = entries.map((loc: any) => {
-      const attrs: Record<string, any> = {}
-      for (const key of Object.keys(loc)) {
-        if (!KNOWN.has(key)) attrs[key] = loc[key]
-      }
-      return {
-        id: loc.id,
-        name: loc.name ?? loc.id,
-        type: loc.type ?? 'unknown',
-        parent: loc.parent ?? null,
-        tags: loc.tags ?? [],
-        visible: loc.visible !== false,
-        attrs: Object.keys(attrs).length > 0 ? attrs : undefined,
-      }
-    })
-
-    expect(imported[0].attrs?.description).toBe('五岳之一')
-    expect(imported[1].attrs?.custom_field).toEqual({ foo: 'bar', num: 42 })
-
-    // Export (filter attrs against known fields)
-    const KNOWN2 = new Set([...KNOWN, 'position', 'collapsed', 'attrs'])
-    const exported = imported.map((n: any) => {
-      const safeAttrs: Record<string, any> = {}
-      if (n.attrs) {
-        for (const [k, v] of Object.entries(n.attrs)) {
-          if (!KNOWN2.has(k)) safeAttrs[k] = v
-        }
-      }
-      return {
-        id: n.id,
-        name: n.name,
-        type: n.type,
-        ...(n.parent ? { parent: n.parent } : {}),
-        tags: n.tags,
-        ...(n.visible ? {} : { visible: false }),
-        ...safeAttrs,
-      }
-    })
-
-    const output = stringify({ locations: exported } as any)
-    const reparsed = parse(output) as any
-
-    expect(reparsed.locations[0].description).toBe('五岳之一')
-    expect(reparsed.locations[1].custom_field.foo).toBe('bar')
-    expect(reparsed.locations[1].custom_field.num).toBe(42)
-  })
-
-  it('handles empty attrs gracefully', () => {
-    const toml = `
-[[locations]]
-id = "test"
-name = "Test"
-type = "test"
-tags = []
-`
-    const data = parse(toml) as any
-    const loc = data.locations[0]
-    const attrs: Record<string, any> = {}
-    for (const key of Object.keys(loc)) {
-      if (!KNOWN.has(key)) attrs[key] = loc[key]
-    }
-    expect(Object.keys(attrs).length).toBe(0)
-  })
-
-  it('preserves exits as unknown attrs through round-trip', () => {
-    const toml = `
-[[locations]]
-id = "test"
-name = "Test"
-type = "test"
-exits = [{ target = "foo", name = "去foo" }]
-`
-    const data = parse(toml) as any
-    const loc = data.locations[0]
-    const attrs: Record<string, any> = {}
-    for (const key of Object.keys(loc)) {
-      if (!KNOWN.has(key)) attrs[key] = loc[key]
-    }
-    expect(attrs.exits).toEqual([{ target: 'foo', name: '去foo' }])
-
-    const exported = {
-      ...attrs,
-      id: loc.id,
-      name: loc.name,
-      type: loc.type,
-      tags: loc.tags,
-    }
-    const output = stringify({ locations: [exported] } as any)
-    const reparsed = parse(output) as any
-    expect(reparsed.locations[0].exits).toEqual([{ target: 'foo', name: '去foo' }])
+describe('new-schema TOML round-trip', () => {
+  it('导出再导入保留 place/region/edge 核心字段，死字段不复活', async () => {
+    const nodes: MapNode[] = [
+      { id: 'hall', name: '大殿', kind: 'place', type: 'hall', parent: 'sect', tags: ['public'], accessCondition: 'traveler.talents.fly >= 1', visible: false, position: { x: 0, y: 0 }, collapsed: false },
+      { id: 'sect', name: '华山派', kind: 'region', type: 'sect', parent: null, tags: [], defaultEntry: 'hall', visible: true, position: { x: 0, y: 0 }, collapsed: false },
+    ]
+    const exported = await exportToToml(nodes, [
+      { id: 'e1', from: 'hall', to: 'hall', timeCost: 3, direction: 'directed', blockedMessage: '无路' },
+    ])
+    const imported = await parseTopologyFiles(exported.files)
+    expect(imported.nodes.map((node) => [node.id, node.kind, node.accessCondition, node.defaultEntry])).toEqual([
+      ['hall', 'place', 'traveler.talents.fly >= 1', undefined],
+      ['sect', 'region', undefined, 'hall'],
+    ])
+    expect(imported.nodes.every((node) => node.visible === true)).toBe(true)
+    expect(imported.nodes.every((node) => node.attrs === undefined)).toBe(true)
+    expect(imported.edges[0]).toMatchObject({ id: 'e1', from: 'hall', to: 'hall', timeCost: 3, blockedMessage: '无路' })
   })
 })

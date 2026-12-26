@@ -313,6 +313,7 @@ function createRootNode(event: MouseEvent) {
   mapStore.addNode({
     id,
     name: id,
+    kind: 'place',
     type: 'region',
     parent,
     tags: [],
@@ -449,6 +450,7 @@ function onKeyDown(event: KeyboardEvent) {
     mapStore.addNode({
       id,
       name: id,
+      kind: 'place',
       type: 'area',
       parent,
       tags: [],

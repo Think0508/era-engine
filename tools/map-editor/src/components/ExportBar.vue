@@ -16,11 +16,11 @@ async function handleExport() {
     const dir = await open({
       directory: true,
       multiple: false,
-      title: '选择导出目录（将创建 maps/locations/ 和 maps/graph/）',
+      title: '选择导出目录（将创建 maps/places/、maps/regions/、maps/edges/）',
     })
     if (!dir) return
 
-    const { errors, warnings } = validateMap(mapStore.nodes, mapStore.edges)
+    const { errors, warnings } = await validateMap(mapStore.nodes, mapStore.edges)
     if (errors.length > 0) {
       alert(`导出被阻止：\n${errors.join('\n')}`)
       return
@@ -29,19 +29,26 @@ async function handleExport() {
       if (!confirm(`导出警告：\n${warnings.join('\n')}\n\n仍然导出？`)) return
     }
 
+    const result = await exportToToml(mapStore.nodes, mapStore.edges)
     const { mkdir, writeTextFile, exists } = await import('@tauri-apps/plugin-fs')
-    const locPath = `${dir}/maps/locations/exported.toml`
-    const graphPath = `${dir}/maps/graph/exported.toml`
-    if (await exists(locPath) || await exists(graphPath)) {
-      if (!confirm('目标目录已存在 exported.toml，将覆盖？')) return
+    const outputs = Object.entries(result.files).map(([relative, content]) => ({
+      path: `${dir}/${relative}`,
+      content,
+    }))
+    const existing: string[] = []
+    for (const output of outputs) {
+      if (await exists(output.path)) existing.push(output.path)
+    }
+    if (existing.length > 0) {
+      if (!confirm(`以下文件已存在，将覆盖：\n${existing.join('\n')}\n\n继续？`)) return
     }
 
-    const result = await exportToToml(mapStore.nodes, mapStore.edges)
-    await mkdir(`${dir}/maps/locations`, { recursive: true })
-    await mkdir(`${dir}/maps/graph`, { recursive: true })
-    await writeTextFile(locPath, result.locationsToml)
-    await writeTextFile(graphPath, result.edgesToml)
-    exportStatus.value = `导出完成：${result.locationCount} 个地点，${result.edgeCount} 条边 → ${dir}/maps/`
+    for (const output of outputs) {
+      const slash = output.path.lastIndexOf('/')
+      await mkdir(output.path.slice(0, slash), { recursive: true })
+      await writeTextFile(output.path, output.content)
+    }
+    exportStatus.value = `导出完成：${result.placeCount} 个地点，${result.regionCount} 个区域，${result.edgeCount} 条边 → ${dir}/maps/`
   } catch (err) {
     exportStatus.value = `导出失败：${err}`
   }
@@ -135,7 +142,7 @@ async function handleExportLayout() {
 
 <template>
   <div class="export-bar">
-    <button @click="handleExport" title="选择目录后导出 maps/locations/*.toml 和 maps/graph/*.toml">导出 TOML</button>
+    <button @click="handleExport" title="选择目录后导出 maps/places/*.toml、maps/regions/*.toml 和 maps/edges/*.toml">导出 TOML</button>
     <button @click="handleExportLayout" title="导出全部视觉地图 layout JSON（每个已配置背景图的聚焦地图一个文件）">导出全部 Layout</button>
     <span v-if="exportStatus" class="status">{{ exportStatus }}</span>
   </div>

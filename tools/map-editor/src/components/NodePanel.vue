@@ -151,7 +151,32 @@ function deleteSelected() {
     <h3>节点属性</h3>
     <label>ID <input :value="node.id" @change="e => update('id', (e.target as HTMLInputElement).value)" /></label>
     <label>名称 <input :value="node.name" @change="e => update('name', (e.target as HTMLInputElement).value)" /></label>
-    <label>类型 <input :value="node.type" @change="e => update('type', (e.target as HTMLInputElement).value)" /></label>
+    <label>种类
+      <select :value="node.kind" @change="e => update('kind', (e.target as HTMLSelectElement).value)">
+        <option value="place">地点</option>
+        <option value="region">区域</option>
+      </select>
+    </label>
+    <template v-if="node.kind === 'place'">
+      <label>类型（必填） <input :value="node.type" @change="e => update('type', (e.target as HTMLInputElement).value)" /></label>
+      <label>访问条件
+        <input
+          :value="node.accessCondition ?? ''"
+          placeholder="导航表达式，如 traveler.talents.fly >= 1"
+          @change="e => update('accessCondition', (e.target as HTMLInputElement).value || undefined)"
+        />
+      </label>
+    </template>
+    <template v-else>
+      <label>类型（可选） <input :value="node.type" @change="e => update('type', (e.target as HTMLInputElement).value)" /></label>
+      <label>默认入口（必填）
+        <input
+          :value="node.defaultEntry ?? ''"
+          placeholder="必须指向归属本区域的 place id"
+          @change="e => update('defaultEntry', (e.target as HTMLInputElement).value || undefined)"
+        />
+      </label>
+    </template>
     <label>父节点 <input :value="node.parent ?? ''" @change="e => update('parent', (e.target as HTMLInputElement).value || null)" /></label>
     <label>
       <input type="checkbox" :checked="node.visible" @change="e => update('visible', (e.target as HTMLInputElement).checked)" />
@@ -200,7 +225,7 @@ function deleteSelected() {
 .panel { padding: 12px; font-size: 13px; }
 .panel h3 { margin: 0 0 12px; font-size: 14px; }
 .panel label { display: block; margin-bottom: 8px; }
-.panel input[type="text"], .panel input:not([type="checkbox"]) { width: 100%; box-sizing: border-box; padding: 4px 8px; }
+.panel input[type="text"], .panel input:not([type="checkbox"]), .panel select { width: 100%; box-sizing: border-box; padding: 4px 8px; }
 .tag-section { margin-top: 8px; }
 .tag-list { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 4px; }
 .tag { background: #e2e8f0; padding: 2px 8px; border-radius: 4px; font-size: 12px; }

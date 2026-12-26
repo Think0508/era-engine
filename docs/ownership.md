@@ -29,7 +29,7 @@
 | 实体（角色/地点/定义） | `src/core/entity-system.ts` | `entitySystem.get/getAll` |
 | 存档数据 | `src/core/save-system.ts` | `saveGame/loadGame/...` 或 `engine` API |
 | 条件 / 前提 | `src/core/condition-engine.ts` + `condition-registry.ts` | `evaluate` / `premise` API |
-| 地图定义与移动配置（`map_world` / `move_config`） | `map-system`（经 `definition-registry` 注册定义 loader，只读查询） | `getDefinition<CompiledMap>('map_world')` / `map` API / `getMoveConfig()`；`mod.locations` 仅由 post-definition 的 `projectLegacyLocations` 投影为 `CompiledMap.catalog.placeMap` 的临时只读同引用视图（下一子计划移除） |
+| 地图定义与移动配置（`map_world` / `move_config`） | `map-system`（经 `definition-registry` 注册定义 loader，只读查询） | 其他模块读取已加载定义用 `getDefinition<CompiledMap>('map_world')` / `getDefinition<MoveConfig>('move_config')` 或 `map` API（`getMoveConfig()` 是 `map-system/load.ts` 内部便捷函数，不是对外跨模块访问契约）；`mod.locations` 仅由 post-definition 的 `projectLegacyLocations` 投影为 `CompiledMap.catalog.placeMap` 的临时只读同引用视图（下一子计划移除） |
 | 上下文提供者（context providers） | `src/core/context-registry.ts`（core 通用注册表；插件注册 `id → resolver`） | `registerContextProvider` / `resolveContextProvider`；评价/派生系统按需解析，不共享领域状态 |
 | H 场景状态（`h_state`） | `h-core`（形状、类型契约、`h-state.ts` 访问器） | 其他插件用 `h-core/h-state.ts` 的类型化函数；字段类型由 owner 插件 module augmentation 声明 |
 | 响应状态（response states） | `response-system`（`state.ts` 运行时 Map + 存档 provider `response-system`） | 其他模块经 `response` API（`deriveState` / `getState` / `setState` / `listStates`）；行动选择/执行归 `interaction-system` |

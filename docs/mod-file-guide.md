@@ -438,4 +438,4 @@ objective 子格式：`{ type = reach_location|kill_count|collect_items|talk_to,
 | 加载 error「边端点 / 布局引用非法」 | 边 `from`/`to` 指向 region 或不存在；布局 `place`/`edge` 引用不存在 | 改用 maps/places/ 中的 place ID 或 maps/edges/ 的边 ID（双向边用展开 ID） |
 | warning「地点孤立」 | place 没有任何入边/出边（parent 不算通行） | 在 maps/edges/ 添加连接该地点的显式边 |
 | 加载 error「旧地图路径/旧 move 字段」 | 仍使用已移除路径或旧字段 | 按诊断迁移到 maps/places、maps/regions、maps/edges、maps/layout TOML 与新 `move.toml` |
-| validate 报 id 冲突/引用不存在 | 复制了别人的数据但没改 id | 按报错行号逐个改唯一 id 或删除冲突条目 |
+| validate 报 id 冲突/引用不存在 | 复制了别人的数据但没改 id | 按报错文件与 TOML 键路径/条目索引逐个改唯一 id 或删除冲突条目 |

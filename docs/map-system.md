@@ -35,7 +35,7 @@
 
 ## 2. 数据文件与字段表
 
-所有文件均为 TOML 表数组。未知顶层键、未知字段、缺失必填字段、类型错误均为 error；`compileMap` 返回 `MapDiagnostic { severity, file, path, message, suggestion }`，`loadMapWorld` 把每条诊断上报给 `errorReporter`（`source: 'map-system'`）。
+地图 TOML 的根都是表，但结构不同：`maps/places/*.toml`、`maps/regions/*.toml`、`maps/edges/*.toml` 的根表分别只包含 `places` / `regions` / `edges` 表数组（`[[places]]` / `[[regions]]` / `[[edges]]`）；`maps/layout/*.toml` 的根表只包含单个 `[layout]` 表；`definitions/move.toml` 只包含单个 `[move]` 表（由 `loadMoveConfig` 校验，见 §2.5）。未知顶层键、未知字段、缺失必填字段、类型错误均为 error；`compileMap` 返回 `MapDiagnostic { severity, file, path, message, suggestion }`，`loadMapWorld` 把每条诊断上报给 `errorReporter`（`source: 'map-system'`）。error 都会被上报并使内容校验门禁失败，但**并非所有 error 都会排除条目**——各校验的实际影响见 §6。
 
 ### 2.1 `maps/places/*.toml` —— 具体地点
 
@@ -260,29 +260,47 @@ condition = "traveler.talents.key == 1 && origin.id == 'town_square' && destinat
 
 ## 6. 加载校验清单
 
-`compileMap` 对每个问题产生带 `file`、`path`、`message`、`suggestion` 的诊断；error 阻止条目进入目录/图，warning 仅提示。`loadMapWorld` 将全部诊断经 `errorReporter`（`source: 'map-system'`）上报；`content-validation.test.ts` 对全部 mod 地图 TOML 断言无 error 且至少一个 place。
+`compileMap` 是纯函数，对每个问题产生带 `file`、`path`（TOML 键路径或条目索引，如 `places[0].parent`、`edges[0].time_cost`）、`message`、`suggestion` 的诊断。`loadMapWorld` 把全部诊断经 `errorReporter`（`source: 'map-system'`）上报；**任何 error 都会上报并使内容校验门禁失败**（`content-validation.test.ts` 对全部 mod 地图 TOML 断言零 error 且至少一个 place），warning 仅提示。
 
-| 校验 | 级别 | 说明 / 处理 |
-|------|------|-------------|
-| TOML 语法 / 根非表 | error | 报文件与 `<root>`，该文件不加载 |
-| 顶层未知键、条目非表、未知字段、缺失/类型错误 | error | 字段路径如 `places[0].type`、`edges[0].time_cost`；`places` / `regions` / `edges` 必须是表数组 |
-| 节点 ID 重复（place 与 region 共用全局 ID） | error | 每个重复声明都报错并列出其他位置；仅保留首条声明 |
-| `parent` 不存在 | error | 该节点排除，且 `parent` 链经过它的后代各自报“经过已排除祖先”并排除 |
+**error 不总是把条目移出目录/图**：`compileMap` 仍返回已完成部分，只有下表“实际影响”明确写为排除/跳过/不进入的类别才会丢弃条目或整张布局；其余 error（如未知字段、`tags` 类型/元素错误、`bidirectional` 类型错误）只上报但保留有效部分。几个易误读的实际行为：
+
+- **`bidirectional` 为非 boolean（字符串/数字等）**：报 error，但代码只把 `bidirectional === true` 当双向；该边仍按**单向边**（按 `from → to`、`id` 不展开）保留进入图。
+- **`region.default_entry` 指向非法目标**（非空字符串但指向不存在/被排除节点、region，或未通过 `parent` 链归属该 region 的 place）：报 error，但 **region 仍保留在目录中**（`getRegion` 可取，`getNode` 可取）；`resolvePlace(regionId)` 返回 `null`，规划以该 region 为目标返回 `invalid_target`。若 `default_entry` 缺失/为空/非字符串，则该 region 声明本身被跳过（不入目录）。
+- **未知顶层键 / 未知字段 / `tags` 非数组或含非字符串元素**：只报 error，不移除节点或边；已解析的有效字段照常生效（`tags` 非数组按 `[]` 处理，数组中的非字符串元素被忽略并报错，节点保留）。旧字段 `exits` / `edges` / `connections` / `neighbors` 也属于未知字段，仅报错并给迁移建议。
+- **边 ID 占位**：边声明在字段解析后、最终决定是否入图前登记其声明 ID（含双向展开 ID）；即使该边随后因成本/`condition`/`blocked_message` 类型/端点/必填字段错误被跳过，只要 `id` 有效，其声明 ID 仍占位，后续同 ID 声明会报冲突并跳过。
+- **布局**：布局文件内出现任一 error 时整个布局不进入 `layouts`；布局文件名（ID）重复时后扫描文件报错并跳过，先扫描文件照常解析。
+- **孤立地点**只有 warning，不阻止加载。
+
+| 校验 | 级别 | 实际影响 |
+|------|------|----------|
+| TOML 语法 / 根非表 | error | 报文件与 `<root>`；该文件不解析，其中条目全部跳过 |
+| 顶层未知键 | error | 仅报错；同文件已知数组（如 `places`）继续解析 |
+| `places` / `regions` / `edges` 不是表数组 | error | 跳过该文件的该类型条目（报路径 `places` / `regions` / `edges`） |
+| 数组条目不是表 | error | 仅跳过该条目，其余条目继续 |
+| 节点/边未知字段 | error | 仅报错；节点/边仍按已识别字段处理 |
+| place 必填 `id`/`name`/`type` 或 region 必填 `id`/`name`/`default_entry` 缺失/空/非字符串 | error | 该节点声明跳过（不入目录） |
+| 节点 `tags` 非数组或元素非字符串 | error | 仅报错，节点保留；非数组按 `[]`，非法元素被忽略 |
+| `parent` 字段非字符串或空串 | error | 仅报错；`parent` 视为省略（节点保留为顶级） |
+| 节点 ID 重复（place 与 region 共用全局 ID） | error | 每个重复声明都报错并列出其他位置；仅保留首条声明，其余重复声明跳过（首条仍按其他校验决定去留） |
+| `parent` 引用不存在 | error | 该节点排除；`parent` 链经过它的后代各自报“经过已排除祖先”并排除 |
 | `parent` 链成环 | error | 环上节点及依赖该链的后代排除，诊断含环链 |
-| `region.default_entry` 非法 | error | 必须存在且通过校验、必须是 place、必须通过 `parent` 链归属该 region；否则报错（对应 `regions[i].default_entry`） |
-| 边端点非法 | error | `from` / `to` 必须是有效 place；指向 region、未声明或被排除节点均报错并拒绝该边 |
-| 边 `time_cost` 非法 | error | 必须是 ≥ 0 整数；省略用 `move_config.edge_default_time_cost` |
-| `bidirectional` / `condition` / `blocked_message` 类型非法或空串 | error | 字段级错误；非法条件的边不进入图 |
-| 边 ID 冲突 | error | 全局唯一并按双向展开后的 `:forward` / `:reverse` 判重；冲突声明拒绝 |
-| place `access_condition` 非法 | error | 无效条件使 place 排除（并连带排除后代） |
-| 条件引用的前提未注册 | error | `game:plugins_loaded` 后由 `validateMapPremises` 报 `places.<id>.access_condition` / `edges.<id>.condition` |
-| 布局节点引用不存在或指向 region | error | 必须是有效 place；带任一诊断的布局不进入 `layouts` |
-| 布局连线引用不存在边 / `points` 非法 / `zoom` 越界 | error | `edge` 必须存在（双向边用展开 ID）；`points` ≥ 2 个 `{x,y}`；`1 <= min <= max <= zoom_levels` |
-| 布局文件 ID（文件名）重复 | error | 按扫描顺序先到的文件照常解析，后扫描到的报重复并跳过 |
-| 布局 `zoom_levels` / `background` / `x/y/w/h` 类型非法 | error | 正整数 / 非空字符串 / 有限数字 |
+| `place.access_condition` 非法（空/非字符串/条件语法或字段非法） | error | 该 place 排除并连带排除其后代 |
+| `region.default_entry` 引用非法 | error | region 保留在目录；`resolvePlace(regionId)` 返回 `null`（见上文说明；`default_entry` 缺失/空则 region 声明跳过） |
+| 边 `from`/`to` 字段缺失/空/非字符串 | error | 该边声明跳过（不入图；`id` 有效时声明 ID 仍占位） |
+| 边 `from`/`to` 引用非法 | error | 指向 region、不存在或被排除节点；该边跳过（不入图） |
+| 边 `time_cost` 非法 | error | 该边声明跳过（不入图；`id` 有效时声明 ID 仍占位） |
+| 边 `id` 缺失/空/非字符串 | error | 该边声明跳过（不入图） |
+| 边 `bidirectional` 非 boolean | error | 仅报错；该边按单向边保留进入图 |
+| 边 `condition` 类型非法（非字符串/空串）或条件校验失败 | error | 该边跳过（不入图；`id` 有效时声明 ID 仍占位） |
+| 边 `blocked_message` 类型非法（非字符串/空串） | error | 该边声明跳过（不入图；`id` 有效时声明 ID 仍占位） |
+| 边 ID 冲突 | error | 全局唯一并按双向展开后的 `:forward` / `:reverse` 判重；冲突声明跳过（先声明者按自身校验决定是否保留） |
+| 条件引用的前提未注册 | error | `game:plugins_loaded` 后由 `validateMapPremises` 报 `places.<id>.access_condition` / `edges.<id>.condition`；只上报，不改变已编译目录/图 |
+| 布局顶层未知键、未知字段、缺少 `[layout]`、`layout` 非表 | error | 该布局文件不进入 `layouts` |
+| 布局字段类型/引用非法（`background`、`zoom_levels`、节点 `place`/坐标/`zoom`、连线 `edge`/`points`/`zoom`，或节点 `place` 指向 region） | error | 该布局不进入 `layouts`；必须是有效 place、有效边 ID、`points` ≥ 2 个 `{x,y}` 有限数字、`zoom` 满足 `1 <= min <= max <= zoom_levels` |
+| 布局文件 ID（文件名）重复 | error | 后扫描到的文件报重复并跳过；先扫描到的文件照常解析（自身错误另按布局规则处理） |
 | 孤立地点（无任何入边或出边） | warning | 仅提示；`parent` 不计算为边 |
-| 起始 / 家 / 工作 / 娱乐地点引用不存在 | error | post-definition `validateMapPlaceReferences`：`meta.starting_location`、角色 `behavior.home_locations`、`ai_work_type.place`、`ai_entertainment_type.place` 必须是已声明 place（仅在目录非空时检查） |
-| 旧路径 `maps/locations/*.toml`、`maps/graph/*.toml`、`maps/layout/*.json` | error | 不解析/不加载，给出迁移到新目录与格式的建议 |
+| 起始 / 家 / 工作 / 娱乐地点引用不存在 | error | post-definition `validateMapPlaceReferences` 上报（`meta.starting_location`、角色 `behavior.home_locations`、`ai_work_type.place`、`ai_entertainment_type.place` 必须是已声明 place，仅在目录非空时检查）；不改已编译目录/图 |
+| 旧路径 `maps/locations/*.toml`、`maps/graph/*.toml`、`maps/layout/*.json` | error | 旧文件不解析/不加载并给迁移建议；不影响新目录条目 |
 
 ## 7. 公共 API（`map`）
 
@@ -303,17 +321,17 @@ condition = "traveler.talents.key == 1 && origin.id == 'town_square' && destinat
 
 ### 旧 API（临时门面，下一子计划移除）
 
-`src/plugins/map-system/legacy-api.ts` 中的旧方法**仅供尚未迁移的消费者过渡使用**，全部委托 `CompiledMap` 与 `planRoute`，不读取 `mod.locations` / `mod.graph` / `mod.layouts`；下一子计划迁移消费者后删除，不新增兼容字段。
+`src/plugins/map-system/legacy-api.ts` 中的旧方法**仅供尚未迁移的消费者过渡使用**，委托 `CompiledMap` 与 `planRoute`，不读取 `mod.locations` / `mod.graph` / `mod.layouts`；下一子计划迁移消费者后删除，不新增兼容字段。旧 API **不支持任意旅行者视角**：`getReachable`、`findPath` 与 `moveTo` 都以当前玩家（`runtime.getTraveler(base.player?.id ?? '')` / `planRoute` 的 `actorId = base.player?.id ?? ''`）作为 `traveler` 求值条件——即使 `getReachable(locationId)` 传入 NPC 相关或其他地点、无玩家实体时 `traveler` 为 `null`，也不会改用该地点的占用者。
 
 | 旧方法 | 委托行为 |
 |--------|----------|
 | `getCurrentLocation()` | 返回 `gameContext` 当前地点 |
-| `getReachable(locationId?)` | 以当前 place（或指定 place）的出边逐条按旅行者条件检查，按目标去重返回 `{ target, name, time_cost, via: 'graph' }`；不再沿 `parent` 自动到达 |
-| `findPath(fromId, toId)` | 调用 `planRoute`（玩家为 `actorId`、当前游戏时间为 `atMinutes`），成功返回 `{ path: [fromId, ...legs.to], total_minutes }`，否则 `null` |
+| `getReachable(locationId?)` | 以当前 place（或指定 place）的出边逐条按**当前玩家**的 `traveler` 条件（及目标 `access_condition`）检查，按目标去重返回 `{ target, name, time_cost, via: 'graph' }`；不再沿 `parent` 自动到达 |
+| `findPath(fromId, toId)` | 调用 `planRoute`（当前玩家为 `actorId`、当前游戏时间为 `atMinutes`），成功返回 `{ path: [fromId, ...legs.to], total_minutes }`，否则 `null` |
 | `getChildren(locationId)` / `getAncestors(locationId)` / `getLocation(locationId)` | 查询目录并转换为旧 `LocationData` 视图 |
 | `hasTag(locationId, tag)` | 查该 place 是否含 tag |
 | `getMapLayout(locationId?)` | 从 `layouts` 只读生成旧 `MapLayout` 视图（沿 `parent` 链找最近有布局的祖先；视觉连线来自布局定义） |
-| `moveTo(targetLocationId)` | 用 `planRoute` 校验单段直达（`plan.legs.length === 1` 且目标相等），再走旧 `gameContext.moveTo` 与 `h-time-stop.moveStart` 集成；失败抛错 |
+| `moveTo(targetLocationId)` | 以当前玩家为 `actorId` 调用 `planRoute` 校验单段直达（`plan.legs.length === 1` 且目标相等），再走旧 `gameContext.moveTo` 与 `h-time-stop.moveStart` 集成；失败抛错 |
 
 ## 8. 回归守卫
 

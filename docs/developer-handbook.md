@@ -195,7 +195,7 @@ mods/     内容模组——TOML数据，一次只启用一个
 - 每个 handler 必须 try/catch 包裹，报错不阻断后续 handler（错误隔离）
 - 总线检测 same-tick 循环（同一事件 → 同一处理器触发两次）并断链报错，不死循环
 - 慢操作（如 LLM 调用）不应作为事件处理器——应从 UI 渲染管线调用
-- 插件加载错误：降级为「禁用该插件 + 弹红色警告（含文件名+行号+原因）」，不死锁启动
+- 插件加载错误：降级为「禁用该插件 + 弹红色警告（含来源/文件、原因与建议；`line` 可选，仅确有行号时提供）」，不死锁启动
 - `@` 前缀 debug 命令输出到叙事日志，浏览器 console 用于调试（无独立开发者面板）
 
 ---
@@ -211,7 +211,7 @@ mods/     内容模组——TOML数据，一次只启用一个
 | 数组 | 子**替换**父（不追加） |
 | 设为 `null` | 从结果中**移除**该字段 |
 
-支持无限层级继承。引擎内置循环继承检测（A→B→C→A），发现死循环精准报错（文件+行号+继承链）。
+支持无限层级继承。引擎内置循环继承检测（A→B→C→A），发现死循环精准报错（文件 + 继承链 + 原因与建议；`ErrorReport.line` 可选）。
 
 ---
 
@@ -259,7 +259,7 @@ mod 专属插件也一样：放在 `mods/[mod]/plugins/[plugin]/plugin.toml`，�
 ---
 
 ### TOML格式自动校验
-- 数据加载时严格TOML解析 + 结构校验，精准报文件名+行号+原因+建议
+- 数据加载时严格TOML解析 + 结构校验，精准报文件 + TOML 键路径/条目索引 + 原因 + 建议（`ErrorReport.line` 可选；`@iarna/toml` 不保留键行号，结构/语义错误用键路径，行号仅用于确有行号的 TOML 语法错误）
 - 提供 `npm run validate` 命令——脱离游戏，独立校验所有模组数据文件
 - 自动生成的条件手册也要校验：确保所有引用的字段路径真实存在于属性表中
 
@@ -357,7 +357,7 @@ type EntityData = Record<string, any>
 
 `condition-registry.ts` 可以 `generateManual()` 生成 Markdown 手册，但**浏览器端不能在项目根目录写文件**，所以启动时不会生成 `可用条件属性手册.md`。需要手册时在开发环境调用该方法（或运行 `condition-registry.test.ts` 查看输出）。
 
-**校验**：加载含 `condition` 字段的 TOML 时，引擎检查路径是否已在 `conditionRegistry` 中注册；未知字段精准报错（文件+行号+字段名+建议）。
+**校验**：加载含 `condition` 字段的 TOML 时，引擎检查路径是否已在 `conditionRegistry` 中注册；未知字段精准报错（文件 + TOML 键路径 + 字段名/原因 + 建议；`ErrorReport.line` 可选）。
 
 **换模组后**：`loadMod` 清空并重新注册，目录始终对应当前模组。
 
@@ -528,7 +528,7 @@ effects = [{type = "exit_mode", params = {}}]
 | 对话 `choices.next` | node ID 存在 |
 | effect `depends_on` | effect id 存在 |
 
-报错格式：`文件名 第X行：引用 'XXX' 不存在（可用：YYY, ZZZ）`
+报错定位：`errorReporter.report()` 的 `file` + `message` + `suggestion`（`line` 可选，仅确有行号时填写）；TOML 结构/语义与地图诊断使用文件 + TOML 键路径或条目索引（如 `places[0].type`、`edges[0].to`、`edges.<id>.condition`）。
 
 **运行时校验**（warning + 跳过，不阻止）：
 - `apply_status` 的 status ID → 不存在则 warning + 跳过
@@ -625,5 +625,5 @@ NPC AI 全量分轮结算（玩家当前地点 + 相邻地点当轮优先），�
 | 静默 catch 不报错误 | 错误处理必须走 `errorReporter.report()` |
 | CSS 写死颜色而非走变量 | review 时检查所有 `color:` / `background:` |
 | 时间用 setInterval 而非行动驱动 | 时间只通过 `advanceTime(分钟)` 推进 |
-| 忘记错误报文件名+行号 | `errorReporter.report()` 必须含 file + line |
+| 忘记错误定位信息 | `errorReporter.report()` 至少含 `source` + `severity` + `message` + `suggestion`；有文件时填 `file`，TOML 结构/语义/地图诊断填 TOML 路径/条目索引；`line` 可选，仅确有行号时填（不是必填） |
 | 硬编码主题变量名 | 只用已登记的主题变量（见 `src/ui/theme/theme-loader.ts` 的 `THEME_VAR_MAP`） |

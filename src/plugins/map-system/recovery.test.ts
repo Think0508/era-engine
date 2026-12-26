@@ -66,14 +66,24 @@ describe('map travel recovery', () => {
     const bad = { id: 'npc_bad', name: '坏路线', base: {}, current_location: null,
       behavior: { home_locations: { tavern: 1 } },
       travel: { id: 't3', origin: 'town_square', destination: 'tavern', route: ['removed-edge:forward'], startedAt: at(8, 0), arriveAt: at(8, 5) } }
+    const badOrigin = { id: 'npc_bad_origin', name: '坏起点', base: {}, current_location: null,
+      behavior: { home_locations: { tavern: 1 } },
+      travel: { id: 't4', origin: 'removed_origin', destination: 'tavern', route: ['removed-edge:forward'], startedAt: at(8, 0), arriveAt: at(8, 5) } }
     const missingHome = { id: 'npc_start_fallback', name: '起始兜底', base: {}, current_location: 'removed_place',
       behavior: { home_locations: { removed_home: 1 } } }
-    await restoreFromSave(saveWith([{ id: 'player' }, bad, missingHome], 10))
+    await restoreFromSave(saveWith([{ id: 'player' }, bad, badOrigin, missingHome], 10))
     const repaired = entitySystem.get('character', 'npc_bad') as any
     expect(repaired.travel).toBeNull()
-    expect(repaired.current_location).toBe('tavern')
+    // 原起点合法时优先落在原起点（先于家地点）
+    expect(repaired.current_location).toBe('town_square')
+    const repairedBadOrigin = entitySystem.get('character', 'npc_bad_origin') as any
+    expect(repairedBadOrigin.travel).toBeNull()
+    // 原起点失效时落到合法家地点
+    expect(repairedBadOrigin.current_location).toBe('tavern')
     const errors = errorReporter.getErrors().filter(e => e.source === 'map-system')
     expect(errors.some(e => String(e.message).includes('npc_bad') && String(e.message).includes('removed-edge:forward'))).toBe(true)
+    expect(errors.some(e => String(e.message).includes('npc_bad_origin') && String(e.message).includes('removed_origin'))).toBe(true)
+    // 家地点也失效时兜底到模组起始地点
     expect((entitySystem.get('character', 'npc_start_fallback') as any).current_location).toBe('town_square')
     expect(captured).toHaveLength(0)
   })

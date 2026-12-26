@@ -42,9 +42,8 @@ function bestHomePlace(char: CharacterEntity, world: CompiledMap): string | null
 }
 
 function fallbackPlace(char: CharacterEntity, ctx: RecoveryContext, hadOrigin: string | null): string | null {
-  // 恢复优先级：合法家地点 → 仍可用的原起点 → 模组起始地点
-  // （非法旅行路线下优先把角色落回家地点；无家地点时保留原起点，再无则起始地点）
-  const candidates = [bestHomePlace(char, ctx.world), hadOrigin, ctx.startingLocation]
+  // 恢复优先级：原起点 → 合法家地点 → 模组起始地点（三者都须是当前地图的合法 place）
+  const candidates = [hadOrigin, bestHomePlace(char, ctx.world), ctx.startingLocation]
   for (const id of candidates) {
     const valid = validPlace(ctx.world, id)
     if (valid) return valid

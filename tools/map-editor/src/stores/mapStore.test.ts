@@ -169,15 +169,13 @@ describe('mapStore', () => {
     expect(store.nodes[1].collapsed).toBe(true)
   })
 
-  it('loadProject 兼容旧项目：归一化 kind/zoom/points，丢弃旧布局私有字段', () => {
+  it('loadProject 兼容旧项目：归一化 kind/zoom/points，丢弃 clickZones/visible/attrs', () => {
     const store = useMapStore()
-    const legacyVisibleKey = 'visible'
-    const legacyZonesKey = ['click', 'Zones'].join('')
     store.loadProject({
       version: 3, name: 'old', viewport: { x: 0, y: 0, zoom: 1 },
       nodes: [
-        { id: 'a', name: 'A', type: 'region', parent: null, tags: [], [legacyVisibleKey]: false, position: { x: 1, y: 2 }, collapsed: false, attrs: { zoom: [1, 2], [legacyZonesKey]: [{ x: 0, y: 0, w: 1, h: 1 }] } },
-        { id: 'b', name: 'B', type: 'room', parent: null, tags: [], [legacyVisibleKey]: true, position: { x: 3, y: 4 }, collapsed: false },
+        { id: 'a', name: 'A', type: 'region', parent: null, tags: [], visible: false, position: { x: 1, y: 2 }, collapsed: false, attrs: { zoom: [1, 2], clickZones: [{ x: 0, y: 0, w: 1, h: 1 }] } },
+        { id: 'b', name: 'B', type: 'room', parent: null, tags: [], visible: true, position: { x: 3, y: 4 }, collapsed: false },
       ],
       edges: [
         { id: 'e1', from: 'a', to: 'b', timeCost: 5, direction: 'directed', attrs: { path: [{ x: 0.1, y: 0.2 }, { x: 0.3, y: 0.4 }], zoom: [1, 3] } },

@@ -46,7 +46,7 @@ function onBgSelected(e: Event) {
       层级配色
     </label>
     <div class="toolbar-divider" />
-    <label class="toggle-item" title="切换至视觉地图模式（背景图+点击区域）">
+    <label class="toggle-item" title="切换至视觉地图模式（背景图与节点布局）">
       <input type="checkbox" :checked="mapStore.isModeB" @change="mapStore.toggleModeB()" />
        视觉地图
     </label>

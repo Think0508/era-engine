@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useMapStore } from '../stores/mapStore'
 import { useUiStore } from '../stores/uiStore'
 import { exportToToml } from '../utils/tomlExport'
-import { exportLayoutToml } from '../utils/layoutExport'
+import { collectLayoutNodes, exportLayoutToml } from '../utils/layoutExport'
 import { validateMap } from '../utils/validate'
 
 const mapStore = useMapStore()
@@ -100,12 +100,7 @@ async function handleExportLayout() {
     const targets: { fileId: string; content: string }[] = []
     for (const mapId of orderedMapIds) {
       const ctx = mapStore.getVisualMapContext(mapId)
-      const mapNodes = mapStore.nodes.filter(n => n.parent === (mapId || null))
-      const positions = ctx.nodePositions ?? {}
-      const layoutNodes = mapNodes.map(n => ({
-        ...n,
-        position: positions[n.id] ?? n.position,
-      }))
+      const layoutNodes = collectLayoutNodes(mapStore.nodes, mapId || null, ctx.nodePositions)
       const nodeIds = new Set(layoutNodes.map(n => n.id))
       const layoutEdges = mapStore.edges.filter(e => nodeIds.has(e.from) && nodeIds.has(e.to))
       const layoutToml = await exportLayoutToml(

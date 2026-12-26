@@ -6,6 +6,16 @@ const ZOOM_LEVELS = 3
 const toProp = (px: number, max: number): number => (max > 0 ? px / max : 0)
 const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 
+export function collectLayoutNodes(
+  nodes: MapNode[],
+  parentId: string | null,
+  positions: Record<string, { x: number; y: number }> = {},
+): MapNode[] {
+  return nodes
+    .filter((node) => node.parent === parentId && node.kind === 'place')
+    .map((node) => ({ ...node, position: positions[node.id] ?? node.position }))
+}
+
 export async function exportLayoutToml(
   nodes: MapNode[],
   edges: MapEdge[],

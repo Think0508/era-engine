@@ -360,7 +360,8 @@ export const useMapStore = defineStore('map', () => {
 
   function loadProject(project: MapProject) {
     const loadedNodes: MapNode[] = project.nodes.map((node: any) => {
-      const legacyAttrs = node['attrs'] ?? {}
+      const { attrs } = node
+      const legacyAttrs = attrs ?? {}
       const zoom = node.zoom ?? legacyAttrs.zoom
       return {
         id: node.id,
@@ -377,7 +378,8 @@ export const useMapStore = defineStore('map', () => {
       }
     })
     const loadedEdges: MapEdge[] = project.edges.map((edge: any) => {
-      const legacyAttrs = edge['attrs'] ?? {}
+      const { attrs } = edge
+      const legacyAttrs = attrs ?? {}
       const points = edge.points ?? legacyAttrs.path
       const zoom = edge.zoom ?? legacyAttrs.zoom
       return {

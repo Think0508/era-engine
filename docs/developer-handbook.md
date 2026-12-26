@@ -77,11 +77,13 @@ mods/     内容模组——TOML数据，一次只启用一个
 
 > 📋 **原生词条速查**：引擎原生默认数据（天赋/关系/关系 stake 语义/能力/属性/状态/物品/束缚/实绩/装备槽/天赋获得规则）的完整清单、数量与"新增词条"模板见 `docs/native-entries-catalog.md`（`npm run gen:catalog` 自动生成 + `npm run check:catalog` 校验查重/悬空引用）。
 
+> 🗺️ **地图生成物与路线诊断**：`npm run gen:map-docs` 生成 `docs/generated/map/`（世界概览/Mermaid/层级/路线诊断），`npm run check:map-docs` 校验缺失/过期/编译 error，`npm run map:route -- --mod <模组> --from <起点> --to <目标place|region> [--actor player] [--at 480] [--traveler <json>] [--player <json>]` 输出开发者路线诊断；生成物**生成，勿手改**。地图编辑器独立包验证：`npm --prefix tools/map-editor test` 与 `npm --prefix tools/map-editor run build`。
+
 ## 已实现插件速查
 
 | 插件 | provides | API namespace | 职责 |
 |------|----------|---------------|------|
-| map-system | map:loaded | map | 地图定义加载器（`map_world`/`move_config`）、目录/导航规划、抽象旅行与统一移动事件（`map:departed`/`map:arrived`）与 `map` API、MapView 渲染 |
+| map-system | map:loaded | map | 地图定义加载器（`map_world`/`move_config`）、地点目录/导航/抽象旅行/文本与布局地图呈现（MapView）、统一移动事件（`map:departed`/`map:arrived`）与 `map` API |
 | character-system | characters:initialized | character | 角色位置初始化/AI移动/NPC生成/属性读写 |
 | dialogue-system | dialogue:ready | dialogue | 交互对话(startConversation)/对话树运行时 |
 | narrative-system | narrative:ready | narrative | 口上/叙事演出(emit/explain/interpolate)/事件与短语注册表 |

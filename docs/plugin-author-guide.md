@@ -201,7 +201,7 @@ ctx.api.call('map', 'getNodeAncestors', id)         // → MapNodeDef[]（parent
 ctx.api.call('map', 'resolvePlace', targetId)       // → PlaceDef | null（place 直接返回；region 解析 default_entry）
 ctx.api.call('map', 'listEdgesFrom', placeId)       // → readonly EdgeDef[]（按 edge ID 排序的出边）
 ctx.api.call('map', 'listPlaces', { tag? })         // → readonly PlaceDef[]（按 id 排序的 place 快照）
-ctx.api.call('map', 'getLayoutForPlace', placeId)   // → MapLayoutView | null（只读视觉布局，不参与寻路）
+ctx.api.call('map', 'getLayoutForPlace', placeId)   // → MapLayoutView | null（返回只读视觉布局，不产生拓扑；UI 仅用其坐标/背景/缩放，名称从 getPlace 取）
 
 // 抽象旅行与显式移动（写入方法为 Promise；状态提交后经 outbox 依次派发 character:changed → map:*）
 await ctx.api.call('map', 'movePlayer', { target, reason? })          // 玩家相邻移动（EXECUTING/时停/旅行收口）
@@ -227,6 +227,7 @@ ctx.api.call('map', 'leaveWorld', { actorId, reason })         // 清空位置�
 - 统一移动事件只有 `map:departed` 与 `map:arrived`，载荷 `{ actorId, from, to, method, reason, route?, occurredAt }`，`method = 'travel' | 'teleport' | 'cancel'`。`map:departed` 只在进入抽象旅行时发出；`map:arrived` 在旅行完成（`reason: 'eta'`）、取消返回起点（保留原因）与传送完成时发出。事件顺序固定为状态提交 → `character:changed` → `map:*`。消费者必须按 `actorId` / `method` / 时停状态显式过滤（各插件过滤表见 `docs/map-system.md` §7.5）。旧的地点进入/离开与 NPC 到达事件已删除，不得再声明监听。
 - `TravelState = { id, origin, destination, route: edgeId[], startedAt, arriveAt }`；旅行中 `current_location === null`，到达前不占地点。`teleport` 只接受合法 place 且必须传非空 `reason`；`settleTravel` 由 `game:hour_changed` / `game:time_advanced`（priority `-1000`）驱动且幂等。读档恢复与旧档 `move_path` 安全取消规则见 `docs/map-system.md` §7.6 与 ADR-0051。
 - 地图数据格式、字段表与校验见 `docs/map-system.md`；移动默认耗时在 `definitions/move.toml` 的 `[move] edge_default_time_cost` 配置（默认 10，仅此字段）。
+- 呈现（MapView 布局/文本两态）、文档生成（`gen:map-docs` / `check:map-docs`）与开发者路线诊断（`map:route`）见 `docs/map-system.md` §8。
 
 #### npc-ai — NPC 行为系统（2026-08-10）
 

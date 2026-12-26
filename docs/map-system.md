@@ -1,8 +1,8 @@
 # 地图系统（map-system）
 
-> 最后核对：2026-12-26 · `src/plugins/map-system/`
+> 最后核对：2026-12-27 · `src/plugins/map-system/`、`src/ui/components/MapView.vue`、`scripts/map-docs/`
 
-地点图、导航与抽象旅行的权威使用手册：`place` / `region` / `edge` / 布局 TOML schema、校验、唯一编译目录与图、确定性路线规划、抽象旅行状态、统一移动事件、存读档恢复及公共 API。
+地点图、导航与抽象旅行的权威使用手册：`place` / `region` / `edge` / 布局 TOML schema、校验、唯一编译目录与图、确定性路线规划、抽象旅行状态、统一移动事件、存读档恢复、公共 API、地图呈现、作者工具与文档生成。
 
 ## 1. 数据与所有权
 
@@ -33,7 +33,7 @@
 
 ### 旧路径（已移除）
 
-`maps/locations/*.toml`、`maps/graph/*.toml`、`maps/layout/*.json` 不再加载也不解析：`compileMap` 会为这些文件产生 error 诊断并给出迁移建议（地点→`maps/places/`、区域→`maps/regions/`、边→`maps/edges/`、布局→`maps/layout/*.toml`），不存在兼容层。
+旧版地点/旧图 TOML 与旧版 JSON 布局路径不再加载也不解析（已移除）：`compileMap` 会为这些旧路径文件产生 error 诊断并给出迁移建议（地点→`maps/places/`、区域→`maps/regions/`、边→`maps/edges/`、布局→`maps/layout/*.toml`），不存在兼容层。
 
 ## 2. 数据文件与字段表
 
@@ -302,7 +302,7 @@ condition = "traveler.talents.key == 1 && origin.id == 'town_square' && destinat
 | 布局文件 ID（文件名）重复 | error | 后扫描到的文件报重复并跳过；先扫描到的文件照常解析（自身错误另按布局规则处理） |
 | 孤立地点（无任何入边或出边） | warning | 仅提示；`parent` 不计算为边 |
 | 起始 / 家 / 工作 / 娱乐地点引用不存在 | error | post-definition `validateMapPlaceReferences` 上报（`meta.starting_location`、角色 `behavior.home_locations`、`ai_work_type.place`、`ai_entertainment_type.place` 必须是已声明 place，仅在目录非空时检查）；不改已编译目录/图 |
-| 旧路径 `maps/locations/*.toml`、`maps/graph/*.toml`、`maps/layout/*.json` | error | 旧文件不解析/不加载并给迁移建议；不影响新目录条目 |
+| 旧版地点/旧图 TOML 与旧版 JSON 布局路径（已移除） | error | 旧文件不解析/不加载并给迁移建议；不影响新目录条目 |
 
 ## 7. 公共 API（`map`）
 
@@ -386,7 +386,46 @@ interface TravelState {
 
 子计划 1 的 `legacy-api.ts` 临时旧 `map` API 门面、`projectLegacyLocations` 与 `mod.locations` 投影已全部删除，不存在兼容层。迁移读者请改用本表查询/规划/旅行 API：地点/目录用 `getPlace` / `getRegion` / `getNode*` / `listPlaces`，出边用 `listEdgesFrom`，布局用 `getLayoutForPlace`，移动用 `movePlayer` / `startTravel` / `teleport` / `cancelTravel`。`event` 方面只使用 `map:departed` / `map:arrived`。
 
-## 8. 回归守卫
+## 8. 呈现、作者工具与文档生成
+
+### 8.1 MapView 两态
+
+- **有布局**：`getLayoutForPlace(placeId)` 返回布局且布局至少有一个可解析节点时，MapView 渲染视觉地图——节点名称/类型/标签一律经 `getPlace` 从目录读取（布局只提供坐标/尺寸/背景/缩放），布局连线只把点集渲染为合法 `<polyline>`，不产生拓扑。
+- **无布局或布局为空**（无可解析节点）：按 `listEdgesFrom(placeId)` 渲染文本出口，目标名称来自 `getPlace`；可直达出口显示耗时，受阻出口显示 `blocked_message` / 障碍 `message` 文本，没有消息时显示固定文案 `暂不可通行`；需绕行出口显示绕行耗时且不可点击。
+- 玩家可见 UI（视觉与文本两种模式）绝不展示 `condition` / `access_condition` 表达式或无障碍条件原文；完整条件只允许出现在 `docs/generated/map/route-diagnostics.md` 与 `map:route` 开发者输出。
+- 节点点击与文本出口点击统一走 `map.movePlayer`；移动失败（`result.ok !== true` 或异常）只写固定文案 `无法到达该地点`。`parent` / `children` 只表达包含关系，不生成出口或推断可达性。
+
+### 8.2 `move` 指令与日志
+
+- 当前地点有布局时进入 interactive `map` 模式，由 `MapView` 渲染视觉地图。
+- 无布局时写入 interactive `map` 日志条目（`narrativeLog.write(..., 'map', 'map-system', true, { locationId })`），由 `LogEntryBody` → `MapView` 渲染文本模式；历史只读条目退化为普通文本。
+
+### 8.3 地图编辑器
+
+- 独立包位于 `tools/map-editor/`，只读写 `maps/places/*.toml`、`maps/regions/*.toml`、`maps/edges/*.toml`、`maps/layout/*.toml`；导出路径固定为 `maps/places/exported.toml`、`maps/regions/exported.toml`、`maps/edges/exported.toml`、`maps/layout/<fileId>.toml`。
+- 校验直接调用正式 `compileMap`（`src/plugins/map-system/compile.ts`）与 `validateNavigationCondition`（`src/plugins/map-system/conditions.ts`），不复制第二套 schema/条件规则；旧版地点/图/JSON 布局路径不再导入（已移除）。
+- 布局模型只含背景、缩放层级、节点（place/坐标/尺寸/zoom）与连线（edgeId/点集/zoom）；旧布局字段（点击区、子地图、`version`、`path`）已移除，布局仍只贡献视觉坐标，不贡献拓扑。
+- 验证命令：`npm --prefix tools/map-editor test` 与 `npm --prefix tools/map-editor run build`。
+
+### 8.4 文档生成
+
+- `npm run gen:map-docs` 从各模组 TOML 生成 `docs/generated/map/world-overview.md`、`regions.md`、`hierarchy.md`、`route-diagnostics.md`；`npm run check:map-docs` 检查生成文件缺失/过期与编译 error（缺失、内容差异或存在 error 诊断返回退出码 1，容忍 checkout 的 CRLF 但拒绝内容差异）。
+- 生成物位于 `docs/generated/map/`，**生成，勿手改**；修改地图数据或文档生成逻辑后必须重新生成并校验再提交。生成遍历使用码点比较器、UTF-8 + LF、结尾单个换行、逻辑 `/` 路径，支持中文目录/ID/名称。
+
+### 8.5 开发者路线诊断（`map:route`）
+
+```bash
+npm run map:route -- --mod <模组> --from <起点place> --to <目标place|region> \
+  [--actor player] [--at 480] [--traveler <json>] [--player <json>]
+```
+
+- 选项同时支持 `--key value` 与 `--key=value`；`--actor` 默认 `player`，`--at` 默认累计 `480` 分钟（非负整数）；`--traveler` / `--player` 为 JSON 对象或 `null`，`--traveler` 缺省时使用 `id = actorId`、空 `base` / `talents` / `abilities`、`current_location = null` 的静态旅行者。`--mod` 缺省取按码点排序的首个有地图数据的模组。
+- 路线诊断通过正式编译产物 `CompiledMap` 与 `planRoute` / `conditionEngine.evaluate` 计算，不修改地图、导航或旅行状态，也不接入玩家 UI。
+- 成功输出起止与目标名称、actor/时刻、目的地、总耗时，以及每段的 `edgeId`、起止名称、耗时、完整 `condition` 与 `blocked_message`；失败输出 `reason`（`invalid_origin` / `invalid_target` / `no_route`）以及去重后的障碍边 `edgeId`、目标名称、完整失败条件与 `blocked_message` 提示。
+- 退出码：`0` 可达；`1` 模组地图不存在、存在编译 error 或路线失败（不可达）；`2` 参数缺失/未知/取值非法（含非法 `--at` 与非法 JSON）。编译 error 报告文件、TOML 路径、原因与修复建议。
+- 仅供开发者排查，玩家可见界面不输出此诊断文本或条件表达式。
+
+## 9. 回归守卫
 
 `src/plugins/map-system/content-validation.test.ts`：
 

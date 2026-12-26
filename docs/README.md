@@ -47,6 +47,7 @@
 | npc-ai-system — NPC 行为系统使用手册 | [npc-ai-system.md](npc-ai-system.md) |
 | **世界与玩法系统** | |
 | 地图系统（map-system） | [map-system.md](map-system.md) |
+| 地图生成物（概览/Mermaid/层级/路线诊断） | [generated/map/world-overview.md](generated/map/world-overview.md) |
 | 叙事文本系统（事件/块/短语/变量） | [narrative-system.md](narrative-system.md) |
 | 对话树格式与展示参数 | [dialogue-format.md](dialogue-format.md) |
 | 战斗系统（combat-base + 规则集插件） | [combat-system.md](combat-system.md) |
@@ -90,7 +91,7 @@
 | `instruction-replication/` | 指令复刻的规划、状态与 SOP |
 | `agents/` | 代理配置说明（issue tracker / triage labels / domain docs） |
 | `reference/` | 外部参考资料与需求原文（含 `ui-requirements.md`） |
-| `generated/` | 自动生成的产物（如叙事目录），**生成，勿手改**，由脚本重新生成 |
+| `generated/` | 自动生成的产物（如 `narrative-catalog.*`、`map/*.md`），**生成，勿手改**，由脚本重新生成 |
 | `superpowers/specs/` | 设计规格存档（仍被 ADR/代码引用的保留） |
 | `archive/` | **非权威**：历史/派生/未引用文档，不要作为开发依据（见 `archive/README.md`） |
 

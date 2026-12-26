@@ -24,7 +24,6 @@ import {
   loadMoveConfig,
   MAP_WORLD_DEFINITION,
 } from './load'
-import type { EdgeDef } from './model'
 import { registerMapLocationResolver, syncLocationEntities } from './projection'
 import { resetTravelRuntime, settleTravel } from './travel'
 import { validateMapPlaceReferences, validateMapPremises } from './validate'
@@ -164,33 +163,12 @@ export function onEnable(ctx: PluginContext): void {
     handler: async () => {
       const loc = gameContext.getContext().location
       if (!loc) return
-      // 有视觉布局则进入地图模式；否则输出文本可达列表
-      const hasLayout = apiSystem.callSync('map', 'getLayoutForPlace', loc.id) !== null
-      if (hasLayout) {
+      const layout = apiSystem.callSync('map', 'getLayoutForPlace', loc.id)
+      if (layout) {
         await gameContext.enterMode('map')
-      } else {
-        const edges = apiSystem.callSync('map', 'listEdgesFrom', loc.id) as readonly EdgeDef[]
-        const byTarget = new Map<string, { target: string; name: string; time_cost: number; via: 'edge' }>()
-        for (const edge of edges) {
-          const place = apiSystem.callSync('map', 'getPlace', edge.to) as { name?: string } | null
-          const previous = byTarget.get(edge.to)
-          if (!previous || edge.timeCost < previous.time_cost) {
-            byTarget.set(edge.to, {
-              target: edge.to,
-              name: place?.name ?? edge.to,
-              time_cost: edge.timeCost,
-              via: 'edge',
-            })
-          }
-        }
-        const reachable = [...byTarget.values()]
-        narrativeLog.write('地图', 'map', 'map-system', true, {
-          locationId: loc.id,
-          locationName: loc.name,
-          locationType: loc.type,
-          reachable,
-        })
+        return
       }
+      narrativeLog.write(`地图：${loc.name}`, 'map', 'map-system', true, { locationId: loc.id })
     },
   }
   ctx.commands.register(moveCmd)

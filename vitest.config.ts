@@ -1,8 +1,9 @@
 import { defineConfig } from 'vitest/config'
+import vue from '@vitejs/plugin-vue'
 import { rawTextPlugin } from './config/raw-text-plugin.ts'
 
 export default defineConfig({
-  plugins: [rawTextPlugin()],
+  plugins: [rawTextPlugin(), vue()],
   test: {
     pool: 'forks',
     // 注释：vitest 4 迁移（2026-08-11）：poolOptions 已移除（DEPRECATED 警告）——可选新配置项：

@@ -80,6 +80,10 @@
 
 talk-common 及其纸娃娃数据已删除，本项不再需要迁移。现行叙事文本用 narrative 事件/短语，见 `docs/narrative-system.md`。
 
+### ~~地图层级文档自动生成~~（已完成，2026-12-26）
+
+由 `npm run gen:map-docs` 生成 `docs/generated/map/{world-overview,regions,hierarchy,route-diagnostics}.md`；`npm run check:map-docs` 校验生成物过期/缺失/编译 error；生成逻辑在 `scripts/map-docs/`，复用 `map-system` 的 `compileMap` 与导航条件校验器。
+
 ---
 
 ## L3 推迟池（已明确设计但暂不实施）
@@ -113,7 +117,6 @@ talk-common 及其纸娃娃数据已删除，本项不再需要迁移。现行�
 - required_attributes 继承
 - 标准事件契约完整发出
 - getDefaultValue 类型感知默认值
-- 地图层级文档自动生成
 - 深色模式算法反色优化
 
 ### 个体值后续（内容层）

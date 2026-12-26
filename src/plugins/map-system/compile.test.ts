@@ -1,0 +1,263 @@
+import { describe, expect, it } from 'vitest'
+import { compileMap } from './compile'
+import type { MapDiagnostic } from './model'
+
+function demoMap(overrides: Record<string, string> = {}): Record<string, string> {
+  return {
+    '/mods/demo/maps/places/base.toml': [
+      '[[places]]',
+      'id = "square"',
+      'name = "广场"',
+      'type = "town"',
+      'tags = ["public"]',
+      'parent = "town"',
+      '',
+      '[[places]]',
+      'id = "inn"',
+      'name = "客栈"',
+      'type = "building"',
+      'tags = ["rest"]',
+      'parent = "square"',
+      '',
+      '[[places]]',
+      'id = "vault"',
+      'name = "密库"',
+      'type = "room"',
+      'tags = ["hidden"]',
+      'parent = "square"',
+      'access_condition = "traveler.talents.key == 1"',
+    ].join('\n'),
+    '/mods/demo/maps/regions/base.toml': [
+      '[[regions]]',
+      'id = "town"',
+      'name = "城镇"',
+      'type = "district"',
+      'tags = ["civil"]',
+      'default_entry = "square"',
+    ].join('\n'),
+    '/mods/demo/maps/edges/base.toml': [
+      '[[edges]]',
+      'id = "square-inn"',
+      'from = "square"',
+      'to = "inn"',
+      'time_cost = 5',
+      'bidirectional = true',
+      '',
+      '[[edges]]',
+      'id = "square-vault"',
+      'from = "square"',
+      'to = "vault"',
+      'condition = "origin.tags.public == true"',
+      'blocked_message = "需要机关钥匙"',
+    ].join('\n'),
+    ...overrides,
+  }
+}
+
+function errorsOf(diagnostics: MapDiagnostic[]): MapDiagnostic[] {
+  return diagnostics.filter(d => d.severity === 'error')
+}
+
+describe('compileMap', () => {
+  it('展开双向边、解析区域默认入口并保留稳定排序', () => {
+    const result = compileMap(demoMap(), 'demo', {
+      defaultEdgeTimeCost: 10,
+      validateCondition: () => ({ ok: true }),
+    })
+    expect(errorsOf(result.diagnostics)).toEqual([])
+    expect(result.map.catalog.getPlace('square')?.name).toBe('广场')
+    expect(result.map.catalog.getRegion('town')).toMatchObject({
+      defaultEntry: 'square',
+      type: 'district',
+      tags: ['civil'],
+    })
+    expect(result.map.catalog.resolvePlace('town')?.id).toBe('square')
+    expect(result.map.graph.getEdge('square-vault')?.blockedMessage).toBe('需要机关钥匙')
+    expect(result.map.graph.edges().map(e => e.id)).toEqual([
+      'square-inn:forward',
+      'square-inn:reverse',
+      'square-vault',
+    ])
+    expect(result.map.graph.outgoing('square')).toEqual([
+      expect.objectContaining({ id: 'square-inn:forward', from: 'square', to: 'inn', timeCost: 5 }),
+      expect.objectContaining({ id: 'square-vault', from: 'square', to: 'vault', timeCost: 10 }),
+    ])
+  })
+
+  it('报告重复 ID、未知字段、非法成本、悬空 parent、成环、无入口区域与非 place 端点', () => {
+    const result = compileMap(demoMap({
+      '/mods/demo/maps/places/bad.toml': [
+        '[[places]]',
+        'id = "square"',
+        'name = "重复"',
+        'type = "town"',
+        'tags = []',
+        '',
+        '[[places]]',
+        'id = "ghost"',
+        'name = "幽灵"',
+        'type = "room"',
+        'parent = "missing"',
+        'exits = []',
+        '',
+        '[[places]]',
+        'id = "loop_a"',
+        'name = "环A"',
+        'type = "room"',
+        'parent = "loop_b"',
+        '',
+        '[[places]]',
+        'id = "loop_b"',
+        'name = "环B"',
+        'type = "room"',
+        'parent = "loop_a"',
+      ].join('\n'),
+      '/mods/demo/maps/regions/bad.toml': [
+        '[[regions]]',
+        'id = "empty_region"',
+        'name = "无入口区域"',
+        'default_entry = "missing_place"',
+        '',
+        '[[regions]]',
+        'id = "outside_region"',
+        'name = "越界区域"',
+        'default_entry = "inn"',
+      ].join('\n'),
+      '/mods/demo/maps/edges/bad.toml': [
+        '[[edges]]',
+        'id = "bad-cost"',
+        'from = "square"',
+        'to = "inn"',
+        'time_cost = -1',
+        '',
+        '[[edges]]',
+        'id = "to-region"',
+        'from = "square"',
+        'to = "town"',
+        'time_cost = 1',
+        '',
+        '[[edges]]',
+        'id = "collision"',
+        'from = "square"',
+        'to = "inn"',
+        'time_cost = 1',
+        'bidirectional = true',
+        '',
+        '[[edges]]',
+        'id = "collision:reverse"',
+        'from = "inn"',
+        'to = "square"',
+        'time_cost = 1',
+      ].join('\n'),
+    }), 'demo', { defaultEdgeTimeCost: 10, validateCondition: () => ({ ok: true }) })
+
+    const errors = errorsOf(result.diagnostics)
+    expect(errors.length).toBeGreaterThan(0)
+    for (const d of errors) {
+      expect(d.file.length).toBeGreaterThan(0)
+      expect(d.path.length).toBeGreaterThan(0)
+      expect(d.message.length).toBeGreaterThan(0)
+      expect(d.suggestion.length).toBeGreaterThan(0)
+    }
+    expect(errors.some(d => d.file.endsWith('bad.toml') && d.message.includes('重复'))).toBe(true)
+    expect(errors.some(d => d.path === 'places[1].exits')).toBe(true)
+    expect(errors.some(d => d.path === 'places[1].parent')).toBe(true)
+    expect(errors.some(d => d.message.includes('环'))).toBe(true)
+    expect(errors.some(d => d.path === 'regions[0].default_entry')).toBe(true)
+    expect(errors.some(d => d.path === 'regions[1].default_entry')).toBe(true)
+    expect(errors.some(d => d.path === 'edges[0].time_cost')).toBe(true)
+    expect(errors.some(d => d.path === 'edges[1].to')).toBe(true)
+    expect(errors.some(d => d.message.includes('冲突'))).toBe(true)
+  })
+
+  it('布局节点/连线引用必须指向 place 与 edge，且不生成拓扑', () => {
+    const result = compileMap(demoMap({
+      '/mods/demo/maps/layout/town.toml': [
+        '[layout]',
+        'background = "assets/town.png"',
+        'zoom_levels = 3',
+        '',
+        '[[layout.nodes]]',
+        'place = "square"',
+        'x = 0.1',
+        'y = 0.1',
+        'w = 0.2',
+        'h = 0.1',
+        '',
+        '[[layout.links]]',
+        'edge = "square-inn:forward"',
+        'points = [{ x = 0.1, y = 0.1 }, { x = 0.3, y = 0.2 }]',
+      ].join('\n'),
+    }), 'demo', { defaultEdgeTimeCost: 10, validateCondition: () => ({ ok: true }) })
+    expect(errorsOf(result.diagnostics)).toEqual([])
+    expect(result.map.layouts.get('town')?.nodes[0].place).toBe('square')
+    expect(result.map.graph.edges().map(e => e.id)).not.toContain('layout-only-edge')
+  })
+
+  it('region 允许 type/tags（省略 tags 为 []），parent 可为 place 或 region', () => {
+    const result = compileMap({
+      '/mods/demo/maps/places/base.toml': [
+        '[[places]]',
+        'id = "gate"',
+        'name = "山门"',
+        'type = "gate"',
+        '',
+        '[[places]]',
+        'id = "hall"',
+        'name = "大殿"',
+        'type = "hall"',
+        'parent = "sect"',
+        '',
+        '[[places]]',
+        'id = "dorm"',
+        'name = "厢房"',
+        'type = "room"',
+        'parent = "inner"',
+      ].join('\n'),
+      '/mods/demo/maps/regions/base.toml': [
+        '[[regions]]',
+        'id = "sect"',
+        'name = "门派"',
+        'type = "sect"',
+        'tags = ["sword"]',
+        'parent = "gate"',
+        'default_entry = "hall"',
+        '',
+        '[[regions]]',
+        'id = "inner"',
+        'name = "内院"',
+        'parent = "sect"',
+        'default_entry = "dorm"',
+      ].join('\n'),
+    }, 'demo', { validateCondition: () => ({ ok: true }) })
+    expect(result.diagnostics.filter(d => d.severity === 'error')).toEqual([])
+    expect(result.map.catalog.getRegion('sect')).toMatchObject({
+      parent: 'gate',
+      type: 'sect',
+      tags: ['sword'],
+    })
+    expect(result.map.catalog.getRegion('inner')).toMatchObject({
+      parent: 'sect',
+      tags: [],
+    })
+  })
+
+  it('校验回调返回的未知条件字段会附带文件与路径', () => {
+    const result = compileMap(demoMap({
+      '/mods/demo/maps/edges/cond.toml': [
+        '[[edges]]',
+        'id = "cond-edge"',
+        'from = "square"',
+        'to = "inn"',
+        'time_cost = 1',
+        'condition = "location.id == \\"square\\""',
+      ].join('\n'),
+    }), 'demo', {
+      defaultEdgeTimeCost: 10,
+      validateCondition: () => ({ ok: false, message: '导航条件不允许根域 location', suggestion: '改用 origin/destination/traveler/player/game.time' }),
+    })
+    const err = errorsOf(result.diagnostics).find(d => d.path === 'edges[0].condition')
+    expect(err?.file).toBe('/mods/demo/maps/edges/cond.toml')
+    expect(err?.suggestion).toContain('origin')
+  })
+})

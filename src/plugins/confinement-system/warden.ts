@@ -14,9 +14,9 @@ import { eventBus } from '../../core/event-bus'
 import { narrativeLog } from '../../core/narrative-log'
 import { errorReporter } from '../../core/error-reporter'
 import { apiSystem } from '../../core/api'
-import { modLoader } from '../../core/mod-loader'
 import { bindingResolver } from '../../core/binding-resolver'
 import { getState, getSettings } from './state'
+import { moveByTeleport, placesWithTag } from './prisoner'
 
 // 注释：监狱长宿舍地点 tag（erArk 关押区休息室——宿舍固定在关押区）
 export const WARDEN_DORM_TAG = 'warden_rest'
@@ -57,37 +57,37 @@ export async function designateWarden(charId: string): Promise<boolean> {
   const state = getState()
 
   // 换任：解除旧监狱长（erArk :1341-1347——旧监狱长宿舍还原）
-  // ⚠️ 2026-08-14 审查：宿舍移动走 character API moveTo（发 character:changed，一致性）
+  // 宿舍移动统一经 map.teleport；失败保留 pre_dormitory 且不补发 character:changed
   const oldWarden = state.wardenId
   if (oldWarden && oldWarden !== charId) {
     const old = entitySystem.get('character', oldWarden) as any
     if (old?.sp_flag?.pre_dormitory) {
-      try {
-        await apiSystem.call('character', 'moveTo', oldWarden, old.sp_flag.pre_dormitory)
-      } catch {
-        old.current_location = old.sp_flag.pre_dormitory
+      const restored = await moveByTeleport(oldWarden, old.sp_flag.pre_dormitory, 'confinement_warden')
+      if (restored) {
+        old.sp_flag.pre_dormitory = ''
+        eventBus.emit('character:changed', { id: old.id })
       }
-      old.sp_flag.pre_dormitory = ''
-      eventBus.emit('character:changed', { id: old.id })
     }
     narrativeLog.write(`${old?.name ?? oldWarden} 卸任监狱长。`, 'system', 'confinement-system')
   }
 
-  // 新监狱长宿舍 → 关押区休息室（存旧宿舍，换任时还原）
+  // 新监狱长宿舍 → 关押区休息室（存旧宿舍，换任时还原）；失败不写 pre_dormitory
+  let wardenMoveFailed = false
   const wardenRest = findWardenRestLocation()
   if (wardenRest && !char.sp_flag?.pre_dormitory) {
-    if (!char.sp_flag) char.sp_flag = {}
-    char.sp_flag.pre_dormitory = char.current_location ?? ''
-    try {
-      await apiSystem.call('character', 'moveTo', charId, wardenRest)
-    } catch {
-      char.current_location = wardenRest
+    const previousLocation = char.current_location ?? ''
+    const moved = await moveByTeleport(charId, wardenRest, 'confinement_warden')
+    if (moved) {
+      if (!char.sp_flag) char.sp_flag = {}
+      char.sp_flag.pre_dormitory = previousLocation
+    } else {
+      wardenMoveFailed = true
     }
   }
 
   state.wardenId = charId
   eventBus.emit('confinement:warden_changed', { warden: charId, previous: oldWarden })
-  eventBus.emit('character:changed', { id: charId })
+  if (!wardenMoveFailed) eventBus.emit('character:changed', { id: charId })
   narrativeLog.write(`${char.name ?? charId} 被任命为监狱长。`, 'system', 'confinement-system')
   return true
 }
@@ -99,13 +99,11 @@ export async function removeWarden(): Promise<void> {
   if (!oldWarden) return
   const old = entitySystem.get('character', oldWarden) as any
   if (old?.sp_flag?.pre_dormitory) {
-    try {
-      await apiSystem.call('character', 'moveTo', oldWarden, old.sp_flag.pre_dormitory)
-    } catch {
-      old.current_location = old.sp_flag.pre_dormitory
+    const restored = await moveByTeleport(oldWarden, old.sp_flag.pre_dormitory, 'confinement_warden')
+    if (restored) {
+      old.sp_flag.pre_dormitory = ''
+      eventBus.emit('character:changed', { id: old.id })
     }
-    old.sp_flag.pre_dormitory = ''
-    eventBus.emit('character:changed', { id: old.id })
   }
   state.wardenId = null
   eventBus.emit('confinement:warden_changed', { warden: null, previous: oldWarden })
@@ -114,12 +112,7 @@ export async function removeWarden(): Promise<void> {
 
 // 注释：找监狱长休息室（带 warden_rest tag 的地点；无 → null，跳过宿舍搬移）
 function findWardenRestLocation(): string | null {
-  const mod = modLoader.getMod()
-  if (!mod) return null
-  for (const [locId, loc] of mod.locations) {
-    if (loc.tags?.includes(WARDEN_DORM_TAG)) return locId
-  }
-  return null
+  return placesWithTag(WARDEN_DORM_TAG)[0] ?? null
 }
 
 // 注释：训练模式数据（data/default/training.toml 加载后注入——插件默认层数据）

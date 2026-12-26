@@ -4,7 +4,6 @@ import { modLoader } from './mod-loader'
 import { bindingResolver } from './binding-resolver'
 import { conditionRegistry } from './condition-registry'
 import { gameContext } from './game-context'
-import { entitySystem } from './entity-system'
 import { commandRegistry } from './command-registry'
 import { errorReporter } from './error-reporter'
 import { apiSystem } from './api'
@@ -70,19 +69,9 @@ export async function bootEngine(modName: string, options: BootOptions = {}): Pr
   const discovery = discoverPlugins()
   warnMissingPluginTomls(discovery)
   const pluginManager = new PluginManager(apiSystem, eventBus, commandRegistry)
-  const applyInitialLocation = (): void => {
-    if (options.locationId === null) return
-    const startLoc = options.locationId
-      ? entitySystem.get('location', options.locationId)
-      : entitySystem.get('location', mod.startingLocation ?? '')
-        ?? entitySystem.getAll('location')[0]
-        ?? null
-    if (startLoc) gameContext.setLocation(startLoc as any)
-  }
   await pluginManager.loadPlugins(discovery.enginePlugins, await loadModPlugins(modName), {
     afterLoad: async () => {
       modLoader.applyDefinitionLoaders()
-      applyInitialLocation()
     },
   })
 

@@ -6,8 +6,8 @@ description = "地图与移动系统：places/regions/edges 地点图与导航�
 
 [data_dependencies]
 provides = ["map:loaded"]
-depends_on = ["characters:initialized"]
+depends_on = []
 
 [[events.listen]]
-name = "location:enter"
-description = "角色进入地点"
+name = "map:arrived"
+description = "角色到达地点"

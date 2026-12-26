@@ -25,9 +25,6 @@ async function initNewGameWorld(): Promise<void> {
   const playerId = mod?.playerCharacter ?? 'player'
   const playerEntity = entitySystem.get('character', playerId) as any
   if (playerEntity) gameContext.setPlayer(playerId)
-  const startLoc = mod?.startingLocation ? entitySystem.get('location', mod.startingLocation) : null
-  const loc = startLoc ?? mod?.locations.values().next().value ?? null
-  if (loc) gameContext.setLocation(loc as any)
   gameContext.setTime({ minute: 0, hour: 8, day: 1, month: 1, year: 1 })
   try {
     apiSystem.callSync('relationship', 'resetToInitial')
@@ -62,11 +59,11 @@ describe('新游戏完整链路（世界初始化→存档→读档）', () => {
 
     await initNewGameWorld()
 
-    // 玩家准确清理为未写入状态（不伪造当前位置）；legacy 初始地点兜底
+    // 玩家经 character.initLocations → map.placeActor 落到 mod 起始地点
     const player = entitySystem.get('character', 'player') as any
-    expect(player.current_location).toBeUndefined()
+    expect(player.current_location).toBe('town_square')
     expect(player.base.hp).toBe(200) // test-mod 初始 hp
-    // 当前地点 = 起始地点
+    // 当前地点 = 从玩家位置派生的起始地点
     expect(gameContext.getContext().location?.id).toBe('town_square')
     // 时间 = day1 8:00
     expect(gameContext.getContext().time.day).toBe(1)
@@ -111,5 +108,31 @@ describe('新游戏完整链路（世界初始化→存档→读档）', () => {
     expect(restored.current_location).toBe('tavern')
     expect(gameContext.getContext().location?.id).toBe('tavern')
     expect(gameContext.getContext().time.day).toBe(1)
+  })
+
+  it('真实 character-creation.initWorldAndEnter：玩家获得 current_location 且 movePlayer 可用', async () => {
+    const { initWorldAndEnter } = await import('../ui/services/character-creation')
+    let syncedLocation: any = null
+    let syncedChars: any[] = []
+    const gameStore: any = {
+      setPlayer: () => {},
+      setLocation: (loc: any) => { syncedLocation = loc },
+      setTime: () => {},
+      setCharactersAtLocation: (chars: any[]) => { syncedChars = chars },
+      setCalendar: () => {},
+      setEquipmentSlots: () => {},
+      pushMode: () => {},
+    }
+    await initWorldAndEnter({ name: '测试者' }, gameStore)
+    const player = entitySystem.get('character', 'player') as any
+    expect(player.current_location).toBe('town_square')
+    expect(gameContext.getContext().location?.id).toBe('town_square')
+    expect(syncedLocation?.id).toBe('town_square')
+    expect(syncedChars.some(c => c.id === 'player')).toBe(true)
+
+    const moved = await apiSystem.call('map', 'movePlayer', { target: 'tavern' })
+    expect(moved.ok).toBe(true)
+    expect(player.current_location).toBe('tavern')
+    expect(gameContext.getContext().location?.id).toBe('tavern')
   })
 })

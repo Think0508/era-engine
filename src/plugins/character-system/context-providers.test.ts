@@ -10,7 +10,7 @@ import { entitySystem } from '../../core/entity-system'
 import { onEnable } from './index'
 
 describe('character-system 经验上下文目录', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     clearContextProviders()
     clearDefinitionData()
     entitySystem.clear()
@@ -20,7 +20,7 @@ describe('character-system 经验上下文目录', () => {
       experience: { '0': 3 },
     })
     entitySystem.register('character', 'player', { id: 'player', name: '玩家' })
-    onEnable({
+    await onEnable({
       api: {
         register: () => {},
         call: async () => {},

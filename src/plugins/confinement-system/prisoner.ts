@@ -9,8 +9,7 @@ import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
 import { narrativeLog } from '../../core/narrative-log'
 import { errorReporter } from '../../core/error-reporter'
-import { gameContext } from '../../core/game-context'
-import { modLoader } from '../../core/mod-loader'
+import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
 import { apiSystem } from '../../core/api'
 import {
   UNNORMAL_BIT_2, getPrisoners, getSettings, getPreDormitory, setPreDormitory,
@@ -23,17 +22,38 @@ export const HUMILIATION_ROOM_TAG = 'humiliation_room'
 // 注释：监狱长办公室 tag（erArk Warden_Office，阶段C 用）
 export const WARDEN_OFFICE_TAG = 'warden_office'
 
+// 注释：按 tag 查询地图地点 id（统一走 map.listPlaces 目录，不读 legacy mod.locations）
+export function placesWithTag(tag: string): string[] {
+  return (apiSystem.callSync('map', 'listPlaces', { tag }) as { id: string }[]).map(p => p.id)
+}
+
+// 注释：监禁系统强制移动统一经 map.teleport（显式 place + reason），失败报告并返回 false
+export async function moveByTeleport(actorId: string, target: string, reason: string): Promise<boolean> {
+  const result = await apiSystem.call('map', 'teleport', {
+    actorId,
+    target,
+    atMinutes: gameTimeToTotalMinutes(gameContext.getContext().time),
+    reason,
+  })
+  if (!result?.ok) {
+    errorReporter.report({
+      source: 'confinement-system',
+      severity: 'warning',
+      message: `强制传送 '${actorId}' 到 '${target}' 失败：${result?.reason ?? 'unknown'}`,
+      suggestion: '检查目标地点是否为合法 place，且角色未被标记 offline',
+    })
+    return false
+  }
+  return true
+}
+
 // 注释：空牢房分配（erArk get_unused_prison_dormitory）——遍历带 prison tag 的地点，
 // 返回当前无囚犯的第一间；全满返回 ''（此时无法投牢/追捕归还）。
 // 不硬编码牢房数（erArk 硬编码 8 间——本引擎通用化，牢房由 mod 地图定义）
-// ⚠️ 2026-08-14 审查修复：原 extra 判断 `sp_flag.pre_dormitory === locId` 语义错误
-// （pre_dormitory 是入狱前住处不是牢房；且释放已清空）——只按 current_location 判定
+// 只按 current_location 判定占用
 export function getUnusedPrisonCell(): string {
-  const mod = modLoader.getMod()
-  if (!mod) return ''
   const occupied = new Set(Object.keys(getPrisoners()))
-  for (const [locId, loc] of mod.locations) {
-    if (!loc.tags?.includes(PRISON_TAG)) continue
+  for (const locId of placesWithTag(PRISON_TAG)) {
     // 注释：占用判断——囚犯 current_location == 牢房
     let hasPrisoner = false
     for (const pid of occupied) {
@@ -57,6 +77,19 @@ export async function charaBecomePrisoner(charId: string): Promise<void> {
     })
     return
   }
+  // 注释：收监前必须已在线位于某地点（通常由 setOnline 放到牢房）；不写位置兜底
+  const currentLoc = typeof char.current_location === 'string' && char.current_location.length > 0
+    ? char.current_location
+    : null
+  if (!currentLoc || char.sp_flag?.offline === true) {
+    errorReporter.report({
+      source: 'confinement-system',
+      severity: 'warning',
+      message: `charaBecomePrisoner：角色 '${charId}' 当前不在任何地点或已离线，无法收监`,
+      suggestion: '先经 character.setOnline 将角色放到牢房后再成为囚犯',
+    })
+    return
+  }
   if (!char.sp_flag) char.sp_flag = {}
 
   // 1. flag 结算（erArk :183-187）
@@ -76,8 +109,7 @@ export async function charaBecomePrisoner(charId: string): Promise<void> {
   }
 
   // 3. 宿舍改为当前地点（牢房），保存旧宿舍（erArk :196-199）
-  const currentLoc = char.current_location
-  if (currentLoc && !getPreDormitory(charId)) {
+  if (!getPreDormitory(charId)) {
     // 注释：pre_dormitory 只存一次（重囚/换牢房不覆盖）
     const home = bestHomeLocation(char)
     setPreDormitory(charId, home ?? '')
@@ -109,16 +141,11 @@ export async function charaRelease(charId: string): Promise<void> {
   // 删囚犯记录（erArk :7585）
   delete getPrisoners()[charId]
 
-  // 回旧宿舍（erArk :7582-7584）——走 character API moveTo（发 character:changed；
-  // NPC 移动本不发 location:enter，与 npc-ai move 行为到达语义一致）
+  // 回旧宿舍（erArk :7582-7584）——强制传送统一经 map.teleport；失败保留 pre_dormitory 供重试
   const preDormitory = getPreDormitory(charId)
   if (preDormitory) {
-    try {
-      await apiSystem.call('character', 'moveTo', charId, preDormitory)
-    } catch {
-      char.current_location = preDormitory
-    }
-    char.sp_flag.pre_dormitory = ''
+    const moved = await moveByTeleport(charId, preDormitory, 'confinement_release')
+    if (moved) char.sp_flag.pre_dormitory = ''
   }
   // 注释：无 pre_dormitory（直接被抓来的）→ 保持当前地点（释放原地）
 
@@ -213,15 +240,18 @@ export async function getFallLevel(charId: string): Promise<number> {
   return 0
 }
 
-// 注释：home_locations 最高权重地点（character-system pickBestHomeLocation 同语义）
+// 注释：合法 home_locations 最高权重地点（并列按地点 id 字典序）
 function bestHomeLocation(c: any): string | null {
   const home = c.behavior?.home_locations
   if (!home) return null
   let best: string | null = null
   let bestWeight = -1
   for (const [locId, weight] of Object.entries(home)) {
-    if ((weight as number) > bestWeight) {
-      bestWeight = weight as number
+    const numericWeight = weight as number
+    if (apiSystem.callSync('map', 'getPlace', locId) === null) continue
+    if (numericWeight > bestWeight
+      || (numericWeight === bestWeight && (best === null || locId < best))) {
+      bestWeight = numericWeight
       best = locId
     }
   }

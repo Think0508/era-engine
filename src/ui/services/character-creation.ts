@@ -29,11 +29,6 @@ export async function initWorldAndEnter(
     }
     gameContext.setPlayer(playerId)
   }
-  const startLoc = mod?.startingLocation
-    ? entitySystem.get('location', mod.startingLocation)
-    : null
-  const loc = startLoc ?? mod?.locations.values().next().value ?? null
-  if (loc) gameContext.setLocation(loc as any)
   gameContext.setTime({ minute: 0, hour: 8, day: 1, month: 1, year: 1 })
   // 新游戏重放初始关系（清掉旧会话关系；经插件 API 调用，插件未加载时跳过）
   try {
@@ -46,14 +41,19 @@ export async function initWorldAndEnter(
       suggestion: '确认 relationship-system 插件已启用且 relationship 定义加载成功',
     })
   }
-  // 世界重建后重跑 NPC 位置分配（onEnable 只跑一次；插件未就绪时跳过）
+  // 世界重建后重跑角色位置分配（玩家经 placeActor 落到起始地点；插件未就绪时跳过）
   try {
     await apiSystem.call('character', 'initLocations')
-  } catch {
-    // API 不可用（插件未加载）
+  } catch (err) {
+    errorReporter.report({
+      source: 'character-creation',
+      severity: 'warning',
+      message: `新游戏角色位置初始化失败：${err instanceof Error ? err.message : String(err)}`,
+      suggestion: '确认 character-system 与 map-system 插件已启用且地图数据合法',
+    })
   }
 
-  // Pinia 同步（core 是 source of truth）
+  // Pinia 同步（core 是 source of truth；location 由已初始化角色/地图派生）
   const ctx = gameContext.getContext()
   gameStore.setPlayer(ctx.player ? JSON.parse(JSON.stringify(ctx.player)) : null)
   gameStore.setLocation(ctx.location)

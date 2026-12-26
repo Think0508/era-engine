@@ -72,10 +72,10 @@ describe('map location projection', () => {
     }
   })
 
-  it('真实 boot/character-creation 回退：未写 current_location 走 legacy 位置，显式 null 才无位置', () => {
+  it('真实 boot：不再预置 core location，未写 current_location 无位置，显式 null 无位置，合法位置派生', () => {
     const player = entitySystem.get('character', PLAYER) as any
     expect(player.current_location).toBeUndefined()
-    expect(gameContext.getContext().location?.id).toBe('town_square')
+    expect(gameContext.getContext().location).toBeNull()
 
     player.travel = null
     player.current_location = null

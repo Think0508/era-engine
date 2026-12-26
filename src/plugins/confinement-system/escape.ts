@@ -27,10 +27,9 @@ import type { AbilityApi } from '../ability-progression/api-types'
 
 const abilities = apiSystem.bindSync<AbilityApi>('abilities')
 import { bindingResolver } from '../../core/binding-resolver'
-import { modLoader } from '../../core/mod-loader'
 import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
 import { UNNORMAL_BIT_2, getPrisoners, getSettings, getWardenId, getState } from './state'
-import { getFallLevel, getUnusedPrisonCell, charaBecomePrisoner } from './prisoner'
+import { getFallLevel, getUnusedPrisonCell, charaBecomePrisoner, moveByTeleport } from './prisoner'
 // 注释：追捕 scene 构造在独立文件（fugitive-scene.ts，单一数据源——createFugitiveCommission
 // 与读档重建共用；2026-08-14 四轮审查：抽离打破 state ↔ escape 循环依赖）
 import { buildFugitiveScene } from './fugitive-scene'
@@ -196,15 +195,15 @@ export async function escapeSuccess(charId: string): Promise<void> {
   try {
     await apiSystem.call('character', 'setOffline', charId, 'escaping')
   } catch (err) {
-    // ⚠️ 2026-08-14 二次审查：setOffline 失败 = 逃犯仍在线（escaping 标记与位置不一致，
-    // 且 createFugitiveCommission 的 setOnline 幂等跳过 → 逃犯留在牢房）——上报 + 直接置位
+    // setOffline 失败（正常路径由 character.setOffline 经 map.leaveWorld 清位置）：
+    // 只保留 offline 状态修改与错误上报，不直接写位置
     errorReporter.report({
       source: 'confinement-system',
       severity: 'warning',
       message: `逃脱离线失败：${err instanceof Error ? err.message : String(err)}（已直接置 offline 标记）`,
+      suggestion: '检查 character-system 与 map-system 是否已加载（setOffline/leaveWorld）',
     })
     char.sp_flag.offline = true
-    char.current_location = null
   }
   eventBus.emit('confinement:escaped', { character: charId })
   eventBus.emit('character:changed', { id: charId })
@@ -280,20 +279,19 @@ export function resetFugitives(): void {
   getState().fugitives = {}
 }
 
-// 注释：随机藏匿点（非监狱地点；玩家所在地点优先排除——逃犯躲到别处）
+// 注释：随机藏匿点（地图目录查询；排除监狱/拘留与玩家所在地点）
 function pickHideout(): string {
-  const mod = modLoader.getMod()
-  if (!mod) return ''
   const playerId = gameContext.getContext().player?.id
   const playerLoc = playerId
     ? (entitySystem.get('character', playerId) as any)?.current_location
     : undefined
+  const places = apiSystem.callSync('map', 'listPlaces') as { id: string; tags?: string[] }[]
   const candidates: string[] = []
-  for (const [locId, loc] of mod.locations) {
-    if (loc.tags?.includes('prison')) continue
-    if (loc.tags?.includes('detention')) continue
-    if (locId === playerLoc) continue
-    candidates.push(locId)
+  for (const place of places) {
+    if (place.tags?.includes('prison')) continue
+    if (place.tags?.includes('detention')) continue
+    if (place.id === playerLoc) continue
+    candidates.push(place.id)
   }
   if (candidates.length === 0) return ''
   return candidates[Math.floor(Math.random() * candidates.length)]
@@ -349,13 +347,10 @@ export async function recaptureFugitive(fugitiveId: string): Promise<void> {
     narrativeLog.write(`没有空牢房，无法关押 ${fugitive?.name ?? fugitiveId}。`, 'system', 'confinement-system')
     return
   }
-  // 移到空牢房 + 重囚（charaBecomePrisoner 全流程：清 escaping/位2/囚犯记录/服装/刻印）
-  try {
-    await apiSystem.call('character', 'moveTo', fugitiveId, emptyCell)
-  } catch {
-    // moveTo 可能校验可达性——直接写 current_location 兜底（重囚是剧情传送）
-    fugitive.current_location = emptyCell
-  }
+  // 移到空牢房（强制传送走 map.teleport，成功后才重囚）：
+  // charaBecomePrisoner 全流程清 escaping/位2/囚犯记录/服装/刻印
+  const moved = await moveByTeleport(fugitiveId, emptyCell, 'confinement_recapture')
+  if (!moved) return
   await charaBecomePrisoner(fugitiveId)
   deleteFugitive(fugitiveId)
   try {

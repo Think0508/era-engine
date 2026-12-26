@@ -84,6 +84,10 @@ describe('引擎 boot 冒烟测试（全插件加载）', () => {
   })
 
   it('条件引擎在 boot 状态可求值（selected/别名/根路径）', () => {
+    // 位置由角色/地图派生：玩家经 initLocations → map.placeActor 落到起始地点
+    const player = entitySystem.get('character', 'player') as any
+    expect(player.current_location).toBe('town_square')
+    expect(gameContext.getContext().location?.id).toBe('town_square')
     // 无选中 → selected != null 为 false
     expect(conditionEngine.evaluate('selected != null', gameContext.getContext())).toBe(false)
     // location 根路径

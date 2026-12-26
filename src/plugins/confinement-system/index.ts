@@ -23,7 +23,10 @@ import { gameContext } from '../../core/game-context'
 import { registerSkipRule } from '../../core/skip-registry'
 import { registerConfinementPremises } from './premises'
 import { registerConfinementSaveProvider, getPrisoners, getSettings, getWardenId } from './state'
-import { charaBecomePrisoner, charaRelease, getUnusedPrisonCell } from './prisoner'
+import {
+  HUMILIATION_ROOM_TAG, charaBecomePrisoner, charaRelease, getUnusedPrisonCell,
+  moveByTeleport, placesWithTag,
+} from './prisoner'
 import { settlePrisoners, debugPrisoners, recaptureFugitive, checkFugitiveDeadline, getFugitives } from './escape'
 import { designateWarden, removeWarden, settleTraining, setTrainingModes, type TrainingModeDef } from './warden'
 import { onHStart, onHEnd, registerAssistant, resetAssistantRuntime } from './assistant'
@@ -279,40 +282,25 @@ export function onLoad(_ctx: PluginContext): void {
     const targetId = targetIds[0]
     const wardenId = getWardenId()
 
-    // 找调教室（tag=humiliation_room）
-    let trainingRoom = ''
-    const mod = modLoader.getMod()
-    if (mod) {
-      for (const [locId, loc] of mod.locations) {
-        if (loc.tags?.includes('humiliation_room')) { trainingRoom = locId; break }
-      }
-    }
+    // 找调教室（tag=humiliation_room，地图目录查询）
+    const trainingRoom = placesWithTag(HUMILIATION_ROOM_TAG)[0] ?? ''
     if (!trainingRoom) {
       errorReporter.report({
         source: 'confinement-system',
         severity: 'warning',
-        message: `调教前准备失败：mod 无调教室（tag=humiliation_room）`,
+        message: `调教前准备失败：地图无调教室（tag=humiliation_room）`,
         suggestion: '在 mod 地图中定义带 humiliation_room tag 的地点',
       })
       return false
     }
 
-    // 三方移动（erArk :259——全员原地等待 5 分钟；本引擎直接移动）
+    // 三方移动（erArk :259——全员原地等待 5 分钟；本引擎强制传送经 map.teleport）
     const s = getSettings()
     for (const charId of [playerId, targetId, ...(wardenId ? [wardenId] : [])]) {
-      try {
-        await apiSystem.call('character', 'moveTo', charId, trainingRoom)
-      } catch (err) {
-        // 注释：moveTo 失败（可达性/角色不存在）→ 直接写位置兜底 + 上报（防静默：
-        // 囚犯没到调教室但流程照走 = 叙事错位）
-        const c = entitySystem.get('character', charId) as any
-        if (c) c.current_location = trainingRoom
-        errorReporter.report({
-          source: 'confinement-system',
-          severity: 'warning',
-          message: `调教前准备移动 '${charId}' 到调教室失败：${err instanceof Error ? err.message : String(err)}（已强制传送）`,
-          suggestion: '检查调教室地点的可达性（maps/graph 边）',
-        })
+      const moved = await moveByTeleport(charId, trainingRoom, 'confinement_prepare')
+      if (!moved && (charId === playerId || charId === targetId)) {
+        // 核心角色未到调教室：跳过后续清洗/润滑/道具，保持流程一致
+        return false
       }
     }
     const target = entitySystem.get('character', targetId) as any

@@ -126,6 +126,31 @@ describe('game-context', () => {
     }
   })
 
+  it('resolver 返回 undefined 回退 legacy location，返回 null 表示无位置', () => {
+    entitySystem.clear()
+    const char: any = { id: 'p', travel: null }
+    entitySystem.register('character', 'p', char)
+    gameContext.setPlayer('p')
+    gameContext.setLocation({ id: 'legacy', name: '旧地点', parent: null, type: 'room', tags: [] })
+    gameContext.registerLocationResolver((player) => {
+      if (!player) return undefined
+      if (player.current_location === undefined) return undefined
+      if (player.current_location === null) return null
+      return { id: player.current_location, name: '派生', parent: null, type: 'room', tags: [] }
+    })
+    try {
+      expect(gameContext.getContext().location?.id).toBe('legacy')
+      char.current_location = null
+      expect(gameContext.getContext().location).toBeNull()
+      char.current_location = 'a'
+      expect(gameContext.getContext().location?.id).toBe('a')
+    } finally {
+      gameContext.clearLocationResolver()
+      gameContext.reset()
+      entitySystem.clear()
+    }
+  })
+
   it('game:new_day payload 带 reason 字段', async () => {
     const newDayHandler = vi.fn()
     eventBus.on('game:new_day', newDayHandler)

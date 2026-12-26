@@ -28,11 +28,8 @@ describe('端到端链路终验（boot→移动→物品→战斗→存档→读
     bindingResolver.loadBindings(mod.bindings)
     await bootPlugins()
     gameContext.setPlayer('player')
-    const player = entitySystem.get('character', 'player') as any
-    if (player) {
-      player.current_location = 'town_square'
-      player.travel = null
-    }
+    const startLoc = entitySystem.get('location', 'town_square') as any
+    if (startLoc) gameContext.setLocation(startLoc)
     registerNoSaveMode('none')
   })
 

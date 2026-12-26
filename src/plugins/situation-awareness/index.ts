@@ -224,7 +224,7 @@ export function onEnable(ctx: PluginContext): void {
 
   ctx.events.on('map:arrived', (payload: any) => {
     if (typeof payload?.actorId !== 'string' || typeof payload?.to !== 'string') return
-    if (payload?.method === 'cancel') return
+    if (payload?.method !== 'travel' && payload?.method !== 'teleport') return
     observeActivitiesAtLocation(payload.actorId, payload.to)
     scheduleKnowledgeDisplayPass()
   }, 200)

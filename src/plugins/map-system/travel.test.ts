@@ -14,8 +14,8 @@ const PLAYER = 'player'
 const GIRL = 'test_girl'
 const handlers: { event: string; fn: (p: any) => void }[] = []
 
-function listen(event: string, fn: (p: any) => void): void {
-  eventBus.on(event, fn as any)
+function listen(event: string, fn: (p: any) => void, priority?: number): void {
+  eventBus.on(event, fn as any, priority)
   handlers.push({ event, fn })
 }
 function player(): any { return entitySystem.get('character', PLAYER) as any }
@@ -38,18 +38,23 @@ describe('abstract travel', () => {
   it('出发不占地、ETA 前不出现、准点抵达，事件看到的都是提交后的状态', async () => {
     const at = nowMinutes()
     const seen: { type: string; event?: any; location: string | null; travel: any }[] = []
+    const mirrors: { location: string | null; travel: any }[] = []
+    let arrivalDelivered = false
     listen('character:changed', (p) => {
-      // 注释：到达后随机事件消费者会镜像 current_behavior 再发 character:changed（同已提交状态）
-      if (p.id === PLAYER && seen[seen.length - 1]?.type !== 'changed') {
-        seen.push({ type: 'changed', location: player().current_location, travel: player().travel })
-      }
+      if (p.id !== PLAYER) return
+      const entry = { location: player().current_location, travel: player().travel }
+      // 到达后的随机事件消费者会镜像 current_behavior 再发 character:changed（单独记账，不与提交事件混淆）
+      if (arrivalDelivered) mirrors.push(entry)
+      else seen.push({ type: 'changed', ...entry })
     })
     listen('map:departed', (p) => {
       if (p.actorId === PLAYER) seen.push({ type: 'departed', event: p, location: player().current_location, travel: player().travel })
     })
     listen('map:arrived', (p) => {
-      if (p.actorId === PLAYER) seen.push({ type: 'arrived', event: p, location: player().current_location, travel: player().travel })
-    })
+      if (p.actorId !== PLAYER) return
+      seen.push({ type: 'arrived', event: p, location: player().current_location, travel: player().travel })
+      arrivalDelivered = true
+    }, -1000)
 
     const started = await apiSystem.call('map', 'startTravel', {
       actorId: PLAYER, target: 'tavern', atMinutes: at, reason: 'player_move',
@@ -83,6 +88,7 @@ describe('abstract travel', () => {
       actorId: PLAYER, from: 'town_square', to: 'tavern', method: 'travel',
       reason: 'eta', route: ['town_square_tavern:forward'], occurredAt: at + 5,
     })
+    expect(mirrors).toEqual([{ location: 'tavern', travel: null }])
   })
 
   it('多段路线只有一个出发与一个到达，不在中间节点发事件或写位置', async () => {
@@ -222,17 +228,22 @@ describe('abstract travel', () => {
       const at = nowMinutes()
       await apiSystem.call('map', 'teleport', { actorId: PLAYER, target: 'a', atMinutes: at, reason: 'test_setup' })
       const seen: { type: string; payload?: any; location: string | null; travel: any }[] = []
+      const mirrors: { location: string | null; travel: any }[] = []
+      let arrivalDelivered = false
       listen('character:changed', (p) => {
-        if (p.id === PLAYER && seen[seen.length - 1]?.type !== 'changed') {
-          seen.push({ type: 'changed', location: player().current_location, travel: player().travel })
-        }
+        if (p.id !== PLAYER) return
+        const entry = { location: player().current_location, travel: player().travel }
+        if (arrivalDelivered) mirrors.push(entry)
+        else seen.push({ type: 'changed', ...entry })
       })
       listen('map:departed', (p) => {
         if (p.actorId === PLAYER) seen.push({ type: 'departed', payload: p, location: player().current_location, travel: player().travel })
       })
       listen('map:arrived', (p) => {
-        if (p.actorId === PLAYER) seen.push({ type: 'arrived', payload: p, location: player().current_location, travel: player().travel })
-      })
+        if (p.actorId !== PLAYER) return
+        seen.push({ type: 'arrived', payload: p, location: player().current_location, travel: player().travel })
+        arrivalDelivered = true
+      }, -1000)
       const started = await apiSystem.call('map', 'startTravel', {
         actorId: PLAYER, target: 'b', atMinutes: at, reason: 'zero',
       })
@@ -245,6 +256,7 @@ describe('abstract travel', () => {
       expect(seen[1]).toMatchObject({ location: null, payload: { method: 'travel', reason: 'zero', route: ['ab'], occurredAt: at } })
       expect(seen[2]).toMatchObject({ location: 'b', travel: null })
       expect(seen[3]).toMatchObject({ location: 'b', payload: { method: 'travel', reason: 'eta', from: 'a', to: 'b', occurredAt: at } })
+      expect(mirrors).toEqual([{ location: 'b', travel: null }])
     } finally {
       putDefinition('map_world', original)
       await apiSystem.call('map', 'teleport', { actorId: PLAYER, target: 'town_square', atMinutes: nowMinutes(), reason: 'test_restore' })

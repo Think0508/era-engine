@@ -27,10 +27,7 @@ async function initNewGameWorld(): Promise<void> {
   if (playerEntity) gameContext.setPlayer(playerId)
   const startLoc = mod?.startingLocation ? entitySystem.get('location', mod.startingLocation) : null
   const loc = startLoc ?? mod?.locations.values().next().value ?? null
-  if (loc && playerEntity) {
-    playerEntity.current_location = loc.id
-    playerEntity.travel = null
-  }
+  if (loc) gameContext.setLocation(loc as any)
   gameContext.setTime({ minute: 0, hour: 8, day: 1, month: 1, year: 1 })
   try {
     apiSystem.callSync('relationship', 'resetToInitial')
@@ -65,9 +62,9 @@ describe('新游戏完整链路（世界初始化→存档→读档）', () => {
 
     await initNewGameWorld()
 
-    // 玩家旧会话位置/数值被清除，并落位起始地点
+    // 玩家准确清理为未写入状态（不伪造当前位置）；legacy 初始地点兜底
     const player = entitySystem.get('character', 'player') as any
-    expect(player.current_location).toBe('town_square')
+    expect(player.current_location).toBeUndefined()
     expect(player.base.hp).toBe(200) // test-mod 初始 hp
     // 当前地点 = 起始地点
     expect(gameContext.getContext().location?.id).toBe('town_square')

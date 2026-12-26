@@ -35,23 +35,24 @@ export async function movePlayer(input: PlayerMoveRequest): Promise<PlayerMoveRe
   const cost = plan.legs[0].timeCost
   const reason = input.reason?.trim() || 'player_move'
 
-  let timeStopMode: { mode: 'teleport' | 'normal'; cost: number } | null = null
-  try {
-    if (apiSystem.has('h-time-stop', 'moveStart')) {
-      timeStopMode = await apiSystem.call('h-time-stop', 'moveStart', cost)
-    }
-  } catch (error) {
-    errorReporter.report({
-      source: 'map-system', severity: 'warning',
-      message: `时停移动检查失败，按普通移动处理：${error instanceof Error ? error.message : String(error)}`,
-      suggestion: '检查 h-time-stop 插件是否正常加载；地图移动仍按普通旅行执行',
-    })
-  }
-
   let appliedTimeCost = 0
   gameContext.setExecutionState('EXECUTING')
   try {
     await eventBus.emit('game:execution_start', { commandId: 'move' })
+    // 注释：moveStart 在 EXECUTING/execution_start 之后调用，副作用不得先于执行开始；
+    // 若后续失败，现有 h-time-stop 没有退款 API，已扣精力/时停状态不回滚（记录为限制）。
+    let timeStopMode: { mode: 'teleport' | 'normal'; cost: number } | null = null
+    try {
+      if (apiSystem.has('h-time-stop', 'moveStart')) {
+        timeStopMode = await apiSystem.call('h-time-stop', 'moveStart', cost)
+      }
+    } catch (error) {
+      errorReporter.report({
+        source: 'map-system', severity: 'warning',
+        message: `时停移动检查失败，按普通移动处理：${error instanceof Error ? error.message : String(error)}`,
+        suggestion: '检查 h-time-stop 插件是否正常加载；地图移动仍按普通旅行执行',
+      })
+    }
     if (timeStopMode?.mode === 'teleport') {
       const moved = await teleport({ actorId: playerId, target: input.target, atMinutes: at, reason: 'time_stop' })
       if (!moved.ok) {

@@ -72,7 +72,7 @@ export async function bootTestPlugins(
   modName = 'test-mod',
   options: BootTestPluginsOptions = {},
 ): Promise<PluginManager> {
-  const { mod, pluginManager } = await bootEngine(modName, {
+  const { pluginManager } = await bootEngine(modName, {
     bindings: options.bindings,
     playerId: options.playerId,
     locationId: options.locationId,
@@ -80,20 +80,6 @@ export async function bootTestPlugins(
     modSource: options.modSource,
     beforePlugins: options.beforePlugins,
   })
-  // 注释：派生 location 以玩家实体为准；测试基座同步初始落位（null = 不放置）
-  if (options.locationId !== null) {
-    const playerId = options.playerId ?? mod.playerCharacter
-    const player = playerId ? entitySystem.get('character', playerId) as any : null
-    if (player && !player.current_location) {
-      const start = options.locationId
-        ? entitySystem.get('location', options.locationId)
-        : entitySystem.get('location', mod.startingLocation ?? '')
-      if (start) {
-        player.current_location = (start as any).id
-        player.travel = null
-      }
-    }
-  }
   return pluginManager
 }
 

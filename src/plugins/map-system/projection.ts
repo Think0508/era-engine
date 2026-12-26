@@ -9,25 +9,26 @@ export function projectLegacyLocations(mod: LoadedMod, map: CompiledMap): void {
   mod.locations = map.catalog.placeMap as unknown as ReadonlyMap<string, LocationData>
 }
 
-const projectionCache = new Map<string, LocationData>()
-
 export function toLocationData(place: PlaceDef): LocationData {
   return { id: place.id, name: place.name, parent: place.parent, type: place.type, tags: [...place.tags] }
 }
 
+/**
+ * 派生 gameContext.location（只读视图）。
+ * - 旅行/离线 → null（明确无位置）
+ * - current_location === null → null（明确无位置）
+ * - current_location === undefined/missing → undefined（允许 Task 6 前 legacy 位置缝回退）
+ * - 未知 place → undefined（允许 legacy 回退；Task 6 收紧为 null）
+ */
 export function resolveContextLocation(player: CharacterEntity | null): LocationData | null | undefined {
   if (!player) return undefined
   if (player.sp_flag?.offline || player.travel) return null
-  const id = typeof player.current_location === 'string' ? player.current_location : null
-  if (!id) return null
-  const place = getMapWorld()?.catalog.getPlace(id)
-  if (!place) return undefined // Task 6 收紧为 null 并移除 legacy 回退
-  let cached = projectionCache.get(place.id)
-  if (!cached || cached.name !== place.name || cached.parent !== place.parent || cached.type !== place.type) {
-    cached = toLocationData(place)
-    projectionCache.set(place.id, cached)
-  }
-  return cached
+  if (player.current_location === undefined) return undefined
+  if (player.current_location === null) return null
+  if (typeof player.current_location !== 'string' || player.current_location.length === 0) return null
+  const place = getMapWorld()?.catalog.getPlace(player.current_location)
+  if (!place) return undefined
+  return toLocationData(place)
 }
 
 export function registerMapLocationResolver(): void {

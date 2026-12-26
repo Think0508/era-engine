@@ -102,6 +102,23 @@ describe('situation-awareness 通用编排', () => {
     expect(meta?.basis).toBe('inference')
   })
 
+  it('仅接受 travel/teleport 到达，其他 method 不观察也不调度', async () => {
+    const observed: string[] = []
+    apiSystem.callSync('situation-awareness', 'registerActivitySource', {
+      id: 'method_filter_source',
+      listActiveAtLocation: (locationId: string) => { observed.push(locationId); return [] },
+    })
+    await eventBus.emit('map:arrived' as any, {
+      actorId: A, from: 'town_square', to: 'tavern', method: 'bogus', reason: 'test', occurredAt: 0,
+    })
+    expect(observed).toEqual([])
+    await eventBus.emit('map:arrived', {
+      actorId: A, from: 'town_square', to: 'tavern', method: 'teleport', reason: 'test', occurredAt: 0,
+    })
+    expect(observed).toEqual(['tavern'])
+    await new Promise(resolve => setTimeout(resolve, 0))
+  })
+
   it('真实 movePlayer 到达触发定点观察；cancel 忽略；NPC 到达同样观察所在地活动', async () => {
     const observed: string[] = []
     apiSystem.callSync('situation-awareness', 'registerActivitySource', {

@@ -98,7 +98,7 @@ function handleZoomOut() { currentZoom.value = Math.max(currentZoom.value - 1, 1
     <div class="zoom-controls">
       <button @click="handleZoomIn">+</button>
       <span>{{ currentZoom }}</span>
-      <button @click="handleZoomOut">?</button>
+      <button @click="handleZoomOut">−</button>
     </div>
   </div>
   <div v-else-if="error" class="map-fallback">

@@ -78,4 +78,50 @@ describe('player move', () => {
       spy.mockRestore()
     }
   })
+  it('时停 moveStart 在 execution_start 之后执行，不提前产生副作用', async () => {
+    const timeline: string[] = []
+    listen('game:execution_start', () => timeline.push(`start:${gameContext.getExecutionState()}`))
+    const originalCall = apiSystem.call.bind(apiSystem)
+    const spy = vi.spyOn(apiSystem, 'call').mockImplementation(async (namespace: string, method: string, ...args: any[]) => {
+      if (namespace === 'h-time-stop' && method === 'moveStart') {
+        timeline.push(`moveStart:${gameContext.getExecutionState()}`)
+        return { mode: 'normal', cost: 0 }
+      }
+      return originalCall(namespace, method, ...args)
+    })
+    try {
+      const result = await apiSystem.call('map', 'movePlayer', { target: 'tavern' })
+      expect(result.ok).toBe(true)
+      expect(timeline).toEqual(['start:EXECUTING', 'moveStart:EXECUTING'])
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('moveStart 调用后传送失败：恢复 IDLE，execution_end timeCost=0', async () => {
+    const timeline: string[] = []
+    listen('game:execution_end', (p) => timeline.push(`end:${gameContext.getExecutionState()}:${p.timeCost}`))
+    listen('game:execution_start', () => {
+      player().sp_flag = { ...(player().sp_flag ?? {}), offline: true }
+    })
+    const originalCall = apiSystem.call.bind(apiSystem)
+    const spy = vi.spyOn(apiSystem, 'call').mockImplementation(async (namespace: string, method: string, ...args: any[]) => {
+      if (namespace === 'h-time-stop' && method === 'moveStart') {
+        return { mode: 'teleport', cost: 0 }
+      }
+      return originalCall(namespace, method, ...args)
+    })
+    try {
+      const result = await apiSystem.call('map', 'movePlayer', { target: 'tavern' })
+      expect(result).toMatchObject({ ok: false, reason: 'move_failed' })
+      expect(gameContext.getExecutionState()).toBe('IDLE')
+      expect(player().current_location).toBe('town_square')
+      expect(player().travel).toBeNull()
+      expect(timeline).toEqual(['end:IDLE:0'])
+    } finally {
+      spy.mockRestore()
+      player().sp_flag = { ...(player().sp_flag ?? {}), offline: false }
+    }
+  })
+
 })

@@ -27,7 +27,7 @@
 | `title` | string | — | — | 标题界面文字 |
 | `description` | string | — | — | 模组简介 |
 | `player_character` | string | — | — | 玩家实体 ID（须在 roster.toml 定义） |
-| `starting_location` | string | — | — | 新游戏起始地点 ID（须在 maps/locations/ 存在） |
+| `starting_location` | string | — | — | 新游戏起始地点 ID（须在 maps/places/ 存在） |
 | `dependencies` | 数组 | — | — | 插件依赖 `{ plugin, version }`（semver 约束） |
 | `[creation].steps` | 数组 | — | — | 角色创建流程（input/choose） |
 | `[ui_text]` | 表 | — | — | 世界观文案覆盖（key → 文本，缺省回退引擎通用中文；key 表见 `docs/save-system.md`） |
@@ -304,21 +304,89 @@ romantic = true
 
 生成后角色存存档（存档权威，模板改动不影响已生成角色）。
 
-## 15. maps/locations/*.toml —— 地点（平铺 + parent）
+## 15. maps/places/*.toml + maps/regions/*.toml —— 地点与区域
 
-| 字段 | 必填 | 说明 |
-|------|------|------|
-| `id` / `name` | ✅ | 地点 ID（同类型内唯一）/ 显示名 |
-| `parent` | — | 父地点 ID（省略 = 顶级） |
-| `type` | — | 自由字符串（region/city/room…，UI 过滤用） |
-| `tags` | — | 功能标签（has_shop 显示交易按钮等；条件 `location.tags.xx == true`） |
-| `exits` | — | `{ target（须存在）, name, time_cost }` |
+### 地点 `[[places]]`（地图系统）
 
-不可达警告：无任何边指向、也无 parent 的顶级地点 → warning。
+| 字段 | 类型 | 必填 | 默认 | 说明 |
+|------|------|------|------|------|
+| `id` | string | ✅ | — | 全局唯一节点 ID（place/region 共用；重复即 error） |
+| `name` | string | ✅ | — | 显示名 |
+| `type` | string | ✅ | — | 非空地点类型（town/room/building…，UI/内容分类用） |
+| `tags` | string[] | — | `[]` | 功能标签（条件 `location.tags.xx` / 导航 `origin.tags.xx`、`destination.tags.xx`） |
+| `parent` | string | — | — | 父节点 ID，可为 place 或 region（省略 = 顶级）；**只表达包含，不产生通行** |
+| `access_condition` | string | — | — | 进入该地点的通行条件（作用于所有入边；字段限 `traveler.*` / `origin.*` / `destination.*` / `game.time.*` / `player.*`） |
 
-## 16. maps/graph/*.toml —— 移动图
+```toml
+# mods/<模组>/maps/places/town.toml
+[[places]]
+id = "town_square"
+name = "城镇广场"
+type = "town"
+tags = ["public"]
+parent = "town_area"
+```
 
-`[[edges]]` `{ from, to, time_cost }`——from/to 必须存在；顶级地点至少被一条边指向。
+### 区域 `[[regions]]`（地图系统）
+
+| 字段 | 类型 | 必填 | 默认 | 说明 |
+|------|------|------|------|------|
+| `id` | string | ✅ | — | 全局唯一节点 ID（与 place 共用命名空间） |
+| `name` | string | ✅ | — | 显示名 |
+| `default_entry` | string | ✅ | — | 默认入口 place ID；必须存在且通过 `parent` 链归属该区域 |
+| `type` | string | — | — | 可选非空类型名（sect/district…） |
+| `tags` | string[] | — | `[]` | 功能标签 |
+| `parent` | string | — | — | 父节点 ID，可为 place 或 region（省略 = 顶级） |
+
+区域不能成为 `current_location`，不能作为边端点；目标是区域时导航解析到 `default_entry`。不可达/孤立 place 仅产生 warning；无有效 `default_entry` 是 error。
+
+## 16. maps/edges/*.toml + maps/layout/*.toml + definitions/move.toml —— 通道、布局与移动配置
+
+### 通道 `[[edges]]`（地图系统）
+
+| 字段 | 类型 | 必填 | 默认 | 说明 |
+|------|------|------|------|------|
+| `id` | string | ✅ | — | 全局唯一稳定边 ID（双向边按展开后 ID 判重） |
+| `from` / `to` | string | ✅ | — | 起点/终点 place ID（必须是有效 place，不能是 region） |
+| `time_cost` | integer | — | `move.edge_default_time_cost`（默认 10） | 非负整数分钟 |
+| `bidirectional` | boolean | — | `false` | `true` 展开为 `<id>:forward`（from→to）与 `<id>:reverse`（to→from） |
+| `condition` | string | — | — | 按旅行者求值的通行条件；不满足时该边不可通行 |
+| `blocked_message` | string | — | — | 失败提示文本；投影为 `EdgeDef.blockedMessage`，规划失败时进入对应 obstacle 的 `message` |
+
+```toml
+# mods/<模组>/maps/edges/town.toml
+[[edges]]
+id = "town_square_tavern"
+from = "town_square"
+to = "tavern"
+time_cost = 5
+bidirectional = true
+condition = "origin.tags.public == true"
+blocked_message = "守卫封路"
+```
+
+### 视觉布局 `[layout]`（`maps/layout/*.toml`）
+
+布局只做视觉引用，不参与寻路；布局 ID = 文件名去掉 `.toml`（不同子目录同名即 error）。
+
+| 段/字段 | 类型 | 必填 | 说明 |
+|---------|------|------|------|
+| `[layout].zoom_levels` | integer | ✅ | 正整数最大缩放层级 |
+| `[layout].background` | string | — | 非空素材路径 |
+| `[[layout.nodes]].place` | string | ✅ | 有效 place ID（不能是 region） |
+| `[[layout.nodes]].x` / `y` / `w` / `h` | number | ✅ | 有限数字（坐标/尺寸） |
+| `[[layout.nodes]].zoom` | `[min, max]` | — | 有限数字，`1 <= min <= max <= zoom_levels` |
+| `[[layout.links]].edge` | string | ✅ | 已存在边 ID（双向边用 `:forward` / `:reverse`） |
+| `[[layout.links]].points` | `{x,y}[]` | ✅ | 至少 2 个点，每点仅 `x` / `y` 有限数字 |
+| `[[layout.links]].zoom` | `[min, max]` | — | 同上 |
+
+### 移动配置 `[move]`（`definitions/move.toml`）
+
+| 字段 | 类型 | 必填 | 默认 | 说明 |
+|------|------|------|------|------|
+| `edge_default_time_cost` | integer | — | `10` | 边省略 `time_cost` 时的默认分钟；必须 ≥ 0 整数；未知字段报 error |
+
+> 旧路径 `maps/locations/*.toml`、`maps/graph/*.toml`、`maps/layout/*.json` 与 `move.toml` 的 `parent_time_cost` / `child_time_cost` 字段已移除，加载报 error 并提示迁移（完整字段/校验见 `docs/map-system.md`）。
 
 ## 17. quests/main|side/*.toml —— 任务
 
@@ -367,6 +435,7 @@ objective 子格式：`{ type = reach_location|kill_count|collect_items|talk_to,
 | 加载 error「使用了未定义的天赋」 | talents 未定义 | 在 talents.toml 定义 |
 | warning「引擎独占字段」 | 写了 h_state/body_items 等 L3 字段 | 删除 |
 | warning「params 行为参数」 | 写了 params（daily_reset 仅首日意义） | 删除或改默认值 |
-| 加载 error「exit 目标不存在」 | exits.target 拼错/未定义 | 检查地点 ID |
-| warning「不可达」 | 顶级地点无任何边指向 | 加 graph 边 |
+| 加载 error「边端点 / 布局引用非法」 | 边 `from`/`to` 指向 region 或不存在；布局 `place`/`edge` 引用不存在 | 改用 maps/places/ 中的 place ID 或 maps/edges/ 的边 ID（双向边用展开 ID） |
+| warning「地点孤立」 | place 没有任何入边/出边（parent 不算通行） | 在 maps/edges/ 添加连接该地点的显式边 |
+| 加载 error「旧地图路径/旧 move 字段」 | 仍使用已移除路径或旧字段 | 按诊断迁移到 maps/places、maps/regions、maps/edges、maps/layout TOML 与新 `move.toml` |
 | validate 报 id 冲突/引用不存在 | 复制了别人的数据但没改 id | 按报错行号逐个改唯一 id 或删除冲突条目 |

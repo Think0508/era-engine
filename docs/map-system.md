@@ -1,169 +1,324 @@
 # 地图系统（map-system）
 
-## 做什么
+> 最后核对：2026-12-26 · `src/plugins/map-system/`
 
-管理游戏世界所有地点的层级结构、连接关系、玩家和 NPC 的移动。采用平铺+parent 层级，不限深度。地点用 `[[locations]]` 数组放在 `maps/locations/*.toml` 中，跨树连接和捷径放在 `maps/graph/*.toml` 中。
+地点图与导航的权威使用手册：`place` / `region` / `edge` / 布局 TOML schema、校验、唯一编译目录与图、确定性路线规划及公共 API。本手册只描述当前已实现行为（子计划 1 地基）；抽象旅行、`map:departed` / `map:arrived` 与 UI 地图工具不在本阶段。
 
-## 核心概念：parent 链 + graph 边
+## 1. 数据与所有权
 
-```
-                中原（region）
-              ↙     ↓       ↘
-          华山     少林      武当
-        ↙    ↘             ↙   ↘
-    思过崖   练武场      藏经阁  大雄宝殿
-                              ╱
-                    graph 边 ╱ （华山_思过崖 → 藏经阁，需轻功）
-```
+- `map-system` 经 `definition-registry` 拥有两个定义类型：
+  - `map_world`：`CompiledMap = { catalog: MapCatalog, graph: NavigationGraph, layouts: ReadonlyMap<string, MapLayoutDef> }`，定义加载器为 `loadMapWorld`。
+  - `move_config`：`{ edge_default_time_cost: number }`，定义加载器为 `loadMoveConfig`。
+- 数据目录固定：
+  - `maps/places/*.toml`（`[[places]]`）
+  - `maps/regions/*.toml`（`[[regions]]`）
+  - `maps/edges/*.toml`（`[[edges]]`）
+  - `maps/layout/*.toml`（`[layout]` + `[[layout.nodes]]` + `[[layout.links]]`）
+  - `definitions/move.toml`（`[move]`）
+- 加载器是**纯解析/校验**：`loadMapWorld(rawTomlMap, mod, modName)` 不修改 `mod`；它返回只读 `CompiledMap`，诊断经 `errorReporter.report({ source: 'map-system', ... })` 上报。
+- 唯一事实来源是 `CompiledMap`：`MapCatalog` 是构造后不可变的只读目录，`NavigationGraph` 是只读显式边图；其他插件通过 `map` 公共 API 查询，不直接读取 `mod.locations` / `mod.graph` / `mod.layouts`。
+- `mod.locations` 仅是过渡只读视图：post-definition 阶段由 `projectLegacyLocations(mod, map)` 赋值为 `map.catalog.placeMap` 的**同一对象引用**（只含 place），供下一子计划前未迁移的消费者使用；下一子计划迁移消费者时移除，不新增兼容字段。
 
-- **parent 链**：地点通过 `parent` 字段形成树。默认导航 = 上到 parent + 下到 children
-- **graph 边**：跨树连接和捷径，写在独立的 `maps/graph/*.toml` 中。可带条件（`condition`）
+### 加载顺序
 
-玩家打开地图时，`getReachable` 自动合并两者，生成可达地点列表。
+1. 插件 `onLoad`：`map-system` 注册 `move_config` / `map_world` loader、post-definition validator 与可重置标记。
+2. 全部插件 `onLoad` 完成后运行 `applyDefinitionLoaders()`：
+   - 定义 loader 按注册顺序执行（`move_config`、`map_world`）。
+   - post-definition validator 执行：`projectLegacyLocations(mod, map)` 投影 `mod.locations`，再运行 `validateMapPlaceReferences` 检查起始/家/工作/娱乐地点引用。
+   - 随后 `syncLocationEntities(mod)` 从 `mod.locations` 同步 location 实体。
+3. `boot` 在定义加载器与 post-definition 投影之后设置初始地点。
+4. 插件 `onEnable` 注册 `map` API（新方法 + 下一子计划移除的旧方法临时门面）；`game:plugins_loaded` 时运行 `validateMapPremises` 检查未注册前提。
 
-## 数据格式
+### 旧路径（已移除）
 
-### 地点定义
+`maps/locations/*.toml`、`maps/graph/*.toml`、`maps/layout/*.json` 不再加载也不解析：`compileMap` 会为这些文件产生 error 诊断并给出迁移建议（地点→`maps/places/`、区域→`maps/regions/`、边→`maps/edges/`、布局→`maps/layout/*.toml`），不存在兼容层。
 
-```toml
-# maps/locations/map.toml — 一个文件可包含多个地点
-[[locations]]
-id = "huashan"
-name = "华山"
-type = "sect_hq"
-tags = ["sword_sect", "martial"]
+## 2. 数据文件与字段表
 
-[[locations]]
-id = "huashan_cliff"
-name = "思过崖"
-parent = "huashan"
-type = "scenic"
-tags = ["secluded", "training"]
+所有文件均为 TOML 表数组。未知顶层键、未知字段、缺失必填字段、类型错误均为 error；`compileMap` 返回 `MapDiagnostic { severity, file, path, message, suggestion }`，`loadMapWorld` 把每条诊断上报给 `errorReporter`（`source: 'map-system'`）。
 
-[[locations]]
-id = "huashan_dojo"
-name = "练武场"
-parent = "huashan"
-type = "training"
-tags = ["training"]
-```
+### 2.1 `maps/places/*.toml` —— 具体地点
 
-- `id`：全局唯一（跨类型允许重名，同类型内唯一即可）
-- `parent`：父地点 ID，`null` 或省略 = 顶级
-- `type`：任意字符串（region/city/room/field/…），引擎不预设，UI 用作文本显示
-- `tags`：功能标签，用于条件判断和 UI 按钮显隐
+顶层仅允许 `places`，内容为 `[[places]]` 数组。
 
-### Graph 边定义
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `id` | string | ✅ | 非空，place/region 全局唯一节点 ID |
+| `name` | string | ✅ | 非空显示名 |
+| `type` | string | ✅ | 非空地点类型（`town`/`room`/`building`…引擎不预设） |
+| `tags` | string[] | — | 默认 `[]`；功能标签，条件可用 `origin.tags.{tag}` / `destination.tags.{tag}` |
+| `parent` | string | — | 已声明的 place/region ID；省略 = 顶级。只表达包含，不产生通行边 |
+| `access_condition` | string | — | 进入该地点的通行条件；每次经过边进入时检查 |
 
 ```toml
-# maps/graph/huashan.toml
+# mods/<模组>/maps/places/town.toml
+[[places]]
+id = "town_square"
+name = "城镇广场"
+type = "town"
+tags = ["public"]
+parent = "town_area"
+
+[[places]]
+id = "tavern"
+name = "酒馆"
+type = "building"
+tags = ["has_drink", "rest"]
+parent = "town_square"
+```
+
+旧字段 `exits` / `edges` / `connections` / `neighbors` 是未知字段错误，修复建议会提示改用 `maps/edges/*.toml` 的显式 `[[edges]]`。
+
+### 2.2 `maps/regions/*.toml` —— 组织区域
+
+顶层仅允许 `regions`，内容为 `[[regions]]` 数组。`region` 不能成为 `current_location`、不能作为边端点，也不参与同地点判断；只用于归属、UI/内容组织和目的地解析。
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `id` | string | ✅ | 非空，place/region 全局唯一节点 ID |
+| `name` | string | ✅ | 非空显示名 |
+| `default_entry` | string | ✅ | 必须是通过 `parent` 链归属该区域的已声明 place ID |
+| `type` | string | — | 可选非空类型名（如 `sect` / `district`） |
+| `tags` | string[] | — | 默认 `[]` |
+| `parent` | string | — | 已声明的 place/region ID；省略 = 顶级；可挂在 place 或其他 region 下 |
+
+```toml
+# mods/<模组>/maps/regions/town.toml
+[[regions]]
+id = "town_area"
+name = "城镇"
+type = "district"
+tags = ["civil"]
+default_entry = "town_square"
+
+[[regions]]
+id = "town_inn"
+name = "客栈区域"
+parent = "town_area"
+default_entry = "tavern"
+```
+
+### 2.3 `maps/edges/*.toml` —— 显式通道
+
+顶层仅允许 `edges`，内容为 `[[edges]]` 数组。所有移动通行都来自显式边；`parent` 不生成边。
+
+| 字段 | 类型 | 必填 | 默认 | 说明 |
+|------|------|------|------|------|
+| `id` | string | ✅ | — | 全局唯一稳定边 ID（按展开后 ID 校验唯一） |
+| `from` | string | ✅ | — | 起点必须是有效 place（region 与不存在/被排除节点报错） |
+| `to` | string | ✅ | — | 终点必须是有效 place（region 与不存在/被排除节点报错） |
+| `time_cost` | integer | — | `move_config.edge_default_time_cost`（默认 10） | 必须 ≥ 0 的整数（分钟） |
+| `bidirectional` | boolean | — | `false` | `true` 时展开为 `<id>:forward`（`from → to`）与 `<id>:reverse`（`to → from`） |
+| `condition` | string | — | — | 非空条件表达式；不满足时该边不可通行 |
+| `blocked_message` | string | — | — | 非空提示文本；边因条件失败时投影为 `RouteObstacle.message` |
+
+```toml
+# mods/<模组>/maps/edges/town.toml
 [[edges]]
-from = "huashan_cliff"
-to = "shaolin_library"
-time_cost = 60
-condition = "player.talents.轻功绝顶 == 1"
+id = "town_square_tavern"
+from = "town_square"
+to = "tavern"
+time_cost = 5
+bidirectional = true
+condition = "origin.tags.public == true"
+blocked_message = "守卫封路"
 
 [[edges]]
-from = "huashan"
-to = "huashan_cliff"
-time_cost = 20
+id = "town_square_vault"
+from = "town_square"
+to = "vault"
+time_cost = 0
+condition = "traveler.talents.key == 1"
 ```
 
-- `from` / `to`：地点 ID（加载时校验存在性）
-- `time_cost`：耗时（分钟），缺失时使用 `move.toml` 中的 `edge_default_time_cost`（默认 10）
-- `condition`：可选，条件表达式。不满足时该边不可达
+- `bidirectional = true` 的 `town_square_tavern` 生成 `town_square_tavern:forward`（`town_square → tavern`）与 `town_square_tavern:reverse`（`tavern → town_square`），两端属性（`time_cost` / `condition` / `blocked_message`）相同。不对称成本或条件必须拆成两条单向边。
+- 声明 ID 与任何已声明 ID / 双向展开 ID 冲突即报错；不得靠覆盖或顺序静默顶替。平行边必须使用不同 ID。
 
-### 移动耗时配置
+### 2.4 `maps/layout/*.toml` —— 视觉布局
+
+布局只用于视觉呈现，**不参与连通性/寻路**，也不会生成边；引用必须指向有效 place 与 edge。布局 `id` 取文件名去掉 `.toml`；不同子目录下同名文件视为 ID 重复报错（按扫描顺序先到的文件照常解析，后者报错并忽略）。
+
+顶层仅允许 `layout` 表；`[layout]` 字段：
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `zoom_levels` | integer | ✅ | 正整数，最大缩放层级（布局校验失败则整个布局不进入 `layouts`） |
+| `background` | string | — | 非空素材路径 |
+| `nodes` | `[[layout.nodes]]` 数组 | — | 视觉节点，每个节点必须引用 place（不能是 region） |
+| `links` | `[[layout.links]]` 数组 | — | 视觉连线，每条必须引用已存在的边 ID（双向边用展开后的 `:forward` / `:reverse`） |
+
+`[[layout.nodes]]`：
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `place` | string | ✅ | 已声明且校验通过的 place ID（不能是 region） |
+| `x` / `y` / `w` / `h` | number | ✅ | 有限数字坐标/尺寸 |
+| `zoom` | `[min, max]` | — | 两个有限数字，满足 `1 <= min <= max <= zoom_levels` |
+
+`[[layout.links]]`：
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `edge` | string | ✅ | 已存在的边 ID |
+| `points` | 表数组 | ✅ | 至少 2 个 `{ x, y }`（每项仅允许 `x` / `y` 两个有限数字） |
+| `zoom` | `[min, max]` | — | 两个有限数字，满足 `1 <= min <= max <= zoom_levels` |
 
 ```toml
-# src/plugins/map-system/data/default/move.toml（引擎默认）
-# mods/武侠/definitions/move.toml（mod 可 override）
-[move]
-parent_time_cost = 10          # 上到 parent（分钟）
-child_time_cost = 5            # 下到 child（分钟）
-edge_default_time_cost = 10    # graph 边未指定 time_cost 时的默认值（分钟）
+# mods/<模组>/maps/layout/town.toml → 布局 id = "town"
+[layout]
+background = "assets/town.png"
+zoom_levels = 3
+
+[[layout.nodes]]
+place = "town_square"
+x = 0.1
+y = 0.1
+w = 0.2
+h = 0.1
+zoom = [1, 3]
+
+[[layout.links]]
+edge = "town_square_tavern:forward"
+points = [
+  { x = 0.1, y = 0.1 },
+  { x = 0.3, y = 0.2 },
+]
 ```
 
-Mod 只需写想覆盖的字段：
+### 2.5 `definitions/move.toml` —— 移动配置
+
+插件默认层 `src/plugins/map-system/data/default/move.toml` 提供 `edge_default_time_cost = 10`；mod 在 `definitions/move.toml` 覆盖。`[move]` 仅允许以下字段，其余键（含旧字段 `parent_time_cost` / `child_time_cost`）抛出含文件、字段、原因与修复建议的加载错误：
+
+| 字段 | 类型 | 必填 | 默认 | 说明 |
+|------|------|------|------|------|
+| `edge_default_time_cost` | integer | — | `10` | 省略 `time_cost` 的边使用的默认耗时；必须 ≥ 0 整数（分钟） |
+
 ```toml
-# mods/武侠/definitions/move.toml
+# mods/<模组>/definitions/move.toml
 [move]
-child_time_cost = 8
+edge_default_time_cost = 10
 ```
 
-定义类型 `move_config` 的 schema/loader 归本插件（`src/plugins/map-system/types.ts`、`load.ts`，经 `definition-registry` 在两阶段加载中注册）；`LoadedMod` 不再携带 `moveConfig`。
+## 3. 语义规则
 
-## 可达性算法（getReachable）
+- `place` 是唯一可站立/成为 `current_location` 的节点；`region` 不能成为 `current_location`、不能作为边端点。
+- `parent` 只表达包含关系，不限深度，不产生可通行边，也不自动补反向边；通行只来自显式 `edge`。
+- 目标是 place 时直接寻路；目标是 region 时解析为其 `default_entry` place 后再寻路（`resolvePlace(regionId)`）。
+- 每次试图经过一条边时同时检查边的 `condition` 与目标地点的 `access_condition`；任一失败该边本轮不可通行。
+- 不可达时返回结构化的 `obstacles`（见 §5），边上的 `blocked_message` 作为对应 obstacle 的 `message`；未声明则省略 `message` 字段。
+- 地点定义是非存档内容；编译结果为只读。加载校验阶段不接受任何旧目录/旧字段兼容解析。
 
-从当前地点出发，综合三种来源：
+## 4. 导航条件与作用域
 
-1. **parent 链向上**：`fromLoc.parent` 存在 → 可前往 parent（耗时 `parent_time_cost`）
-2. **parent 链向下**：所有 `parent === fromLoc.id` 的地点 → 可前往 child（耗时 `child_time_cost`）
-3. **graph 边**：所有 `edge.from === fromLoc.id` 且 condition 满足的边 → 可前往 `edge.to`（耗时 `edge.time_cost ?? edge_default_time_cost`）
+导航条件是纯查询，不写状态。条件表达式语法/操作符与通用条件引擎一致（`> < >= <= == != && || !`、括号、`premise(X)` 等），但**作用域按旅行者求值**：
 
-同目标去重（按 ID），先出现的来源优先。
+| 根域 | 含义 |
+|------|------|
+| `traveler.*` | 正在查询路线的角色（`actorId` 对应实体；字段按 `character.*` 规则校验，如 `traveler.talents.fly`、`traveler.base.xxx`、`traveler.青囊术`） |
+| `origin.*` | 当前边起点 place：`id` / `name` / `type` / `parent` / `tags.{tag}` |
+| `destination.*` | 当前边终点 place：`id` / `name` / `type` / `parent` / `tags.{tag}` |
+| `game.time.*` | 查询时刻，恰好五字段：`minute` / `hour` / `day` / `month` / `year` |
+| `player.*` | 始终只表示玩家（与 `traveler` 分离；玩家/NPC 共用条件语义） |
 
-## Mod 作者使用
+- 条件中**不允许** `location.*`（导航上下文 `location` 为 null）、`character.*` 等其他根域；`validateNavigationCondition(expr)` 只接受上述根域与字段，未知字段/非法语法返回 `{ ok: false, error / unknown }`。
+- 每次边尝试使用 `traveler = runtime.getTraveler(actorId)`、`origin = edge.from` place、`destination = edge.to` place、`time = totalMinutesToGameTime(atMinutes)` 构造上下文；`player` 为当前玩家快照。
+- 通用核心机制 `GameContext.scopes` 提供插件命名根域快照（解析 `<scope>.<field>`）；**内置根优先于同名 scope**（`player` / `location` / `game` / `character` / `selected` / `target` 等不会被 scope 覆盖）。地图只通过该机制注入 `traveler` / `origin` / `destination`，不把地图语义写进 core。
+- 条件校验分两阶段：编译期 `validateNavigationCondition` 检查语法、根域与字段（place 的 `access_condition` 非法会使该节点被排除并连带排除其后代；边的 `condition` 非法使该边不进入图）；`game:plugins_loaded` 时 `validateMapPremises` 检查 `place.access_condition` 与 `edge.condition` 引用的前提是否已注册，未注册报 error（含文件与路径 `places.<id>.access_condition` / `edges.<id>.condition`）。
 
-### 定义地点
-
-1. 在 `mods/[mod]/maps/locations/` 下建 `.toml` 文件（文件名不限，建议按区域分文件）
-2. 用 `[[locations]]` 数组定义地点（兼容单对象旧格式，但旧格式的 `exits` 字段被静默忽略）
-3. 用 `parent` 字段建立层级
-
-### 定义捷径
-
-1. 在 `mods/[mod]/maps/graph/` 下建 `.toml` 文件
-2. 用 `[[edges]]` 数组定义连接
-
-### 自定义耗时
-
-1. 在 `mods/[mod]/definitions/move.toml` 中写想覆盖的字段
-
-### 条件字段
-
-地图系统注册的条件字段（条件表达式中可使用）：
-
-| 路径 | 类型 | 说明 |
-|------|------|------|
-| `location.id` | string | 当前地点 ID |
-| `location.type` | string | 当前地点类型 |
-| `location.parent` | string \| null | 父地点 ID |
-| `location.tags.{tag}` | boolean | 是否拥有某标签 |
-| `game.time.hour` | number | 当前小时 0-23 |
-| `game.time.day` | number | 当前天数 |
-| `game.time.month` | number | 当前月份 |
-
-## 加载时校验
-
-| 校验 | 级别 | 说明 |
-|------|------|------|
-| `parent` 存在 | error | 引用的 parent ID 必须在 locations 中存在 |
-| graph `from`/`to` 存在 | error | 边的两端必须在 locations 中存在 |
-| 地点不可达 | warning | 无 graph 边指向且无 parent 的顶级地点 |
-
-## API（见 `docs/plugin-author-guide.md`）
-
-```
-ctx.api.call('map', 'getCurrentLocation')      → LocationData | null
-ctx.api.call('map', 'getReachable', locationId?) → ReachableLocation[]
-ctx.api.call('map', 'getChildren', locationId)  → LocationData[]
-ctx.api.call('map', 'getAncestors', locationId) → LocationData[]
-ctx.api.call('map', 'getLocation', locationId)  → LocationData | null
-ctx.api.call('map', 'hasTag', locationId, tag)  → boolean
-ctx.api.call('map', 'moveTo', targetLocationId) → void（触发 location:enter）
+```toml
+condition = "traveler.talents.key == 1 && origin.id == 'town_square' && destination.tags.public == true && game.time.hour >= 20 && player.talents.fly == 1"
 ```
 
-## 时停集成（2026-08-15）
+## 5. 导航规划（确定性 Dijkstra）
 
-`moveTo` 在可达性校验后调用 `h-time-stop.moveStart(time_cost)`（可选集成，try/catch 降级）：
+`planRoute(map, { actorId, from, target, atMinutes }, runtime)`（公共 API 为 `ctx.api.call('map', 'planRoute', query)`）是纯查询：不修改目录、图或角色状态，动态条件在查询时求值。
 
-- 时停激活中 → `{mode:'teleport'}` → 零耗时瞬移（`gameContext.moveTo(id, 0)`，时间不推进）+ 精力扣费；时停中玩家移动时搬运目标（`time_stop_carry`）`current_location` 跟随同步
-- 未时停但自动时停移动开关开（`h-time-stop.setAutoMove(true)`）且前置满足 → 自动 时停on→瞬移→off 静默循环
-- 其余情况 → 普通移动（花时间），与未集成前行为完全一致；h-time-stop 未启用/出错 → 自动走普通移动
+- 输入：`RouteQuery = { actorId: string, from: string, target: string, atMinutes: number }`；`atMinutes` 必须是 ≥ 0 的整数（否则抛 `RangeError`）。
+- 边权必须是非负整数；规划器会再次断言所有边的 `timeCost`（损坏数据抛 `RangeError`）。
+- 算法：二叉堆优先队列；邻接按 edge ID 稳定排序；状态按 `(cost, nodeId, pathRank)` 比较，`pathRank` 是按每段 `(toPlaceId, edgeId)` 字典序比较的序列；支持有向边、平行边、环路与零成本边；起点等于终点时仍先校验 `from` 为有效 place、`target` 可解析，再返回空路径零耗时。
+- 成功返回：
 
-## Override 规则
+```ts
+{ ok: true, destination: string, legs: { edgeId, from, to, timeCost }[], totalMinutes: number }
+```
 
-- 地点 TOML：`mods/[mod]/maps/locations/`，无插件默认层
-- graph TOML：`mods/[mod]/maps/graph/`，无插件默认层
-- 移动耗时：三层 override（插件默认 `data/default/move.toml` → mod `definitions/move.toml`，deepMerge）
+- 失败返回：
+
+```ts
+{
+  ok: false,
+  reason: 'invalid_origin' | 'invalid_target' | 'no_route',
+  destination?: string,
+  obstacles?: { edgeId, destination, condition, message? }[],
+}
+```
+
+  - `invalid_origin`：`from` 不是有效 place（如不存在或为 region）。
+  - `invalid_target`：`target` 既不是 place 也不能解析为有效 region 默认入口。
+  - `no_route`：带 `destination`（解析后的目标 place id）；`obstacles` 收集已访问可达边界上因 `condition` / `access_condition` 失败的阻碍，按 `edgeId + condition` 去重，并按 `edgeId`、再按 `condition` 升序排序；每次边尝试只记录首个失败条件（先检查边 `condition`，再检查目标 `access_condition`），`destination` 为该边终点，`message` 取自该边 `blocked_message`（未声明则省略）。
+- 规划器不缓存全局路线，不虚构 A* 启发式。
+
+## 6. 加载校验清单
+
+`compileMap` 对每个问题产生带 `file`、`path`、`message`、`suggestion` 的诊断；error 阻止条目进入目录/图，warning 仅提示。`loadMapWorld` 将全部诊断经 `errorReporter`（`source: 'map-system'`）上报；`content-validation.test.ts` 对全部 mod 地图 TOML 断言无 error 且至少一个 place。
+
+| 校验 | 级别 | 说明 / 处理 |
+|------|------|-------------|
+| TOML 语法 / 根非表 | error | 报文件与 `<root>`，该文件不加载 |
+| 顶层未知键、条目非表、未知字段、缺失/类型错误 | error | 字段路径如 `places[0].type`、`edges[0].time_cost`；`places` / `regions` / `edges` 必须是表数组 |
+| 节点 ID 重复（place 与 region 共用全局 ID） | error | 每个重复声明都报错并列出其他位置；仅保留首条声明 |
+| `parent` 不存在 | error | 该节点排除，且 `parent` 链经过它的后代各自报“经过已排除祖先”并排除 |
+| `parent` 链成环 | error | 环上节点及依赖该链的后代排除，诊断含环链 |
+| `region.default_entry` 非法 | error | 必须存在且通过校验、必须是 place、必须通过 `parent` 链归属该 region；否则报错（对应 `regions[i].default_entry`） |
+| 边端点非法 | error | `from` / `to` 必须是有效 place；指向 region、未声明或被排除节点均报错并拒绝该边 |
+| 边 `time_cost` 非法 | error | 必须是 ≥ 0 整数；省略用 `move_config.edge_default_time_cost` |
+| `bidirectional` / `condition` / `blocked_message` 类型非法或空串 | error | 字段级错误；非法条件的边不进入图 |
+| 边 ID 冲突 | error | 全局唯一并按双向展开后的 `:forward` / `:reverse` 判重；冲突声明拒绝 |
+| place `access_condition` 非法 | error | 无效条件使 place 排除（并连带排除后代） |
+| 条件引用的前提未注册 | error | `game:plugins_loaded` 后由 `validateMapPremises` 报 `places.<id>.access_condition` / `edges.<id>.condition` |
+| 布局节点引用不存在或指向 region | error | 必须是有效 place；带任一诊断的布局不进入 `layouts` |
+| 布局连线引用不存在边 / `points` 非法 / `zoom` 越界 | error | `edge` 必须存在（双向边用展开 ID）；`points` ≥ 2 个 `{x,y}`；`1 <= min <= max <= zoom_levels` |
+| 布局文件 ID（文件名）重复 | error | 按扫描顺序先到的文件照常解析，后扫描到的报重复并跳过 |
+| 布局 `zoom_levels` / `background` / `x/y/w/h` 类型非法 | error | 正整数 / 非空字符串 / 有限数字 |
+| 孤立地点（无任何入边或出边） | warning | 仅提示；`parent` 不计算为边 |
+| 起始 / 家 / 工作 / 娱乐地点引用不存在 | error | post-definition `validateMapPlaceReferences`：`meta.starting_location`、角色 `behavior.home_locations`、`ai_work_type.place`、`ai_entertainment_type.place` 必须是已声明 place（仅在目录非空时检查） |
+| 旧路径 `maps/locations/*.toml`、`maps/graph/*.toml`、`maps/layout/*.json` | error | 不解析/不加载，给出迁移到新目录与格式的建议 |
+
+## 7. 公共 API（`map`）
+
+类型定义见 `src/plugins/map-system/api-types.ts`；`ctx.api.call('map', method, ...args)` 调用，全部方法为同步返回（经 `call` 包装为 Promise）。类型门面用 `apiSystem.bindSync<MapApi>('map')`。
+
+### 新 API（当前权威查询/规划接口）
+
+| 方法 | 参数 | 返回 | 说明 |
+|------|------|------|------|
+| `planRoute` | `query: RouteQuery` | `RoutePlan` | 确定性 Dijkstra 规划（见 §5）；`map_world` 未加载返回 `{ ok: false, reason: 'invalid_origin' }` |
+| `getPlace` | `id: string` | `PlaceDef \| null` | 按 ID 查具体地点 |
+| `getRegion` | `id: string` | `RegionDef \| null` | 按 ID 查区域 |
+| `getNode` | `id: string` | `MapNodeDef \| null` | 按 ID 查 place 或 region |
+| `getNodeChildren` | `id: string` | `MapNodeDef[]` | 直接子节点（按 ID 排序） |
+| `getNodeAncestors` | `id: string` | `MapNodeDef[]` | 沿 `parent` 链的祖先（由近到远，防环） |
+| `resolvePlace` | `targetId: string` | `PlaceDef \| null` | place 直接返回；region 仅当 `default_entry` 归属该 region 时返回该 place |
+| `listEdgesFrom` | `placeId: string` | `readonly EdgeDef[]` | 从该 place 出发的出边（按 edge ID 排序） |
+
+### 旧 API（临时门面，下一子计划移除）
+
+`src/plugins/map-system/legacy-api.ts` 中的旧方法**仅供尚未迁移的消费者过渡使用**，全部委托 `CompiledMap` 与 `planRoute`，不读取 `mod.locations` / `mod.graph` / `mod.layouts`；下一子计划迁移消费者后删除，不新增兼容字段。
+
+| 旧方法 | 委托行为 |
+|--------|----------|
+| `getCurrentLocation()` | 返回 `gameContext` 当前地点 |
+| `getReachable(locationId?)` | 以当前 place（或指定 place）的出边逐条按旅行者条件检查，按目标去重返回 `{ target, name, time_cost, via: 'graph' }`；不再沿 `parent` 自动到达 |
+| `findPath(fromId, toId)` | 调用 `planRoute`（玩家为 `actorId`、当前游戏时间为 `atMinutes`），成功返回 `{ path: [fromId, ...legs.to], total_minutes }`，否则 `null` |
+| `getChildren(locationId)` / `getAncestors(locationId)` / `getLocation(locationId)` | 查询目录并转换为旧 `LocationData` 视图 |
+| `hasTag(locationId, tag)` | 查该 place 是否含 tag |
+| `getMapLayout(locationId?)` | 从 `layouts` 只读生成旧 `MapLayout` 视图（沿 `parent` 链找最近有布局的祖先；视觉连线来自布局定义） |
+| `moveTo(targetLocationId)` | 用 `planRoute` 校验单段直达（`plan.legs.length === 1` 且目标相等），再走旧 `gameContext.moveTo` 与 `h-time-stop.moveStart` 集成；失败抛错 |
+
+## 8. 回归守卫
+
+`src/plugins/map-system/content-validation.test.ts`：
+
+- 用 `import.meta.glob('/mods/**/maps/**/*.toml')` 按 mod 分组，对每个 mod 调 `compileMap`（带 `validateNavigationCondition` 条件校验），断言 error 诊断为 0 且至少有一个 place。
+- 额外锁定 `test-mod` 的六个地点、`town_area.default_entry = town_square` 与 `town_square_tavern:reverse`（`tavern → town_square`，`timeCost = 5`）。
+- 修改地图 schema、test-mod 地图数据或条件规则后必须运行该测试；若真实 mod 数据出现 error 应修复数据，不放宽断言。

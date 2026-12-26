@@ -131,7 +131,7 @@ extends = "combat-base"   # 最多继承一个父插件
 | 注册 API | `ctx.api.register('namespace', { method: fn })` | 暴露你的能力 |
 | 指令注册 | `ctx.commands.register(cmd)` / `unregister(id)` | 动态注册指令 |
 | 父插件 API | `ctx.parent.api` | extends 时可用 |
-| 游戏状态 | `gameContext.getContext()` | 当前地点/玩家/时间（只读快照） |
+| 游戏状态 | `gameContext.getContext()` | 当前地点/玩家/时间（只读快照）；`GameContext.scopes` 可携带插件命名根域（内置根优先） |
 
 ## 类型门面（2026-12-10）
 
@@ -188,25 +188,30 @@ const level = abilities.getLevel(charId, '华山剑法')   // 参数/返回都�
 
 ### 通用系统插件
 
-#### map — 地图服务
+#### map — 地图与导航服务
 
 ```typescript
-ctx.api.call('map', 'getCurrentLocation')                    // → LocationData | null
-ctx.api.call('map', 'getReachable', locationId?)              // → ReachableLocation[]
-ctx.api.call('map', 'getChildren', locationId)                // → LocationData[]
-ctx.api.call('map', 'getAncestors', locationId)               // → LocationData[]
-ctx.api.call('map', 'getLocation', locationId)                // → LocationData | null
-ctx.api.call('map', 'hasTag', locationId, tag)                // → boolean
-ctx.api.call('map', 'findPath', fromId, toId)                 // → { path: string[], total_minutes } | null（NPC AI 寻路，dijkstra）
-ctx.api.call('map', 'moveTo', targetLocationId)               // → void（校验可达性后移动，触发生成 location:enter）
-ctx.api.call('map', 'getMapLayout', locationId?)               // → { layout: MapLayout, parentId } | null（取地点布局——MapView 渲染用，parent 链上找最近的带布局祖先）
+// 新 API（当前权威查询/规划接口；同步返回，经 ctx.api.call 包装为 Promise）
+ctx.api.call('map', 'planRoute', query)          // → RoutePlan（确定性 Dijkstra 路线规划/失败原因）
+ctx.api.call('map', 'getPlace', id)              // → PlaceDef | null（place 详情）
+ctx.api.call('map', 'getRegion', id)             // → RegionDef | null（region 详情）
+ctx.api.call('map', 'getNode', id)               // → MapNodeDef | null（place 或 region）
+ctx.api.call('map', 'getNodeChildren', id)       // → MapNodeDef[]（按 ID 排序的直接子节点）
+ctx.api.call('map', 'getNodeAncestors', id)      // → MapNodeDef[]（parent 链祖先，由近到远，防环）
+ctx.api.call('map', 'resolvePlace', targetId)    // → PlaceDef | null（place 直接返回；region 解析 default_entry）
+ctx.api.call('map', 'listEdgesFrom', placeId)    // → readonly EdgeDef[]（按 edge ID 排序的出边）
 ```
 
-- `getReachable` 替代旧 `getExits`，综合 parent 链 + graph 边返回可达地点。`ReachableLocation` 包含 `{ target, name, time_cost, via }`，其中 `via` 为 `'parent' | 'child' | 'graph'`
-- `moveTo` 内部调用 `getReachable` 获取耗时，不可达则抛错。移动逻辑委托给 `gameContext.moveTo(targetId, timeCost)`
-- 时停集成（2026-08-15）：`moveTo` 在可达性校验后调 `h-time-stop.moveStart(timeCost)`——返回 `teleport` 时以零耗时瞬移（不推进时间，玩家 `current_location` 同步），否则走普通移动；h-time-stop 未启用/出错 → try/catch 降级普通移动，普通路径零变化
-- `findPath`（2026-08-10，npc-ai-system 消费）：dijkstra 最短路径（parent 链 + graph 边，边权 = time_cost），`total_minutes` = 总耗时；不可达返回 `null`。图条件边按当前游戏上下文求值
-- 移动耗时可在 `definitions/move.toml` 中自定义（详见 `docs/map-system.md`）
+- `RouteQuery = { actorId, from, target, atMinutes }`；`atMinutes` 为查询时刻的累计分钟（≥ 0 整数）。
+- `RoutePlan`：
+  - 成功：`{ ok: true, destination, legs: [{ edgeId, from, to, timeCost }], totalMinutes }`（`legs` 保存真实边 ID）。
+  - 失败：`{ ok: false, reason: 'invalid_origin' | 'invalid_target' | 'no_route', destination?, obstacles? }`。
+  - `no_route` 的 `obstacles` 为 `{ edgeId, destination, condition, message? }[]`：收集可达边界上失败的边 `condition` 或目标 `access_condition`，按 `edgeId + condition` 去重，再按 `edgeId`、`condition` 升序排序；`message` 来自该边的 `blocked_message`（未声明则省略）。
+- 导航条件是纯查询，按旅行者求值：`traveler.*`（查询路线的角色）、`origin.*` / `destination.*`（当前边起点/终点 place：`id` / `name` / `type` / `parent` / `tags.{tag}`）、`game.time.*` 五字段（`minute` / `hour` / `day` / `month` / `year`）、显式 `player.*` 始终只表示玩家；不允许 `location.*`。经过一条边同时检查边 `condition` 与目标地点 `access_condition`。
+- 通用根域扩展：`GameContext.scopes` 可注入命名根域快照（条件内 `<scope>.<field>`）；**内置根优先于同名 scope**（如 `player` / `location` / `game` 不会被 scope 覆盖）。求值时 `scopes` 的键自动作为额外根域；静态校验用 `inspectCondition(expr, { scopes })` 声明额外根域名，具体字段再经 `conditionRegistry.validateField` 校验。内置 `game.time.*` 提供上述五字段（`minute` / `hour` / `day` / `month` / `year`）。
+- 条件在编译期由 `validateNavigationCondition` 校验语法/字段；未注册前提在 `game:plugins_loaded` 时统一报错。
+- 旧 API 仅保留在 `src/plugins/map-system/legacy-api.ts` 作为**临时门面，下一子计划迁移消费者后移除**（全部委托新目录/规划器，不保留永久兼容层）：`getCurrentLocation` / `getReachable` / `findPath` / `getChildren` / `getAncestors` / `getLocation` / `hasTag` / `getMapLayout` / `moveTo`。其中 `getReachable` 只按显式边返回 `{ target, name, time_cost, via: 'graph' }`（不再沿 `parent` 自动到达）；`moveTo` 经 `planRoute` 要求单段直达并保留 `h-time-stop.moveStart` 集成。
+- 地图数据格式、字段表与校验见 `docs/map-system.md`；移动默认耗时在 `definitions/move.toml` 的 `[move] edge_default_time_cost` 配置（默认 10，仅此字段）。
 
 #### npc-ai — NPC 行为系统（2026-08-10）
 
@@ -1206,6 +1211,7 @@ ctx.api.call('engine', 'premises.getRegisteredIds')            // → string[]
 - ctx = 完整 GameContext（`selectedCharacterId` = 选中/目标，`sourceId` = 触发者/被判定者，可读 `player`/`location`/`time`/`mode`）
 - 返回 `false` 或 `<= 0` 时前提不满足；返回数值在权重场景（NPC AI/随机事件）按值求和
 - 重复注册允许（后注册覆盖前注册，用于子系统覆盖基础前提）
+- `GameContext.scopes` 为通用根域扩展：调用方在快照中提供 `{ <scope>: value }`，表达式 `<scope>.<field>` 在解析器未命中内置根时读取该值；内置根（`player` / `location` / `game` / `character` / `selected` / `target` / `inventory` / `quest` 等）始终优先，同名 scope 不会覆盖它们。地图导航据此提供 `traveler` / `origin` / `destination` 根域（见 map API）。
 - 条件表达式内联引用：`condition = "premise(NOT_H) && player.气血 < 30"`；`premises` 数组 = 简写
 - 校验严格：未注册前提 → 加载期 error + 注销（详见 `docs/premises.md`）
 

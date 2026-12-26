@@ -81,7 +81,7 @@ mods/     内容模组——TOML数据，一次只启用一个
 
 | 插件 | provides | API namespace | 职责 |
 |------|----------|---------------|------|
-| map-system | map:loaded | map | 移动/地图API/MapView渲染 |
+| map-system | map:loaded | map | 地图定义加载器（`map_world`/`move_config`）/确定性导航规划与地图查询 API（旧 API 为临时门面）/MapView 渲染 |
 | character-system | characters:initialized | character | 角色位置初始化/AI移动/NPC生成/属性读写 |
 | dialogue-system | dialogue:ready | dialogue | 交互对话(startConversation)/对话树运行时 |
 | narrative-system | narrative:ready | narrative | 口上/叙事演出(emit/explain/interpolate)/事件与短语注册表 |
@@ -288,8 +288,7 @@ const data = TOML.parse(rawToml)
 ### 数据边界校验（mod-parse）
 
 `src/core/mod-parse/index.ts` 只做编排；每个数据类型一个 loader：
-`meta / attributes / characters / maps / world-config / conversations / items / definitions /
-styles / scenes / runtime-data`，共享 `shared.ts`（TOML 解析与三层合并）与
+`meta / attributes / characters / world-config / runtime-data`（地图数据由 `map-system` 经 definition-registry 加载），共享 `shared.ts`（TOML 解析与三层合并）与
 `schema.ts`（手写零依赖结构校验）。
 
 插件拥有自己的数据类型时，在 `onLoad` 向 `src/core/definition-registry.ts` 注册 loader；
@@ -315,6 +314,7 @@ interface GameContext {
   player: EntityData | null           // 玩家实体
   location: LocationData | null       // 当前地点
   time: GameTimeData                  // 游戏时间
+  scopes?: Readonly<Record<string, unknown>> // 插件提供的命名根域快照（内置根优先）
   getEntity: (type: string, id: string) => EntityData | null  // 查询任意实体
 }
 ```
@@ -335,7 +335,6 @@ interface LocationData {
   parent: string | null
   type: string       // 用户自定义
   tags: string[]
-  exits: { target: string; name: string; time_cost?: number }[]
 }
 
 // EntityData 是动态键值对容器，字段完全由模组定义决定
@@ -354,7 +353,7 @@ type EntityData = Record<string, any>
 1. **模组 `attributes.toml`** → 每个属性生成条件路径（`player.{属性名}`、`character.{角色ID}.{属性名}` 等）
 2. **插件 `condition_fields`** → 插件在 `plugin.toml` 中声明的字段（插件 onEnable 时登记）
 3. **`bindings.toml`** → 每个绑定生成条件路径（`player.hp` 等价于 `player.气血`）
-4. **引擎内置基础字段**：`location.*`、`game.time.*`、`quest.{任务ID}.status` 等
+4. **引擎内置基础字段**：`location.*`、`game.time.{minute,hour,day,month,year}`、`quest.{任务ID}.status` 等（`GameContext.scopes` 允许插件注入额外命名根域，内置根优先）
 
 `condition-registry.ts` 可以 `generateManual()` 生成 Markdown 手册，但**浏览器端不能在项目根目录写文件**，所以启动时不会生成 `可用条件属性手册.md`。需要手册时在开发环境调用该方法（或运行 `condition-registry.test.ts` 查看输出）。
 
@@ -374,7 +373,7 @@ game.time = { minute: number, hour: number, day: number, month: number, year: nu
 **核心机制**：时间不由真实时钟驱动，由每个行动完成后推进。行动自身报告耗时（分钟），引擎调用 `advanceTime(分钟数)`。
 
 **行动耗时写入数据**：
-- 移动：每个 exit 可写 `time_cost = 30`（分钟），不写则按距离默认（跨区域60分钟、同区域5分钟）
+- 移动：每条显式 `edge` 可写 `time_cost = 30`（分钟），省略用 `definitions/move.toml` 的 `[move] edge_default_time_cost`（默认 10）
 - 技能/物品/烹饪：在技能或物品定义里写 `time_cost` 字段
 - 对话/交互：行动代码内部返回耗时
 
@@ -387,9 +386,11 @@ game.time = { minute: number, hour: number, day: number, month: number, year: nu
 
 **条件字段**（基础字段，见本文「条件字段动态收集与手册生成」）：
 ```
+game.time.minute — 当前分钟（0-59）
 game.time.hour   — 当前小时（0-23）
 game.time.day    — 当前天数
 game.time.month  — 当前月份
+game.time.year   — 当前年份
 ```
 
 **可扩展性**：任何系统（困意/精力/马匹/轻功等）只需：
@@ -452,10 +453,9 @@ gap_large = "32px"
 errorReporter.report({
   source: "map-system",                  // 来源模块
   severity: "error",                     // "error" | "warning"
-  file: "mods/武侠/maps/locations/huashan.toml",
-  line: 15,
-  message: "exit 目标 'lingzhou_palace' 不存在",
-  suggestion: "检查 maps/locations/ 下是否有 lingzhou_palace.toml"
+  file: "mods/武侠/maps/edges/huashan.toml",
+  message: "edges[0].to: 边终点 'lingzhou_palace' 不存在或已被校验排除",
+  suggestion: "改为 maps/places/*.toml 中已声明的 place id"
 })
 ```
 
@@ -519,7 +519,8 @@ effects = [{type = "exit_mode", params = {}}]
 
 | 引用类型 | 校验内容 |
 |----------|----------|
-| 地点 `exit.target` | target ID 存在 |
+| 地图边 `from` / `to` | 必须是有效 place（不能是 region） |
+| 地图区域 `default_entry` | 必须是归属该区域的 place |
 | 能力 `unlocks.ability` | ability ID 存在 |
 | 任务 `steps.character` | 角色 ID 存在 |
 | 任务 `steps.conversation` | 对话 ID 存在 |
@@ -558,6 +559,8 @@ effects = [{type = "exit_mode", params = {}}]
         [新的冒险] → 角色创建流程 → 进入游戏
         [继续冒险] → 存档列表 → 选择 → 读档 → 进入游戏
 ```
+
+**地图定义与地点初始化顺序**：`loadMod` 不解析地图文件。全部插件 `onLoad` 注册 `map_world` / `move_config` 定义 loader 后，`applyDefinitionLoaders()` 先运行定义加载器（`map-system` 纯解析校验出 `CompiledMap`）与 post-definition 校验/投影（`projectLegacyLocations` 把 `mod.locations` 设为 `CompiledMap.catalog.placeMap` 同引用并校验起始/家/工作地引用），再同步 location 实体；随后 boot 才设置初始地点（`starting_location` 指向 `maps/places/` 的 place）。插件的 `onEnable` 只在此之后读取地图定义并注册 `map` API。
 
 mod 的 `meta.toml` 可声明标题信息：
 ```toml
@@ -617,7 +620,7 @@ NPC AI 全量分轮结算（玩家当前地点 + 相邻地点当轮优先），�
 | 子插件绕过父插件 API 直接改内部状态 | 走 `ctx.parent.api`（import 限于类型/纯函数） |
 | TOML 嵌套数组写错格式 | 运行 `npm run validate` |
 | 事件名不遵循 `domain:action` | 事件总线 emit 时校验格式 |
-| 地图目录按三级分而非平铺 | 新建地图一律放 `mods/[模组]/maps/locations/` |
+| 地图数据放错路径或把 parent 当通道 | 用 `maps/places`、`maps/regions`、`maps/edges`、`maps/layout` 的 TOML；通行只来自显式 `edge`（见 `docs/map-system.md`） |
 | 角色不分三级全建文件夹 | 龙套用 roster.toml，路人用 npc.toml |
 | 静默 catch 不报错误 | 错误处理必须走 `errorReporter.report()` |
 | CSS 写死颜色而非走变量 | review 时检查所有 `color:` / `background:` |

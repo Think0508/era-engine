@@ -55,6 +55,7 @@
 | [0047-situation-awareness.md](0047-situation-awareness.md) | ADR-0047：通用情境感知编排层 —— 自动观察/知识传播归通用层，领域插件只做源与消费 | accepted |
 | [0048-clothing-framework.md](0048-clothing-framework.md) | ADR-0048：服装系统框架 —— 部位覆盖/层序/外观参数归 clothing-system，直接替换旧 equipment 服装槽 | accepted |
 | [0049-linear-clothing-preference-model.md](0049-linear-clothing-preference-model.md) | ADR-0049：服装偏好线性模型 —— 个体值 + 技术 + 臀凸比 + 外表年龄 + 题材，分性别系数 | accepted |
+| [0050-location-graph-navigation.md](0050-location-graph-navigation.md) | ADR-0050：地点图与导航 —— place/region/edge 分离、显式边与确定性 Dijkstra、导航条件作用域 | accepted |
 
 ## 说明
 

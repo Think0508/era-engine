@@ -36,7 +36,11 @@ mods/武侠/
 │       ├── base.toml          # 角色数据（可选）
 │       ├── narrative/        # 角色专属叙事（权重 ×10）
 │       └── conversations/    # 交互式对话树
-├── maps/locations/           # 地点（平铺+parent）
+├── maps/
+│   ├── places/                # 具体地点 [[places]]（parent 只表达包含，不产生通行）
+│   ├── regions/               # 组织区域 [[regions]]（default_entry 须归属该区域的 place）
+│   ├── edges/                 # 显式通道 [[edges]]（全局唯一 id；bidirectional 展开 :forward/:reverse）
+│   └── layout/                # 视觉布局 [layout]（仅视觉引用 place/edge，不参与寻路）
 ├── quests/main/ + side/      # 任务（递归扫描子目录）
 ├── events/                   # 事件（被动触发）
 ├── conversations/            # 全局共享对话
@@ -690,7 +694,9 @@ effects = [{ type = "modify_attribute", params = { attr = "声望", value = 10 }
 | 关系类型 | `definitions/relationship.toml` + `relationships/` | ✅ relationship-system 默认提供四轴与基础角色 |
 | 角色叙事 | `characters/named/{ID}/narrative/**`（blocks/phrases） | — |
 | 角色对话 | `characters/named/{ID}/conversations/{name}.toml`（或任务内嵌 `[[dialogues]]`） | — |
-| 地点 | `maps/locations/*.toml`（平铺+parent） | — |
+| 地点/区域/通道 | `maps/places/*.toml`、`maps/regions/*.toml`、`maps/edges/*.toml`（见 `docs/map-system.md`） | — |
+| 地图布局 | `maps/layout/*.toml`（`[layout]` + `[[layout.nodes]]` / `[[layout.links]]`） | — |
+| 移动默认耗时 | `definitions/move.toml`（`[move] edge_default_time_cost`） | ✅ map-system 默认 10 |
 | 日历显示 | `definitions/calendar.toml` | — |
 | 主题 | `theme.toml`（CSS变量） | — |
 | 依赖插件 | `meta.toml` 的 dependencies | — |

@@ -16,6 +16,23 @@ export function gameTimeToTotalMinutes(time: GameTimeData): number {
   return ((((time.year * MONTHS_PER_YEAR + (time.month - 1)) * DAYS_PER_MONTH + (time.day - 1)) * 24 + time.hour) * 60 + time.minute)
 }
 
+export function totalMinutesToGameTime(totalMinutes: number): GameTimeData {
+  if (!Number.isInteger(totalMinutes) || totalMinutes < 0) {
+    throw new Error(`totalMinutesToGameTime: 分钟必须是非负整数，收到 ${String(totalMinutes)}`)
+  }
+  let rest = totalMinutes
+  const minute = rest % 60
+  rest = Math.floor(rest / 60)
+  const hour = rest % 24
+  rest = Math.floor(rest / 24)
+  const day = (rest % 30) + 1
+  rest = Math.floor(rest / 30)
+  const month = (rest % 12) + 1
+  rest = Math.floor(rest / 12)
+  const year = rest
+  return { minute, hour, day, month, year }
+}
+
 // 注释：玩家角色判定——玩家 id 由 meta.toml player_character 决定，唯一来源是
 // gameContext 当前玩家。不再兜底 erArk 默认 id（'player'/'0'）：那会把"上下文未初始化"
 // 伪装成"这是玩家"，掩盖真正的接线错误。

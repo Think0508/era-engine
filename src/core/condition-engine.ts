@@ -150,13 +150,23 @@ interface NotNode { kind: 'not'; child: ExprNode }
 type OperandNode = PathNode | LitNode | PremiseNode | CountNode
 type ExprNode = OperandNode | CmpNode | BoolNode | NotNode
 
-const ROOT_RE = /^(player|selected|target|character|location|game|inventory|quest|event)(\.|$)/
+const BASE_ROOT_RE = /^(player|selected|target|character|location|game|inventory|quest|event)(\.|$)/
 
 class Parser {
   private tokens: Token[]
   private pos = 0
+  private extraRoots: ReadonlySet<string>
 
-  constructor(tokens: Token[]) { this.tokens = tokens }
+  constructor(tokens: Token[], extraRoots: ReadonlySet<string> = new Set()) {
+    this.tokens = tokens
+    this.extraRoots = extraRoots
+  }
+
+  private isRootPath(path: string): boolean {
+    if (BASE_ROOT_RE.test(path)) return true
+    const first = path.split('.')[0]
+    return this.extraRoots.has(first)
+  }
 
   parse(): ExprNode {
     const node = this.parseOr()
@@ -249,11 +259,11 @@ class Parser {
       case 'count': {
         // count(path)：聚合计数 operand——参数必须是完整根路径（player/character.{id} 等），
         // 求值返回集合长度（数组 length / 对象键数；缺失 → 0）
-        const node: CountNode = { kind: 'count', path: { kind: 'path', segments: tok.path.split('.'), isRoot: ROOT_RE.test(tok.path) } }
+        const node: CountNode = { kind: 'count', path: { kind: 'path', segments: tok.path.split('.'), isRoot: this.isRootPath(tok.path) } }
         return node
       }
       case 'path': {
-        const node: PathNode = { kind: 'path', segments: tok.value.split('.'), isRoot: ROOT_RE.test(tok.value) }
+        const node: PathNode = { kind: 'path', segments: tok.value.split('.'), isRoot: this.isRootPath(tok.value) }
         return node
       }
       default:
@@ -401,6 +411,11 @@ function resolvePath(node: PathNode, ctx: GameContext, strict = false): any {
           }
         }
         return undefined
+      }
+      const scopes = ctx.scopes
+      if (scopes && Object.prototype.hasOwnProperty.call(scopes, part)) {
+        current = scopes[part]
+        continue
       }
     }
 
@@ -606,20 +621,22 @@ class ConditionEngine {
   }
 
   evaluate(expr: string, ctx: GameContext): boolean {
-    return truthy(this.evaluateNode(this.parseCached(expr), ctx))
+    const scopeRoots = Object.keys(ctx.scopes ?? {})
+    return truthy(this.evaluateNode(this.parseCached(expr, scopeRoots), ctx))
   }
 
-  private parseCached(expr: string): ExprNode {
-    const cached = this.astCache.get(expr)
+  private parseCached(expr: string, scopeRoots: readonly string[]): ExprNode {
+    const key = expr + '\u0000' + [...scopeRoots].sort().join('\u0000')
+    const cached = this.astCache.get(key)
     if (cached) return cached
-    const parsed = this.parse(expr)
-    this.astCache.set(expr, parsed)
+    const parsed = this.parse(expr, scopeRoots)
+    this.astCache.set(key, parsed)
     return parsed
   }
 
-  private parse(expr: string): ExprNode {
+  private parse(expr: string, scopeRoots: readonly string[] = []): ExprNode {
     const tokens = tokenize(expr)
-    let ast = new Parser(tokens).parse()
+    let ast = new Parser(tokens, new Set(scopeRoots)).parse()
     if (this.reorderEnabled) ast = reorderBoolOperands(ast)
     return ast
   }
@@ -652,6 +669,43 @@ class ConditionEngine {
 }
 
 export const conditionEngine = new ConditionEngine()
+
+export interface InspectConditionResult {
+  ok: boolean
+  error?: string
+  fields: string[]
+  premises: string[]
+}
+
+/** 仅做语法与引用扫描（不求值）；scopes 由调用方声明其认得的额外根域名。 */
+export function inspectCondition(
+  expression: string,
+  options: { scopes?: readonly string[] } = {},
+): InspectConditionResult {
+  try {
+    const tokens = tokenize(expression)
+    new Parser(tokens, new Set(options.scopes ?? [])).parse()
+    const fields: string[] = []
+    const premises: string[] = []
+    for (const token of tokens) {
+      if (token.type === 'path') {
+        if (!fields.includes(token.value)) fields.push(token.value)
+      } else if (token.type === 'count') {
+        if (!fields.includes(token.path)) fields.push(token.path)
+      } else if (token.type === 'premise') {
+        if (!premises.includes(token.id)) premises.push(token.id)
+      }
+    }
+    return { ok: true, fields, premises }
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+      fields: [],
+      premises: [],
+    }
+  }
+}
 
 // ============ 纯作用域条件（QueryScope 用，不读 GameContext / 前提 / 聚合）============
 

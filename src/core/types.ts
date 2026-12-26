@@ -108,6 +108,8 @@ export interface GameContext {
   fieldAliases?: Record<string, string>
   // 注释：事件 payload 快照（event 根域条件路径取值源）——gain-rule-system 事件触发规则注入
   eventPayload?: any
+  /** 插件提供的通用命名根域快照（条件路径 `<scope>.<field>`）；内置根优先于同名 scope */
+  scopes?: Readonly<Record<string, unknown>>
 }
 
 export interface PluginContext {

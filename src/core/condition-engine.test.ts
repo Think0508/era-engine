@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { conditionEngine } from './condition-engine'
+import { conditionEngine, inspectCondition } from './condition-engine'
 import type { GameContext } from './types'
 
 const ctx: GameContext = {
@@ -455,5 +455,41 @@ describe('compileScopedCondition（纯作用域条件）', () => {
     expect(() => compileScopedCondition('count(character.x) > 0')).toThrow('does not support count()')
     expect(() => compileScopedCondition('trait.shame >=')).toThrow()
     expect(() => compileScopedCondition('   ')).toThrow('non-empty string')
+  })
+})
+
+describe('conditionEngine.evaluate + scopes 扩展根域', () => {
+  it('求值 traveler/origin/destination 与 game.time 五个字段，player 始终读真实玩家', () => {
+    const scoped: GameContext = {
+      ...ctx,
+      player: { id: 'player', base: { hp: 50 }, talents: { fly: 0 } },
+      time: { minute: 30, hour: 20, day: 2, month: 3, year: 4 },
+      scopes: {
+        traveler: { id: 'traveler', base: { hp: 99 }, talents: { fly: 1 } },
+        origin: { id: 'origin_place', tags: ['guard'] },
+        destination: { id: 'dest_place', tags: ['night'] },
+        player: { id: 'impostor', base: { hp: 999 }, talents: { fly: 0 } },
+      },
+    }
+    expect(conditionEngine.evaluate(
+      'traveler.talents.fly == 1 && traveler.hp == 99 && player.talents.fly == 0 && player.hp == 50 && origin.tags.guard == true && destination.id == "dest_place" && game.time.minute == 30 && game.time.hour == 20 && game.time.day == 2 && game.time.month == 3 && game.time.year == 4',
+      scoped,
+    )).toBe(true)
+    expect(conditionEngine.evaluate('player.talents.fly == 1', scoped)).toBe(false)
+    expect(conditionEngine.evaluate('traveler.talents.fly == 0', scoped)).toBe(false)
+    expect(conditionEngine.evaluate('location.id == "tavern"', scoped)).toBe(true)
+    expect(() => conditionEngine.evaluate('foo.bar', scoped)).toThrow()
+  })
+
+  it('inspectCondition 的 scopes 选项只识别调用方传入的根域', () => {
+    expect(inspectCondition('traveler.flag', { scopes: ['traveler'] }).ok).toBe(true)
+    expect(inspectCondition('traveler.flag').ok).toBe(false)
+    const ok = inspectCondition('traveler.talents.fly >= 1 && premise(HAS_KEY) && origin.tags.public == true', { scopes: ['traveler', 'origin'] })
+    expect(ok.ok).toBe(true)
+    expect(ok.fields).toEqual(expect.arrayContaining(['traveler.talents.fly', 'origin.tags.public']))
+    expect(ok.premises).toEqual(['HAS_KEY'])
+    const bad = inspectCondition('location.id ==')
+    expect(bad.ok).toBe(false)
+    expect(bad.error).toBeTruthy()
   })
 })

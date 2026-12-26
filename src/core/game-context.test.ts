@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { gameContext } from './game-context'
+import { gameContext, gameTimeToTotalMinutes, totalMinutesToGameTime } from './game-context'
 import { eventBus } from './event-bus'
 import { entitySystem } from './entity-system'
 
@@ -152,5 +152,19 @@ describe('game-context', () => {
     expect(newDayHandler).toHaveBeenCalledTimes(1)
     // 注释：reason 默认 'natural'（自然时间流逝）
     expect(newDayHandler.mock.calls[0][0].reason).toBe('natural')
+  })
+})
+
+describe('totalMinutesToGameTime', () => {
+  it('与 gameTimeToTotalMinutes 互逆', () => {
+    const time = { minute: 37, hour: 21, day: 13, month: 7, year: 1 }
+    expect(totalMinutesToGameTime(gameTimeToTotalMinutes(time))).toEqual(time)
+    expect(totalMinutesToGameTime(518880)).toEqual({ minute: 0, hour: 8, day: 1, month: 1, year: 1 })
+    expect(gameTimeToTotalMinutes(totalMinutesToGameTime(518880))).toBe(518880)
+  })
+
+  it('拒绝负数或非整数分钟', () => {
+    expect(() => totalMinutesToGameTime(-1)).toThrow('非负整数')
+    expect(() => totalMinutesToGameTime(1.5)).toThrow('非负整数')
   })
 })

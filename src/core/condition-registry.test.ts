@@ -162,3 +162,18 @@ describe('condition-registry', () => {
 })
 
 
+
+describe('game.time 五字段注册', () => {
+  it('内置字段包含 minute/hour/day/month/year 并可验证表达式', () => {
+    const fields = conditionRegistry.getAllFields().map(f => f.path)
+    expect(fields).toEqual(expect.arrayContaining([
+      'game.time.minute',
+      'game.time.hour',
+      'game.time.day',
+      'game.time.month',
+      'game.time.year',
+    ]))
+    expect(conditionRegistry.validateExpression('game.time.minute == 30 && game.time.year == 4').ok).toBe(true)
+    expect(conditionRegistry.validateExpression('game.time.century == 1').ok).toBe(false)
+  })
+})

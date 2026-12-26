@@ -515,7 +515,7 @@ effects = [{type = "exit_mode", params = {}}]
 
 ### 跨文件 ID 引用校验
 
-**加载时校验**（error，阻止加载）：
+**加载时校验**（error，上报并定位；具体 abort / skip / partial-load 语义取决于各校验器，地图条目的实际影响见 `docs/map-system.md` §6）：
 
 | 引用类型 | 校验内容 |
 |----------|----------|

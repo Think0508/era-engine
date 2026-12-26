@@ -1,6 +1,6 @@
 // map API 的跨插件类型契约（owner: map-system）。
-// 消费方通过 `import type` 引入，用 apiSystem.bind<MapApi>('map') 或 bindSync 获得类型；
-// 运行时仍走字符串 API，不构成插件间代码依赖。
+// 消费方通过 `import type` 引入，用 apiSystem.bindSync<MapApi>('map') 获得类型；
+// MapApi 全部方法同步，不提供异步 bind；运行时仍走字符串 API，不构成插件间代码依赖。
 import type { EdgeDef, MapNodeDef, PlaceDef, RegionDef } from './model'
 import type { RouteQuery, RoutePlan } from './navigation'
 

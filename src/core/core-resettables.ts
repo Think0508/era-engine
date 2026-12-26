@@ -19,7 +19,7 @@ import { setCurrentMod } from './mod-state'
 import { narrativeLog } from './narrative-log'
 import { randomEventEngine } from './random-event'
 import { clearBodySettleFreezeRules } from './realtime-settle'
-import { clearGameStateProviders } from './save-system'
+import { clearGameStateProviders, clearRestoreHooks } from './save-system'
 import { clearSkipRules } from './skip-registry'
 import { resetPendingSpawns } from './spawn-system'
 import { useRegistry } from './use-registry'
@@ -51,6 +51,7 @@ export function registerCoreResettables(): void {
   registerResettable({ id: 'behavior-history', scopes: ['test'], reset: () => clearBehaviorHistory() })
   registerResettable({ id: 'body-settle-rules', scopes: ['test', 'mod-switch'], reset: () => clearBodySettleFreezeRules() })
   registerResettable({ id: 'save-providers', scopes: ['test', 'mod-switch'], reset: () => clearGameStateProviders() })
+  registerResettable({ id: 'save-restore-hooks', scopes: ['test', 'mod-switch'], reset: () => clearRestoreHooks() })
   registerResettable({ id: 'spawn-pending', scopes: ['test', 'mod-switch'], reset: () => resetPendingSpawns() })
   registerResettable({ id: 'random-event', scopes: ['test', 'mod-switch'], reset: () => randomEventEngine.clear() })
   registerResettable({ id: 'narrative-log', scopes: ['test'], reset: () => narrativeLog.clear() })

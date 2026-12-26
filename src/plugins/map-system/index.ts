@@ -11,9 +11,12 @@ import type { CommandDef } from '../../core/command-registry'
 import { conditionEngine } from '../../core/condition-engine'
 import { errorReporter } from '../../core/error-reporter'
 import { registerDefinitionLoader, registerPostDefinitionValidator } from '../../core/definition-registry'
+import { modLoader } from '../../core/mod-loader'
+import { registerRestoreHook } from '../../core/save-system'
 import { registerResettable } from '../../core/runtime-registry'
 import { createMapApi } from './api'
 import { createLegacyMapApi } from './legacy-api'
+import { recoverSavedPresence } from './recovery'
 import {
   getMapWorld,
   loadMapWorld,
@@ -92,6 +95,23 @@ export function onEnable(ctx: PluginContext): void {
       }
     })
   }
+
+  // 注释：读档恢复 hook——在存档角色/时间/玩家与 gameState providers 恢复后、game:load 前
+  // 修复地图位置与旅行状态（不发射 map/character 事件）
+  registerRestoreHook({
+    id: 'map-travel-recovery',
+    order: 100,
+    run: ({ data, nowMinutes }) => {
+      const mod = modLoader.getMod()
+      recoverSavedPresence({
+        characters: data.characters,
+        nowMinutes,
+        modName: mod?.id ?? data.modId,
+        startingLocation: mod?.startingLocation ?? null,
+        playerId: mod?.playerCharacter ?? null,
+      })
+    },
+  })
 
   // 注释：到达调度只由时间推进驱动，priority -1000 保证先于整点/时间推进的其他监听者结算
   ctx.events.on('game:hour_changed', async () => {

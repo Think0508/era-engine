@@ -21,8 +21,12 @@ import {
   SAVE_CONFIG,
   __saveDb,
   registerNoSaveMode,
+  registerRestoreHook,
+  clearRestoreHooks,
 } from './save-system'
+import { eventBus } from './event-bus'
 import { entitySystem } from './entity-system'
+import { errorReporter } from './error-reporter'
 import { gameContext } from './game-context'
 import { narrativeLog } from './narrative-log'
 import { modLoader } from './mod-loader'
@@ -349,6 +353,43 @@ describe('save-system', () => {
       })
       await restoreFromSave(makeSaveData())
       expect(called).toBe(true)
+    })
+  })
+
+  describe('restore hooks', () => {
+    it('restore hooks 在 gameState provider 之后、game:load 之前按 order 执行', async () => {
+      const order: string[] = []
+      registerGameStateProvider({ id: 'test-provider', serialize: () => ({}), restore: () => { order.push('provider') } })
+      registerRestoreHook({ id: 'late', order: 20, run: () => { order.push('hook:late') } })
+      registerRestoreHook({ id: 'early', order: 10, run: () => { order.push('hook:early') } })
+      const onLoad = () => { order.push('game:load') }
+      eventBus.on('game:load', onLoad)
+      try {
+        await restoreFromSave(makeSaveData({ gameState: { 'test-provider': {} } }))
+        expect(order).toEqual(['provider', 'hook:early', 'hook:late', 'game:load'])
+      } finally {
+        eventBus.off('game:load', onLoad)
+        clearRestoreHooks()
+      }
+    })
+
+    it('同 order 按 id 字典序执行，hook 异常被隔离并报告且不阻断读档', async () => {
+      const order: string[] = []
+      registerRestoreHook({ id: 'b', order: 5, run: () => { order.push('b') } })
+      registerRestoreHook({ id: 'a', order: 5, run: () => { order.push('a') } })
+      registerRestoreHook({ id: 'boom', order: 1, run: () => { throw new Error('boom') } })
+      registerRestoreHook({ id: 'async-last', run: async () => { order.push('async-last') } })
+      const onLoad = () => { order.push('game:load') }
+      eventBus.on('game:load', onLoad)
+      try {
+        await expect(restoreFromSave(makeSaveData())).resolves.not.toThrow()
+        expect(order).toEqual(['a', 'b', 'async-last', 'game:load'])
+        const reports = errorReporter.getErrors()
+        expect(reports.some(r => r.source === 'save-system' && String(r.message).includes('boom'))).toBe(true)
+      } finally {
+        eventBus.off('game:load', onLoad)
+        clearRestoreHooks()
+      }
     })
   })
 

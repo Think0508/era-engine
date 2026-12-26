@@ -9,7 +9,7 @@
 import Dexie, { type Table } from 'dexie'
 import { parse as parseTOML } from '@iarna/toml'
 import { entitySystem } from './entity-system'
-import { gameContext } from './game-context'
+import { gameContext, gameTimeToTotalMinutes } from './game-context'
 import { narrativeLog } from './narrative-log'
 import { errorReporter } from './error-reporter'
 import { eventBus } from './event-bus'
@@ -92,6 +92,30 @@ export function getGameStateProviders(): GameStateProvider[] {
 /** 测试/重启用：清空段提供者（插件在下一次启动重新注册）。 */
 export function clearGameStateProviders(): void {
   gameStateProviders.clear()
+}
+
+// 注释：通用读档恢复 hook 注册表——在 gameState providers 恢复之后、game:load 之前
+// 按 order 升序（同序按 id 字典序）依次 await 执行；单个 hook 异常隔离并报告，不阻断读档。
+export interface RestoreHook {
+  id: string
+  order?: number
+  run: (input: { data: SaveData; nowMinutes: number }) => void | Promise<void>
+}
+
+const restoreHooks = new Map<string, RestoreHook>()
+
+export function registerRestoreHook(hook: RestoreHook): void {
+  if (restoreHooks.has(hook.id)) {
+    const existing = restoreHooks.get(hook.id)!
+    if (existing.run !== hook.run) restoreHooks.set(hook.id, hook)
+  } else {
+    restoreHooks.set(hook.id, hook)
+  }
+}
+
+/** 测试/重启用：清空 restore hooks（插件在下一次启动重新注册）。 */
+export function clearRestoreHooks(): void {
+  restoreHooks.clear()
 }
 
 class SaveDatabase extends Dexie {
@@ -350,6 +374,21 @@ export async function restoreFromSave(data: SaveData): Promise<void> {
         source: 'save-system',
         severity: 'warning',
         message: `游戏状态段 '${provider.id}' 恢复失败：${e instanceof Error ? e.message : String(e)}`,
+      })
+    }
+  }
+  // 注释：按 order 升序、同序按 id 字典序运行恢复 hook（异常隔离并报告，不阻断读档）
+  const restoreHooksSorted = [...restoreHooks.values()].sort((a, b) =>
+    (a.order ?? 1000) - (b.order ?? 1000) || a.id.localeCompare(b.id))
+  for (const hook of restoreHooksSorted) {
+    try {
+      await hook.run({ data, nowMinutes: gameTimeToTotalMinutes(data.gameTime) })
+    } catch (error) {
+      errorReporter.report({
+        source: 'save-system',
+        severity: 'warning',
+        message: `读档恢复 hook '${hook.id}' 失败：${error instanceof Error ? error.message : String(error)}`,
+        suggestion: '检查该 hook 的恢复逻辑；其他 hook 与读档流程继续执行',
       })
     }
   }

@@ -14,8 +14,20 @@ import { conditionEngine } from '../../core/condition-engine'
 import { apiSystem } from '../../core/api'
 import { errorReporter } from '../../core/error-reporter'
 import { registerDefinitionLoader } from '../../core/definition-registry'
-import { getMoveConfig, loadMoveConfig } from './load'
+import { registerResettable } from '../../core/runtime-registry'
+import { createMapApi } from './api'
+import {
+  getMapWorld,
+  getMoveConfig,
+  loadMapWorld,
+  loadMoveConfig,
+  MAP_WORLD_DEFINITION,
+} from './load'
+import { validateMapPremises } from './validate'
 import type { MoveConfig } from './types'
+
+// 注释：game:plugins_loaded 监听器只注册一次；onEnable 在启用/重载切换时会重复执行。
+let mapPluginsLoadedListener = false
 
 interface ReachableLocation {
   target: string
@@ -138,19 +150,51 @@ function findPath(
   return { path, total_minutes: dist.get(toId)! }
 }
 
-// 注释：onLoad——注册移动配置 loader（定义在两阶段加载中读取）
+// 注释：onLoad——注册移动配置与地图世界定义 loader（定义在两阶段加载中读取）
 export function onLoad(_ctx: PluginContext): void {
+  registerResettable({
+    id: 'plugin:map-system',
+    scopes: ['test'],
+    reset: () => {
+      mapPluginsLoadedListener = false
+    },
+  })
   registerDefinitionLoader({
     type: 'move_config',
     owner: 'map-system',
     load: (raw, _mod, modName) => loadMoveConfig(raw, modName),
   })
+  registerDefinitionLoader({
+    type: MAP_WORLD_DEFINITION,
+    owner: 'map-system',
+    load: loadMapWorld,
+  })
 }
 
 // 注释：onEnable——注册 map API + move 指令
 export function onEnable(ctx: PluginContext): void {
+  // 注释：前提注册在所有插件 onEnable 之后才完整，延迟到 plugins_loaded 校验地图条件前提
+  if (!mapPluginsLoadedListener) {
+    mapPluginsLoadedListener = true
+    ctx.events.on('game:plugins_loaded', () => {
+      const map = getMapWorld()
+      if (!map) return
+      const issues = validateMapPremises(map, new Set(conditionEngine.getRegisteredPremiseIds()))
+      for (const d of issues) {
+        errorReporter.report({
+          source: 'map-system',
+          severity: d.severity,
+          file: d.file,
+          message: `${d.path}: ${d.message}`,
+          suggestion: d.suggestion,
+        })
+      }
+    })
+  }
+
   // 注释：注册 map API
   ctx.api.register('map', {
+    ...createMapApi(),
     // 注释：获取当前地点
     getCurrentLocation: (): LocationData | null => {
       return gameContext.getContext().location

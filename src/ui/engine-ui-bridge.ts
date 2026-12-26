@@ -83,8 +83,8 @@ export class EngineUIBridge {
     eventBus.on('ui:open_manual_panel', openManualPanelHandler)
     this.handlers.push({ event: 'ui:open_manual_panel', handler: openManualPanelHandler })
 
-    // 注释：时停状态标记——执行结束/移动后同步 h-time-stop.isActive 到 game-store
-    // 自动时停移动的静默循环发生在移动路径（不走指令生命周期），location:enter 兜底
+    // 注释：时停状态标记——执行结束/到达后同步 h-time-stop.isActive 到 game-store
+    // 自动时停移动的静默循环发生在移动路径（不走指令生命周期），map:arrived 兜底
     const syncTimeStopActive: BridgeHandler = () => {
       apiSystem.call('h-time-stop', 'isActive')
         .then((result: any) => gameStore.setTimeStopActive(!!result))
@@ -92,21 +92,24 @@ export class EngineUIBridge {
     }
     eventBus.on('game:execution_end', syncTimeStopActive)
     this.handlers.push({ event: 'game:execution_end', handler: syncTimeStopActive })
-    eventBus.on('location:enter', syncTimeStopActive)
-    this.handlers.push({ event: 'location:enter', handler: syncTimeStopActive })
+    eventBus.on('map:arrived', syncTimeStopActive)
+    this.handlers.push({ event: 'map:arrived', handler: syncTimeStopActive })
 
-    // 注释：监听 location:enter → setLocation + refreshCharactersAtLocation
-    const locationEnterHandler: BridgeHandler = (payload: any) => {
-      const loc = entitySystem.get('location', payload.to) as any
-      if (loc) {
-        gameStore.setLocation(loc)
+    // 注释：监听 map:arrived → 玩家到达时同步派生地点 + 清选中，并刷新在场角色
+    const mapArrivedHandler: BridgeHandler = (payload: any) => {
+      const playerId = gameContext.getContext().player?.id
+      const isPlayer = payload?.actorId === playerId
+      if (isPlayer) {
+        gameStore.setLocation(gameContext.getContext().location)
+        // 注释：切换地点时清空选中角色
+        uiStore.clearSelection()
       }
-      this.refreshCharactersAtLocation(payload.to)
-      // 注释：切换地点时清空选中角色
-      uiStore.clearSelection()
+      if (payload?.to && (isPlayer || payload.to === gameStore.location?.id)) {
+        this.refreshCharactersAtLocation(payload.to)
+      }
     }
-    eventBus.on('location:enter', locationEnterHandler)
-    this.handlers.push({ event: 'location:enter', handler: locationEnterHandler })
+    eventBus.on('map:arrived', mapArrivedHandler)
+    this.handlers.push({ event: 'map:arrived', handler: mapArrivedHandler })
 
     // 注释：监听 game:hour_changed → refreshCharactersAtLocation
     const hourHandler: BridgeHandler = () => {
@@ -226,7 +229,7 @@ export class EngineUIBridge {
       uiStore.clearSelection()
       this.refreshCharactersAtLocation(ctx.location?.id ?? '')
       // 注释：2026-08-15 审计 C-M-2——读档后时停标记重同步（时停中存档→读档：restore 已恢复
-      // 开关，但标记只靠 execution_end/location:enter 刷新，这里补一次初始同步）
+      // 开关，但标记只靠 execution_end/map:arrived 刷新，这里补一次初始同步）
       apiSystem.call('h-time-stop', 'isActive').then((v: boolean) => {
         gameStore.setTimeStopActive(!!v)
       }).catch(() => { /* 引擎未 boot */ })

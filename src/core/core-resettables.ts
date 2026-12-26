@@ -55,6 +55,7 @@ export function registerCoreResettables(): void {
   registerResettable({ id: 'random-event', scopes: ['test', 'mod-switch'], reset: () => randomEventEngine.clear() })
   registerResettable({ id: 'narrative-log', scopes: ['test'], reset: () => narrativeLog.clear() })
   registerResettable({ id: 'game-context', scopes: ['test'], reset: () => gameContext.reset() })
+  registerResettable({ id: 'game-context-location-resolver', scopes: ['test'], reset: () => gameContext.clearLocationResolver() })
   registerResettable({ id: 'mod-state', scopes: ['test', 'mod-switch'], reset: () => setCurrentMod(null) })
   registerResettable({ id: 'attribute-eval', scopes: ['test'], reset: () => __resetAttributeEval() })
 }

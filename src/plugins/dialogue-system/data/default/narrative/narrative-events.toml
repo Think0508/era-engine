@@ -1,17 +1,17 @@
-# dialogue-system 代码发出的事件（location:enter 监听）。
-# 约定：叙事事件声明文件名用 narrative-events.toml（events.toml 被 core 随机事件加载器占用）。
+# dialogue-system 代码发出的事件（map:arrived 监听）。
+# 契约：事件名与参数由本文件声明（与 narrative-events.toml/events.toml 等核心模板事件共用，不重复）。
 
 [[events]]
-id = "location:enter"
+id = "map:arrived"
 owner = "dialogue-system"
-description = "进入地点后的场景旁白"
+description = "到达地点后的场景口上"
 roles = ["location"]
 params = ["locationId"]
-source = "dialogue-system/index.ts#location:enter"
+source = "dialogue-system/index.ts#map:arrived"
 
 [[events]]
 id = "character:greet"
 owner = "dialogue-system"
-description = "进入地点时对在场角色的问候（无意识/文本版本 0 的角色跳过）"
+description = "到达地点时对在场角色发出的问候（无意识/文本版本 0 的角色不触发）"
 roles = ["target"]
-source = "dialogue-system/index.ts#location:enter"
+source = "dialogue-system/index.ts#map:arrived"

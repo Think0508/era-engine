@@ -44,6 +44,7 @@ export function isPlayerChar(charId: string | null | undefined): boolean {
 class GameContextManager {
   private player: CharacterEntity | null = null
   private location: LocationData | null = null
+  private locationResolver: ((player: CharacterEntity | null) => LocationData | null | undefined) | null = null
   private time: GameTimeData = {
     minute: 0, hour: 8, day: 1, month: 1, year: 1
   }
@@ -57,9 +58,10 @@ class GameContextManager {
   private selectedCharacterId: string | null = null
 
   getContext(): GameContext {
+    const resolved = this.locationResolver ? this.locationResolver(this.player) : undefined
     return {
       player: this.player,
-      location: this.location,
+      location: resolved === undefined ? this.location : resolved,
       time: { ...this.time },
       // 注释：当前模式（模式栈栈顶）——条件引擎 game.mode 路径取值源（B1 修复）
       mode: this.getCurrentMode(),
@@ -88,6 +90,16 @@ class GameContextManager {
 
   setLocation(location: LocationData): void {
     this.location = location
+  }
+
+  registerLocationResolver(
+    resolver: (player: CharacterEntity | null) => LocationData | null | undefined,
+  ): void {
+    this.locationResolver = resolver
+  }
+
+  clearLocationResolver(): void {
+    this.locationResolver = null
   }
 
   setTime(time: GameTimeData): void {
@@ -157,35 +169,6 @@ class GameContextManager {
     return delta
   }
 
-  // 注释：移动到目标地点——command-executor 的 move 指令调用
-  // 注释：可达性检查由 map-system 插件的 getReachable() 完成
-  // 注释：此方法只做移动 + 时间推进 + 事件发射
-  async moveTo(targetLocationId: string, timeCost?: number): Promise<void> {
-    if (!this.location) {
-      throw new Error('moveTo 失败：当前地点未设置')
-    }
-    // 注释：目标存在性防护（2026-08-13 审计）——原实现目标不存在时仍 emit location:enter，
-    // 消费方按目标 id 处理而实际位置未变（静默不一致）；时间也白推进
-    const targetEntity = entitySystem.get('location', targetLocationId)
-    if (!targetEntity) {
-      errorReporter.report({
-        source: 'game-context',
-        severity: 'error',
-        message: `moveTo 目标地点 '${targetLocationId}' 不存在，移动被拒绝`,
-        suggestion: '检查地图数据（maps/places/）中的 place id；可先用 map planRoute 或旧 getReachable 校验可达性',
-      })
-      return
-    }
-    // 注释：timeCost 默认 5 分钟
-    const cost = timeCost ?? 5
-    // 注释：记录出发地——enter payload 带 from（跟随系统等按"同位置"判定的消费方用）
-    const from = this.location.id
-    // 注释：先 leave 后 enter，符合"离开→到达"直觉
-    await eventBus.emit('location:leave', { from })
-    await this.advanceTime(cost)
-    this.location = targetEntity as unknown as LocationData
-    await eventBus.emit('location:enter', { to: targetLocationId, from })
-  }
 
   // 注释：设置执行状态——command-executor 调用
   setExecutionState(state: 'IDLE' | 'EXECUTING'): void {

@@ -512,7 +512,8 @@ describe('ntr-system 领域模型与反应闭环（真实 boot）', () => {
     const charA = entitySystem.get('character', A) as { current_location?: string }
     charA.current_location = 'tavern'
     gameContext.setLocation(entitySystem.get('location', 'tavern') as never)
-    await eventBus.emit('location:enter', { to: 'tavern', from: 'town_square' })
+    await eventBus.emit('map:arrived', { actorId: 'player', from: 'town_square', to: 'tavern', method: 'travel', reason: 'eta', occurredAt: 0 })
+    await new Promise(resolve => setTimeout(resolve, 0))
 
     const knowledge = apiSystem.callSync('observation', 'getEventKnowledge', events[0].id, A) as
       { level: string; basis: string } | null
@@ -531,6 +532,7 @@ describe('ntr-system 领域模型与反应闭环（真实 boot）', () => {
     learn(EVENT, A, 'certain', 'witness')
     setAttr(B, '观察力', 95)
     await eventBus.emit('game:time_advanced', { minutes: 0 })
+    await new Promise(resolve => setTimeout(resolve, 0))
     const metaId = `knowledge:${A}:event:${EVENT}`
     const wifeKnows = apiSystem.callSync('proposition', 'getKnower', metaId, B) as
       { level: string; basis: string } | null

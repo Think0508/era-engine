@@ -1,6 +1,7 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiSystem } from '../../core/api'
 import { entitySystem } from '../../core/entity-system'
+import { eventBus } from '../../core/event-bus'
 import { setEntityAttr } from '../../core/entity-utils'
 import { errorReporter } from '../../core/error-reporter'
 import { gameContext } from '../../core/game-context'
@@ -99,5 +100,59 @@ describe('situation-awareness 通用编排', () => {
     ) as { level: string; basis: string } | null
     expect(meta?.level).toBe('believe')
     expect(meta?.basis).toBe('inference')
+  })
+
+  it('真实 movePlayer 到达触发定点观察；cancel 忽略；NPC 到达同样观察所在地活动', async () => {
+    const observed: string[] = []
+    apiSystem.callSync('situation-awareness', 'registerActivitySource', {
+      id: 'real_arrival_source',
+      listActiveAtLocation: (locationId: string) => { observed.push(locationId); return [] },
+    })
+    const player = entitySystem.get('character', A) as any
+    player.current_location = 'town_square'
+    player.travel = null
+    const moved = await apiSystem.call('map', 'movePlayer', { target: 'tavern' })
+    expect(moved.ok).toBe(true)
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(observed).toEqual(['tavern'])
+
+    observed.length = 0
+    await eventBus.emit('map:arrived', {
+      actorId: A, from: 'tavern', to: 'town_square', method: 'cancel', reason: 'cancel', occurredAt: 0,
+    })
+    expect(observed).toEqual([])
+
+    await eventBus.emit('map:arrived', {
+      actorId: C, from: 'test_girl', to: 'town_square', method: 'travel', reason: 'eta', occurredAt: 0,
+    })
+    expect(observed).toEqual(['town_square'])
+    await new Promise(resolve => setTimeout(resolve, 0))
+  })
+
+  it('同批 N 个到达各自定点观察，全量 knowledge display 只调度一次', async () => {
+    const observed: string[] = []
+    apiSystem.callSync('situation-awareness', 'registerActivitySource', {
+      id: 'batch_test_source',
+      listActiveAtLocation: (locationId: string) => { observed.push(locationId); return [] },
+    })
+    const spy = vi.spyOn(apiSystem, 'callSync')
+    const fullScans = () => spy.mock.calls.filter(([ns, method, filter]) => ns === 'event-fact' && method === 'list' && filter === undefined).length
+    for (const actorId of ['batch_a', 'batch_b', 'batch_c']) {
+      await eventBus.emit('map:arrived', {
+        actorId, from: 'town_square', to: 'tavern', method: 'travel', reason: 'eta', occurredAt: 0,
+      })
+    }
+    expect(observed).toEqual(['tavern', 'tavern', 'tavern'])
+    expect(fullScans()).toBe(0)
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(fullScans()).toBe(1)
+    for (const actorId of ['batch_d', 'batch_e']) {
+      await eventBus.emit('map:arrived', {
+        actorId, from: 'town_square', to: 'tavern', method: 'teleport', reason: 'story', occurredAt: 0,
+      })
+    }
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(fullScans()).toBe(2)
+    spy.mockRestore()
   })
 })

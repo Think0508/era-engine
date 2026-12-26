@@ -51,7 +51,7 @@ const dynamicScenes = new Map<string, Quest>()
 export { dynamicScenes }
 
 // 注释：C4——custom objective 事件监听——objective 声明监听什么事件，脚本只做匹配逻辑
-// h:orgasm / h:end 由 h-core 发出；现有标准事件（location:enter 等）由既有监听覆盖。
+// h:orgasm / h:end 由 h-core 发出；标准事件（map:arrived 等）由既有监听覆盖。
 // 白名单单一来源（M2）——triggers.ts 的延迟校验按此表校验事件名合法性
 export const CUSTOM_EVENT_TYPES = ['h:orgasm', 'h:end']
 

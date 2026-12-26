@@ -1,16 +1,13 @@
 // 旧 map API 的临时门面（owner: map-system）。
 // 只委托 CompiledMap.catalog / graph 与 planRoute；不读取 mod.locations / mod.graph / mod.layouts。
 // 下一子计划迁移消费者后删除，不新增兼容字段。
-import { apiSystem } from '../../core/api'
-import { errorReporter } from '../../core/error-reporter'
 import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
-import { entitySystem } from '../../core/entity-system'
-import { narrativeLog } from '../../core/narrative-log'
 import type { LocationData } from '../../core/types'
 import { createNavigationConditionContext } from './conditions'
 import { getMapWorld } from './load'
 import type { CompiledMap, MapNodeDef, PlaceDef, RegionDef } from './model'
 import { createNavigationRuntime, planRoute } from './navigation'
+import { movePlayer } from './player-move'
 
 interface ReachableLocation {
   target: string
@@ -129,62 +126,8 @@ function getLegacyLayout(locationId?: string): { layout: LegacyMapLayout; parent
 }
 
 async function legacyMoveTo(targetLocationId: string): Promise<void> {
-  const loc = gameContext.getContext().location
-  if (!loc) return
-
-  const world = getMapWorld()
-  const base = gameContext.getContext()
-  const plan = world
-    ? planRoute(world, {
-      actorId: base.player?.id ?? '',
-      from: loc.id,
-      target: targetLocationId,
-      atMinutes: gameTimeToTotalMinutes(base.time),
-    }, createNavigationRuntime())
-    : null
-  if (
-    !world
-    || !plan
-    || !plan.ok
-    || plan.legs.length !== 1
-    || plan.destination !== targetLocationId
-  ) {
-    throw new Error(`moveTo 失败：从 '${loc.id}' 无法到达 '${targetLocationId}'`)
-  }
-  const timeCost = plan.legs[0].timeCost
-
-  // 注释：时停集成（可选——h-time-stop 未启用/出错 → 普通移动；h-core judge_check 同款模式）
-  // 时停中/自动时停移动开关开 → 瞬移（不推进时间）；返回 teleport 时本函数直接完成移动
-  let tsMode: { mode: 'teleport' | 'normal'; cost: number } | null
-  try {
-    tsMode = await apiSystem.call('h-time-stop', 'moveStart', timeCost)
-  } catch (err) {
-    tsMode = null
-    errorReporter.report({
-      source: 'map-system',
-      severity: 'warning',
-      message: `时停移动检查失败，按普通移动处理：${err instanceof Error ? err.message : String(err)}`,
-    })
-  }
-  if (tsMode?.mode === 'teleport') {
-    await gameContext.moveTo(targetLocationId, 0)
-    const playerId = gameContext.getContext().player?.id
-    if (playerId) {
-      const player = entitySystem.get('character', playerId) as any
-      if (player) player.current_location = targetLocationId
-    }
-    return
-  }
-
-  const targetName = world.catalog.getPlace(targetLocationId)?.name ?? targetLocationId
-  narrativeLog.write(`你前往${targetName}...`, 'movement', 'map-system')
-  await gameContext.moveTo(targetLocationId, timeCost)
-  // 注释：玩家移动后 current_location 必须同步（读档恢复地点错位/同地点判定失真）
-  const playerId = gameContext.getContext().player?.id
-  if (playerId) {
-    const player = entitySystem.get('character', playerId) as any
-    if (player) player.current_location = targetLocationId
-  }
+  const result = await movePlayer({ target: targetLocationId, reason: 'legacy_move' })
+  if (!result.ok) throw new Error('moveTo 失败：' + result.reason)
 }
 
 function getReachable(locationId?: string): ReachableLocation[] {

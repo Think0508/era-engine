@@ -159,6 +159,61 @@ describe('quest-system combat 步骤推进（B3）', () => {
       expect(await apiSystem.call('quest', 'getSceneStatus', 'objective_test_quest')).toBe('completed')
     })
 
+    function setupReachPlayer(): void {
+      gameContext.reset()
+      gameContext.setPlayer('player')
+      gameContext.setTime({ minute: 0, hour: 8, day: 1, month: 1, year: 1 })
+      const player = entitySystem.get('character', 'player') as any
+      player.current_location = 'town_square'
+      player.travel = null
+    }
+
+    it('reach_location：玩家 movePlayer 到达目标推进', async () => {
+      setupReachPlayer()
+      installObjectiveQuest({ type: 'reach_location', target: 'tavern' })
+      await apiSystem.call('quest', 'start', 'objective_test_quest')
+      const moved = await apiSystem.call('map', 'movePlayer', { target: 'tavern' })
+      expect(moved.ok).toBe(true)
+      expect(await apiSystem.call('quest', 'getSceneStatus', 'objective_test_quest')).toBe('completed')
+    })
+
+    it('reach_location：teleport 到达推进；cancel 与 NPC 到达不推进', async () => {
+      setupReachPlayer()
+      installObjectiveQuest({ type: 'reach_location', target: 'tavern' })
+      await apiSystem.call('quest', 'start', 'objective_test_quest')
+      await eventBus.emit('map:arrived', {
+        actorId: 'player', from: 'town_square', to: 'tavern', method: 'cancel', reason: 'cancel', occurredAt: 0,
+      })
+      expect(await apiSystem.call('quest', 'getSceneStatus', 'objective_test_quest')).not.toBe('completed')
+      await eventBus.emit('map:arrived', {
+        actorId: 'innkeeper', from: 'town_square', to: 'tavern', method: 'travel', reason: 'eta', occurredAt: 0,
+      })
+      expect(await apiSystem.call('quest', 'getSceneStatus', 'objective_test_quest')).not.toBe('completed')
+      await eventBus.emit('map:arrived', {
+        actorId: 'player', from: 'town_square', to: 'tavern', method: 'teleport', reason: 'story', occurredAt: 0,
+      })
+      expect(await apiSystem.call('quest', 'getSceneStatus', 'objective_test_quest')).toBe('completed')
+    })
+
+    it('reach_location：时停中到达不推进', async () => {
+      setupReachPlayer()
+      installObjectiveQuest({ type: 'reach_location', target: 'tavern' })
+      await apiSystem.call('quest', 'start', 'objective_test_quest')
+      const original = apiSystem.callSync.bind(apiSystem)
+      const spy = vi.spyOn(apiSystem, 'callSync').mockImplementation((namespace: string, method: string, ...args: any[]) => {
+        if (namespace === 'h-time-stop' && method === 'isActive') return true
+        return original(namespace, method, ...args)
+      })
+      try {
+        await eventBus.emit('map:arrived', {
+          actorId: 'player', from: 'town_square', to: 'tavern', method: 'travel', reason: 'eta', occurredAt: 0,
+        })
+        expect(await apiSystem.call('quest', 'getSceneStatus', 'objective_test_quest')).not.toBe('completed')
+      } finally {
+        spy.mockRestore()
+      }
+    })
+
     it('audit-e C2：objective 达成但步骤无 next → 场景 completed（原永久活跃挂起零上报）', async () => {
       getQuests().set('objective_terminal_quest', {
         id: 'objective_terminal_quest', title: '终态目标', type: 'main', display: 'hidden',

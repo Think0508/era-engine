@@ -112,7 +112,7 @@ async function attemptExposure(observers: string[], difficulty = 50): Promise<In
 }
 
 async function movePlayer(targetLocationId: string): Promise<void> {
-  await apiSystem.call('map', 'moveTo', targetLocationId)
+  await apiSystem.call('map', 'movePlayer', { target: targetLocationId })
 }
 
 function actionFacts(): EventFact[] {

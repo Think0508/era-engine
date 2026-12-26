@@ -259,40 +259,61 @@ describe('h-time-stop 资源统一（TSP → 精力）', () => {
     expect(await apiSystem.call('h-time-stop', 'isActive')).toBe(false)
   })
 
-  it('搬运跟随：时停中玩家 moveTo → 搬运目标 current_location 同步', async () => {
+  it('搬运跟随：时停中玩家 movePlayer → 搬运目标经 map.teleport 同步（reason=time_stop_carry）', async () => {
     const carried = entitySystem.get('character', 'npc_1') as any
     player().current_location = 'town_square'
+    player().travel = null
     carried.current_location = 'town_square'
-    gameContext.setLocation(entitySystem.get('location', 'town_square') as any)
-    await apiSystem.call('effect-system', 'execute', [
-      { type: 'time_stop_on', params: { quiet: true } },
-    ], { sourceId: 'player', _targetIds: ['player'] })
-    await apiSystem.call('effect-system', 'execute', [
-      { type: 'time_stop_carry' },
-    ], { sourceId: 'player', _targetIds: ['npc_1'] })
-    // 时停中移动 = 瞬移（map-system moveTo 改道 → teleport 分支）
-    await apiSystem.call('map', 'moveTo', 'tavern')
-    expect(carried.current_location).toBe('tavern')
+    carried.travel = null
+    const arrivals: any[] = []
+    const handler = (p: any) => { if (p?.actorId === 'npc_1') arrivals.push(p) }
+    eventBus.on('map:arrived', handler)
+    try {
+      await apiSystem.call('effect-system', 'execute', [
+        { type: 'time_stop_on', params: { quiet: true } },
+      ], { sourceId: 'player', _targetIds: ['player'] })
+      await apiSystem.call('effect-system', 'execute', [
+        { type: 'time_stop_carry' },
+      ], { sourceId: 'player', _targetIds: ['npc_1'] })
+      // 时停中移动 = 瞬移（movePlayer 时停分支 → teleport）
+      const moved = await apiSystem.call('map', 'movePlayer', { target: 'tavern' })
+      expect(moved).toMatchObject({ ok: true, method: 'teleport', timeCost: 0, arrived: true })
+      expect(carried.current_location).toBe('tavern')
+      expect(arrivals).toEqual([expect.objectContaining({
+        actorId: 'npc_1', to: 'tavern', method: 'teleport', reason: 'time_stop_carry',
+      })])
+    } finally {
+      eventBus.off('map:arrived', handler)
+    }
   })
 
-  it('自动时停移动完整循环（map-system 集成）：时间不前进 + 扣费 + 静默', async () => {
+  it('自动时停移动完整循环（movePlayer 集成）：时间不前进 + 扣费 + 静默 + execution_end timeCost=0', async () => {
     await apiSystem.call('h-time-stop', 'setAutoMove', true)
     player().base['精力'] = 100
     player().current_location = 'town_square'
-    gameContext.setLocation(entitySystem.get('location', 'town_square') as any)
+    player().travel = null
     const before = gameContext.getContext().time
     narrativeLog.clear()
-    await apiSystem.call('map', 'moveTo', 'tavern')
+    const ends: any[] = []
+    const handler = (p: any) => { if (p?.commandId === 'move') ends.push(p) }
+    eventBus.on('game:execution_end', handler)
+    try {
+      const moved = await apiSystem.call('map', 'movePlayer', { target: 'tavern' })
+      expect(moved).toMatchObject({ ok: true, method: 'teleport', timeCost: 0, arrived: true })
+    } finally {
+      eventBus.off('game:execution_end', handler)
+    }
     const after = gameContext.getContext().time
     // 自动瞬移循环：时间不前进
     expect(after).toEqual(before)
     // 精力扣费：edge time_cost=5 → cost = min(max(5×2,1),100) = 10
     expect(player().base['精力']).toBe(90)
     expect(player().action_info.today_sanity_point_cost).toBe(10)
+    expect(ends).toEqual([{ commandId: 'move', timeCost: 0 }])
     // 完全静默：无"时间停止了！"叙事
     expect(narrativeLog.getEntries().some((e: any) => String(e.text).includes('时间停止了'))).toBe(false)
     expect(await apiSystem.call('h-time-stop', 'isActive')).toBe(false)
-    // 位置同步（gameContext + 玩家实体）
+    // 位置同步（派生 gameContext + 玩家实体）
     expect(gameContext.getContext().location?.id).toBe('tavern')
     expect(player().current_location).toBe('tavern')
   })

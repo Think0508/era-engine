@@ -1,20 +1,20 @@
-// 注释：NPC 生成（npc.toml 路人生成）——从 character-system 归位（2026-08-10）
-// 职责：首次进入地点时按模板随机生成路人（AGENTS §25 npc.toml 格式）
-// 生成后立即 initBehaviorBlock（npc-ai 行为块——不初始化则首个结算 pass 也会补，但显式初始化更干净）
-
+// 注释：NPC 生成（npc.toml 路人生成，归属 npc-ai-system，原 character-system 归位）。
+// 职责：首次进入地点时按模板生成路人（AGENTS 第25 npc.toml 格式）；
+// 生成后立即 initBehaviorBlock（npc-ai 行为块）——若直到首次结算 pass 才补，
+// 刚生成角色会缺失行为块导致首个 pass 异常。
 import type { CharacterEntity, EntityData } from '../../core/types'
+import { apiSystem } from '../../core/api'
 import { entitySystem } from '../../core/entity-system'
+import { errorReporter } from '../../core/error-reporter'
 import { eventBus } from '../../core/event-bus'
 import { modLoader } from '../../core/mod-loader'
 import { finalizeCharacterData } from '../../core/mod-parse'
 import { initBehaviorBlock } from './behavior-block'
 import { getNpcSpawns } from './load'
 
-// 注释：NPC spawns——首次进入地点时随机生成路人
-// TODO(phase-x): name_generator JS 脚本支持，当前只支持内联 names 列表
-// ⚠️ 标记（2026-08-09）：NPC spawn 记录机制未做——已生成记录（game-state 实体）未实现，
-// 每次进入地点都会重复生成路人（数量膨胀）。依赖 spawn 记录系统补齐（勿局部修补）。
-export function handleNpcSpawns(locationId: string): void {
+// 注释：NPC spawns——首次进入地点时按模板生成路人。
+// 生成经 map.placeActor 写入位置；失败回滚注册并报告，不写模板数据。
+export async function handleNpcSpawns(locationId: string): Promise<void> {
   if (!locationId) return
   const mod = modLoader.getMod()
   if (!mod) return
@@ -43,7 +43,8 @@ export function handleNpcSpawns(locationId: string): void {
       if (spawn.names && spawn.names.length > 0) {
         npcData.name = spawn.names[randomInt(0, spawn.names.length - 1)]
       }
-      npcData.current_location = locationId
+      // 注释：位置由 map.placeActor 写入；模板/overrides 不得被污染
+      npcData = { ...npcData, current_location: null, travel: null }
       // 注释：先克隆 finalize 会触及的命名空间——template 是共享对象，浅拷贝下
       // applyAttributeDefaults 会污染模板（base 被加默认键）；克隆后各自独立
       for (const ns of ['base', 'params', 'abilities', 'talents']) {
@@ -58,6 +59,21 @@ export function handleNpcSpawns(locationId: string): void {
       initBehaviorBlock(npcData)
       // 注释：注册到 entity-system
       entitySystem.register('character', npcId, npcData)
+      const placed = await apiSystem.call('map', 'placeActor', {
+        actorId: npcId,
+        target: locationId,
+        reason: 'npc_spawn',
+      })
+      if (!placed?.ok) {
+        entitySystem.unregister('character', npcId)
+        errorReporter.report({
+          source: 'npc-ai-system',
+          severity: 'error',
+          message: `路人生成 '${npcId}' 放置到 '${locationId}' 失败：${placed?.reason ?? 'unknown'}`,
+          suggestion: '检查地点是否为合法 place 与 map.placeActor 状态',
+        })
+        continue
+      }
       eventBus.emit('character:changed', { id: npcId })
     }
   }

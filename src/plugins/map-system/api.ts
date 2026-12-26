@@ -5,6 +5,7 @@ import { getMapWorld } from './load'
 import type { MapLayoutDef, PlaceDef } from './model'
 import { createNavigationRuntime, planRoute } from './navigation'
 import type { RoutePlan, RouteQuery } from './navigation'
+import { movePlayer } from './player-move'
 import {
   cancelTravel,
   getPresence,
@@ -95,5 +96,6 @@ export function createMapApi(): MapApi {
     getPresence,
     placeActor,
     leaveWorld,
+    movePlayer,
   }
 }

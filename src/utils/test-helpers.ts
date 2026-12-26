@@ -3,6 +3,7 @@
 // 测试（成功链静默全挂、排查数轮）。统一基座保证字段补全一次到位，新指令测试直接复用。
 
 import { apiSystem } from '../core/api'
+import { entitySystem } from '../core/entity-system'
 import { eventBus } from '../core/event-bus'
 import { conditionEngine } from '../core/condition-engine'
 import { gameContext } from '../core/game-context'
@@ -37,7 +38,18 @@ export const TEST_LOCATION: LocationData = {
 }
 
 export function setTestLocation(location: LocationData = TEST_LOCATION): void {
-  gameContext.setLocation({ ...location, tags: [...(location.tags ?? [])] })
+  const copy = { ...location, tags: [...(location.tags ?? [])] }
+  if (entitySystem.get('location', copy.id)) {
+    entitySystem.unregister('location', copy.id)
+  }
+  entitySystem.register('location', copy.id, copy)
+  const player = gameContext.getContext().player as any
+  if (player) {
+    player.current_location = copy.id
+    player.travel = null
+  }
+  // Task 6 前无地图测试兼容缝：生产代码不得调用 setLocation
+  gameContext.setLocation(copy)
 }
 
 /** 只做「发现全部引擎插件 → loadPlugins」；调用方自己完成 mod 加载与上下文准备 */
@@ -60,7 +72,7 @@ export async function bootTestPlugins(
   modName = 'test-mod',
   options: BootTestPluginsOptions = {},
 ): Promise<PluginManager> {
-  const { pluginManager } = await bootEngine(modName, {
+  const { mod, pluginManager } = await bootEngine(modName, {
     bindings: options.bindings,
     playerId: options.playerId,
     locationId: options.locationId,
@@ -68,6 +80,20 @@ export async function bootTestPlugins(
     modSource: options.modSource,
     beforePlugins: options.beforePlugins,
   })
+  // 注释：派生 location 以玩家实体为准；测试基座同步初始落位（null = 不放置）
+  if (options.locationId !== null) {
+    const playerId = options.playerId ?? mod.playerCharacter
+    const player = playerId ? entitySystem.get('character', playerId) as any : null
+    if (player && !player.current_location) {
+      const start = options.locationId
+        ? entitySystem.get('location', options.locationId)
+        : entitySystem.get('location', mod.startingLocation ?? '')
+      if (start) {
+        player.current_location = (start as any).id
+        player.travel = null
+      }
+    }
+  }
   return pluginManager
 }
 

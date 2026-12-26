@@ -15,7 +15,7 @@ import type { PluginContext } from '../../core/types'
 import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
 import { registerResettable } from '../../core/runtime-registry'
-import { gameContext } from '../../core/game-context'
+import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
 import { narrativeLog } from '../../core/narrative-log'
 import { bindingResolver } from '../../core/binding-resolver'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
@@ -111,19 +111,36 @@ function endFollow(charId: string, reason: FollowEndReason): void {
 // 注释：同位置跟随者瞬移同步（erArk judge_same_position_npc_follow）
 // 玩家移动时，玩家原地点（from）中 is_follow∈{1,2} 的角色瞬移到新地点（零耗时，同时到达）
 // 冻结角色（时停 unconscious_h）/死亡角色不跟随；离线角色 current_location=null 天然跳过；玩家自身防御性跳过
-function teleportFollowers(from: string, to: string): void {
+function teleportFollowers(from: string, to: string, atMinutes: number): Promise<void> {
+  return teleportFollowersAsync(from, to, atMinutes)
+}
+
+async function teleportFollowersAsync(from: string | null, to: string | null, atMinutes: number): Promise<void> {
   if (!from || !to) return
   const playerId = gameContext.getContext().player?.id
   for (const char of entitySystem.getAll('character')) {
     const c = char as any
     if (c.id === playerId) continue
     if (c.dead) continue
+    if (c.sp_flag?.offline) continue
     const mode = c.sp_flag?.is_follow ?? 0
     if (mode !== 1 && mode !== 2) continue
     if (c.current_location !== from) continue
     if ((c.sp_flag?.unconscious_h ?? 0) >= 1) continue
-    c.current_location = to
-    eventBus.emit('character:changed', { id: c.id })
+    const result = await apiSystem.call('map', 'teleport', {
+      actorId: c.id,
+      target: to,
+      atMinutes,
+      reason: 'follow',
+    })
+    if (!result?.ok) {
+      errorReporter.report({
+        source: 'follow-system',
+        severity: 'warning',
+        message: `跟随者 '${c.id}' 传送到 '${to}' 失败：${result?.reason ?? 'unknown'}`,
+        suggestion: '检查目标地点是否合法、跟随者是否离线或正在旅行',
+      })
+    }
   }
 }
 
@@ -166,10 +183,22 @@ async function runFollowAi(): Promise<void> {
       continue
     }
 
-    // 注释：强制跟随（mode 2）——每游戏小时移动到玩家位置（erArk judge_character_follow ==2）
+    // 注释：强制跟随（mode 2）——每游戏小时传送到玩家位置（erArk judge_character_follow ==2）
     if (mode === 2 && playerLocation && c.current_location !== playerLocation) {
-      c.current_location = playerLocation
-      eventBus.emit('character:changed', { id: c.id })
+      const result = await apiSystem.call('map', 'teleport', {
+        actorId: c.id,
+        target: playerLocation,
+        atMinutes: gameTimeToTotalMinutes(gameContext.getContext().time),
+        reason: 'follow_force',
+      })
+      if (!result?.ok) {
+        errorReporter.report({
+          source: 'follow-system',
+          severity: 'warning',
+          message: `强制跟随者 '${c.id}' 传送到 '${playerLocation}' 失败：${result?.reason ?? 'unknown'}`,
+          suggestion: '检查玩家位置是否合法、跟随者是否离线或正在旅行',
+        })
+      }
     }
     // 注释：mode 4（召唤）AI 未实现——TODO(follow-system)
   }
@@ -255,10 +284,14 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
     },
   })
 
-  // 注释：监听玩家移动 → 同位置跟随者瞬移同步
-  // priority -100：先于 dialogue-system 的 location:enter（默认 0）——跟随者先就位
-  ctx.events.on('location:enter', (payload: any) => {
-    teleportFollowers(payload?.from, payload?.to)
+  // 注释：监听玩家到达 → 同位置跟随者传送到新地点
+  // priority -100：先于 dialogue-system 的 map:arrived（默认 0）——跟随者先就位
+  ctx.events.on('map:arrived', async (payload: any) => {
+    const playerId = gameContext.getContext().player?.id
+    if (payload?.actorId !== playerId) return
+    if (payload?.method !== 'travel' && payload?.method !== 'teleport') return
+    if (!payload?.to || payload.from === payload.to) return
+    await teleportFollowers(payload.from, payload.to, payload.occurredAt)
   }, -100)
 
   // 注释：监听游戏小时 → 跟随 AI 轮询

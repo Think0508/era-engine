@@ -1,4 +1,4 @@
-// location:enter → character:greet 发出策略：保留旧 talk 管线的无意识 / 版本 0 屏蔽。
+// map:arrived → character:greet 发出策略：保留旧 talk 管线的无意识 / 版本 0 屏蔽。
 // 用唯一标记行归属日志（test-mod 的 greet fixture 文本是通用的，无法按角色区分）。
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { entitySystem } from '../../core/entity-system'
@@ -11,7 +11,7 @@ import { bootTestPlugins } from '../../utils/test-helpers'
 const GIRL = 'test_girl'
 const MARK = '[greet-test]'
 
-describe('location:enter → character:greet 发出策略', () => {
+describe('map:arrived → character:greet 发出策略', () => {
   let locationId = ''
   let originalBlocks: any
 
@@ -44,22 +44,36 @@ describe('location:enter → character:greet 发出策略', () => {
     girl.character_text_version = 1
   })
 
-  async function greetLogs(): Promise<string[]> {
-    await eventBus.emit('location:enter', { from: 'tavern', to: locationId })
+  async function emitArrival(overrides: Record<string, any> = {}): Promise<string[]> {
+    await eventBus.emit('map:arrived', {
+      actorId: 'player',
+      from: 'tavern',
+      to: locationId,
+      method: 'travel',
+      reason: 'eta',
+      occurredAt: 0,
+      ...overrides,
+    })
     return narrativeLog.getEntries().map(e => String(e.text)).filter(t => t.includes(MARK))
   }
 
-  it('正常角色：发出 greet', async () => {
-    expect(await greetLogs()).toHaveLength(1)
+  it('玩家旅行到达正常角色：发出 greet', async () => {
+    expect(await emitArrival()).toHaveLength(1)
   })
 
   it('睡眠/无意识（unconscious_h >= 1）：不发 greet', async () => {
     (entitySystem.get('character', GIRL) as any).sp_flag = { unconscious_h: 1 }
-    expect(await greetLogs()).toHaveLength(0)
+    expect(await emitArrival()).toHaveLength(0)
   })
 
   it('character_text_version = 0（不启用角色口上）：不发 greet', async () => {
     (entitySystem.get('character', GIRL) as any).character_text_version = 0
-    expect(await greetLogs()).toHaveLength(0)
+    expect(await emitArrival()).toHaveLength(0)
+  })
+
+  it('teleport / cancel / NPC 到达不发 greet', async () => {
+    expect(await emitArrival({ method: 'teleport' })).toHaveLength(0)
+    expect(await emitArrival({ method: 'cancel' })).toHaveLength(0)
+    expect(await emitArrival({ actorId: 'innkeeper' })).toHaveLength(0)
   })
 })

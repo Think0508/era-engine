@@ -641,17 +641,31 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
 
   // 注释：搬运跟随（Task 3，erArk handle_npc_ai_in_h.py:74-80 语义）——时停中玩家行动后
   // 搬运目标同步位置（玩家瞬移/移动 → 被搬运者跟随到同地点）
-  ctx.events.on('location:enter', (payload: any) => {
+  ctx.events.on('map:arrived', async (payload: any) => {
     const to = payload?.to, from = payload?.from
     if (!to || to === from) return
     if (!timeStopActive) return
     const playerId = getPlayerId()
     if (!playerId) return
+    if (payload?.actorId !== playerId) return
+    if (payload?.method !== 'travel' && payload?.method !== 'teleport') return
     const player = entitySystem.get('character', playerId) as any
     const carryId = player?.time_stop_data?.carryTargetId
     if (!carryId) return
-    const carried = entitySystem.get('character', carryId) as any
-    if (carried) carried.current_location = to
+    const result = await apiSystem.call('map', 'teleport', {
+      actorId: carryId,
+      target: to,
+      atMinutes: payload.occurredAt,
+      reason: 'time_stop_carry',
+    })
+    if (!result?.ok) {
+      errorReporter.report({
+        source: 'h-time-stop',
+        severity: 'warning',
+        message: `时停搬运目标 '${carryId}' 传送到 '${to}' 失败：${result?.reason ?? 'unknown'}`,
+        suggestion: '检查目标地点是否为合法 place 与搬运目标状态',
+      })
+    }
   })
 
   // 注释：存档 provider（2026-08-14 存档复刻）——时停开关/冻结时刻/无意识快照随存档，

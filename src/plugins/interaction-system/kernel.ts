@@ -438,11 +438,8 @@ export function createInteractionKernel(deps: InteractionKernelDeps): Interactio
   }
 
   function charLocation(charId: string): string | null {
-    const gc = gameContext.getContext()
-    // 注释：玩家移动的 location:enter 在 gameContext.location 更新后、玩家实体字段同步前发出；
-    // 玩家当前位置以核心 gameContext 为准，避免同地点判定看到旧位置
-    if (gc.player?.id === charId && typeof gc.location?.id === 'string') return gc.location.id
     const char = entitySystem.get('character', charId) as any
+    // null 表示旅行中/离线/不在场
     return typeof char?.current_location === 'string' ? char.current_location : null
   }
 

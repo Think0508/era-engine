@@ -28,8 +28,11 @@ describe('端到端链路终验（boot→移动→物品→战斗→存档→读
     bindingResolver.loadBindings(mod.bindings)
     await bootPlugins()
     gameContext.setPlayer('player')
-    const startLoc = entitySystem.get('location', 'town_square') as any
-    if (startLoc) gameContext.setLocation(startLoc)
+    const player = entitySystem.get('character', 'player') as any
+    if (player) {
+      player.current_location = 'town_square'
+      player.travel = null
+    }
     registerNoSaveMode('none')
   })
 
@@ -37,14 +40,15 @@ describe('端到端链路终验（boot→移动→物品→战斗→存档→读
     // 1. 初始：玩家在 town_square
     expect(gameContext.getContext().location?.id).toBe('town_square')
 
-    // 2. 移动：真实移动链路 gameContext.moveTo（内部 setLocation + emit location:enter）
-    //    test-mod 地点用 parent 层级（town_square → tavern）
+    // 2. 移动：真实移动链路 map.movePlayer（相邻图边 town_square → tavern）
     const targetId = 'tavern'
     const childLoc = entitySystem.get('location', targetId) as any
-    expect(childLoc?.parent).toBe('town_square') // parent 导航链有效
+    expect(childLoc?.parent).toBe('town_square')
     const player = entitySystem.get('character', 'player') as any
     player.current_location = 'town_square'
-    await apiSystem.call('map', 'moveTo', targetId)
+    player.travel = null
+    const moved = await apiSystem.call('map', 'movePlayer', { target: targetId })
+    expect(moved.ok).toBe(true)
     expect(gameContext.getContext().location?.id).toBe(targetId)
     // 第 7 轮修复验证：玩家 current_location 随移动同步（存档恢复/同地点判定的数据源）
     expect(player.current_location).toBe(targetId)
@@ -95,8 +99,9 @@ describe('端到端链路终验（boot→移动→物品→战斗→存档→读
     expect(gameContext.getContext().time.hour).toBe(saveData.gameTime.hour)
     expect(gameContext.getContext().time.day).toBe(saveData.gameTime.day)
 
-    // 8. 继续移动：读档后移动链路仍通（不再抛"当前地点未设置"——audit-a C2 修复验证）
-    await gameContext.moveTo('town_square') // 回程（parent 关系）
+    // 8. 继续移动：读档后移动链路仍通（派生位置 + map.movePlayer）
+    const back = await apiSystem.call('map', 'movePlayer', { target: 'town_square' })
+    expect(back.ok).toBe(true)
     expect(gameContext.getContext().location?.id).toBe('town_square')
 
     // 9. 战斗快速链路：combat API 注册且可 start/end

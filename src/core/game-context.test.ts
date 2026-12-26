@@ -104,44 +104,26 @@ describe('game-context', () => {
     expect(handler).toHaveBeenCalledWith({ mode: 'combat', action: 'exit' })
   })
 
-  it('moveTo emit location:leave 和 location:enter', async () => {
-    entitySystem.clear()
-    entitySystem.register('location', 'town', {
-      id: 'town', name: '城镇', parent: null, type: 'building', tags: [],
+  it('location 由 resolver 只读派生，travel 明确返回 null', () => {
+    const char: any = { id: 'p', current_location: 'a', travel: null }
+    entitySystem.register('character', 'p', char)
+    gameContext.setPlayer('p')
+    gameContext.registerLocationResolver((player) => {
+      if (!player) return undefined
+      if (player.travel) return null
+      return player.current_location === 'a'
+        ? { id: 'a', name: '甲', parent: null, type: 'room', tags: [] }
+        : null
     })
-    entitySystem.register('location', 'forest', {
-      id: 'forest', name: '森林', parent: null, type: 'field', tags: [],
-    })
-    gameContext.setLocation(entitySystem.get('location', 'town') as any)
-
-    const leaveHandler = vi.fn()
-    const enterHandler = vi.fn()
-    eventBus.on('location:leave', leaveHandler)
-    eventBus.on('location:enter', enterHandler)
-
-    await gameContext.moveTo('forest', 10)
-
-    expect(leaveHandler).toHaveBeenCalledBefore(enterHandler)
-    expect(leaveHandler).toHaveBeenCalledWith({ from: 'town' })
-    // 注释：2026-08-10 enter payload 增加 from（跟随系统按"同位置"判定的消费方）
-    expect(enterHandler).toHaveBeenCalledWith({ to: 'forest', from: 'town' })
-    expect(gameContext.getContext().location?.id).toBe('forest')
-    expect(gameContext.getContext().time.minute).toBe(10)
-  })
-
-  it('moveTo 使用默认 timeCost 5 分钟', async () => {
-    entitySystem.clear()
-    entitySystem.register('location', 'town', {
-      id: 'town', name: '城镇', parent: null, type: 'building', tags: [],
-    })
-    entitySystem.register('location', 'forest', {
-      id: 'forest', name: '森林', parent: null, type: 'field', tags: [],
-    })
-    gameContext.setLocation(entitySystem.get('location', 'town') as any)
-
-    await gameContext.moveTo('forest')
-
-    expect(gameContext.getContext().time.minute).toBe(5)
+    try {
+      expect(gameContext.getContext().location?.id).toBe('a')
+      char.current_location = null
+      char.travel = { id: 't1', origin: 'a', destination: 'b', route: ['e1'], startedAt: 0, arriveAt: 5 }
+      expect(gameContext.getContext().location).toBeNull()
+    } finally {
+      gameContext.clearLocationResolver()
+      gameContext.reset()
+    }
   })
 
   it('game:new_day payload 带 reason 字段', async () => {

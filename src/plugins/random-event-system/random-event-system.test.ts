@@ -89,7 +89,7 @@ describe('random-event-system 集成', () => {
     player.current_behavior = 'wait'
     player.current_location = 'town_square'
     // move 候选：[move_see_swordsman, move_washroom_sound]——random 0.75 选中父事件（移动链路触发）
-    await eventBus.emit('location:enter', { to: 'tavern', from: 'town_square' })
+    await eventBus.emit('map:arrived', { actorId: PLAYER, from: 'town_square', to: 'tavern', method: 'travel', reason: 'eta', occurredAt: 0 })
     const pending = await apiSystem.call('random-event', 'getPending')
     expect(pending).not.toBeNull()
     expect(pending.options.map((o: any) => o.eventId).sort()).toEqual(['move_washroom_enter', 'move_washroom_leave'])
@@ -139,18 +139,30 @@ describe('random-event-system 集成', () => {
     expect(randomEventEngine.isTodayTriggered('chat_gossip')).toBe(true)
   })
 
-  it('玩家移动链路：location:enter {from} → move 行为事件 + current_behavior 镜像', async () => {
+  it('玩家移动链路：map:arrived travel → move 行为事件 + current_behavior 镜像', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
     const player = entitySystem.get('character', PLAYER) as any
     player.current_location = 'town_square'
     player.current_behavior = 'wait'
-    await eventBus.emit('location:enter', { to: 'tavern', from: 'town_square' })
+    await eventBus.emit('map:arrived', { actorId: PLAYER, from: 'town_square', to: 'tavern', method: 'travel', reason: 'eta', occurredAt: 0 })
     expect(player.current_behavior).toBe('move')
     const logs = narrativeLog.getEntries().filter(e => e.type === 'event')
     expect(logs.some(l => l.text.includes('剑客'))).toBe(true)
   })
 
-  it('move 指令的 execution_end 不触发事件（只打开地图界面，移动由 location:enter 触发）', async () => {
+  it('NPC / teleport / cancel 到达不触发 move 行为事件', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const player = entitySystem.get('character', PLAYER) as any
+    player.current_behavior = 'wait'
+    narrativeLog.clear()
+    await eventBus.emit('map:arrived', { actorId: GUARD, from: 'town_square', to: 'tavern', method: 'travel', reason: 'eta', occurredAt: 0 })
+    await eventBus.emit('map:arrived', { actorId: PLAYER, from: 'town_square', to: 'tavern', method: 'teleport', reason: 'story', occurredAt: 0 })
+    await eventBus.emit('map:arrived', { actorId: PLAYER, from: 'town_square', to: 'tavern', method: 'cancel', reason: 'cancel', occurredAt: 0 })
+    expect(player.current_behavior).toBe('wait')
+    expect(narrativeLog.getEntries().filter(e => e.type === 'event')).toHaveLength(0)
+  })
+
+  it('move 指令的 execution_end 不触发事件（移动由 map:arrived travel 触发）', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
     const player = entitySystem.get('character', PLAYER) as any
     player.current_behavior = 'wait'
@@ -207,7 +219,7 @@ describe('random-event-system 集成', () => {
     player.current_behavior = 'wait'
     player.current_location = 'town_square'
     // move 候选：[move_see_swordsman, move_washroom_sound]——random 0.75 选中父事件
-    await eventBus.emit('location:enter', { to: 'tavern', from: 'town_square' })
+    await eventBus.emit('map:arrived', { actorId: PLAYER, from: 'town_square', to: 'tavern', method: 'travel', reason: 'eta', occurredAt: 0 })
     expect(await apiSystem.call('random-event', 'getPending')).not.toBeNull()
     await eventBus.emit('game:load', {})
     expect(await apiSystem.call('random-event', 'getPending')).toBeNull()

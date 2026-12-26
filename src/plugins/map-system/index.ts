@@ -20,7 +20,7 @@ import {
   loadMoveConfig,
   MAP_WORLD_DEFINITION,
 } from './load'
-import { projectLegacyLocations } from './projection'
+import { projectLegacyLocations, registerMapLocationResolver } from './projection'
 import { resetTravelRuntime, settleTravel } from './travel'
 import { validateMapPlaceReferences, validateMapPremises } from './validate'
 
@@ -73,6 +73,7 @@ export function onLoad(_ctx: PluginContext): void {
 
 // 注释：onEnable——注册 map API + move 指令
 export function onEnable(ctx: PluginContext): void {
+  registerMapLocationResolver()
   // 注释：前提注册在所有插件 onEnable 之后才完整，延迟到 plugins_loaded 校验地图条件前提
   if (!mapPluginsLoadedListener) {
     mapPluginsLoadedListener = true

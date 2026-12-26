@@ -61,7 +61,7 @@ export function onEnable(ctx: PluginContext): void {
     if (!playerId) return
     const commandId = payload?.commandId as string | undefined
     if (!commandId) return
-    // 注释：move 指令只打开地图界面（map 模式），不移动——移动事件由 location:enter 触发
+    // 注释：move 指令只打开地图界面（map 模式），不移动——移动事件由 map:arrived 触发
     if (commandId === 'move') return
     const player = entitySystem.get('character', playerId) as any
     if (!player) return
@@ -80,18 +80,19 @@ export function onEnable(ctx: PluginContext): void {
     clearPendingOptions()
   })
 
-  // 注释：3b. 玩家移动事件挂钩——地图移动不经 commandExecutor（moveTo 直达），
-  // location:enter {from} 是移动完成的信号（erArk 移动行为事件挂载键 move）
-  ctx.events.on('location:enter', async (payload: any) => {
+  // 注释：3b. 玩家旅行到达事件挂钩（erArk 移动行为事件挂载键 move）
+  ctx.events.on('map:arrived', async (payload: any) => {
     if (timeStopActive()) return
-    clearPendingOptions()
     const playerId = modLoader.getMod()?.playerCharacter
     if (!playerId) return
+    if (payload?.actorId !== playerId) return
+    if (payload?.method !== 'travel') return
+    clearPendingOptions()
     if (payload?.to === undefined || payload?.from === undefined) return
     const player = entitySystem.get('character', playerId) as any
     if (!player) return
     player.current_behavior = 'move'
-    eventBus.emit('character:changed', { id: playerId })
+    await eventBus.emit('character:changed', { id: playerId })
     const selected = gameContext.getContext().selectedCharacterId ?? null
     await triggerEventFor(playerId, 'move', selected)
   })

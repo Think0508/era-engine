@@ -150,12 +150,12 @@ describe('sleep-system 集成', () => {
     })
 
     it('IN_DORMITORY_OR_HOTEL = 地点 has_bedroom tag', () => {
-      // beforeAll 已把 location 设为 tavern（has_bedroom）
+      // beforeAll 已把玩家派生 location 设为 tavern（has_bedroom）
       expect(conditionEngine.evaluatePremises(['IN_DORMITORY_OR_HOTEL'], premiseCtx(null))).toBe(true)
-      const square = entitySystem.get('location', 'town_square') as any
-      gameContext.setLocation(square)
+      const player = getChar(PLAYER)
+      player.current_location = 'town_square'
       expect(conditionEngine.evaluatePremises(['IN_DORMITORY_OR_HOTEL'], premiseCtx(null))).toBe(false)
-      gameContext.setLocation(entitySystem.get('location', 'tavern') as any)
+      player.current_location = 'tavern'
     })
 
     it('TIME_STOP_OFF：时停中 false（h-time-stop 前提）', async () => {

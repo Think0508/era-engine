@@ -214,7 +214,8 @@ export function onEnable(ctx: PluginContext): void {
   ctx.events.on('game:time_advanced', async () => {
     await getKernel().processDue()
   }, 100)
-  ctx.events.on('location:enter', async () => {
+  ctx.events.on('map:arrived', async (payload: any) => {
+    if (payload?.method === 'cancel') return
     await getKernel().processDue()
   }, 100)
 

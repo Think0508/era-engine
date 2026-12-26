@@ -2,7 +2,6 @@ import type { PluginContext } from '../../core/types'
 import { apiSystem } from '../../core/api'
 import { entitySystem } from '../../core/entity-system'
 import { errorReporter } from '../../core/error-reporter'
-import { gameContext } from '../../core/game-context'
 import { registerResettable } from '../../core/runtime-registry'
 import type { EventFact } from '../event-fact-system/types'
 import type { KnowerState } from '../proposition-system/types'
@@ -14,6 +13,7 @@ interface ActivitySource {
 }
 
 const activitySources = new Map<string, ActivitySource>()
+let knowledgeDisplayTimer: ReturnType<typeof setTimeout> | null = null
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -32,8 +32,6 @@ function characterName(charId: string): string {
 }
 
 function characterLocation(charId: string): string | null {
-  const context = gameContext.getContext()
-  if (context.player?.id === charId && typeof context.location?.id === 'string') return context.location.id
   const character = entitySystem.get('character', charId) as { current_location?: unknown } | undefined
   return typeof character?.current_location === 'string' ? character.current_location : null
 }
@@ -179,11 +177,25 @@ function observeActivitiesAtLocation(entrantId: string, locationId: string): voi
   }
 }
 
+function scheduleKnowledgeDisplayPass(): void {
+  if (knowledgeDisplayTimer !== null) return
+  knowledgeDisplayTimer = setTimeout(() => {
+    knowledgeDisplayTimer = null
+    runKnowledgeDisplayPass()
+  }, 0)
+}
+
 export function onLoad(_ctx: PluginContext): void {
   registerResettable({
     id: 'plugin:situation-awareness',
     scopes: ['test'],
-    reset: () => activitySources.clear(),
+    reset: () => {
+      activitySources.clear()
+      if (knowledgeDisplayTimer !== null) {
+        clearTimeout(knowledgeDisplayTimer)
+        knowledgeDisplayTimer = null
+      }
+    },
   })
 }
 
@@ -210,20 +222,14 @@ export function onEnable(ctx: PluginContext): void {
     runKnowledgeDisplayPass: (): void => runKnowledgeDisplayPass(),
   })
 
-  ctx.events.on('location:enter', (payload: any) => {
-    const entrantId = gameContext.getContext().player?.id
-    if (typeof entrantId !== 'string' || typeof payload?.to !== 'string') return
-    observeActivitiesAtLocation(entrantId, payload.to)
-    runKnowledgeDisplayPass()
-  }, 200)
-
-  ctx.events.on('npc:arrived', (payload: any) => {
-    if (typeof payload?.character !== 'string' || typeof payload?.to !== 'string') return
-    observeActivitiesAtLocation(payload.character, payload.to)
-    runKnowledgeDisplayPass()
+  ctx.events.on('map:arrived', (payload: any) => {
+    if (typeof payload?.actorId !== 'string' || typeof payload?.to !== 'string') return
+    if (payload?.method === 'cancel') return
+    observeActivitiesAtLocation(payload.actorId, payload.to)
+    scheduleKnowledgeDisplayPass()
   }, 200)
 
   ctx.events.on('game:time_advanced', () => {
-    runKnowledgeDisplayPass()
+    scheduleKnowledgeDisplayPass()
   }, 200)
 }

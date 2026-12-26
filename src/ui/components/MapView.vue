@@ -15,17 +15,17 @@ async function loadLayout(): Promise<void> {
   layoutData.value = null
   try {
     const loc = gameStore.location
-    if (!loc) { error.value = '当前位置未知'; return }
-    const result = await apiSystem.call('map', 'getMapLayout', loc.id)
-    if (!result) { error.value = '该区域暂无视觉地图'; return }
-    layoutData.value = result.layout
+    if (!loc) { error.value = '当前地点未知'; return }
+    const result = await apiSystem.call('map', 'getLayoutForPlace', loc.id)
+    if (!result) { error.value = '该地点没有可视地图'; return }
+    layoutData.value = result
   } catch (e) {
     error.value = `地图加载失败: ${e}`
   }
 }
 
 onMounted(loadLayout)
-// 注释：移动后 gameStore.location 变化 → 重新拉取当前区域地图（原只在挂载时拉一次，显示旧区域）
+// 注释：移动后 gameStore.location 变化 → 重新获取当前地点布局（原来只在挂载时取一次）
 watch(() => gameStore.location?.id, () => { void loadLayout() })
 
 const visibleNodes = computed(() => {
@@ -36,10 +36,10 @@ const visibleNodes = computed(() => {
   })
 })
 
-const visibleEdges = computed(() => {
+const visibleLinks = computed(() => {
   if (!layoutData.value) return []
-  return layoutData.value.edges.filter((e: any) => {
-    const z = e.zoom ?? [1, 1]
+  return layoutData.value.links.filter((l: any) => {
+    const z = l.zoom ?? [1, 1]
     return currentZoom.value >= z[0] && currentZoom.value <= z[1]
   })
 })
@@ -53,9 +53,18 @@ function getNodeStyle(node: any) {
   }
 }
 
+function linkPath(link: any): string {
+  const points = link.points ?? []
+  return points.map((p: any, i: number) => (i === 0 ? 'M' : 'L') + ' ' + p.x * 100 + '% ' + p.y * 100 + '%').join(' ')
+}
+
 async function handleNodeClick(nodeId: string) {
   try {
-    await apiSystem.call('map', 'moveTo', nodeId)
+    const result = await apiSystem.call('map', 'movePlayer', { target: nodeId })
+    if (!result?.ok) {
+      narrativeLog.write('无法到达该地点', 'system', 'map-system')
+      return
+    }
     await gameContext.exitMode()
   } catch {
     narrativeLog.write('无法到达该地点', 'system', 'map-system')
@@ -69,27 +78,27 @@ function handleZoomOut() { currentZoom.value = Math.max(currentZoom.value - 1, 1
 <template>
   <div class="visual-map" v-if="layoutData">
     <img v-if="layoutData.background" :src="layoutData.background" class="map-bg" />
-    <svg class="map-svg" v-if="visibleEdges.length > 0">
+    <svg class="map-svg" v-if="visibleLinks.length > 0">
       <path
-        v-for="edge in visibleEdges"
-        :key="edge.from + '-' + edge.to"
-        :d="'M ' + edge.path.map((p:any,i:number) => (i===0?'M':'C')+' '+p.x*100+'% '+p.y*100+'%').join(' ')"
+        v-for="link in visibleLinks"
+        :key="link.edgeId"
+        :d="linkPath(link)"
         stroke="rgba(255,255,255,0.4)" stroke-width="2" fill="none"
       />
     </svg>
     <div
       v-for="node in visibleNodes"
-      :key="node.id"
+      :key="node.place"
       class="map-node"
       :style="getNodeStyle(node)"
-      @click="handleNodeClick(node.id)"
+      @click="handleNodeClick(node.place)"
     >
-      <div class="node-label">{{ node.id }}</div>
+      <div class="node-label">{{ node.name }}</div>
     </div>
     <div class="zoom-controls">
       <button @click="handleZoomIn">+</button>
       <span>{{ currentZoom }}</span>
-      <button @click="handleZoomOut">−</button>
+      <button @click="handleZoomOut">?</button>
     </div>
   </div>
   <div v-else-if="error" class="map-fallback">

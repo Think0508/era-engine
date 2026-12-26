@@ -419,6 +419,11 @@ describe('h-npc-ai 集成', () => {
 
     // 4. 尝试掌握主动权（2 人场景无他人修正；'掌握主动权' 类无处女惩罚：
     //    150 + 心情+20 = 170 ≥ 150 → 成功夺回）
+    // 派生 location 生效后，确保其他角色不在场（否则 calcJudge 计入同地点人群修正）
+    for (const id of ['innkeeper', 'guard', 'test_enemy', 'contract_demo']) {
+      const ch = entitySystem.get('character', id) as any
+      if (ch) ch.current_location = 'tavern'
+    }
     await commandExecutor.execute('try_pl_active_h', execCtx(GIRL))
     expect(girl.h_state?.npc_active_h).toBe(false)
     expect(conditionEngine.evaluatePremises(['T_NPC_NOT_ACTIVE_H'], { ...gameContext.getContext(), selectedCharacterId: GIRL })).toBe(true)

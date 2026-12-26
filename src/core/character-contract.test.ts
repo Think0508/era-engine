@@ -391,11 +391,11 @@ talents = { "剑骨" = 1 }
   })
 
   it('npc.toml 路人生成路径契约化（npc-ai-system handleNpcSpawns）', async () => {
-    // 镜像 boot-smoke：加载 mod + 全量插件（character-system onEnable 注册 location:enter 监听）
+    // 镜像 boot-smoke：加载 mod + 全量插件（character-system onEnable 注册 map:arrived 监听）
     await bootTestPlugins('test-mod')
 
-    // 触发 location:enter → character-system 生成路人
-    await eventBus.emit('location:enter', { from: '', to: 'town_square' })
+    // 触发 map:arrived → character-system 生成路人
+    await eventBus.emit('map:arrived', { actorId: 'player', from: 'tavern', to: 'town_square', method: 'travel', reason: 'eta', occurredAt: 0 })
     const npcs = entitySystem.getAll('character').filter((c: any) => c.id.startsWith('npc_town_square_'))
     expect(npcs.length).toBeGreaterThan(0)
     const npc = npcs[0] as any

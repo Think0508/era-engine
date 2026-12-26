@@ -60,11 +60,11 @@ describe('confinement-system', () => {
     })
 
     it('IN_PRISON 按 location.tags.prison 判定', () => {
-      const cell = entitySystem.get('location', 'prison_cell_1') as any
-      gameContext.setLocation(cell)
+      const playerId = gameContext.getContext().player!.id
+      const player = entitySystem.get('character', playerId) as any
+      player.current_location = 'prison_cell_1'
       expect(conditionEngine.evaluate('premise(IN_PRISON)', gameContext.getContext())).toBe(true)
-      const square = entitySystem.get('location', 'town_square') as any
-      gameContext.setLocation(square)
+      player.current_location = 'town_square'
       expect(conditionEngine.evaluate('premise(IN_PRISON)', gameContext.getContext())).toBe(false)
     })
 
@@ -209,7 +209,7 @@ describe('confinement-system', () => {
       expect(player.sp_flag.bagging_chara_id).toBe('victim')
 
       // 2. 移动玩家到牢房 + 投牢
-      gameContext.setLocation(entitySystem.get('location', 'prison_cell_1') as any)
+      player.current_location = 'prison_cell_1'
       await apiSystem.call('effect-system', 'execute', [{ type: 'confinement_put_into_prison', params: {} }], {
         sourceId: player.id,
         _targetIds: ['victim'],

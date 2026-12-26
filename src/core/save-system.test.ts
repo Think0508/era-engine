@@ -72,7 +72,7 @@ describe('save-system', () => {
 
   // 注释：读档后地点系统恢复（audit-a C2）——restoreFromSave 曾清掉 location 池且不恢复
   // 当前地点 → 读档后移动静默无操作 / moveTo 抛"当前地点未设置"
-  it('restoreFromSave 恢复 location 实体与当前地点，读档后 moveTo 不抛错', async () => {
+  it('restoreFromSave 恢复 location 实体与当前地点', async () => {
     const data = makeSaveData({
       characters: [{
         id: 'player', name: '玩家', base: { hp: 100 },
@@ -83,8 +83,6 @@ describe('save-system', () => {
     expect(entitySystem.get('location', 'tavern')).not.toBeNull()
     expect(entitySystem.get('location', 'town_square')).not.toBeNull()
     expect(gameContext.getContext().location?.id).toBe('tavern')
-    await expect(gameContext.moveTo('town_square')).resolves.toBeUndefined()
-    expect(gameContext.getContext().location?.id).toBe('town_square')
   })
 
   it('restoreFromSave：玩家无 current_location → 用 mod starting_location 兜底', async () => {

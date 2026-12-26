@@ -24,7 +24,7 @@ describe('follow-system 跟随系统', () => {
   let offlineEvents: any[] = []
 
   beforeAll(async () => {
-    await bootTestPlugins('test-mod', { bindings: {}, beforePlugins: () => { entitySystem.register('location', 'forest', { id: 'forest', name: '森林', parent: 'town_square', type: 'field', tags: [] }) } })
+    await bootTestPlugins('test-mod')
 
     // 注释：5. 事件捕获（真实 eventBus）
     eventBus.on('follow:started', (p: any) => { startedEvents.push(p) })
@@ -44,12 +44,20 @@ describe('follow-system 跟随系统', () => {
       c.sp_flag = { ...(c.sp_flag ?? {}) }
       c.sp_flag.is_follow = 0
       c.sp_flag.offline = false
+      c.sp_flag.unconscious_h = 0
       c.current_location = 'town_square'
+      c.travel = null
       c.dead = undefined
       if (!c.base) c.base = {}
       c.base.体力 = 80
     }
-    gameContext.setLocation(entitySystem.get('location', 'town_square') as any)
+    const player = entitySystem.get('character', 'player') as any
+    if (player) {
+      player.sp_flag = {}
+      player.current_location = 'town_square'
+      player.travel = null
+      player.dead = undefined
+    }
   })
 
   it('插件加载成功（无禁用）', () => {
@@ -96,27 +104,28 @@ describe('follow-system 跟随系统', () => {
     const guard = entitySystem.get('character', GUARD) as any
     guard.current_location = 'town_square'
 
-    await gameContext.moveTo('forest', 5)
+    const moved = await apiSystem.call('map', 'movePlayer', { target: 'tavern' })
+    expect(moved.ok).toBe(true)
 
     const girl = entitySystem.get('character', TEST_GIRL) as any
-    expect(girl.current_location).toBe('forest')
+    expect(girl.current_location).toBe('tavern')
     expect(guard.current_location).toBe('town_square')
-    expect(gameContext.getContext().location?.id).toBe('forest')
+    expect(gameContext.getContext().location?.id).toBe('tavern')
   })
 
   it('瞬移同步：只移动与玩家同位置的跟随者；时停冻结者不移动', async () => {
     await apiSystem.call('follow', 'invite', TEST_GIRL)
     const girl = entitySystem.get('character', TEST_GIRL) as any
-    girl.current_location = 'tavern' // 注释：异地跟随者不追（erArk 忠实行为）
-    await gameContext.moveTo('forest', 5)
-    expect(girl.current_location).toBe('tavern')
+    girl.current_location = 'prison_cell_1' // 注释：异地跟随者不追踪（erArk 真实语义）
+    await apiSystem.call('map', 'movePlayer', { target: 'tavern' })
+    expect(girl.current_location).toBe('prison_cell_1')
 
     // 注释：时停冻结跟随者不瞬移
-    girl.current_location = 'forest'
+    girl.current_location = 'tavern'
     girl.sp_flag.is_follow = 1
     girl.sp_flag.unconscious_h = 3
-    await gameContext.moveTo('town_square', 5)
-    expect(girl.current_location).toBe('forest')
+    await apiSystem.call('map', 'movePlayer', { target: 'town_square' })
+    expect(girl.current_location).toBe('tavern')
     girl.sp_flag.unconscious_h = 0
   })
 
@@ -125,8 +134,8 @@ describe('follow-system 跟随系统', () => {
     const player = entitySystem.get('character', 'player') as any
     player.sp_flag = { is_follow: 1 }
     player.current_location = 'town_square'
-    await gameContext.moveTo('forest', 5)
-    expect(player.current_location).toBe('town_square')
+    await apiSystem.call('map', 'movePlayer', { target: 'tavern' })
+    expect(player.current_location).toBe('tavern')
     player.sp_flag = {}
   })
 
@@ -139,7 +148,7 @@ describe('follow-system 跟随系统', () => {
 
     // 注释：瞬移跳过
     girl.current_location = 'town_square'
-    await gameContext.moveTo('forest', 5)
+    await apiSystem.call('map', 'movePlayer', { target: 'tavern' })
     expect(girl.current_location).toBe('town_square')
 
     // 注释：疲劳解除跳过（死亡角色不触发"太累了"）
@@ -328,12 +337,26 @@ describe('follow-system 跟随系统', () => {
     expect(narrativeLog.getEntries().some(e => String(e.text).includes('你是何人'))).toBe(false)
   })
 
-  it('location:enter payload 带 from（跟随系统消费方依赖）', async () => {
+  it('map:arrived payload 带 from，取消到达不触发跟随', async () => {
     let captured: any = null
-    eventBus.on('location:enter', (p: any) => { captured = p })
-    await gameContext.moveTo('forest', 5)
-    expect(captured.to).toBe('forest')
+    const handler = (p: any) => { if (p?.actorId === 'player') captured = p }
+    eventBus.on('map:arrived', handler)
+    await apiSystem.call('map', 'movePlayer', { target: 'tavern' })
+    expect(captured.to).toBe('tavern')
     expect(captured.from).toBe('town_square')
+    expect(captured.method).toBe('travel')
+    expect(typeof captured.occurredAt).toBe('number')
+    eventBus.off('map:arrived', handler)
+
+    await apiSystem.call('follow', 'invite', TEST_GIRL)
+    const girl = entitySystem.get('character', TEST_GIRL) as any
+    girl.current_location = 'town_square'
+    const time = gameContext.getContext().time
+    const now = (((time.year * 12 + (time.month - 1)) * 30 + (time.day - 1)) * 24 + time.hour) * 60 + time.minute
+    await apiSystem.call('map', 'teleport', { actorId: 'player', target: 'town_square', atMinutes: now, reason: 'test_reset' })
+    await apiSystem.call('map', 'startTravel', { actorId: 'player', target: 'tavern', atMinutes: now, reason: 'test' })
+    await apiSystem.call('map', 'cancelTravel', { actorId: 'player', atMinutes: now + 1, reason: 'test_cancel' })
+    expect(girl.current_location).toBe('town_square')
   })
 
   it('条件字段注册：character.{id}.following / follow_mode', () => {
@@ -376,7 +399,7 @@ describe('follow-system 跟随系统', () => {
 
     // 注释：时停中玩家移动 → 冻结跟随者不瞬移
     girl.current_location = 'town_square'
-    await gameContext.moveTo('forest', 5)
+    await apiSystem.call('map', 'movePlayer', { target: 'tavern' })
     expect(girl.current_location).toBe('town_square')
 
     // 注释：时停中跨小时 → 不疲劳解除、不强制移动
@@ -395,9 +418,9 @@ describe('follow-system 跟随系统', () => {
     expect(girl.current_location).toBe('tavern')
 
     // 注释：玩家回到跟随者身边 → 再次移动 → 跟随恢复
-    gameContext.setLocation(entitySystem.get('location', 'forest') as any)
-    girl.current_location = 'forest'
-    await gameContext.moveTo('town_square', 5)
+
+    girl.current_location = 'tavern'
+    await apiSystem.call('map', 'movePlayer', { target: 'town_square' })
     expect(girl.current_location).toBe('town_square')
   })
 
@@ -441,11 +464,11 @@ describe('follow-system 跟随系统', () => {
     expect(data.follow_mode).toBe(1)
 
     // 注释：恢复后（读档路径 = 新实体对象）→ 跟随仍工作
-    const restored: any = { ...data }
+    const restored: any = { ...data, id: 'restored_girl' }
     entitySystem.register('character', 'restored_girl', restored)
     restored.current_location = 'town_square'
-    await gameContext.moveTo('forest', 5)
-    expect(restored.current_location).toBe('forest')
+    await apiSystem.call('map', 'movePlayer', { target: 'tavern' })
+    expect(restored.current_location).toBe('tavern')
   })
 
   it('跟随者照常被实时结算（玩家行动后疲劳/饥饿增长，无特殊豁免）', async () => {

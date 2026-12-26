@@ -57,7 +57,7 @@ export function onLoad(_ctx: PluginContext): void {
   })
 }
 
-// 注释：onEnable——注册 dialogue API + talk 指令 + 监听 location:enter
+// 注释：onEnable——注册 dialogue API + talk 指令 + 监听 map:arrived
 export function onEnable(ctx: PluginContext): void {
   // 注释：口上/对话数据全量校验延迟到 game:plugins_loaded（premise / condition field /
   // effect type 由各插件 onEnable 注册完毕）——否则会把合法前提误报为未注册。
@@ -123,19 +123,22 @@ export function onEnable(ctx: PluginContext): void {
   }
   ctx.commands.register(talkCmd)
 
-  // 注释：监听 location:enter → 发出 enter/greet 叙事事件
+  // 注释：监听 map:arrived → 发出 enter/greet 叙事事件
   // 2026-08-15 复查 I-2：时停中瞬移（含自动时停移动循环）跳过 enter/greet 口上——
   // ① 自动移动的"完全静默"承诺（enter 场景 charId=null 不受 T5 无意识屏蔽，会泄漏文本）
   // ② 时停中世界冻结，进入地点的场景描述与冻结角色的 greet 均无意义。
   // 同事件上 random-event/npc-ai 已守卫，此处对齐（可选集成：插件缺失 → 正常触发）。
-  ctx.events.on('location:enter', async (payload: any) => {
+  ctx.events.on('map:arrived', async (payload: any) => {
+    const playerId = gameContext.getContext().player?.id
+    if (payload?.actorId !== playerId) return
+    if (payload?.method !== 'travel') return
     let tsActive = false
     try { tsActive = !!apiSystem.callSync('h-time-stop', 'isActive') } catch { /* 插件缺失 */ }
     if (tsActive) return
     const locationId = payload?.to
     if (!locationId) return
-    // 注释：场景通用口上（event="location:enter"）
-    await apiSystem.call('narrative', 'emit', 'location:enter', { params: { locationId } })
+    // 注释：场景通用口上（event="map:arrived"）
+    await apiSystem.call('narrative', 'emit', 'map:arrived', { params: { locationId } })
     // 注释：遍历在场角色 → 对每个发 character:greet
     // 保留旧 talk 管线策略：无意识（时停/睡眠/催眠）与 character_text_version=0 的角色不打招呼
     for (const char of entitySystem.getAll('character')) {

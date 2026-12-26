@@ -15,9 +15,6 @@ export interface GameEventMap {
   'item:removed': { character: string; itemId: string; count: number }
   'item:used': { character: string; itemId: string; targetId?: string }
 
-  // ── location ──
-  'location:enter': { to: string; from: string }
-  'location:leave': { from: string }
 
   // ── map ──
   'map:departed': {

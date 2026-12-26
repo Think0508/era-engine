@@ -40,6 +40,8 @@ describe('favorite（喜欢的体位/部位）', () => {
     await modLoader.loadMod('test-mod')
     gameContext.setPlayer('player')
     setTestLocation()
+    // 注释：保持玩家不在城镇广场，避免计入同地点人群修正（本测试只验证喜好加成）
+    ;(entitySystem.get('character', 'player') as any).current_location = 'tavern'
 
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)

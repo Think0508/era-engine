@@ -262,7 +262,7 @@ describe('interaction-model 可调用 API（真实 boot 集成）', () => {
 
   it('execute 需要等待时落为既定 actionId 的 pending，之后相遇完成', async () => {
     const attempt = await attemptExposure([GIRL], 50)
-    await apiSystem.call('map', 'moveTo', 'tavern')
+    await apiSystem.call('map', 'movePlayer', { target: 'tavern' })
     expect(actionFacts()).toEqual([])
 
     const waiting = await executeApi({
@@ -285,7 +285,7 @@ describe('interaction-model 可调用 API（真实 boot 集成）', () => {
     expect(pending[0].actionId).toBe('confront')
     expect(actionFacts()).toEqual([])
 
-    await apiSystem.call('map', 'moveTo', 'town_square')
+    await apiSystem.call('map', 'movePlayer', { target: 'town_square' })
     const facts = actionFacts()
     expect(facts).toHaveLength(1)
     expect(facts[0].actors).toEqual([
@@ -448,4 +448,27 @@ describe('interaction-model 可调用 API（真实 boot 集成）', () => {
     expect(attempt.perceivedBy.sort()).toEqual([GIRL, INN].sort())
     expect(listPending({ sourceEventId: attempt.event.id })).toHaveLength(2)
   })
+  it('旅行中 current_location=null 的玩家不会成为同地点观察者', async () => {
+    pinChar(GIRL, 'town_square', GIRL_TRAITS)
+    const player = entitySystem.get('character', PLAYER) as any
+    player.current_location = null
+    player.travel = {
+      id: 'travel:test', origin: 'town_square', destination: 'tavern',
+      route: ['town_square_tavern:forward'], startedAt: 0, arriveAt: 10,
+    }
+    try {
+      const attempt = await apiSystem.call('interaction', 'attempt', {
+        actorId: GIRL,
+        kind: 'exposure',
+        summary: '她在城镇广场做出了引人注意的举动。',
+        difficulty: 50,
+        reactionDelayMinutes: 30,
+        facets: ['exposure'],
+      }) as InteractionAttemptResult
+      expect(attempt.event.actors.some((a: any) => a.characterId === PLAYER)).toBe(false)
+    } finally {
+      player.travel = null
+    }
+  })
+
 })

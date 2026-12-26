@@ -39,7 +39,10 @@ describe('abstract travel', () => {
     const at = nowMinutes()
     const seen: { type: string; event?: any; location: string | null; travel: any }[] = []
     listen('character:changed', (p) => {
-      if (p.id === PLAYER) seen.push({ type: 'changed', location: player().current_location, travel: player().travel })
+      // 注释：到达后随机事件消费者会镜像 current_behavior 再发 character:changed（同已提交状态）
+      if (p.id === PLAYER && seen[seen.length - 1]?.type !== 'changed') {
+        seen.push({ type: 'changed', location: player().current_location, travel: player().travel })
+      }
     })
     listen('map:departed', (p) => {
       if (p.actorId === PLAYER) seen.push({ type: 'departed', event: p, location: player().current_location, travel: player().travel })
@@ -220,7 +223,9 @@ describe('abstract travel', () => {
       await apiSystem.call('map', 'teleport', { actorId: PLAYER, target: 'a', atMinutes: at, reason: 'test_setup' })
       const seen: { type: string; payload?: any; location: string | null; travel: any }[] = []
       listen('character:changed', (p) => {
-        if (p.id === PLAYER) seen.push({ type: 'changed', location: player().current_location, travel: player().travel })
+        if (p.id === PLAYER && seen[seen.length - 1]?.type !== 'changed') {
+          seen.push({ type: 'changed', location: player().current_location, travel: player().travel })
+        }
       })
       listen('map:departed', (p) => {
         if (p.actorId === PLAYER) seen.push({ type: 'departed', payload: p, location: player().current_location, travel: player().travel })

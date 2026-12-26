@@ -60,6 +60,22 @@ export type {
   TravelState,
 } from './travel-types'
 
+export interface PlayerMoveRequest {
+  target: string
+  reason?: string
+}
+
+export type PlayerMoveResult =
+  | { ok: true; method: 'travel'; travel: TravelState; timeCost: number; arrived: true }
+  | { ok: true; method: 'teleport'; travel: null; timeCost: 0; arrived: true }
+  | {
+      ok: false
+      reason:
+        | 'no_player' | 'busy' | 'offline' | 'already_traveling'
+        | 'invalid_target' | 'already_there' | 'not_adjacent'
+        | 'no_route' | 'move_failed'
+    }
+
 /** `map` API 类型；只读/无事件方法同步，旅行与传送写入方法异步。 */
 export interface MapApi {
   planRoute(query: RouteQuery): RoutePlan
@@ -80,4 +96,5 @@ export interface MapApi {
   getPresence(actorId: string): MapPresence
   placeActor(request: PlaceActorRequest): PlaceActorResult
   leaveWorld(request: LeaveWorldRequest): LeaveWorldResult
+  movePlayer(request: PlayerMoveRequest): Promise<PlayerMoveResult>
 }

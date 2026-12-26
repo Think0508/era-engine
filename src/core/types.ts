@@ -49,6 +49,17 @@ export interface CharacterEntity {
   action_info?: Record<string, any>
   h_state?: Record<string, any>
   body_shape?: Record<string, any>
+  /** 当前位置 place id；抽象旅行中为 null。归 map-system 所有，其他插件只经 map API 写入。 */
+  current_location?: string | null
+  /** 进行中的抽象旅行；形状与 map-system 公共 TravelState 一致（core 不反向依赖插件类型）。 */
+  travel?: {
+    id: string
+    origin: string
+    destination: string
+    route: string[]
+    startedAt: number
+    arriveAt: number
+  } | null
   [key: string]: any
 }
 

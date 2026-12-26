@@ -1,0 +1,332 @@
+// 抽象旅行状态机与唯一位置写入点（owner: map-system）。
+// 所有位置提交先写一致状态，再经有序 outbox 依次派发 character:changed 与 map:*。
+// 事件 handler 内重入调用只提交状态并入队，由最外层 drain 顺序派发。
+import type { CharacterEntity } from '../../core/types'
+import { entitySystem } from '../../core/entity-system'
+import { eventBus } from '../../core/event-bus'
+import { errorReporter } from '../../core/error-reporter'
+import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
+import { getMapWorld } from './load'
+import { createNavigationRuntime, planRoute } from './navigation'
+import type {
+  CancelTravelRequest,
+  CancelTravelResult,
+  LeaveWorldRequest,
+  LeaveWorldResult,
+  MapMoveEvent,
+  MapPresence,
+  PlaceActorRequest,
+  PlaceActorResult,
+  StartTravelResult,
+  TeleportRequest,
+  TeleportResult,
+  TravelRequest,
+  TravelState,
+} from './travel-types'
+
+interface OutboxItem {
+  event: 'character:changed' | 'map:departed' | 'map:arrived'
+  payload: any
+}
+
+let outbox: OutboxItem[] = []
+let draining = false
+const activeSettles = new Set<string>()
+const nextTravelOrdinal = new Map<string, number>()
+
+function compareIds(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
+function cloneTravel(travel: TravelState): TravelState {
+  return { ...travel, route: [...travel.route] }
+}
+
+function allocateTravelId(actorId: string, atMinutes: number): string {
+  const ordinal = (nextTravelOrdinal.get(actorId) ?? 0) + 1
+  nextTravelOrdinal.set(actorId, ordinal)
+  return `travel:${actorId}:${atMinutes}:${ordinal}`
+}
+
+function enqueueOutbox(event: OutboxItem['event'], payload: any): void {
+  outbox.push({ event, payload })
+}
+
+async function dispatchOutbox(): Promise<void> {
+  if (draining) return
+  draining = true
+  try {
+    while (outbox.length > 0) {
+      const item = outbox.shift()!
+      await eventBus.emit(item.event, item.payload)
+    }
+  } finally {
+    draining = false
+  }
+}
+
+function enqueueStateThenMapEvent(
+  actorId: string,
+  event: 'map:departed' | 'map:arrived',
+  payload: MapMoveEvent,
+): void {
+  enqueueOutbox('character:changed', { id: actorId })
+  enqueueOutbox(event, payload)
+}
+
+/** 位置写入白名单最低层：只允许本文件内部提交函数调用。 */
+function commitPresence(char: CharacterEntity, location: string | null, travel: TravelState | null): void {
+  char.current_location = location
+  char.travel = travel
+}
+
+/** 提交出发态并排序入队事件；派发由最外层调用方统一 drain。 */
+function commitTravel(char: CharacterEntity, travel: TravelState, payload: MapMoveEvent): void {
+  commitPresence(char, null, travel)
+  enqueueStateThenMapEvent(char.id, 'map:departed', payload)
+}
+
+/** 提交到达态并排序入队事件；派发由最外层调用方统一 drain。 */
+function commitArrival(char: CharacterEntity, destination: string, payload: MapMoveEvent): void {
+  commitPresence(char, destination, null)
+  enqueueStateThenMapEvent(char.id, 'map:arrived', payload)
+}
+
+function commitTeleport(char: CharacterEntity, target: string, payload: MapMoveEvent): void {
+  commitPresence(char, target, null)
+  enqueueStateThenMapEvent(char.id, 'map:arrived', payload)
+}
+
+function commitCancel(char: CharacterEntity, origin: string, payload: MapMoveEvent): void {
+  commitPresence(char, origin, null)
+  enqueueStateThenMapEvent(char.id, 'map:arrived', payload)
+}
+
+function isValidTime(atMinutes: number): boolean {
+  return Number.isInteger(atMinutes) && atMinutes >= 0
+}
+
+function isValidReason(reason: string): boolean {
+  return typeof reason === 'string' && reason.trim() !== ''
+}
+
+export function resetTravelRuntime(): void {
+  outbox = []
+  draining = false
+  activeSettles.clear()
+  nextTravelOrdinal.clear()
+}
+
+/** save recovery 专用的内部提交入口：只写位置两字段，不触碰 outbox / 事件。 */
+export function restorePresenceState(
+  char: CharacterEntity,
+  state: { location: string | null; travel: TravelState | null },
+): void {
+  commitPresence(char, state.location, state.travel ? cloneTravel(state.travel) : null)
+}
+
+export async function startTravel(request: TravelRequest): Promise<StartTravelResult> {
+  const { actorId, target, atMinutes, reason } = request
+  const char = entitySystem.get<CharacterEntity>('character', actorId)
+  if (!char) return { ok: false, reason: 'actor_not_found' }
+  if (char.sp_flag?.offline === true) return { ok: false, reason: 'offline' }
+  if (char.travel) return { ok: false, reason: 'already_traveling' }
+  if (!isValidTime(atMinutes)) return { ok: false, reason: 'invalid_time' }
+  if (!isValidReason(reason)) return { ok: false, reason: 'missing_reason' }
+  const world = getMapWorld()
+  if (!world) return { ok: false, reason: 'map_not_loaded' }
+  const origin = char.current_location
+  if (typeof origin !== 'string' || origin.length === 0) {
+    return { ok: false, reason: 'not_present' }
+  }
+  if (!world.catalog.getPlace(origin)) {
+    return { ok: false, reason: 'invalid_origin' }
+  }
+  if (!world.catalog.resolvePlace(target)) return { ok: false, reason: 'invalid_target' }
+
+  const plan = planRoute(
+    world,
+    { actorId, from: origin, target, atMinutes },
+    createNavigationRuntime(),
+  )
+  if (!plan.ok) return { ok: false, reason: plan.reason, plan }
+  if (plan.destination === origin) return { ok: true, travel: null, arrived: true }
+
+  const route = plan.legs.map(leg => leg.edgeId)
+  const travel: TravelState = {
+    id: allocateTravelId(actorId, atMinutes),
+    origin,
+    destination: plan.destination,
+    route,
+    startedAt: atMinutes,
+    arriveAt: atMinutes + plan.totalMinutes,
+  }
+  const snapshot = cloneTravel(travel)
+  const payload: MapMoveEvent = {
+    actorId,
+    from: origin,
+    to: travel.destination,
+    method: 'travel',
+    reason,
+    route: [...route],
+    occurredAt: atMinutes,
+  }
+  commitTravel(char, travel, payload)
+  await dispatchOutbox()
+
+  const settleAt = Math.max(atMinutes, gameTimeToTotalMinutes(gameContext.getContext().time))
+  const arrived = travel.arriveAt <= settleAt
+  if (arrived) await settleTravel(settleAt)
+  return { ok: true, travel: snapshot, arrived }
+}
+
+export async function teleport(request: TeleportRequest): Promise<TeleportResult> {
+  const { actorId, target, atMinutes, reason } = request
+  const char = entitySystem.get<CharacterEntity>('character', actorId)
+  if (!char) return { ok: false, reason: 'actor_not_found' }
+  if (char.sp_flag?.offline === true) return { ok: false, reason: 'offline' }
+  if (!isValidTime(atMinutes)) return { ok: false, reason: 'invalid_time' }
+  if (!isValidReason(reason)) return { ok: false, reason: 'missing_reason' }
+  const world = getMapWorld()
+  if (!world) return { ok: false, reason: 'map_not_loaded' }
+  if (!world.catalog.getPlace(target)) return { ok: false, reason: 'invalid_target' }
+
+  const traveling = char.travel ?? null
+  const from: string | null = traveling
+    ? traveling.origin
+    : (typeof char.current_location === 'string' ? char.current_location : null)
+  if (!traveling && char.current_location === target) {
+    return { ok: true, from, to: target, changed: false }
+  }
+
+  const payload: MapMoveEvent = {
+    actorId,
+    from,
+    to: target,
+    method: 'teleport',
+    reason,
+    occurredAt: atMinutes,
+  }
+  commitTeleport(char, target, payload)
+  await dispatchOutbox()
+  return { ok: true, from, to: target, changed: true }
+}
+
+export async function cancelTravel(request: CancelTravelRequest): Promise<CancelTravelResult> {
+  const { actorId, atMinutes, reason } = request
+  const char = entitySystem.get<CharacterEntity>('character', actorId)
+  if (!char) return { ok: false, reason: 'actor_not_found' }
+  if (!isValidTime(atMinutes)) return { ok: false, reason: 'invalid_time' }
+  if (!isValidReason(reason)) return { ok: false, reason: 'missing_reason' }
+  const travel = char.travel ?? null
+  if (!travel) return { ok: false, reason: 'not_traveling' }
+  const world = getMapWorld()
+  if (!world || !world.catalog.getPlace(travel.origin)) {
+    return { ok: false, reason: 'invalid_origin' }
+  }
+
+  const origin = travel.origin
+  const payload: MapMoveEvent = {
+    actorId,
+    from: origin,
+    to: origin,
+    method: 'cancel',
+    reason,
+    occurredAt: atMinutes,
+  }
+  commitCancel(char, origin, payload)
+  await dispatchOutbox()
+  return { ok: true, from: origin, to: origin }
+}
+
+export async function settleTravel(atMinutes?: number): Promise<void> {
+  const at = atMinutes ?? gameTimeToTotalMinutes(gameContext.getContext().time)
+  if (!Number.isInteger(at) || at < 0) {
+    throw new RangeError(`settleTravel: atMinutes 必须是非负整数，收到 ${String(atMinutes)}`)
+  }
+  const due = entitySystem.getAll<CharacterEntity>('character')
+    .filter((c) => c?.travel && typeof c.travel.arriveAt === 'number' && c.travel.arriveAt <= at)
+    .sort((a, b) => (a.travel!.arriveAt - b.travel!.arriveAt) || compareIds(a.id, b.id))
+  if (due.length === 0) return
+
+  let changed = false
+  for (const char of due) {
+    if (activeSettles.has(char.id)) continue
+    activeSettles.add(char.id)
+    try {
+      const snap = char.travel as TravelState
+      if (!getMapWorld()?.catalog.getPlace(snap.destination)) {
+        errorReporter.report({
+          source: 'map-system',
+          severity: 'error',
+          message: `角色 '${char.id}' 的旅行终点 '${snap.destination}' 在当前地图中不存在，已返回起点`,
+          suggestion: '检查 map_world 是否移除了该地点；重新读档会执行同样的安全恢复',
+        })
+        const payload: MapMoveEvent = {
+          actorId: char.id,
+          from: snap.origin,
+          to: snap.origin,
+          method: 'cancel',
+          reason: 'destination_missing',
+          occurredAt: at,
+        }
+        commitCancel(char, snap.origin, payload)
+      } else {
+        const payload: MapMoveEvent = {
+          actorId: char.id,
+          from: snap.origin,
+          to: snap.destination,
+          method: 'travel',
+          reason: 'eta',
+          route: [...snap.route],
+          occurredAt: snap.arriveAt,
+        }
+        commitArrival(char, snap.destination, payload)
+      }
+      changed = true
+    } finally {
+      activeSettles.delete(char.id)
+    }
+  }
+  if (changed) await dispatchOutbox()
+}
+
+export function placeActor(request: PlaceActorRequest): PlaceActorResult {
+  const { actorId, target } = request
+  const char = entitySystem.get<CharacterEntity>('character', actorId)
+  if (!char) return { ok: false, reason: 'actor_not_found' }
+  if (char.sp_flag?.offline === true) return { ok: false, reason: 'offline' }
+  const world = getMapWorld()
+  if (!world) return { ok: false, reason: 'map_not_loaded' }
+  if (!world.catalog.getPlace(target)) return { ok: false, reason: 'invalid_target' }
+  if (char.travel) return { ok: false, reason: 'already_traveling' }
+  if (char.current_location === target) return { ok: false, reason: 'already_present' }
+  commitPresence(char, target, null)
+  return { ok: true, placed: target }
+}
+
+export function leaveWorld(request: LeaveWorldRequest): LeaveWorldResult {
+  const { actorId } = request
+  const char = entitySystem.get<CharacterEntity>('character', actorId)
+  if (!char) return { ok: false, reason: 'actor_not_found' }
+  const hadPlace = Boolean(char.current_location || char.travel)
+  commitPresence(char, null, null)
+  return { ok: true, hadPlace }
+}
+
+export function getTravel(actorId: string): TravelState | null {
+  const char = entitySystem.get<CharacterEntity>('character', actorId)
+  const travel = char?.travel
+  return travel ? cloneTravel(travel) : null
+}
+
+export function getPresence(actorId: string): MapPresence {
+  const char = entitySystem.get<CharacterEntity>('character', actorId)
+  if (!char) return { status: 'unplaced', location: null, travel: null }
+  if (char.sp_flag?.offline === true) return { status: 'offline', location: null, travel: null }
+  if (char.travel) return { status: 'traveling', location: null, travel: cloneTravel(char.travel) }
+  if (typeof char.current_location === 'string' && char.current_location.length > 0) {
+    return { status: 'present', location: char.current_location, travel: null }
+  }
+  return { status: 'unplaced', location: null, travel: null }
+}

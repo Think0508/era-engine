@@ -19,6 +19,18 @@ export interface GameEventMap {
   'location:enter': { to: string; from: string }
   'location:leave': { from: string }
 
+  // ── map ──
+  'map:departed': {
+    actorId: string; from: string | null; to: string
+    method: 'travel' | 'teleport' | 'cancel'; reason: string
+    route?: string[]; occurredAt: number
+  }
+  'map:arrived': {
+    actorId: string; from: string | null; to: string
+    method: 'travel' | 'teleport' | 'cancel'; reason: string
+    route?: string[]; occurredAt: number
+  }
+
   // ── dialogue ──
   'dialogue:start': { ref: any; conversationId: string }
   'dialogue:line': { speaker: string | null; text: string; style?: any }

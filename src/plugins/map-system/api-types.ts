@@ -1,8 +1,23 @@
 // map API 的跨插件类型契约（owner: map-system）。
-// 消费方通过 `import type` 引入，用 apiSystem.bindSync<MapApi>('map') 获得类型；
-// MapApi 全部方法同步，不提供异步 bind；运行时仍走字符串 API，不构成插件间代码依赖。
+// 消费方通过 `import type` 引入：只读查询用 apiSystem.bindSync<MapApi>('map')；
+// 会派发事件的旅行/传送方法为异步，运行时走字符串 API，不构成插件间代码依赖。
 import type { EdgeDef, MapNodeDef, PlaceDef, RegionDef } from './model'
 import type { RouteQuery, RoutePlan } from './navigation'
+import type {
+  CancelTravelRequest,
+  CancelTravelResult,
+  LeaveWorldRequest,
+  LeaveWorldResult,
+  MapLayoutView,
+  MapPresence,
+  PlaceActorRequest,
+  PlaceActorResult,
+  StartTravelResult,
+  TeleportRequest,
+  TeleportResult,
+  TravelRequest,
+  TravelState,
+} from './travel-types'
 
 export type { MapCatalog } from './catalog'
 export type { NavigationGraph } from './graph'
@@ -24,8 +39,28 @@ export type {
   RoutePlan,
   RouteQuery,
 } from './navigation'
+export type {
+  CancelTravelRequest,
+  CancelTravelResult,
+  LeaveWorldRequest,
+  LeaveWorldResult,
+  MapLayoutView,
+  MapLayoutViewLink,
+  MapLayoutViewNode,
+  MapMoveEvent,
+  MapPresence,
+  MovementMethod,
+  PlaceActorRequest,
+  PlaceActorResult,
+  StartTravelResult,
+  TeleportRequest,
+  TeleportResult,
+  TravelFailureReason,
+  TravelRequest,
+  TravelState,
+} from './travel-types'
 
-/** `apiSystem.bindSync<MapApi>('map')` 的类型；全部方法返回同步结果。 */
+/** `map` API 类型；只读/无事件方法同步，旅行与传送写入方法异步。 */
 export interface MapApi {
   planRoute(query: RouteQuery): RoutePlan
   getPlace(id: string): PlaceDef | null
@@ -35,4 +70,14 @@ export interface MapApi {
   getNodeAncestors(id: string): MapNodeDef[]
   resolvePlace(targetId: string): PlaceDef | null
   listEdgesFrom(placeId: string): readonly EdgeDef[]
+  listPlaces(filter?: { tag?: string }): readonly PlaceDef[]
+  getLayoutForPlace(placeId: string): MapLayoutView | null
+  startTravel(request: TravelRequest): Promise<StartTravelResult>
+  teleport(request: TeleportRequest): Promise<TeleportResult>
+  cancelTravel(request: CancelTravelRequest): Promise<CancelTravelResult>
+  settleTravel(atMinutes?: number): Promise<void>
+  getTravel(actorId: string): TravelState | null
+  getPresence(actorId: string): MapPresence
+  placeActor(request: PlaceActorRequest): PlaceActorResult
+  leaveWorld(request: LeaveWorldRequest): LeaveWorldResult
 }

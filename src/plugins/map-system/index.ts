@@ -4,7 +4,7 @@
 // tags 驱动指令不属于 map-system——消费 tag 的插件自己注册
 
 import type { PluginContext } from '../../core/types'
-import { gameContext } from '../../core/game-context'
+import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
 import { narrativeLog } from '../../core/narrative-log'
 import { commandRegistry } from '../../core/command-registry'
 import type { CommandDef } from '../../core/command-registry'
@@ -21,6 +21,7 @@ import {
   MAP_WORLD_DEFINITION,
 } from './load'
 import { projectLegacyLocations } from './projection'
+import { resetTravelRuntime, settleTravel } from './travel'
 import { validateMapPlaceReferences, validateMapPremises } from './validate'
 
 // 注释：game:plugins_loaded 监听器只注册一次；onEnable 在启用/重载切换时会重复执行。
@@ -34,6 +35,11 @@ export function onLoad(_ctx: PluginContext): void {
     reset: () => {
       mapPluginsLoadedListener = false
     },
+  })
+  registerResettable({
+    id: 'plugin:map-system:travel',
+    scopes: ['test'],
+    reset: resetTravelRuntime,
   })
   registerDefinitionLoader({
     type: 'move_config',
@@ -85,6 +91,14 @@ export function onEnable(ctx: PluginContext): void {
       }
     })
   }
+
+  // 注释：到达调度只由时间推进驱动，priority -1000 保证先于整点/时间推进的其他监听者结算
+  ctx.events.on('game:hour_changed', async () => {
+    await settleTravel(gameTimeToTotalMinutes(gameContext.getContext().time))
+  }, -1000)
+  ctx.events.on('game:time_advanced', async () => {
+    await settleTravel(gameTimeToTotalMinutes(gameContext.getContext().time))
+  }, -1000)
 
   // 注释：注册 map API（新查询/规划 + 下一子计划前临时旧方法门面）
   const legacyApi = createLegacyMapApi()

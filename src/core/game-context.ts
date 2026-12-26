@@ -172,7 +172,7 @@ class GameContextManager {
         source: 'game-context',
         severity: 'error',
         message: `moveTo 目标地点 '${targetLocationId}' 不存在，移动被拒绝`,
-        suggestion: '检查地图数据（maps/locations/）与 exit.target 引用；可先调 map-system getReachable 校验',
+        suggestion: '检查地图数据（maps/places/）中的 place id；可先用 map planRoute 或旧 getReachable 校验可达性',
       })
       return
     }

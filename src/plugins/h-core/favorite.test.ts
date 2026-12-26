@@ -19,7 +19,7 @@ import {
   resolvePartKey, actionPartKeyFromHState, getFavoriteConfig,
   favoritePartApplies, recordPartUseAndScore, getPartDisplayName,
 } from './settle/favorite'
-import { resetCharacterEntity, DEFAULT_NPC_BASE } from '../../utils/test-helpers'
+import { resetCharacterEntity, DEFAULT_NPC_BASE, setTestLocation } from '../../utils/test-helpers'
 
 const stubCtx: any = {
   api: apiSystem,
@@ -38,9 +38,8 @@ describe('favorite（喜欢的体位/部位）', () => {
     errorReporter.clear()
     conditionEngine.clear()
     await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()!
     gameContext.setPlayer('player')
-    gameContext.setLocation(mod.locations.values().next().value as any)
+    setTestLocation()
 
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)

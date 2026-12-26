@@ -4,6 +4,7 @@
 // 背景：取代 2026-08-21 五度方案（degree-effects.test.ts 删除，通道机制撤销）。
 
 import { describe, it, expect, beforeAll } from 'vitest'
+import { setTestLocation } from '../../utils/test-helpers'
 import { modLoader } from '../../core/mod-loader'
 import { gameContext } from '../../core/game-context'
 import { entitySystem } from '../../core/entity-system'
@@ -39,9 +40,8 @@ describe('人设三属性·声明即注册', () => {
     apiSystem.clear()
     eventBus.clear()
     await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()!
     gameContext.setPlayer('player')
-    gameContext.setLocation(mod.locations.values().next().value as any)
+    setTestLocation()
 
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)

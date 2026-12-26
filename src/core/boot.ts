@@ -61,12 +61,6 @@ export async function bootEngine(modName: string, options: BootOptions = {}): Pr
     throw new Error(`模组 '${modName}' 未声明 meta.player_character：无法确定玩家角色`)
   }
   gameContext.setPlayer(playerId)
-  if (options.locationId !== null) {
-    const startLoc: any = options.locationId
-      ? entitySystem.get('location', options.locationId)
-      : entitySystem.get('location', mod.startingLocation ?? '') ?? mod.locations.values().next().value
-    if (startLoc) gameContext.setLocation(startLoc)
-  }
   if (options.selectedCharacterId !== undefined) {
     gameContext.setSelectedCharacterId(options.selectedCharacterId)
   }
@@ -76,8 +70,20 @@ export async function bootEngine(modName: string, options: BootOptions = {}): Pr
   const discovery = discoverPlugins()
   warnMissingPluginTomls(discovery)
   const pluginManager = new PluginManager(apiSystem, eventBus, commandRegistry)
+  const applyInitialLocation = (): void => {
+    if (options.locationId === null) return
+    const startLoc = options.locationId
+      ? entitySystem.get('location', options.locationId)
+      : entitySystem.get('location', mod.startingLocation ?? '')
+        ?? entitySystem.getAll('location')[0]
+        ?? null
+    if (startLoc) gameContext.setLocation(startLoc as any)
+  }
   await pluginManager.loadPlugins(discovery.enginePlugins, await loadModPlugins(modName), {
-    afterLoad: () => modLoader.applyDefinitionLoaders(),
+    afterLoad: async () => {
+      modLoader.applyDefinitionLoaders()
+      applyInitialLocation()
+    },
   })
 
   // mod meta.toml 的 dependencies 此前只存不校验（2026-12-09 接线）。

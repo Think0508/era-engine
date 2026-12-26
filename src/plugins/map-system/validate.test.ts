@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { putDefinition } from '../../core/definition-registry'
+import { createEmptyMod } from '../../core/mod-parse/meta'
 import { compileMap } from './compile'
-import { validateMapPremises } from './validate'
+import { validateMapPlaceReferences, validateMapPremises } from './validate'
 
 describe('validateMapPremises', () => {
   it('报告未注册前提并忽略已注册前提', () => {
@@ -23,5 +25,25 @@ describe('validateMapPremises', () => {
     expect(issues[0].file).toBe('/mods/demo/maps/edges/e.toml')
     expect(issues[0].path).toBe('edges.ab.condition')
     expect(issues[0].message).toContain('MISSING_PASS')
+  })
+})
+
+describe('validateMapPlaceReferences', () => {
+  it('validateMapPlaceReferences 报告起始、家、工作与娱乐地点悬空引用', () => {
+    const mod = createEmptyMod()
+    mod.startingLocation = 'missing_start'
+    mod.entities.set('character', new Map([['c1', { id: 'c1', behavior: { home_locations: { missing_home: 1 } } }]]))
+    putDefinition('map_world', compileMap({
+      '/mods/demo/maps/places/a.toml': '[[places]]\nid = "a"\nname = "甲"\ntype = "room"\n',
+    }, 'demo', { validateCondition: () => ({ ok: true }) }).map)
+    putDefinition('ai_work_type', { gate: { place: 'missing_work' } })
+    putDefinition('ai_entertainment_type', { drink: { place: 'missing_drink' } })
+    const issues = validateMapPlaceReferences(mod, 'demo')
+    expect(issues.map(i => i.path)).toEqual(expect.arrayContaining([
+      'meta.starting_location',
+      'character.c1.behavior.home_locations.missing_home',
+      'work_types.gate.place',
+      'entertainment_types.drink.place',
+    ]))
   })
 })

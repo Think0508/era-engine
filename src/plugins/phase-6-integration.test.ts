@@ -62,8 +62,22 @@ describe('Phase 6 集成测试', () => {
     apiSystem.clear()
     gameContext.reset()
 
-    // 注释：加载 test-mod（loadMod 自动注册 locations/characters 到 entity-system）
+    // 注释：加载 test-mod（loadMod 自动注册角色；mock map-system 不加载真实定义，地点实体手动注册）
     await modLoader.loadMod('test-mod')
+    entitySystem.register('location', 'town_square', {
+      id: 'town_square',
+      name: '城镇广场',
+      parent: 'town_area',
+      type: 'town',
+      tags: ['public'],
+    })
+    entitySystem.register('location', 'tavern', {
+      id: 'tavern',
+      name: '酒馆',
+      parent: 'town_square',
+      type: 'building',
+      tags: ['has_drink', 'rest', 'has_bedroom', 'has_indoor'],
+    })
 
     // 注释：设置玩家和起始地点
     gameContext.setPlayer('player')

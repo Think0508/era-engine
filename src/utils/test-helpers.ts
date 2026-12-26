@@ -11,6 +11,7 @@ import { bootEngine } from '../core/boot'
 import { modLoader } from '../core/mod-loader'
 import { PluginManager } from '../core/plugin-manager'
 import type { ModSource } from '../core/mod-source'
+import type { LocationData } from '../core/types'
 
 export interface BootTestPluginsOptions {
   /** 覆盖玩家角色 id；默认 mod.playerCharacter ?? 'player' */
@@ -25,6 +26,18 @@ export interface BootTestPluginsOptions {
   modSource?: ModSource | null
   /** 插件加载前的测试专属准备（注册实体/地点等） */
   beforePlugins?: () => void | Promise<void>
+}
+
+export const TEST_LOCATION: LocationData = {
+  id: 'town_square',
+  name: '城镇广场',
+  parent: 'town_area',
+  type: 'town',
+  tags: ['public'],
+}
+
+export function setTestLocation(location: LocationData = TEST_LOCATION): void {
+  gameContext.setLocation({ ...location, tags: [...(location.tags ?? [])] })
 }
 
 /** 只做「发现全部引擎插件 → loadPlugins」；调用方自己完成 mod 加载与上下文准备 */

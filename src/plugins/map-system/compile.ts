@@ -347,6 +347,38 @@ function collectFiles(rawTomlMap: RawTomlMap, modName: string, category: string)
     .sort(compareIds)
 }
 
+function reportLegacyMapPaths(rawTomlMap: RawTomlMap, modName: string, diagnostics: MapDiagnostic[]): void {
+  interface LegacyEntry { file: string; suggestion: string; message: string }
+  const prefix = `/mods/${modName}/maps/`
+  const entries: LegacyEntry[] = []
+  for (const file of Object.keys(rawTomlMap)) {
+    if (!file.startsWith(prefix)) continue
+    if (file.startsWith(`${prefix}locations/`) && file.endsWith('.toml')) {
+      entries.push({
+        file,
+        message: '旧地图路径 maps/locations/*.toml 已停用，不再加载',
+        suggestion: '将地点迁移到 maps/places/（区域改放 maps/regions/）；所有通行改由 maps/edges/*.toml 显式声明',
+      })
+    } else if (file.startsWith(`${prefix}graph/`) && file.endsWith('.toml')) {
+      entries.push({
+        file,
+        message: '旧地图路径 maps/graph/*.toml 已停用，不再加载',
+        suggestion: '将边迁移到 maps/edges/*.toml，并为每条边声明全局唯一 id（双向边用 bidirectional = true）',
+      })
+    } else if (file.startsWith(`${prefix}layout/`) && file.endsWith('.json')) {
+      entries.push({
+        file,
+        message: '旧布局路径 maps/layout/*.json 已停用，不再加载',
+        suggestion: '将视觉布局迁移到 maps/layout/*.toml（[layout] 段 + [[layout.nodes]] / [[layout.links]]）',
+      })
+    }
+  }
+  entries.sort((a, b) => compareIds(a.file, b.file))
+  for (const entry of entries) {
+    pushError(diagnostics, entry.file, '<root>', entry.message, entry.suggestion)
+  }
+}
+
 function resolveDefaultEdgeCost(
   options: CompileMapOptions,
   modName: string,
@@ -859,6 +891,7 @@ export function compileMap(
   options: CompileMapOptions = {},
 ): CompileResult {
   const diagnostics: MapDiagnostic[] = []
+  reportLegacyMapPaths(rawTomlMap, modName, diagnostics)
   const defaultCost = resolveDefaultEdgeCost(options, modName, diagnostics)
 
   const declarations = parseDeclarations(rawTomlMap, modName, options, diagnostics)

@@ -26,7 +26,7 @@ import { onLoad as ejaculationOnLoad, onEnable as ejaculationOnEnable } from './
 import { onLoad as firstTimeOnLoad } from './h-first-time/index'
 import { eventBus } from '../core/event-bus'
 import { clearBehaviorHistory } from '../core/command-executor'
-import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE } from '../utils/test-helpers'
+import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE, setTestLocation } from '../utils/test-helpers'
 
 const stubCtx: any = {
   api: apiSystem,
@@ -65,9 +65,8 @@ describe('B4-B7 SEX/foreplay kiss_h（6202）', () => {
     errorReporter.clear()
     narrativeLog.clear()
     await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()!
     gameContext.setPlayer('player')
-    gameContext.setLocation(mod.locations.values().next().value as any)
+    setTestLocation()
 
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)

@@ -2,6 +2,8 @@
 // 编译阶段只校验条件表达式语法与字段；前提注册发生在插件 onEnable/plugins_loaded，
 // 因此未注册前提统一延迟到 game:plugins_loaded 由本模块报告。
 import { inspectCondition } from '../../core/condition-engine'
+import { getDefinition } from '../../core/definition-registry'
+import type { LoadedMod } from '../../core/mod-types'
 import type { CompiledMap, MapDiagnostic } from './model'
 
 export function validateMapPremises(map: CompiledMap, registeredPremiseIds: ReadonlySet<string>): MapDiagnostic[] {
@@ -25,5 +27,78 @@ export function validateMapPremises(map: CompiledMap, registeredPremiseIds: Read
   for (const edge of map.graph.edges()) {
     check(edge.condition, edge.file, `edges.${edge.id}.condition`)
   }
+  return issues
+}
+
+export function validateMapPlaceReferences(mod: LoadedMod, modName: string): MapDiagnostic[] {
+  const map = getDefinition<CompiledMap>('map_world')
+  if (!map || map.catalog.placeMap.size === 0) return []
+  const placeMap = map.catalog.placeMap
+  const issues: MapDiagnostic[] = []
+  const reportMissing = (
+    file: string,
+    path: string,
+    placeId: string,
+    context: string,
+  ): void => {
+    issues.push({
+      severity: 'error',
+      file,
+      path,
+      message: `${context} 引用了不存在的 place '${placeId}'`,
+      suggestion: `将引用改为 maps/places/*.toml 中已声明的 place id，或在 maps/places/ 中补充该地点`,
+    })
+  }
+
+  if (mod.startingLocation !== undefined && !placeMap.has(mod.startingLocation)) {
+    reportMissing(
+      `/mods/${modName}/meta.toml`,
+      'meta.starting_location',
+      mod.startingLocation,
+      'starting_location',
+    )
+  }
+
+  const characters = mod.entities.get('character')
+  if (characters) {
+    for (const [charId, raw] of characters) {
+      const homes = (raw as any)?.behavior?.home_locations
+      if (!homes || typeof homes !== 'object') continue
+      for (const placeId of Object.keys(homes)) {
+        if (placeMap.has(placeId)) continue
+        reportMissing(
+          `/mods/${modName}/characters/`,
+          `character.${charId}.behavior.home_locations.${placeId}`,
+          placeId,
+          `角色 '${charId}' 的 home_locations`,
+        )
+      }
+    }
+  }
+
+  const workTypes = getDefinition<Record<string, { place?: string }>>('ai_work_type') ?? {}
+  for (const [workId, def] of Object.entries(workTypes)) {
+    const placeId = def?.place
+    if (typeof placeId !== 'string' || placeId === '' || placeMap.has(placeId)) continue
+    reportMissing(
+      `/mods/${modName}/definitions/ai-work.toml`,
+      `work_types.${workId}.place`,
+      placeId,
+      `work_type '${workId}'`,
+    )
+  }
+
+  const entertainmentTypes = getDefinition<Record<string, { place?: string }>>('ai_entertainment_type') ?? {}
+  for (const [entId, def] of Object.entries(entertainmentTypes)) {
+    const placeId = def?.place
+    if (typeof placeId !== 'string' || placeId === '' || placeMap.has(placeId)) continue
+    reportMissing(
+      `/mods/${modName}/definitions/ai-entertainment.toml`,
+      `entertainment_types.${entId}.place`,
+      placeId,
+      `entertainment_type '${entId}'`,
+    )
+  }
+
   return issues
 }

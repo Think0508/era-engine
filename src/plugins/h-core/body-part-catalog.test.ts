@@ -1,5 +1,6 @@
 // 部位目录（单一来源）加载与查询测试
 import { describe, it, expect, beforeAll } from 'vitest'
+import { setTestLocation } from '../../utils/test-helpers'
 import { modLoader } from '../../core/mod-loader'
 import { entitySystem } from '../../core/entity-system'
 import { gameContext } from '../../core/game-context'
@@ -26,9 +27,8 @@ describe('body-part-catalog（部位目录单一来源）', () => {
     errorReporter.clear()
     conditionEngine.clear()
     await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()!
     gameContext.setPlayer('player')
-    gameContext.setLocation(mod.locations.values().next().value as any)
+    setTestLocation()
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)

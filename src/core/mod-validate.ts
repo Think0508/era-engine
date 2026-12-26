@@ -225,53 +225,6 @@ export function validateSceneSteps(scene: Quest, file?: string): number {
 // checkUpgrade 遍历 char.abilities 做条件升级（经验/宝珠门槛），无条目 = 永不升级（静默）。
 // 经验→能力升级链路依赖此保证；xp 模式按需（获得/解锁时才建条目）。
 // per-char 版本（运行时生成角色也走同一逻辑，见 finalizeCharacterData）
-// 注释：校验 location parent 和 graph edge 引用存在
-export function validateLocations(mod: LoadedMod, modName: string): void {
-  // Validate parent exists
-  for (const [id, loc] of mod.locations) {
-    if (loc.parent !== null && !mod.locations.has(loc.parent)) {
-      throw new Error(
-        `mods/${modName}/maps/locations/: 地点 '${id}' 的 parent '${loc.parent}' 不存在`,
-      )
-    }
-  }
-
-  // Validate graph edges reference existing locations
-  for (const edge of mod.graph) {
-    if (!mod.locations.has(edge.from)) {
-      throw new Error(
-        `maps/graph/: edge from='${edge.from}' 引用的地点不存在（可用：${[...mod.locations.keys()].slice(0, 5).join(', ')}...）`,
-      )
-    }
-    if (!mod.locations.has(edge.to)) {
-      throw new Error(
-        `maps/graph/: edge to='${edge.to}' 引用的地点不存在`,
-      )
-    }
-  }
-
-  // Unreachable warning
-  const referencedByOthers = new Set<string>()
-  for (const edge of mod.graph) {
-    referencedByOthers.add(edge.to)
-  }
-  for (const [, loc] of mod.locations) {
-    if (loc.parent !== null) {
-      referencedByOthers.add(loc.id)
-    }
-  }
-  for (const [id, loc] of mod.locations) {
-    if (!referencedByOthers.has(id) && loc.parent === null) {
-      errorReporter.report({
-        source: 'mod-loader',
-        severity: 'warning',
-        message: `mods/${modName}/maps/locations/: 地点 '${id}' 不可达（无 graph 边指向它，也无 parent）——可能是设计遗漏`,
-        suggestion: '检查地图数据：其他地点的 exit 或 parent 应指向它；若为顶级孤立区域，考虑加 parent 或连线',
-      })
-    }
-  }
-}
-
 // 注释：声明式属性修正（attribute_mods）加载期校验（属性有效值层 计划二）——
 // 校验引擎真正消费的那份数据（合并后的 items/abilities/talentDefs）。
 // 只上报、不抛错：坏声明在运行时被 collectDeclarativeMods 静默跳过（形状不对即忽略），

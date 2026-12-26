@@ -18,14 +18,14 @@ import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from '../dialo
 import { onLoad as narrativeOnLoad, onEnable as narrativeOnEnable } from '../narrative-system/index'
 import { onLoad as sleepOnLoad } from '../sleep-system/index'
 import { onLoad as timeStopOnLoad, onEnable as timeStopOnEnable } from './index'
-import { onEnable as mapOnEnable } from '../map-system/index'
+import { onLoad as mapOnLoad, onEnable as mapOnEnable } from '../map-system/index'
 import { onLoad as npcAiOnLoad, onEnable as npcAiOnEnable } from '../h-npc-ai/index'
 import { onLoad as combatBaseOnLoad } from '../combat-base/index'
 import { registerHiddenSexPremises } from '../h-hidden/premises'
 import { onLoad as gainRuleOnLoad, onEnable as gainRuleOnEnable } from '../gain-rule-system/index'
 import { onLoad as abilityOnLoad } from '../ability-progression/index'
 import { eventBus } from '../../core/event-bus'
-import { makeTestExecCtx } from '../../utils/test-helpers'
+import { makeTestExecCtx, setTestLocation } from '../../utils/test-helpers'
 import { registerRuntimeMod, removeRuntimeMod } from '../../core/attribute-eval'
 import { getEntityAttr, readRawAttr } from '../../core/entity-utils'
 
@@ -50,9 +50,9 @@ describe('h-time-stop 资源统一（TSP → 精力）', () => {
     conditionEngine.clear()
     narrativeLog.clear()
     await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()!
     gameContext.setPlayer('player')
-    gameContext.setLocation(mod.locations.values().next().value as any)
+    setTestLocation()
+    mapOnLoad(stubCtx)
 
     // 注释：注册效果/指令/前提（每个插件 onLoad/onEnable 一次）
     effectOnLoad(stubCtx)

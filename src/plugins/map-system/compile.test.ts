@@ -449,4 +449,24 @@ describe('compileMap', () => {
     expect(result.map.graph.edges().filter(e => e.id === 'dup-cost')).toHaveLength(1)
     expect(result.map.graph.getEdge('dup-cost')?.timeCost).toBe(2)
   })
+
+  it('旧地图路径产生迁移错误且不加载', () => {
+    const result = compileMap({
+      '/mods/demo/maps/locations/map.toml': '[[locations]]\nid = "a"\nname = "甲"\n',
+      '/mods/demo/maps/graph/g.toml': '[[edges]]\nfrom = "a"\nto = "a"\n',
+      '/mods/demo/maps/layout/town.json': '{}',
+    }, 'demo', { validateCondition: () => ({ ok: true }) })
+    const errors = result.diagnostics.filter(d => d.severity === 'error')
+    expect(errors.map(d => d.file)).toEqual([
+      '/mods/demo/maps/graph/g.toml',
+      '/mods/demo/maps/layout/town.json',
+      '/mods/demo/maps/locations/map.toml',
+    ])
+    const byFile = new Map(errors.map(d => [d.file, d]))
+    expect(byFile.get('/mods/demo/maps/locations/map.toml')?.suggestion).toContain('maps/places/')
+    expect(byFile.get('/mods/demo/maps/locations/map.toml')?.suggestion).toContain('maps/regions/')
+    expect(byFile.get('/mods/demo/maps/graph/g.toml')?.suggestion).toContain('maps/edges/')
+    expect(byFile.get('/mods/demo/maps/layout/town.json')?.suggestion).toContain('maps/layout/*.toml')
+    expect(result.map.catalog.placeMap.size).toBe(0)
+  })
 })

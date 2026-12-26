@@ -4,19 +4,20 @@ import { clearDefinitionData } from '../../core/definition-registry'
 import { errorReporter } from '../../core/error-reporter'
 import { createEmptyMod } from '../../core/mod-parse/meta'
 import { getMapWorld, getMoveConfig, loadMapWorld, loadMoveConfig } from './load'
+import { projectLegacyLocations } from './projection'
 import { DEFAULT_MOVE_CONFIG } from './types'
 
 afterEach(() => errorReporter.clear())
 
 describe('move.toml 加载', () => {
-  it('插件默认 + mod 覆盖；未覆盖字段保留内置默认', () => {
-    const cfg = loadMoveConfig({
-      '/src/plugins/map-system/data/default/move.toml': '[move]\nparent_time_cost = 10\nchild_time_cost = 5\n',
+  it('move.toml 新 schema 仅允许 edge_default_time_cost 且拒绝旧字段', () => {
+    expect(loadMoveConfig({
+      '/src/plugins/map-system/data/default/move.toml': '[move]\nedge_default_time_cost = 10\n',
+      '/mods/x/definitions/move.toml': '[move]\nedge_default_time_cost = 25\n',
+    }, 'x')).toEqual({ edge_default_time_cost: 25 })
+    expect(() => loadMoveConfig({
       '/mods/x/definitions/move.toml': '[move]\nparent_time_cost = 20\n',
-    }, 'x')
-    expect(cfg.parent_time_cost).toBe(20)
-    expect(cfg.child_time_cost).toBe(5)
-    expect(cfg.edge_default_time_cost).toBe(10)
+    }, 'x')).toThrow('parent_time_cost')
   })
 
   it('getMoveConfig 未加载时返回稳定默认', () => {
@@ -42,5 +43,15 @@ describe('loadMapWorld', () => {
 
   it('未加载定义时 getMapWorld 返回 null', () => {
     expect(getMapWorld()).toBeNull()
+  })
+
+  it('loadMapWorld 保持纯 loader；projectLegacyLocations 指向同一目录 Map', () => {
+    const mod = createEmptyMod()
+    const map = loadMapWorld({
+      '/mods/demo/maps/places/a.toml': '[[places]]\nid = "a"\nname = "甲"\ntype = "room"\n',
+    }, mod, 'demo')
+    expect(mod.locations.size).toBe(0)
+    projectLegacyLocations(mod, map)
+    expect(mod.locations).toBe(map.catalog.placeMap)
   })
 })

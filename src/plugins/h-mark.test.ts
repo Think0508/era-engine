@@ -15,7 +15,7 @@ import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './h-core/index
 import { eventBus } from '../core/event-bus'
 import { commandRegistry } from '../core/command-registry'
 import { clearBehaviorHistory } from '../core/command-executor'
-import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE } from '../utils/test-helpers'
+import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE, setTestLocation } from '../utils/test-helpers'
 import { registerRuntimeMod, removeRuntimeMod } from '../core/attribute-eval'
 import { getEntityAttr, readRawAttr } from '../core/entity-utils'
 
@@ -30,9 +30,8 @@ describe('h-mark 刻印存储（按名键统一）', () => {
     entitySystem.clear()
     errorReporter.clear()
     await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()!
     gameContext.setPlayer('player')
-    gameContext.setLocation(mod.locations.values().next().value as any)
+    setTestLocation()
     markOnLoad(stubCtx)
     markOnEnable(stubCtx)
     effectOnLoad(stubCtx)

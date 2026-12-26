@@ -25,7 +25,7 @@ import { onLoad as hiddenOnLoad, onEnable as hiddenOnEnable } from './h-hidden/i
 import { onLoad as groupSexOnLoad, onEnable as groupSexOnEnable } from './h-group-sex/index'
 import { eventBus } from '../core/event-bus'
 import { clearBehaviorHistory } from '../core/command-executor'
-import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE } from '../utils/test-helpers'
+import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE, setTestLocation } from '../utils/test-helpers'
 
 const stubCtx: any = {
   api: apiSystem,
@@ -56,9 +56,8 @@ describe('rest（1012）复刻', () => {
     conditionEngine.clear()
     narrativeLog.clear()
     await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()!
     gameContext.setPlayer('player')
-    gameContext.setLocation(mod.locations.values().next().value as any)
+    setTestLocation()
 
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)

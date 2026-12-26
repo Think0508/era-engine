@@ -28,7 +28,7 @@ import { createPart, wear } from './clothing-system/instance'
 import { getOutfit, resetClothingState } from './clothing-system/state'
 import { eventBus } from '../core/event-bus'
 import { clearBehaviorHistory } from '../core/command-executor'
-import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE } from '../utils/test-helpers'
+import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE, setTestLocation } from '../utils/test-helpers'
 
 const stubCtx: any = {
   api: apiSystem,
@@ -67,9 +67,8 @@ describe('B4 SEX/base 剩余 4 条（6001/6009/6019/6020）', () => {
     errorReporter.clear()
     narrativeLog.clear()
     await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()!
     gameContext.setPlayer('player')
-    gameContext.setLocation(mod.locations.values().next().value as any)
+    setTestLocation()
 
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)

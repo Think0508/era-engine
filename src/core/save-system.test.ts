@@ -27,6 +27,7 @@ import { gameContext } from './game-context'
 import { narrativeLog } from './narrative-log'
 import { modLoader } from './mod-loader'
 import { setCurrentMod } from './mod-state'
+import { onLoad as mapOnLoad } from '../plugins/map-system/index'
 
 // 注释：save-system 测试——Dexie(IndexedDB) 用 fake-indexeddb 提供
 // 双表分离：save_heads（列表只读）+ save_data（读档才读）
@@ -51,6 +52,7 @@ describe('save-system', () => {
     localStorage.clear()
     await __saveDb.saveHeads.clear()
     await __saveDb.saveData.clear()
+    mapOnLoad({} as any)
     await modLoader.loadMod('test-mod')
     gameContext.setPlayer('player')
     // 注释：h-core 插件注册的 noSaveMode（测试环境无插件，手动注册模拟）

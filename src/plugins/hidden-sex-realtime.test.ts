@@ -19,7 +19,7 @@ import { onLoad as effectOnLoad, onEnable as effectOnEnable } from './effect-sys
 import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './h-core/index'
 import { onLoad as hiddenOnLoad, onEnable as hiddenOnEnable } from './h-hidden/index'
 import { calcJudge } from './h-core/settle/judge'
-import { resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE } from '../utils/test-helpers'
+import { resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE, setTestLocation } from '../utils/test-helpers'
 
 const stubCtx: any = {
   api: apiSystem,
@@ -36,9 +36,8 @@ describe('隐奸/露出持续快感 + 他人存在判定修正（erArk realtime_
     entitySystem.clear()
     errorReporter.clear()
     await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()!
     gameContext.setPlayer('player')
-    gameContext.setLocation(mod.locations.values().next().value as any)
+    setTestLocation()
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     hCoreOnLoad(stubCtx)

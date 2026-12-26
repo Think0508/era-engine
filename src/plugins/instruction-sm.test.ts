@@ -11,7 +11,7 @@ import { narrativeLog } from '../core/narrative-log'
 import { errorReporter } from '../core/error-reporter'
 import { eventBus } from '../core/event-bus'
 import { clearBehaviorHistory } from '../core/command-executor'
-import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE } from '../utils/test-helpers'
+import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, DEFAULT_PLAYER_BASE, TEST_LOCATION, setTestLocation } from '../utils/test-helpers'
 import { onLoad as effectOnLoad, onEnable as effectOnEnable } from './effect-system/index'
 import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './h-core/index'
 import { onLoad as bondageOnLoad, onEnable as bondageOnEnable } from './h-bondage/index'
@@ -76,13 +76,12 @@ describe('B4-B7 SEX/sm 保留（6503/6506/6507）', () => {
     errorReporter.clear()
     narrativeLog.clear()
     await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()!
     gameContext.setPlayer('player')
-    const firstLoc = mod.locations.values().next().value as any
-    firstLoc.furniture_count = 3
-    if (!Array.isArray(firstLoc.tags)) firstLoc.tags = []
-    firstLoc.tags.push('has_humiliation_room')
-    gameContext.setLocation(firstLoc)
+    setTestLocation({
+      ...TEST_LOCATION,
+      furniture_count: 3,
+      tags: [...TEST_LOCATION.tags, 'has_humiliation_room'],
+    } as any)
 
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)

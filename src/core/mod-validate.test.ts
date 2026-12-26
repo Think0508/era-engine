@@ -6,6 +6,10 @@
 import { describe, it, expect } from 'vitest'
 import { parseModData } from './mod-parse'
 import { errorReporter } from './error-reporter'
+import { putDefinition } from './definition-registry'
+import { loadMapWorld } from '../plugins/map-system/load'
+import { projectLegacyLocations } from '../plugins/map-system/projection'
+import { validateMapPlaceReferences } from '../plugins/map-system/validate'
 
 // 注释：eager 同步 glob（与 loadMod 组装逻辑一致）
 const modMetaModules = import.meta.glob('/mods/*/meta.toml', {
@@ -44,11 +48,19 @@ describe('validate——全 mod 数据文件离线校验（npm run validate）',
   for (const modName of modNames) {
     it(`${modName}：TOML 解析 + 结构校验无 error（warning 打印）`, () => {
       errorReporter.clear()
-      const mod = parseModData(modName, buildRawMap(modName))
+      const rawMap = buildRawMap(modName)
+      const mod = parseModData(modName, rawMap)
       expect(mod).toBeDefined()
       expect(mod.id).toBe(modName)
 
+      const map = loadMapWorld(rawMap, mod, modName)
+      putDefinition('map_world', map)
+      projectLegacyLocations(mod, map)
+      expect(validateMapPlaceReferences(mod, modName)).toEqual([])
+
       const errors = errorReporter.getErrors()
+      const mapErrors = errors.filter(e => e.source === 'map-system' && e.severity === 'error')
+      expect(mapErrors).toEqual([])
       const errs = errors.filter(e => e.severity === 'error')
       const warns = errors.filter(e => e.severity === 'warning')
       for (const w of warns) {

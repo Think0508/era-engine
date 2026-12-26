@@ -48,11 +48,6 @@ export const pluginDefaultModules = import.meta.glob([
   eager: false,
 })
 
-const layoutModules = import.meta.glob('/mods/**/maps/layout/*.json', {
-  import: 'default',
-  eager: false,
-})
-
 // 注释：C3：mod 自定义脚本（scripts/*.js，raw 文本）——Vite 8 语法 query:'?raw'；
 // glob 参数必须是字面量（Vite 禁止变量插值），故用 /mods/*/scripts/*.js，
 // loadMod 时按 mod 前缀过滤（同 tomlModules 模式）
@@ -135,12 +130,6 @@ export class ModLoader {
         if (raw !== null) rawTomlMap[path] = raw
       }
     }
-    // 注释：加载 layout JSON 文件
-    for (const [path, loader] of Object.entries(layoutModules)) {
-      if (path.startsWith(prefix)) {
-        rawTomlMap[path] = await loader() as string
-      }
-    }
     const mod = parseModData(modName, rawTomlMap)
     this.rawTomlMap = rawTomlMap
     this.loadedModName = modName
@@ -219,14 +208,16 @@ export class ModLoader {
     // "退出到标题→新游戏"需干净的初始世界，污染后无法重建。mod.entities/locations
     // 保持纯净模板（读档恢复/新游戏重置的数据源）
     const characters = mod.entities.get('character')
-    if (characters) {
-      for (const [id, data] of characters) {
-        entitySystem.register('character', id, JSON.parse(JSON.stringify(data)))
-      }
+    if (!characters) return
+    for (const [id, data] of characters) {
+      entitySystem.register('character', id, JSON.parse(JSON.stringify(data)))
     }
-    // Also register locations so map plugin can query them
+  }
+
+  private syncLocationEntities(mod: LoadedMod): void {
     for (const [id, data] of mod.locations) {
-      entitySystem.register('location', id, JSON.parse(JSON.stringify(data)) as any)
+      if (entitySystem.get('location', id)) entitySystem.unregister('location', id)
+      entitySystem.register('location', id, JSON.parse(JSON.stringify(data)))
     }
   }
 
@@ -239,6 +230,7 @@ export class ModLoader {
     const mod = getCurrentMod()
     if (mod) {
       this.registerEntities(mod)
+      this.syncLocationEntities(mod)
     }
   }
 
@@ -252,6 +244,7 @@ export class ModLoader {
     if (!mod || !this.rawTomlMap) return
     runDefinitionLoaders(this.rawTomlMap, mod, this.loadedModName)
     runPostDefinitionValidators(mod, this.loadedModName)
+    this.syncLocationEntities(mod)
   }
 }
 

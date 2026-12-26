@@ -4,6 +4,7 @@
 // 注册≠语义对（复刻 skill 常见静默错误），用行为矩阵锁定语义
 
 import { conditionEngine } from '../core/condition-engine'
+import { setTestLocation } from '../utils/test-helpers'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { modLoader } from '../core/mod-loader'
 import { gameContext } from '../core/game-context'
@@ -25,9 +26,8 @@ describe('premise-instruct 前提语义矩阵', () => {
     entitySystem.clear()
     errorReporter.clear()
     await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()!
     gameContext.setPlayer('player')
-    gameContext.setLocation(mod.locations.values().next().value as any)
+    setTestLocation()
     hCoreOnLoad(stubCtx)
     hCoreOnEnable(stubCtx)
     const p = entitySystem.get('character', 'player') as any

@@ -18,7 +18,7 @@ import { onLoad as dialogueOnLoad, onEnable as dialogueOnEnable } from './dialog
 import { onLoad as narrativeOnLoad, onEnable as narrativeOnEnable } from './narrative-system/index'
 import { eventBus } from '../core/event-bus'
 import { registerHiddenSexPremises } from './h-hidden/premises'
-import { makeTestExecCtx } from '../utils/test-helpers'
+import { makeTestExecCtx, setTestLocation } from '../utils/test-helpers'
 
 // 注释：events 用真实 eventBus——h-core 的 execution_end 二段结算监听器必须真实注册才能测到
 const stubCtx: any = {
@@ -37,9 +37,8 @@ describe('指令执行链路冒烟', () => {
     conditionEngine.clear()
     narrativeLog.clear()
     await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()!
     gameContext.setPlayer('player')
-    gameContext.setLocation(mod.locations.values().next().value as any)
+    setTestLocation()
 
     // 注释：注册效果/指令/前提（每个插件 onLoad/onEnable 一次）
     effectOnLoad(stubCtx)

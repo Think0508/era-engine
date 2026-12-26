@@ -12,8 +12,6 @@ export function createEmptyMod(): LoadedMod {
     uiTexts: {},
     entities: new Map(),
     locations: new Map(),
-    graph: [],
-    layouts: new Map(),
     bindings: {},
     theme: {},
     attributes: {},

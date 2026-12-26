@@ -1,0 +1,34 @@
+[[edges]]
+id = "town_square_tavern"
+from = "town_square"
+to = "tavern"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "town_square_detention"
+from = "town_square"
+to = "detention_corridor"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "detention_prison_cell_1"
+from = "detention_corridor"
+to = "prison_cell_1"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "detention_prison_cell_2"
+from = "detention_corridor"
+to = "prison_cell_2"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "detention_humiliation_room"
+from = "detention_corridor"
+to = "humiliation_room"
+time_cost = 5
+bidirectional = true

@@ -2,7 +2,7 @@
 id = "map-system"
 name = "地图系统"
 version = "1.0.0"
-description = "地图与移动系统——parent链+graph导航、MapView渲染"
+description = "地图与移动系统：places/regions/edges 地点图与导航、MapView 渲染"
 
 [data_dependencies]
 provides = ["map:loaded"]
@@ -10,4 +10,4 @@ depends_on = ["characters:initialized"]
 
 [[events.listen]]
 name = "location:enter"
-description = "玩家进入地点"
+description = "角色进入地点"

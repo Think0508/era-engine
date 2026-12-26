@@ -3,6 +3,7 @@
 // 案例对齐 grill 定稿：荡妇（初始 10 无名 + 实际 1）= 11、黄蓉（初始具名郭靖去重）语义
 
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest'
+import { setTestLocation } from '../../utils/test-helpers'
 import { modLoader } from '../../core/mod-loader'
 import { gameContext } from '../../core/game-context'
 import { entitySystem } from '../../core/entity-system'
@@ -65,9 +66,8 @@ describe('counter-system', () => {
     errorReporter.clear()
     narrativeLog.clear()
     await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()!
     gameContext.setPlayer('player')
-    gameContext.setLocation(mod.locations.values().next().value as any)
+    setTestLocation()
     onLoad(stubCtx)
     gainRuleOnLoad(stubCtx)
     modLoader.applyDefinitionLoaders()

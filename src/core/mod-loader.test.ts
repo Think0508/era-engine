@@ -18,6 +18,7 @@ import { putDefinition } from './definition-registry'
 import { loadAbilities, loadTalents } from '../plugins/ability-progression/load'
 import { loadQuestDefinitions } from '../plugins/quest-system/quest-load'
 import { onAbilityDefinitionsLoaded, onTalentDefinitionsLoaded } from '../plugins/ability-progression/validate'
+import { onLoad as mapOnLoad } from '../plugins/map-system/index'
 
 const rawTomlMap = import.meta.glob('/mods/test-mod/**/*.toml', {
   import: 'default',
@@ -137,31 +138,6 @@ describe('parseModData', () => {
     expect(named!.talents['剑骨']).toBe(1)
     // 注释：named 不增加 counts（只覆盖已存在的 ID，或新增不存在的 ID）
     expect(characters.size).toBe(7)  // 6 roster + 1 named（test_named 在 roster 中没有，而是新增）
-  })
-
-  it('parses locations correctly (2 locations, parent chain, graph)', () => {
-    // 注释：2026-08-14 confinement-system 测试数据——新增微型关押区 4 地点（走廊/牢1/牢2/调教室）
-    expect(mod.locations.size).toBe(6)
-    const tavern = mod.locations.get('tavern')!
-    expect(tavern.name).toBe('酒馆')
-    expect(tavern.parent).toBe('town_square')
-    expect(tavern.type).toBe('building')
-    expect(tavern.tags).toContain('has_drink')
-    // exits field is deleted by loadLocations — new format uses parent + graph
-    expect((tavern as any).exits).toBeUndefined()
-    const square = mod.locations.get('town_square')!
-    expect(square.name).toBe('城镇广场')
-    expect(square.parent).toBeNull()
-    expect((square as any).exits).toBeUndefined()
-    // 微型关押区（confinement-system 测试数据）
-    expect(mod.locations.get('detention_corridor')!.tags).toContain('detention')
-    expect(mod.locations.get('prison_cell_1')!.tags).toContain('prison')
-    expect(mod.locations.get('prison_cell_2')!.tags).toContain('prison')
-    expect(mod.locations.get('humiliation_room')!.tags).toContain('humiliation_room')
-    // graph（test-mod/maps/graph/test.toml——反向边避免顶级地点"不可达"warning + 关押区连通）
-    expect(mod.graph).toContainEqual({ from: 'town_square', to: 'tavern', time_cost: 5 })
-    expect(mod.graph).toContainEqual({ from: 'town_square', to: 'detention_corridor', time_cost: 30 })
-    expect(mod.graph).toContainEqual({ from: 'detention_corridor', to: 'prison_cell_1', time_cost: 5 })
   })
 
   it('parses theme.toml correctly', () => {
@@ -323,6 +299,7 @@ describe('mod-loader integration', () => {
 
   it('resetWorld 重建干净世界（旧会话运行时数据不残留）', async () => {
     const loader = new ModLoader()
+    mapOnLoad({} as any)
     await loader.loadMod('test-mod')
     // 制造旧会话污染
     const runtime = entitySystem.get('character', 'player') as any

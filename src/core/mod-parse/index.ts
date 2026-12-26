@@ -1,14 +1,10 @@
 // 模组数据解析入口：本文件只做编排；具体 loader 在同目录各文件。
 // 依赖方向：mod-types ← mod-validate ← mod-parse/* ← mod-parse/index ← mod-loader（无环）
 import type { LoadedMod, RawTomlMap } from '../mod-types'
-import {
-  validateCharacterContract,
-  validateLocations,
-} from '../mod-validate'
+import { validateCharacterContract } from '../mod-validate'
 import { createEmptyMod, loadMeta } from './meta'
 import { loadAttributes, loadBindings } from './attributes'
 import { loadCharacterData, finalizeCharacterDefinitions } from './characters'
-import { loadMaps } from './maps'
 import { loadWorldConfig } from './world-config'
 import { loadRuntimeData } from './runtime-data'
 
@@ -20,11 +16,9 @@ export function parseModData(modName: string, rawTomlMap: RawTomlMap): LoadedMod
   loadAttributes(rawTomlMap, mod, modName)
   loadBindings(rawTomlMap, mod, modName)
   loadCharacterData(rawTomlMap, mod, modName)
-  loadMaps(rawTomlMap, mod, modName)
   loadWorldConfig(rawTomlMap, mod, modName)
   finalizeCharacterDefinitions(mod)
   loadRuntimeData(rawTomlMap, mod, modName)
-  validateLocations(mod, modName)
   validateCharacterContract(mod, modName)
   return mod
 }

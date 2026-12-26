@@ -1,0 +1,4 @@
+[[regions]]
+id = "town_area"
+name = "城镇"
+default_entry = "town_square"

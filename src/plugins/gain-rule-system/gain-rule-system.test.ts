@@ -8,6 +8,7 @@
 //   6. grant_talent / remove_talent effect（等级+1/日志/replace 替换/删除）
 
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest'
+import { setTestLocation } from '../../utils/test-helpers'
 import { modLoader } from '../../core/mod-loader'
 import { getGainRules } from './load'
 import { gameContext } from '../../core/game-context'
@@ -39,9 +40,8 @@ describe('gain-rule-system 规则管线', () => {
     errorReporter.clear()
     narrativeLog.clear()
     await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()!
     gameContext.setPlayer('player')
-    gameContext.setLocation(mod.locations.values().next().value as any)
+    setTestLocation()
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)
     abilityOnLoad(stubCtx)

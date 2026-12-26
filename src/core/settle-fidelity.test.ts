@@ -20,7 +20,7 @@ import { eventBus } from '../core/event-bus'
 import { behaviorHistory, clearBehaviorHistory, getContinuousAdjust } from './command-executor'
 import { effectTypeRegistry } from './effect-type-registry'
 import { SettlementContext } from '../plugins/effect-system/settlement-context'
-import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE } from '../utils/test-helpers'
+import { makeTestExecCtx, resetCharacterEntity, DEFAULT_NPC_BASE, setTestLocation } from '../utils/test-helpers'
 import { registerRuntimeMod, removeRuntimeMod } from './attribute-eval'
 import { getEntityAttr, readRawAttr } from './entity-utils'
 
@@ -52,9 +52,8 @@ describe('结算保真补全（tenths_add / 连续减值 / 无意识门控）', 
     conditionEngine.clear()
     narrativeLog.clear()
     await modLoader.loadMod('test-mod')
-    const mod = modLoader.getMod()!
     gameContext.setPlayer('player')
-    gameContext.setLocation(mod.locations.values().next().value as any)
+    setTestLocation()
 
     effectOnLoad(stubCtx)
     effectOnEnable(stubCtx)

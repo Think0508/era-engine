@@ -10,6 +10,7 @@ import { getAiTargets } from './npc-ai-system/load'
 import { getTalents, getAbilities } from './ability-progression/load'
 import type { LoadedMod } from '../core/mod-types'
 import { gameContext } from '../core/game-context'
+import { getDefinition } from '../core/definition-registry'
 import { conditionEngine } from '../core/condition-engine'
 import type { GameContext } from '../core/types'
 import { bootTestPlugins } from '../utils/test-helpers'
@@ -17,6 +18,7 @@ import { getHConfig } from './h-core/load-config'
 import { getInstructions } from './h-core/instruction-load'
 import { getConversations } from './dialogue-system/conversation-load'
 import { getQuests } from './quest-system/quest-load'
+import type { CompiledMap } from './map-system/model'
 
 describe('全模组条件运行时求值冒烟', () => {
   let mod: LoadedMod
@@ -93,8 +95,9 @@ describe('全模组条件运行时求值冒烟', () => {
 
   it('地图 edge condition 全部可求值', () => {
     const bad: string[] = []
-    for (const e of mod.graph ?? []) {
-      if (e.condition) evalCond(e.condition, `地图边 ${e.from}->${e.to}`, bad)
+    const map = getDefinition<CompiledMap>('map_world')
+    for (const e of map?.graph.edges() ?? []) {
+      if (e.condition) evalCond(e.condition, `地图边 ${e.id}`, bad)
     }
     expect(bad.slice(0, 20)).toEqual([])
   })

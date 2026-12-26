@@ -45,6 +45,15 @@ export interface NavigationRuntime {
   evaluateCondition(expression: string, context: GameContext): boolean
 }
 
+function assertValidEdgeTimeCost(edge: EdgeDef): void {
+  const cost: unknown = edge.timeCost
+  if (typeof cost !== 'number' || !Number.isFinite(cost) || !Number.isInteger(cost) || cost < 0) {
+    throw new RangeError(
+      `planRoute: 边 '${edge.id}' 的 timeCost 必须是非负整数，收到 ${String(cost)}`,
+    )
+  }
+}
+
 function compareStrings(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0
 }
@@ -166,6 +175,9 @@ export function planRoute(map: CompiledMap, query: RouteQuery, runtime: Navigati
   if (!Number.isInteger(query.atMinutes) || query.atMinutes < 0) {
     throw new RangeError(`planRoute: atMinutes 必须是非负整数，收到 ${String(query.atMinutes)}`)
   }
+  for (const edge of map.graph.edges()) {
+    assertValidEdgeTimeCost(edge)
+  }
   if (!map.catalog.getPlace(query.from)) {
     return { ok: false, reason: 'invalid_origin' }
   }
@@ -203,9 +215,6 @@ export function planRoute(map: CompiledMap, query: RouteQuery, runtime: Navigati
     expanded.add(signature)
 
     for (const edge of map.graph.outgoing(entry.nodeId)) {
-      if (edge.timeCost < 0) {
-        throw new RangeError(`planRoute: 边 '${edge.id}' 的 timeCost 不得为负（收到 ${edge.timeCost}）`)
-      }
       const originPlace = map.catalog.getPlace(edge.from)
       const destinationPlace = map.catalog.getPlace(edge.to)
       if (!originPlace || !destinationPlace) continue

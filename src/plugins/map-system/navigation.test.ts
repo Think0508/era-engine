@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { compileMap } from './compile'
+import { MapCatalog } from './catalog'
+import { NavigationGraph } from './graph'
 import { validateNavigationCondition } from './conditions'
 import { planRoute, type NavigationRuntime } from './navigation'
 import { gameTimeToTotalMinutes } from '../../core/game-context'
 import { conditionEngine } from '../../core/condition-engine'
+import type { CompiledMap, PlaceDef } from './model'
 
 function compiled(files: Record<string, string>) {
   return compileMap(files, 'demo', {
@@ -248,11 +251,107 @@ describe('planRoute', () => {
     })
   })
 
+  it('同一节点因等成本更优 rank 二次展开时，同一阻碍只记录一次', () => {
+    const map = compiled({
+      ...places(''),
+      '/mods/demo/maps/places/s.toml': '[[places]]\nid = "s"\nname = "起"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/z.toml': '[[places]]\nid = "z"\nname = "转"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/t.toml': '[[places]]\nid = "t"\nname = "终"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/edges/e.toml': [
+        '[[edges]]',
+        'id = "e-sb"',
+        'from = "s"',
+        'to = "b"',
+        'time_cost = 2',
+        '',
+        '[[edges]]',
+        'id = "e-sa"',
+        'from = "s"',
+        'to = "a"',
+        'time_cost = 2',
+        '',
+        '[[edges]]',
+        'id = "e-az"',
+        'from = "a"',
+        'to = "z"',
+        'time_cost = 0',
+        '',
+        '[[edges]]',
+        'id = "e-zb"',
+        'from = "z"',
+        'to = "b"',
+        'time_cost = 0',
+        '',
+        '[[edges]]',
+        'id = "e-bt"',
+        'from = "b"',
+        'to = "t"',
+        'time_cost = 1',
+        'condition = "traveler.talents.fly == 1"',
+      ].join('\n'),
+    })
+    const baseRt = runtime({ id: 'traveler', talents: { fly: 0 }, base: {} }, { id: 'player', base: {} })
+    let evaluations = 0
+    const rt: NavigationRuntime = {
+      ...baseRt,
+      evaluateCondition: (expr, ctx) => {
+        evaluations++
+        return baseRt.evaluateCondition(expr, ctx)
+      },
+    }
+    const plan = planRoute(map, { actorId: 'traveler', from: 's', target: 't', atMinutes: 0 }, rt)
+    // 路径 s->b 先以 rank [b, e-sb] 展开 b；随后 s->a->z->b 以等成本、更优 rank [a, ...] 再次展开 b，
+    // 同一条 e-bt 被检查两次，但障碍只能记录一项。
+    expect(evaluations).toBe(2)
+    expect(plan).toEqual({
+      ok: false,
+      reason: 'no_route',
+      destination: 't',
+      obstacles: [{ edgeId: 'e-bt', destination: 't', condition: 'traveler.talents.fly == 1' }],
+    })
+  })
+
   it('atMinutes 必须是非负整数', () => {
     const map = compiled(places(''))
     const rt = runtime(null, { id: 'player', base: {} })
     expect(() => planRoute(map, { actorId: 'traveler', from: 'a', target: 'b', atMinutes: -1 }, rt)).toThrow(RangeError)
     expect(() => planRoute(map, { actorId: 'traveler', from: 'a', target: 'b', atMinutes: 1.5 }, rt)).toThrow(RangeError)
+  })
+
+  it('拒绝手工构造 CompiledMap 的非有限/非整数/负边权', () => {
+    const rt = runtime(null, { id: 'player', base: {} })
+    const build = (timeCost: number): CompiledMap => {
+      const places: PlaceDef[] = [
+        { kind: 'place', id: 'a', name: '甲', type: 'room', tags: [], parent: null, file: 'hand-built' },
+        { kind: 'place', id: 'b', name: '乙', type: 'room', tags: [], parent: null, file: 'hand-built' },
+      ]
+      return {
+        catalog: new MapCatalog(places),
+        graph: new NavigationGraph([{ id: 'bad-edge', from: 'a', to: 'b', timeCost, file: 'hand-built' }]),
+        layouts: new Map(),
+      }
+    }
+    const invalidCosts: number[] = [
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+      1.5,
+      -1,
+      -0.5,
+      '5' as unknown as number,
+    ]
+    for (const cost of invalidCosts) {
+      expect(
+        () => planRoute(build(cost), { actorId: 'traveler', from: 'a', target: 'b', atMinutes: 0 }, rt),
+        `timeCost=${String(cost)}`,
+      ).toThrow(/边 'bad-edge' 的 timeCost 必须是非负整数/)
+    }
+    expect(planRoute(build(0), { actorId: 'traveler', from: 'a', target: 'b', atMinutes: 0 }, rt)).toEqual({
+      ok: true,
+      destination: 'b',
+      legs: [{ edgeId: 'bad-edge', from: 'a', to: 'b', timeCost: 0 }],
+      totalMinutes: 0,
+    })
   })
 })
 

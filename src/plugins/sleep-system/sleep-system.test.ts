@@ -48,7 +48,7 @@ function makeSleeping(char: any, sleepPoint: number, unconscious = true): void {
 
 describe('sleep-system 集成', () => {
   beforeAll(async () => {
-    await bootTestPlugins('test-mod', { locationId: 'tavern', selectedCharacterId: null })
+    await bootTestPlugins('test-mod', { selectedCharacterId: null })
   })
 
   beforeEach(() => {

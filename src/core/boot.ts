@@ -22,8 +22,6 @@ export interface BootOptions {
   /** 覆盖绑定表（测试隔离用）；缺省 = mod.bindings（loadMod 已加载） */
   bindings?: Record<string, Record<string, string>>
   playerId?: string
-  /** null = 不设置地点；缺省 = mod.startingLocation ?? 第一个地点 */
-  locationId?: string | null
   selectedCharacterId?: string | null
   /** 外部 TOML 覆盖源（Tauri 磁盘等）；缺省 = 只用打包内容 */
   modSource?: ModSource | null

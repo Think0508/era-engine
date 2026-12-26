@@ -57,22 +57,20 @@ export async function designateWarden(charId: string): Promise<boolean> {
   const state = getState()
 
   // 换任：解除旧监狱长（erArk :1341-1347——旧监狱长宿舍还原）
-  // 宿舍移动统一经 map.teleport；失败保留 pre_dormitory 且不补发 character:changed
+  // 宿舍移动统一经 map.teleport；成功时 teleport 已发一次 character:changed，不重复补发
   const oldWarden = state.wardenId
   if (oldWarden && oldWarden !== charId) {
     const old = entitySystem.get('character', oldWarden) as any
     if (old?.sp_flag?.pre_dormitory) {
       const restored = await moveByTeleport(oldWarden, old.sp_flag.pre_dormitory, 'confinement_warden')
-      if (restored) {
-        old.sp_flag.pre_dormitory = ''
-        eventBus.emit('character:changed', { id: old.id })
-      }
+      if (restored) old.sp_flag.pre_dormitory = ''
     }
     narrativeLog.write(`${old?.name ?? oldWarden} 卸任监狱长。`, 'system', 'confinement-system')
   }
 
   // 新监狱长宿舍 → 关押区休息室（存旧宿舍，换任时还原）；失败不写 pre_dormitory
   let wardenMoveFailed = false
+  let wardenMoved = false
   const wardenRest = findWardenRestLocation()
   if (wardenRest && !char.sp_flag?.pre_dormitory) {
     const previousLocation = char.current_location ?? ''
@@ -80,6 +78,7 @@ export async function designateWarden(charId: string): Promise<boolean> {
     if (moved) {
       if (!char.sp_flag) char.sp_flag = {}
       char.sp_flag.pre_dormitory = previousLocation
+      wardenMoved = true
     } else {
       wardenMoveFailed = true
     }
@@ -87,7 +86,8 @@ export async function designateWarden(charId: string): Promise<boolean> {
 
   state.wardenId = charId
   eventBus.emit('confinement:warden_changed', { warden: charId, previous: oldWarden })
-  if (!wardenMoveFailed) eventBus.emit('character:changed', { id: charId })
+  // 移动成功时 teleport 已发一次 character:changed；仅无移动且未失败时补发独立任命状态变化
+  if (!wardenMoveFailed && !wardenMoved) eventBus.emit('character:changed', { id: charId })
   narrativeLog.write(`${char.name ?? charId} 被任命为监狱长。`, 'system', 'confinement-system')
   return true
 }
@@ -100,10 +100,7 @@ export async function removeWarden(): Promise<void> {
   const old = entitySystem.get('character', oldWarden) as any
   if (old?.sp_flag?.pre_dormitory) {
     const restored = await moveByTeleport(oldWarden, old.sp_flag.pre_dormitory, 'confinement_warden')
-    if (restored) {
-      old.sp_flag.pre_dormitory = ''
-      eventBus.emit('character:changed', { id: old.id })
-    }
+    if (restored) old.sp_flag.pre_dormitory = ''
   }
   state.wardenId = null
   eventBus.emit('confinement:warden_changed', { warden: null, previous: oldWarden })

@@ -1,6 +1,7 @@
 // 注释：boot 冒烟测试——镜像 main.ts 的启动步骤（loadMod → bindings → condition → 插件全量加载）
 // 目的：抓"单元测试各自通过但整体跑不通"的运行时断裂（插件 onEnable 抛错/指令注册冲突/校验误报）
 
+import { readFileSync } from 'node:fs'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { getItems } from './inventory-system/load'
 import { getDefinition } from '../core/definition-registry'
@@ -25,6 +26,13 @@ describe('引擎 boot 冒烟测试（全插件加载）', () => {
       !e.message.includes('test_pending') &&
       !e.message.includes('没有任何叙事块'))
     expect(unexpected.length).toBe(0)
+  })
+
+  it('BootOptions/BootTestPluginsOptions 不暴露死参数 locationId', () => {
+    const bootSource = readFileSync('src/core/boot.ts', 'utf8')
+    const helperSource = readFileSync('src/utils/test-helpers.ts', 'utf8')
+    expect(bootSource).not.toMatch(/locationId\??:/)
+    expect(helperSource).not.toMatch(/locationId\??:/)
   })
 
   it('依赖插件的指令全部注册（插件 onEnable 实际执行成功）', () => {
@@ -87,6 +95,13 @@ describe('引擎 boot 冒烟测试（全插件加载）', () => {
     // 位置由角色/地图派生：玩家经 initLocations → map.placeActor 落到起始地点
     const player = entitySystem.get('character', 'player') as any
     expect(player.current_location).toBe('town_square')
+    expect(gameContext.getContext().location?.id).toBe('town_square')
+    // 启动不预置 core legacy location：重置 core location 后仍从玩家位置派生
+    gameContext.reset()
+    gameContext.setPlayer('player')
+    expect(gameContext.getContext().location?.id).toBe('town_square')
+    // 恢复时间与玩家引用供后续用例使用
+    gameContext.setTime({ minute: 0, hour: 8, day: 1, month: 1, year: 1 })
     expect(gameContext.getContext().location?.id).toBe('town_square')
     // 无选中 → selected != null 为 false
     expect(conditionEngine.evaluate('selected != null', gameContext.getContext())).toBe(false)

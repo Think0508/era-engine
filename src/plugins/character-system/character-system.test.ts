@@ -1,6 +1,6 @@
 // 注释：character-system 生命周期测试——真实插件 boot 集成（位置写入统一走 map API）
 import { readFileSync } from 'node:fs'
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { bootTestPlugins } from '../../utils/test-helpers'
 import { apiSystem } from '../../core/api'
 import { entitySystem } from '../../core/entity-system'
@@ -139,34 +139,74 @@ describe('character lifecycle via map api', () => {
     expect(sequence).toEqual(['online', 'changed'])
   })
 
-  it('setOnline 目标非法：保持 offline 且不写位置，报告错误且不发在线事件', async () => {
+  it('setOnline 成功时返回 true', async () => {
+    await apiSystem.call('character', 'setOffline', GIRL, 'bagged')
+    const result = await apiSystem.call('character', 'setOnline', GIRL, 'tavern')
+    expect(result).toBe(true)
+  })
+
+  it('setOnline 目标非法：保持 offline 且不写位置，返回 false，报告错误且不发在线事件', async () => {
     await apiSystem.call('character', 'setOffline', GIRL, 'bagged')
     errorReporter.clear()
     let onlineEvents = 0
     const handler = (p: any) => { if (p.id === GIRL) onlineEvents++ }
     eventBus.on('character:online', handler)
+    let result: any
     try {
-      await apiSystem.call('character', 'setOnline', GIRL, 'no_such_place')
+      result = await apiSystem.call('character', 'setOnline', GIRL, 'no_such_place')
     } finally {
       eventBus.off('character:online', handler)
     }
     const char = entitySystem.get('character', GIRL) as any
+    expect(result).toBe(false)
     expect(char.sp_flag.offline).toBe(true)
     expect(char.current_location).toBeNull()
     expect(onlineEvents).toBe(0)
     expect(errorReporter.getErrors().some(e => e.message.includes('setOnline'))).toBe(true)
   })
 
-  it('setOnline 无显式地点且无合法 home：保持 offline 并报告错误', async () => {
+  it('setOnline 无显式地点且无合法 home：返回 false，保持 offline 并报告错误', async () => {
     entitySystem.register('character', 'online_noloc', {
       id: 'online_noloc', name: '无家离线者', sp_flag: { offline: true },
     })
     errorReporter.clear()
-    await apiSystem.call('character', 'setOnline', 'online_noloc')
+    const result = await apiSystem.call('character', 'setOnline', 'online_noloc')
     const char = entitySystem.get('character', 'online_noloc') as any
+    expect(result).toBe(false)
     expect(char.sp_flag.offline).toBe(true)
     expect(char.current_location).toBeUndefined()
     expect(errorReporter.getErrors().some(e => e.message.includes('setOnline'))).toBe(true)
+  })
+
+  it('setOffline/setOnline 返回 Promise<boolean> 成功标志；leaveWorld 失败不置 offline 并返回 false', async () => {
+    const char = entitySystem.get('character', GIRL) as any
+    const offlineOk = await apiSystem.call('character', 'setOffline', GIRL, 'bagged')
+    expect(offlineOk).toBe(true)
+    // 幂等已离线/已在线视为成功
+    expect(await apiSystem.call('character', 'setOffline', GIRL, 'bagged')).toBe(true)
+    const onlineOk = await apiSystem.call('character', 'setOnline', GIRL, 'tavern')
+    expect(onlineOk).toBe(true)
+    expect(await apiSystem.call('character', 'setOnline', GIRL, 'tavern')).toBe(true)
+    // 不存在角色返回 false
+    expect(await apiSystem.call('character', 'setOffline', 'no_such_char', 'test')).toBe(false)
+    expect(await apiSystem.call('character', 'setOnline', 'no_such_char', 'tavern')).toBe(false)
+
+    errorReporter.clear()
+    const realCall = apiSystem.call.bind(apiSystem)
+    const spy = vi.spyOn(apiSystem, 'call').mockImplementation(async (ns: string, method: string, ...args: any[]) => {
+      if (ns === 'map' && method === 'leaveWorld') return { ok: false, reason: 'actor_not_found' }
+      return realCall(ns, method, ...args)
+    })
+    let failed: any
+    try {
+      failed = await apiSystem.call('character', 'setOffline', GIRL, 'bagged')
+    } finally {
+      spy.mockRestore()
+    }
+    expect(failed).toBe(false)
+    expect(char.sp_flag.offline).not.toBe(true)
+    expect(char.current_location).toBe('tavern')
+    expect(errorReporter.getErrors().some(e => e.message.includes('setOffline'))).toBe(true)
   })
 
   it('setOnline 缺省地点使用合法 home 最高权重（并列按 id 字典序）', async () => {
@@ -174,7 +214,8 @@ describe('character lifecycle via map api', () => {
       id: 'online_home', name: '离线归家者', sp_flag: { offline: true },
       behavior: { home_locations: { town_square: 1, tavern: 1 } },
     })
-    await apiSystem.call('character', 'setOnline', 'online_home')
+    const result = await apiSystem.call('character', 'setOnline', 'online_home')
+    expect(result).toBe(true)
     const char = entitySystem.get('character', 'online_home') as any
     expect(char.sp_flag.offline).toBe(false)
     expect(char.current_location).toBe('tavern')

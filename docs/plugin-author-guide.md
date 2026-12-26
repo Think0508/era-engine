@@ -256,12 +256,12 @@ ctx.api.call('character', 'getAttribute', charId, attr)       // → any（走�
 ctx.api.call('character', 'setAttribute', charId, attr, value)// → void
 ctx.api.call('character', 'setField', charId, path, value)    // → void（直接设 entity.field）
 ctx.api.call('character', 'getSex', charId)                   // → number（base 性别：0 未知 / 1 男 / 2 女；缺省 0）
-ctx.api.call('character', 'moveTo', charId, locationId)       // → void（角色瞬移，无事件）
 // 离线生命周期（2026-08-10）——角色从活动世界消失（装袋搬走/外勤等指令的落点）
-ctx.api.call('character', 'setOffline', charId, reason?)      // → void（置 sp_flag.offline + 清位置 + 发 character:offline {id, reason}，幂等）
-ctx.api.call('character', 'setOnline', charId, locationId?)   // → void（恢复在线；缺省位置 = home_locations 最高权重；发 character:online）
+// 位置写入统一经 map API（character.moveTo 已删除，强制移动走 map.teleport）
+ctx.api.call('character', 'setOffline', charId, reason?)      // → Promise<boolean>（经 map.leaveWorld 离开世界后置 sp_flag.offline + 发 character:offline {id, reason}；幂等成功 true，失败报告并 false）
+ctx.api.call('character', 'setOnline', charId, locationId?)   // → Promise<boolean>（经 map.placeActor 恢复在线；缺省位置 = 合法 home_locations 最高权重；发 character:online；失败保持 offline 并报告）
 ctx.api.call('character', 'isOffline', charId)                // → boolean
-ctx.api.call('character', 'initLocations')                    // → void（重新分配全部角色位置——世界重建后调用（新游戏）；已有位置跳过，幂等）
+ctx.api.call('character', 'initLocations')                    // → Promise<void>（经 map.placeActor 重新分配全部角色位置——世界重建后调用（新游戏）；已有合法位置跳过，幂等）
 // 运行时角色生成（C7，2026-08-14）——按模板实例化角色（模板怪物/临时 NPC）：
 // 模板（templates/character/ 或运行时注入）与 overrides 深合并 → 注册进 entitySystem
 //（随存档持久化）→ 放置到 atLocation。返回实体 id；模板不存在 → errorReporter + null

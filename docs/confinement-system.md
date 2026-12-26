@@ -164,7 +164,7 @@ interval = 60                 # 预留：结算间隔（工作系统落地后生
 | h-npc-ai | 被监禁目标 continue_h 直通；sex_assist 行为源消费 |
 | h-mark | 强制刻印（屈服2/恐怖1/反发1-3 视陷落）；逃脱公式读刻印等级 |
 | npc-ai-system | `sp_flag.imprisonment` pre-check 原地等待；escaping 跳过规则（skip-registry） |
-| character-system | setOffline/setOnline/moveTo；pre_dormitory 还原 |
+| character-system | setOffline/setOnline（返回 Promise<boolean>，位置经 map API 提交）；pre_dormitory 还原（强制移动走 map.teleport） |
 | quest-system | `startDynamicScene`/`registerDynamicScene`/`unregisterDynamicScene`（追捕委托） |
 | sleep-system | `T_NORMAL_2` 占位被覆盖；`SCENE_ALL_UNCONSCIOUS_OR_SLEEP` 装袋前提 |
 | inventory-system | `getByTag` 查携袋 |

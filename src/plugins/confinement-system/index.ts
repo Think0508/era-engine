@@ -129,18 +129,23 @@ export function onLoad(_ctx: PluginContext): void {
     player.sp_flag.bagging_chara_id = targetId
     // 目标进袋 + 离线
     target.sp_flag.be_bagged = true
+    let offlineOk = false
+    let offlineError: unknown = null
     try {
-      await apiSystem.call('character', 'setOffline', targetId, 'bagged')
+      offlineOk = await apiSystem.call('character', 'setOffline', targetId, 'bagged')
     } catch (err) {
-      // ⚠️ 2026-08-14 四轮审查：setOffline 失败 = 角色仍在场景但 be_bagged=true（静默不一致，
-      // 且玩家 bagging_chara_id 已设 → 后续投牢对"在线目标"操作）——回滚装袋状态
+      offlineError = err
+      offlineOk = false
+    }
+    if (!offlineOk) {
+      // setOffline 失败/返回 false = 角色仍在场景：回滚装袋状态，不留下半袋状态
       player.sp_flag.bagging_chara_id = ''
       target.sp_flag.be_bagged = false
       errorReporter.report({
         source: 'confinement-system',
         severity: 'warning',
-        message: `装袋失败（离线失败，已回滚）：${err instanceof Error ? err.message : String(err)}`,
-        suggestion: '检查 character-system 是否已加载（setOffline API）',
+        message: `装袋失败（离线失败，已回滚）：${offlineError instanceof Error ? offlineError.message : String(offlineError ?? 'setOffline returned false')}`,
+        suggestion: '检查 character-system 与 map-system 状态（setOffline/leaveWorld）',
       })
       return true
     }
@@ -168,18 +173,22 @@ export function onLoad(_ctx: PluginContext): void {
       })
       return true
     }
-    // 上线到当前地点（牢房）——setOnline 幂等（offline 才生效）
+    // 上线到当前地点（牢房）——setOnline 幂等（offline 才生效）；失败保留搬运/袋状态
+    let onlineOk = false
+    let onlineError: unknown = null
     try {
-      await apiSystem.call('character', 'setOnline', baggedId, loc)
+      onlineOk = await apiSystem.call('character', 'setOnline', baggedId, loc)
     } catch (err) {
-      // ⚠️ 2026-08-14 四轮审查：上线失败 = 袋中人仍离线，若清 bagging_chara_id 会变成
-      // 僵尸袋中人（无搬运记录、离线、be_bagged=true，释放/投牢都找不到）——保留搬运
-      // 记录 + 上报，玩家可重试或放出
+      onlineError = err
+      onlineOk = false
+    }
+    if (!onlineOk) {
+      // 上线失败 = 袋中人仍离线：保留 bagging_chara_id 与 be_bagged，玩家可重试或放出
       errorReporter.report({
         source: 'confinement-system',
         severity: 'warning',
-        message: `投牢上线失败：${err instanceof Error ? err.message : String(err)}（搬运状态保留，可重试）`,
-        suggestion: '检查 character-system 是否已加载（setOnline API）',
+        message: `投牢上线失败：角色 '${baggedId}' 未能放置到 '${loc}'（${onlineError instanceof Error ? onlineError.message : String(onlineError ?? 'setOnline returned false')}）（搬运状态保留，可重试）`,
+        suggestion: '检查 character-system 与 map-system 状态（setOnline/placeActor）',
       })
       return true
     }
@@ -206,16 +215,21 @@ export function onLoad(_ctx: PluginContext): void {
     const baggedId = player?.sp_flag?.bagging_chara_id
     if (!baggedId) return true
     const target = entitySystem.get('character', baggedId) as any
-    // ⚠️ 2026-08-14 四轮审查：先上线成功再清标记（原顺序——setOnline 失败时角色 offline +
-    // be_bagged=false + 无搬运记录 = 僵尸袋中人，无法再操作）。setOnline 缺省位置回 home
+    // 先上线成功再清标记；失败保留 be_bagged 与搬运记录，玩家可重试
+    let onlineOk = false
+    let onlineError: unknown = null
     try {
-      await apiSystem.call('character', 'setOnline', baggedId, undefined)
+      onlineOk = await apiSystem.call('character', 'setOnline', baggedId, undefined)
     } catch (err) {
+      onlineError = err
+      onlineOk = false
+    }
+    if (!onlineOk) {
       errorReporter.report({
         source: 'confinement-system',
         severity: 'warning',
-        message: `放出袋中人失败：${err instanceof Error ? err.message : String(err)}（搬运状态保留，可重试）`,
-        suggestion: '检查 character-system 是否已加载（setOnline API）',
+        message: `放出袋中人失败：角色 '${baggedId}' 未能上线（${onlineError instanceof Error ? onlineError.message : String(onlineError ?? 'setOnline returned false')}）（搬运状态保留，可重试）`,
+        suggestion: '检查 character-system 与 map-system 状态（setOnline/placeActor）',
       })
       return true
     }

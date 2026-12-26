@@ -187,23 +187,40 @@ export async function escapeSuccess(charId: string): Promise<void> {
   const char = entitySystem.get('character', charId) as any
   if (!char) return
   if (!char.sp_flag) char.sp_flag = {}
+  const prisoners = getPrisoners()
+  const previousRecord = prisoners[charId]
+    ? { escapeProbability: prisoners[charId].escapeProbability, imprisonedAt: { ...prisoners[charId].imprisonedAt } }
+    : undefined
+  const previousEscaping = char.sp_flag.escaping
+  const previousImprisonment = char.sp_flag.imprisonment
+  const previousUnnormal = char.sp_flag.unnormal_flag
   char.sp_flag.escaping = true
   char.sp_flag.imprisonment = false
   char.sp_flag.unnormal_flag = (char.sp_flag.unnormal_flag ?? 0) & ~UNNORMAL_BIT_2
-  delete getPrisoners()[charId]
+  delete prisoners[charId]
 
+  let offlineOk = false
+  let offlineError: unknown = null
   try {
-    await apiSystem.call('character', 'setOffline', charId, 'escaping')
+    offlineOk = await apiSystem.call('character', 'setOffline', charId, 'escaping')
   } catch (err) {
-    // setOffline 失败（正常路径由 character.setOffline 经 map.leaveWorld 清位置）：
-    // 只保留 offline 状态修改与错误上报，不直接写位置
+    offlineError = err
+    offlineOk = false
+  }
+  if (!offlineOk) {
+    // 离线失败：回滚囚禁状态与囚犯记录，不生成追捕委托
+    char.sp_flag.escaping = previousEscaping
+    char.sp_flag.imprisonment = previousImprisonment
+    if (previousUnnormal === undefined) delete char.sp_flag.unnormal_flag
+    else char.sp_flag.unnormal_flag = previousUnnormal
+    if (previousRecord) prisoners[charId] = previousRecord
     errorReporter.report({
       source: 'confinement-system',
       severity: 'warning',
-      message: `逃脱离线失败：${err instanceof Error ? err.message : String(err)}（已直接置 offline 标记）`,
-      suggestion: '检查 character-system 与 map-system 是否已加载（setOffline/leaveWorld）',
+      message: `逃脱离线失败：角色 '${charId}' 未能离开世界（${offlineError instanceof Error ? offlineError.message : String(offlineError ?? 'setOffline returned false')}），逃脱已中止`,
+      suggestion: '检查 character-system 与 map-system 状态（setOffline/leaveWorld）',
     })
-    char.sp_flag.offline = true
+    return
   }
   eventBus.emit('confinement:escaped', { character: charId })
   eventBus.emit('character:changed', { id: charId })
@@ -311,14 +328,23 @@ export async function createFugitiveCommission(fugitiveId: string): Promise<void
   }
   const fugitive = entitySystem.get('character', fugitiveId) as any
   // 藏匿点上线（escaping 标记保留——npc-ai 跳过集拦截，不参与 AI 结算）
+  let onlineOk = false
+  let onlineError: unknown = null
   try {
-    await apiSystem.call('character', 'setOnline', fugitiveId, hideout)
+    onlineOk = await apiSystem.call('character', 'setOnline', fugitiveId, hideout)
   } catch (err) {
+    onlineError = err
+    onlineOk = false
+  }
+  if (!onlineOk) {
+    // 藏匿上线失败：不记录逃犯、不启动追捕委托
     errorReporter.report({
       source: 'confinement-system',
       severity: 'warning',
-      message: `逃犯藏匿上线失败：${err instanceof Error ? err.message : String(err)}`,
+      message: `逃犯 '${fugitiveId}' 藏匿上线失败（${onlineError instanceof Error ? onlineError.message : String(onlineError ?? 'setOnline returned false')}），未记录逃犯或生成追捕委托`,
+      suggestion: '检查 character-system 与 map-system 状态（setOnline/placeActor）',
     })
+    return
   }
   const escapedAt = gameTimeToTotalMinutes(gameContext.getContext().time)
   setFugitive(fugitiveId, { hideout, escapedAt })
@@ -357,7 +383,6 @@ export async function recaptureFugitive(fugitiveId: string): Promise<void> {
     await apiSystem.call('quest', 'unregisterDynamicScene', `capture_${fugitiveId}`)
   } catch { /* quest 未加载，忽略 */ }
   eventBus.emit('confinement:recaptured', { character: fugitiveId })
-  eventBus.emit('character:changed', { id: fugitiveId })
   narrativeLog.write(`${fugitive?.name ?? fugitiveId} 被押回监狱。`, 'system', 'confinement-system')
 }
 

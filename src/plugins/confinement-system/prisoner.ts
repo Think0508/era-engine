@@ -143,9 +143,13 @@ export async function charaRelease(charId: string): Promise<void> {
 
   // 回旧宿舍（erArk :7582-7584）——强制传送统一经 map.teleport；失败保留 pre_dormitory 供重试
   const preDormitory = getPreDormitory(charId)
+  let movedToDormitory = false
   if (preDormitory) {
     const moved = await moveByTeleport(charId, preDormitory, 'confinement_release')
-    if (moved) char.sp_flag.pre_dormitory = ''
+    if (moved) {
+      char.sp_flag.pre_dormitory = ''
+      movedToDormitory = true
+    }
   }
   // 注释：无 pre_dormitory（直接被抓来的）→ 保持当前地点（释放原地）
 
@@ -153,7 +157,8 @@ export async function charaRelease(charId: string): Promise<void> {
   await restoreClothes(char)
 
   eventBus.emit('confinement:released', { character: charId })
-  eventBus.emit('character:changed', { id: charId })
+  // 移动成功时 teleport 已提交 character:changed（且覆盖已清的释放 flag）；仅无移动时补发
+  if (!movedToDormitory) eventBus.emit('character:changed', { id: charId })
   narrativeLog.write(`${char.name ?? charId} 被释放了。`, 'system', 'confinement-system')
 }
 

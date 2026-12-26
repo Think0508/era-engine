@@ -165,7 +165,7 @@ mods/     内容模组——TOML数据，一次只启用一个
 
 ### 测试基座与插件发现（2026-12-08）
 
-- 全量插件 boot：`bootTestPlugins(modName?, options?)`（`src/utils/test-helpers.ts`）——与 `main.ts` 同源（loadMod → bindings/condition → player/location → 插件）。选项：`bindings`（覆盖绑定表，默认 mod.bindings）、`locationId`（`null` = 不设地点）、`selectedCharacterId`、`beforePlugins`（插件加载前的测试专属准备）。
+- 全量插件 boot：`bootTestPlugins(modName?, options?)`（`src/utils/test-helpers.ts`）——与 `main.ts` 同源（loadMod → bindings/condition → player → onLoad/onEnable → 插件）。选项：`bindings`（覆盖绑定表，默认 mod.bindings）、`selectedCharacterId`、`beforePlugins`（插件加载前的测试专属准备）。boot 不预置 core location：地点由角色位置与地图定义派生（玩家经 `character.initLocations` → `map.placeActor` 落到起始地点）。
 - 自定义 boot 流程：`loadAllTestPlugins()` 只负责「创建 PluginManager + 发现全部引擎插件 + loadPlugins」，测试自己完成 mod 加载与上下文准备。
 - 插件发现只有一份实现：`src/core/plugin-discovery.ts` 的 `discoverPlugins()`；禁止在 main/测试里再写 `import.meta.glob('/src/plugins/...')`。
 - 三层边界：`npm run check:boundaries`（`scripts/check-boundaries.cjs`）。跨插件 import 只允许指向 `plugin.toml` 中声明过的依赖（`dependencies`/`extends`），未声明或成环即失败。

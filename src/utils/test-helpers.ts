@@ -19,8 +19,6 @@ export interface BootTestPluginsOptions {
   playerId?: string
   /** 传给 bindingResolver 的绑定表；默认 mod.bindings（个别测试传 {} 隔离绑定） */
   bindings?: Record<string, Record<string, string>>
-  /** 覆盖起始地点 id；null = 不设置地点；默认 mod.startingLocation ?? 第一个地点 */
-  locationId?: string | null
   /** 设置选中角色；undefined = 不触碰 */
   selectedCharacterId?: string | null
   /** 外部 TOML 覆盖源（磁盘加载测试用） */
@@ -75,7 +73,6 @@ export async function bootTestPlugins(
   const { pluginManager } = await bootEngine(modName, {
     bindings: options.bindings,
     playerId: options.playerId,
-    locationId: options.locationId,
     selectedCharacterId: options.selectedCharacterId,
     modSource: options.modSource,
     beforePlugins: options.beforePlugins,

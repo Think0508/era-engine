@@ -71,10 +71,10 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
     // 注释：角色离线生命周期（2026-08-10 前置）——离线 = 角色从活动世界消失
     // （装袋搬走/外勤/逃跑等未来指令的落点）。通用契约：先经 map.leaveWorld 离开世界
     // （取消旅行/清位置），再置位并发事件；各"在场活动状态"属主监听 character:offline。
-    setOffline: async (charId: string, reason?: string): Promise<void> => {
+    setOffline: async (charId: string, reason?: string): Promise<boolean> => {
       const char = entitySystem.get<CharacterEntity>('character', charId)
-      if (!char) return
-      if (char.sp_flag?.offline) return // 幂等
+      if (!char) return false
+      if (char.sp_flag?.offline) return true // 幂等：已处于目标状态
       const left = await apiSystem.call('map', 'leaveWorld', { actorId: charId, reason: reason ?? 'offline' })
       if (!left?.ok) {
         errorReporter.report({
@@ -82,18 +82,19 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
           message: `setOffline 失败：角色 '${charId}' 无法离开世界（${left?.reason ?? 'unknown'}）`,
           suggestion: '检查角色是否存在以及 map-system 是否已加载',
         })
-        return
+        return false
       }
       if (!char.sp_flag) char.sp_flag = {}
       char.sp_flag.offline = true
       eventBus.emit('character:offline', { id: charId, reason })
       eventBus.emit('character:changed', { id: charId })
+      return true
     },
     // 注释：恢复在线——缺省位置用合法 home_locations 最高权重；落位失败保持 offline 并报告
-    setOnline: async (charId: string, locationId?: string): Promise<void> => {
+    setOnline: async (charId: string, locationId?: string): Promise<boolean> => {
       const char = entitySystem.get<CharacterEntity>('character', charId)
-      if (!char) return
-      if (!char.sp_flag?.offline) return // 幂等
+      if (!char) return false
+      if (!char.sp_flag?.offline) return true // 幂等：已处于目标状态
       const target = locationId ?? pickBestHomeLocation(char)
       if (!target) {
         errorReporter.report({
@@ -101,7 +102,7 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
           message: `setOnline 失败：角色 '${charId}' 没有可用上线地点`,
           suggestion: '传入合法 place 或配置 behavior.home_locations 指向合法地点',
         })
-        return
+        return false
       }
       char.sp_flag.offline = false
       const placed = await apiSystem.call('map', 'placeActor', { actorId: charId, target, reason: 'online' })
@@ -112,10 +113,11 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
           message: `setOnline 放置失败：角色 '${charId}' 到 '${target}'（${placed?.reason ?? 'unknown'}）`,
           suggestion: '检查目标是否为合法 place，且角色未处于旅行中',
         })
-        return
+        return false
       }
       eventBus.emit('character:online', { id: charId })
       eventBus.emit('character:changed', { id: charId })
+      return true
     },
     // 注释：查询角色是否离线
     isOffline: (charId: string): boolean => {

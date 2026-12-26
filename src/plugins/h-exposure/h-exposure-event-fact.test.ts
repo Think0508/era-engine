@@ -56,7 +56,7 @@ async function triggerExposureDiscovered(charId: string): Promise<void> {
 
 describe('h-exposure 事件事实接入（EventFact v2）', () => {
   beforeAll(async () => {
-    await bootTestPlugins('test-mod', { locationId: 'town_square' })
+    await bootTestPlugins('test-mod')
     for (const id of KNOWN_IDS) {
       if (!getChar(id)) {
         entitySystem.register('character', id, { id, name: NAMES[id], base: {}, current_location: 'town_square' })

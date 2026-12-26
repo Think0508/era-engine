@@ -30,7 +30,7 @@ function premiseCtx(overrides: any = {}): any {
 
 describe('h-exposure 露出系统集成', () => {
   beforeAll(async () => {
-    await bootTestPlugins('test-mod', { locationId: 'town_square' })
+    await bootTestPlugins('test-mod')
 
     const p = getChar(PLAYER)
     resetCharacterEntity(p, DEFAULT_PLAYER_BASE)

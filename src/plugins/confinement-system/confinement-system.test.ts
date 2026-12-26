@@ -2,7 +2,7 @@
 // 启动镜像 boot-smoke：loadMod → bindings → condition → 插件全量加载
 
 import { readFileSync } from 'node:fs'
-import { describe, it, expect, beforeAll } from 'vitest'
+import { describe, it, expect, beforeAll, vi } from 'vitest'
 import { getItems } from '../inventory-system/load'
 import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
 import { entitySystem } from '../../core/entity-system'
@@ -37,6 +37,14 @@ function registerChar(charId: string, overrides: Record<string, any> = {}): void
     current_location: 'town_square',
     ...overrides,
   } as any)
+}
+
+function failMapCall(method: 'placeActor' | 'leaveWorld') {
+  const realCall = apiSystem.call.bind(apiSystem)
+  return vi.spyOn(apiSystem, 'call').mockImplementation(async (ns: string, m: string, ...args: any[]) => {
+    if (ns === 'map' && m === method) return { ok: false, reason: 'invalid_target' }
+    return realCall(ns, m, ...args)
+  })
 }
 
 describe('confinement-system', () => {
@@ -291,19 +299,124 @@ describe('confinement-system', () => {
       expect(victim.current_location).toBe('prison_cell_1')
 
       const arrived: any[] = []
+      let changed = 0
       const handler = (p: any) => { if (p.actorId === 'release_victim') arrived.push(p) }
+      const changedHandler = (p: any) => { if (p.id === 'release_victim') changed++ }
       eventBus.on('map:arrived', handler)
+      eventBus.on('character:changed', changedHandler)
       try {
         await apiSystem.call('effect-system', 'execute', [{ type: 'confinement_set_free', params: {} }], {
           sourceId: player.id, _targetIds: ['release_victim'], gameStore: { player },
         })
       } finally {
         eventBus.off('map:arrived', handler)
+        eventBus.off('character:changed', changedHandler)
       }
       expect(victim.current_location).toBe('tavern')
       expect(arrived.some(p => p.method === 'teleport' && p.reason === 'confinement_release' && p.to === 'tavern')).toBe(true)
+      expect(arrived.filter(p => p.actorId === 'release_victim' && p.to === 'tavern')).toHaveLength(1)
+      expect(changed).toBe(1)
       expect(victim.sp_flag.pre_dormitory).toBe('')
       player.inventory = []
+    })
+
+    it('装袋时 setOffline 失败：回滚 bagging/be_bagged，角色保持原位在线', async () => {
+      registerChar('bag_fail_target', { current_location: 'town_square' })
+      const player = entitySystem.get('character', gameContext.getContext().player!.id) as any
+      player.sp_flag.bagging_chara_id = ''
+      errorReporter.clear()
+      const spy = failMapCall('leaveWorld')
+      try {
+        await apiSystem.call('effect-system', 'execute', [{ type: 'confinement_bagging', params: {} }], {
+          sourceId: player.id, _targetIds: ['bag_fail_target'], gameStore: { player },
+        })
+      } finally {
+        spy.mockRestore()
+      }
+      const t = entitySystem.get('character', 'bag_fail_target') as any
+      expect(t.sp_flag.offline).not.toBe(true)
+      expect(t.sp_flag.be_bagged).toBe(false)
+      expect(t.current_location).toBe('town_square')
+      expect(player.sp_flag.bagging_chara_id).toBe('')
+      expect(errorReporter.getErrors().some(e => e.message.includes('setOffline'))).toBe(true)
+    })
+
+    it('投牢时 setOnline 放置失败：保留搬运标记与 be_bagged，角色保持离线未收监', async () => {
+      registerChar('put_fail_target', { current_location: 'town_square' })
+      const player = entitySystem.get('character', gameContext.getContext().player!.id) as any
+      player.sp_flag.bagging_chara_id = ''
+      await apiSystem.call('effect-system', 'execute', [{ type: 'confinement_bagging', params: {} }], {
+        sourceId: player.id, _targetIds: ['put_fail_target'], gameStore: { player },
+      })
+      const target = entitySystem.get('character', 'put_fail_target') as any
+      expect(target.sp_flag.offline).toBe(true)
+      errorReporter.clear()
+      const spy = failMapCall('placeActor')
+      try {
+        await apiSystem.call('effect-system', 'execute', [{ type: 'confinement_put_into_prison', params: {} }], {
+          sourceId: player.id, _targetIds: ['put_fail_target'], gameStore: { player },
+        })
+      } finally {
+        spy.mockRestore()
+      }
+      expect(target.sp_flag.offline).toBe(true)
+      expect(target.sp_flag.be_bagged).toBe(true)
+      expect(target.current_location).toBeNull()
+      expect(target.sp_flag.imprisonment).not.toBe(true)
+      expect(getPrisoners()['put_fail_target']).toBeUndefined()
+      expect(player.sp_flag.bagging_chara_id).toBe('put_fail_target')
+      expect(errorReporter.getErrors().some(e => e.message.includes('setOnline'))).toBe(true)
+      player.sp_flag.bagging_chara_id = ''
+    })
+
+    it('release_from_bag 无可用上线地点：保留搬运标记与 be_bagged，不留下无标记离线角色', async () => {
+      registerChar('bag_no_home', { current_location: 'town_square' }) // 无 home_locations，不掩盖失败
+      const player = entitySystem.get('character', gameContext.getContext().player!.id) as any
+      player.sp_flag.bagging_chara_id = ''
+      await apiSystem.call('effect-system', 'execute', [{ type: 'confinement_bagging', params: {} }], {
+        sourceId: player.id, _targetIds: ['bag_no_home'], gameStore: { player },
+      })
+      const target = entitySystem.get('character', 'bag_no_home') as any
+      expect(target.sp_flag.offline).toBe(true)
+      expect(player.sp_flag.bagging_chara_id).toBe('bag_no_home')
+      errorReporter.clear()
+      await apiSystem.call('effect-system', 'execute', [{ type: 'confinement_release_from_bag', params: {} }], {
+        sourceId: player.id, _targetIds: ['bag_no_home'], gameStore: { player },
+      })
+      expect(target.sp_flag.offline).toBe(true)
+      expect(target.sp_flag.be_bagged).toBe(true)
+      expect(target.current_location).toBeNull()
+      expect(player.sp_flag.bagging_chara_id).toBe('bag_no_home')
+      expect(errorReporter.getErrors().some(e => e.message.includes('setOnline'))).toBe(true)
+      player.sp_flag.bagging_chara_id = ''
+    })
+
+    it('release_from_bag 放置失败（有 home）：保留搬运标记与 be_bagged 并报告错误', async () => {
+      registerChar('bag_place_fail', {
+        current_location: 'town_square',
+        behavior: { home_locations: { tavern: 1 } },
+      })
+      const player = entitySystem.get('character', gameContext.getContext().player!.id) as any
+      player.sp_flag.bagging_chara_id = ''
+      await apiSystem.call('effect-system', 'execute', [{ type: 'confinement_bagging', params: {} }], {
+        sourceId: player.id, _targetIds: ['bag_place_fail'], gameStore: { player },
+      })
+      const target = entitySystem.get('character', 'bag_place_fail') as any
+      errorReporter.clear()
+      const spy = failMapCall('placeActor')
+      try {
+        await apiSystem.call('effect-system', 'execute', [{ type: 'confinement_release_from_bag', params: {} }], {
+          sourceId: player.id, _targetIds: ['bag_place_fail'], gameStore: { player },
+        })
+      } finally {
+        spy.mockRestore()
+      }
+      expect(target.sp_flag.offline).toBe(true)
+      expect(target.sp_flag.be_bagged).toBe(true)
+      expect(target.current_location).toBeNull()
+      expect(player.sp_flag.bagging_chara_id).toBe('bag_place_fail')
+      expect(errorReporter.getErrors().some(e => e.message.includes('setOnline'))).toBe(true)
+      player.sp_flag.bagging_chara_id = ''
     })
 
     it('charaBecomePrisoner：当前位置为空报告错误并返回，不写位置', async () => {
@@ -403,15 +516,19 @@ describe('confinement-system', () => {
       expect(sceneStatus).toBe('active')
     })
 
-    it('抓回（recapture）经 map.teleport 到空牢房重囚', async () => {
+    it('抓回（recapture）经 map.teleport 到空牢房重囚，character:changed 无冗余', async () => {
       const { recaptureFugitive } = await import('./escape')
       const arrived: any[] = []
+      let changed = 0
       const handler = (p: any) => { if (p.actorId === 'fugitive_1') arrived.push(p) }
+      const changedHandler = (p: any) => { if (p.id === 'fugitive_1') changed++ }
       eventBus.on('map:arrived', handler)
+      eventBus.on('character:changed', changedHandler)
       try {
         await recaptureFugitive('fugitive_1')
       } finally {
         eventBus.off('map:arrived', handler)
+        eventBus.off('character:changed', changedHandler)
       }
       const f = entitySystem.get('character', 'fugitive_1') as any
       expect(f.sp_flag.escaping).toBe(false)
@@ -423,6 +540,59 @@ describe('confinement-system', () => {
         && p.reason === 'confinement_recapture'
         && p.to === f.current_location,
       )).toBe(true)
+      // 1 次来自 teleport 提交，1 次来自 charaBecomePrisoner 独立状态变化
+      expect(changed).toBe(2)
+    })
+
+    it('逃脱时 setOffline 失败：回滚囚禁状态与囚犯记录，不生成追捕委托', async () => {
+      registerChar('escape_offline_fail', { current_location: 'prison_cell_1' })
+      const f = entitySystem.get('character', 'escape_offline_fail') as any
+      await apiSystem.call('confinement', 'becomePrisoner', 'escape_offline_fail')
+      getPrisoners()['escape_offline_fail'].escapeProbability = 100
+      const escaped: any[] = []
+      const escapedHandler = (p: any) => { if (p.character === 'escape_offline_fail') escaped.push(p) }
+      eventBus.on('confinement:escaped', escapedHandler)
+      errorReporter.clear()
+      const spy = failMapCall('leaveWorld')
+      try {
+        const { escapeSuccess } = await import('./escape')
+        await escapeSuccess('escape_offline_fail')
+      } finally {
+        spy.mockRestore()
+        eventBus.off('confinement:escaped', escapedHandler)
+      }
+      expect(f.sp_flag.offline).not.toBe(true)
+      expect(f.sp_flag.escaping).not.toBe(true)
+      expect(f.sp_flag.imprisonment).toBe(true)
+      expect(f.current_location).toBe('prison_cell_1')
+      expect(getPrisoners()['escape_offline_fail']).toBeDefined()
+      expect(getPrisoners()['escape_offline_fail'].escapeProbability).toBe(100)
+      expect(getState().fugitives['escape_offline_fail']).toBeUndefined()
+      expect(await apiSystem.call('quest', 'getSceneStatus', 'capture_escape_offline_fail')).toBe('not_started')
+      expect(escaped).toHaveLength(0)
+      expect(errorReporter.getErrors().some(e => e.message.includes('逃脱离线失败'))).toBe(true)
+      delete getPrisoners()['escape_offline_fail']
+    })
+
+    it('createFugitiveCommission 藏匿上线失败：中止且不记录逃犯/不启动追捕委托', async () => {
+      registerChar('fugitive_place_fail', { current_location: 'town_square' })
+      const f = entitySystem.get('character', 'fugitive_place_fail') as any
+      await apiSystem.call('character', 'setOffline', 'fugitive_place_fail', 'escaping')
+      f.sp_flag.escaping = true
+      expect(f.sp_flag.offline).toBe(true)
+      errorReporter.clear()
+      const spy = failMapCall('placeActor')
+      try {
+        const { createFugitiveCommission } = await import('./escape')
+        await createFugitiveCommission('fugitive_place_fail')
+      } finally {
+        spy.mockRestore()
+      }
+      expect(getState().fugitives['fugitive_place_fail']).toBeUndefined()
+      expect(f.sp_flag.offline).toBe(true)
+      expect(f.current_location).toBeNull()
+      expect(await apiSystem.call('quest', 'getSceneStatus', 'capture_fugitive_place_fail')).toBe('not_started')
+      expect(errorReporter.getErrors().some(e => e.message.includes('藏匿上线失败'))).toBe(true)
     })
 
     it('3 日超时未抓回 → 脱逃成功（清 escaping）', async () => {
@@ -510,20 +680,28 @@ describe('confinement-system', () => {
   })
 
   describe('阶段C：监狱长/调教准备 teleport 迁移', () => {
-    it('换任旧监狱长回宿舍经 map.teleport reason=confinement_warden', async () => {
+    it('换任旧监狱长回宿舍经 map.teleport reason=confinement_warden，character:changed 恰好一次', async () => {
       registerChar('warden_old', { current_location: 'town_square' })
       registerChar('warden_new', { current_location: 'town_square' })
       const old = entitySystem.get('character', 'warden_old') as any
       old.sp_flag.pre_dormitory = 'tavern'
       getState().wardenId = 'warden_old'
       const arrived: any[] = []
+      let oldChanged = 0
+      let newChanged = 0
       const handler = (p: any) => { if (p.actorId === 'warden_old') arrived.push(p) }
+      const changedHandler = (p: any) => {
+        if (p.id === 'warden_old') oldChanged++
+        if (p.id === 'warden_new') newChanged++
+      }
       eventBus.on('map:arrived', handler)
+      eventBus.on('character:changed', changedHandler)
       let ok = false
       try {
         ok = await apiSystem.call('confinement', 'designateWarden', 'warden_new')
       } finally {
         eventBus.off('map:arrived', handler)
+        eventBus.off('character:changed', changedHandler)
       }
       try {
         expect(ok).toBe(true)
@@ -532,6 +710,9 @@ describe('confinement-system', () => {
         expect(arrived.some(p =>
           p.method === 'teleport' && p.reason === 'confinement_warden' && p.to === 'tavern',
         )).toBe(true)
+        expect(arrived.filter(p => p.actorId === 'warden_old' && p.to === 'tavern')).toHaveLength(1)
+        expect(oldChanged).toBe(1)
+        expect(newChanged).toBe(1)
       } finally {
         await apiSystem.call('confinement', 'removeWarden')
         getState().wardenId = null

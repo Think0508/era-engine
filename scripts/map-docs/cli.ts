@@ -3,6 +3,8 @@ import path from 'node:path'
 import { collectModMaps } from './load-maps'
 import { generateMapDocs } from './generate'
 
+const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+
 export interface MapDocsCliOptions {
   rootDir: string
   stdout?: (line: string) => void
@@ -29,7 +31,7 @@ export function runMapDocsCli(argv: string[], options: MapDocsCliOptions): numbe
   const mods = collectModMaps(rootDir)
   const { files, hasErrors } = generateMapDocs(mods)
   const outDir = path.join(rootDir, 'docs', 'generated', 'map')
-  const names = Object.keys(files).sort()
+  const names = Object.keys(files).sort(compareText)
   if (check) {
     const outdated: string[] = []
     for (const name of names) {

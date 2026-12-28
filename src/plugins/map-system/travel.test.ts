@@ -561,6 +561,88 @@ describe('abstract travel', () => {
     }
   })
 
+  it('暂停期间拒绝 startTravel（travel_paused）且无状态/事件变化，恢复只平移暂停前旅行', async () => {
+    const at = nowMinutes()
+    const started = await apiSystem.call('map', 'startTravel', {
+      actorId: PLAYER, target: 'tavern', atMinutes: at, reason: 'player_move',
+    })
+    expect(started.ok).toBe(true)
+    apiSystem.callSync('map', 'pauseTravel', at)
+
+    const girlEvents: any[] = []
+    listen('character:changed', (p) => { if (p.id === GIRL) girlEvents.push(p) })
+    listen('map:departed', (p) => { if (p.actorId === GIRL) girlEvents.push(p) })
+    listen('map:arrived', (p) => { if (p.actorId === GIRL) girlEvents.push(p) })
+    const rejected = await apiSystem.call('map', 'startTravel', {
+      actorId: GIRL, target: 'tavern', atMinutes: at, reason: 'player_move',
+    })
+    expect(rejected).toEqual({ ok: false, reason: 'travel_paused' })
+    expect(entitySystem.get('character', GIRL)?.travel).toBeNull()
+    expect((entitySystem.get('character', GIRL) as any)?.current_location).toBe('town_square')
+    expect(girlEvents).toHaveLength(0)
+
+    gameContext.setTime({ minute: 10, hour: 8, day: 1, month: 1, year: 1 })
+    apiSystem.callSync('map', 'resumeTravel', at + 10)
+    expect(await apiSystem.call('map', 'getTravel', PLAYER)).toMatchObject({
+      startedAt: at + 10, arriveAt: at + 15,
+    })
+    expect(entitySystem.get('character', GIRL)?.travel).toBeNull()
+    await apiSystem.call('map', 'cancelTravel', { actorId: PLAYER, atMinutes: at + 10, reason: 'test_cleanup' })
+  })
+
+  it('暂停时已到期的旅行在冻结期不抵达，恢复后于恢复时刻到达一次', async () => {
+    const at = nowMinutes()
+    const arrivals: any[] = []
+    listen('map:arrived', (p) => { if (p.actorId === PLAYER) arrivals.push(p) })
+    await apiSystem.call('map', 'startTravel', {
+      actorId: PLAYER, target: 'tavern', atMinutes: at, reason: 'player_move',
+    })
+    gameContext.setTime({ minute: 10, hour: 8, day: 1, month: 1, year: 1 })
+    apiSystem.callSync('map', 'pauseTravel', at + 10)
+    await apiSystem.call('map', 'settleTravel', at + 20)
+    expect(arrivals).toHaveLength(0)
+    expect(await apiSystem.call('map', 'getTravel', PLAYER)).toMatchObject({
+      startedAt: at, arriveAt: at + 5,
+    })
+
+    apiSystem.callSync('map', 'resumeTravel', at + 15)
+    expect(await apiSystem.call('map', 'getTravel', PLAYER)).toMatchObject({
+      startedAt: at + 10, arriveAt: at + 15,
+    })
+    await apiSystem.call('map', 'settleTravel', at + 14)
+    expect(arrivals).toHaveLength(0)
+    await apiSystem.call('map', 'settleTravel', at + 15)
+    expect(arrivals).toHaveLength(1)
+    expect(arrivals[0]).toMatchObject({ actorId: PLAYER, to: 'tavern', occurredAt: at + 15 })
+  })
+
+  it('settleActorTravel 与 settleTravel 忽略非法/非有限 arriveAt', async () => {
+    const at = nowMinutes()
+    const girl = entitySystem.get('character', GIRL) as any
+    const arrivals: any[] = []
+    listen('map:arrived', (p) => { if (p.actorId === GIRL) arrivals.push(p) })
+    const badValues: unknown[] = [NaN, Infinity, -Infinity, '480', null, undefined]
+    try {
+      for (const bad of badValues) {
+        girl.current_location = null
+        girl.travel = {
+          id: `bad-${String(bad)}`, origin: 'town_square', destination: 'tavern',
+          route: ['town_square_tavern:forward'], startedAt: at, arriveAt: bad as any,
+        }
+        await apiSystem.call('map', 'settleActorTravel', GIRL, at + 1000)
+        expect(girl.travel, `actor arriveAt=${String(bad)}`).not.toBeNull()
+        expect(girl.current_location).toBeNull()
+        await apiSystem.call('map', 'settleTravel', at + 1000)
+        expect(girl.travel, `global arriveAt=${String(bad)}`).not.toBeNull()
+        expect(girl.current_location).toBeNull()
+      }
+      expect(arrivals).toHaveLength(0)
+    } finally {
+      girl.travel = null
+      girl.current_location = 'town_square'
+    }
+  })
+
   it('getPresence 对目录中不存在的位置返回 unplaced 而非 present', async () => {
     const previous = player().current_location
     player().travel = null

@@ -43,7 +43,7 @@ export interface TravelRequest {
 
 export type TravelFailureReason =
   | 'actor_not_found' | 'offline' | 'already_traveling' | 'not_present'
-  | 'invalid_time' | 'missing_reason' | 'map_not_loaded'
+  | 'invalid_time' | 'missing_reason' | 'map_not_loaded' | 'travel_paused'
   | 'invalid_origin' | 'invalid_target' | 'no_route'
 
 export type StartTravelResult =

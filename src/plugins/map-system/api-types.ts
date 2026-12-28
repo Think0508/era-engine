@@ -95,6 +95,8 @@ export interface MapApi {
   settleActorTravel(actorId: string, atMinutes?: number): Promise<void>
   pauseTravel(atMinutes?: number): void
   resumeTravel(atMinutes?: number): void
+  syncTravelPauseState(paused: boolean, pausedAtMinutes?: number): void
+  getTravelPauseState(): { paused: boolean; pausedAt: number | null }
   getTravel(actorId: string): TravelState | null
   getPresence(actorId: string): MapPresence
   placeActor(request: PlaceActorRequest): PlaceActorResult

@@ -138,22 +138,52 @@ export function pauseTravel(atMinutes?: number): void {
   travelPausedAt = at
 }
 
+/** 读档同步专用：直接设定暂停状态，不平移任何旅行时间轴（幂等）。 */
+export function syncTravelPauseState(paused: boolean, pausedAtMinutes?: number): void {
+  if (!paused) {
+    travelPaused = false
+    travelPausedAt = 0
+    return
+  }
+  const at = resolveAtMinutes(pausedAtMinutes, 'syncTravelPauseState')
+  travelPaused = true
+  travelPausedAt = at
+}
+
+export function getTravelPauseState(): { paused: boolean; pausedAt: number | null } {
+  return { paused: travelPaused, pausedAt: travelPaused ? travelPausedAt : null }
+}
+
+export function isTravelPaused(): boolean {
+  return travelPaused
+}
+
 /** 恢复旅行时钟：按暂停以来游戏时钟净变化平移所有在途旅行，保持各自剩余时长。 */
 export function resumeTravel(atMinutes?: number): void {
   const at = resolveAtMinutes(atMinutes, 'resumeTravel')
   if (!travelPaused) return
-  const delta = at - travelPausedAt
+  const pausedAt = travelPausedAt
   travelPaused = false
   travelPausedAt = 0
-  if (delta === 0) return
   for (const char of entitySystem.getAll<CharacterEntity>('character')) {
     const travel = char?.travel
     if (!travel) continue
+    if (
+      typeof travel.arriveAt !== 'number' || !Number.isFinite(travel.arriveAt)
+      || typeof travel.startedAt !== 'number' || !Number.isFinite(travel.startedAt)
+    ) continue
     const duration = travel.arriveAt - travel.startedAt
-    const shiftedStart = travel.startedAt + delta
-    const nextStart = shiftedStart < 0 ? 0 : shiftedStart
-    travel.startedAt = nextStart
-    travel.arriveAt = nextStart + duration
+    const remainingRaw = travel.arriveAt - pausedAt
+    const remaining = remainingRaw > 0 ? remainingRaw : 0
+    const nextArrive = at + remaining
+    const candidateStart = nextArrive - duration
+    if (candidateStart < 0) {
+      travel.startedAt = 0
+      travel.arriveAt = duration
+    } else {
+      travel.startedAt = candidateStart
+      travel.arriveAt = nextArrive
+    }
   }
 }
 
@@ -175,6 +205,7 @@ export async function startTravel(request: TravelRequest): Promise<StartTravelRe
   if (!isValidReason(reason)) return { ok: false, reason: 'missing_reason' }
   const world = getMapWorld()
   if (!world) return { ok: false, reason: 'map_not_loaded' }
+  if (travelPaused) return { ok: false, reason: 'travel_paused' }
   const origin = char.current_location
   if (typeof origin !== 'string' || origin.length === 0) {
     return { ok: false, reason: 'not_present' }
@@ -296,7 +327,8 @@ function resolveMissingDestinationFallback(char: CharacterEntity, origin: string
 }
 
 function completeActorTravel(char: CharacterEntity, at: number): boolean {
-  if (!char?.travel || char.travel.arriveAt > at) return false
+  const arriveAt = char?.travel?.arriveAt
+  if (!char?.travel || typeof arriveAt !== 'number' || !Number.isFinite(arriveAt) || arriveAt > at) return false
   if (activeSettles.has(char.id)) return false
   activeSettles.add(char.id)
   try {
@@ -359,7 +391,10 @@ export async function settleTravel(atMinutes?: number): Promise<void> {
   const at = resolveAtMinutes(atMinutes, 'settleTravel')
   if (!travelPaused) {
     const due = entitySystem.getAll<CharacterEntity>('character')
-      .filter((c) => c?.travel && typeof c.travel.arriveAt === 'number' && c.travel.arriveAt <= at)
+      .filter((c) => {
+        const arriveAt = c?.travel?.arriveAt
+        return typeof arriveAt === 'number' && Number.isFinite(arriveAt) && arriveAt <= at
+      })
       .sort((a, b) => (a.travel!.arriveAt - b.travel!.arriveAt) || compareIds(a.id, b.id))
     for (const char of due) completeActorTravel(char, at)
   }

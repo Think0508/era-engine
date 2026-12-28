@@ -6,7 +6,7 @@ import { errorReporter } from '../../core/error-reporter'
 import { getMapWorld } from './load'
 import type { CompiledMap } from './model'
 import { syncLocationEntities } from './projection'
-import { restorePresenceState } from './travel'
+import { isTravelPaused, restorePresenceState } from './travel'
 import type { TravelState } from './travel-types'
 
 interface RecoveryContext {
@@ -172,7 +172,8 @@ export function recoverCharacterPresence(char: CharacterEntity, ctx: RecoveryCon
         suggestion: '旅行中 current_location 应为 null；按已校验的旅行记录恢复，并检查写入位置的其他逻辑',
       })
     }
-    if (ctx.nowMinutes >= persistedTravel.arriveAt) {
+    // 暂停（时停）中读档：抵达时间冻结，不能仅因 now >= arriveAt 就把冻结旅行立即判到达
+    if (!isTravelPaused() && ctx.nowMinutes >= persistedTravel.arriveAt) {
       restorePresenceState(char, { location: persistedTravel.destination, travel: null })
     } else {
       restorePresenceState(char, { location: null, travel: copyTravel(persistedTravel) })

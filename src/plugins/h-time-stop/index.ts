@@ -124,6 +124,15 @@ function recalcUnnormalAfterRestore(ch: any, unconsciousH: number): void {
 
 // 注释：地图旅行时钟协调（跨插件只走 map 公共 API）——时停开始暂停旅行结算，
 // 结束时按当前时钟差恢复并平移在途 ETA，保证冻结期间不抵达且剩余时长不丢。
+function reportMapClockSyncError(err: unknown): void {
+  errorReporter.report({
+    source: 'h-time-stop',
+    severity: 'warning',
+    message: `时停地图旅行时钟同步失败：${err instanceof Error ? err.message : String(err)}`,
+    suggestion: '检查 map-system 是否已注册 pauseTravel/resumeTravel/syncTravelPauseState API',
+  })
+}
+
 function syncMapTravelClock(paused: boolean): void {
   const method = paused ? 'pauseTravel' : 'resumeTravel'
   if (!apiSystem.has('map', method)) return
@@ -131,19 +140,27 @@ function syncMapTravelClock(paused: boolean): void {
     const at = gameTimeToTotalMinutes(gameContext.getContext().time)
     apiSystem.callSync('map', method, at)
   } catch (err) {
-    errorReporter.report({
-      source: 'h-time-stop',
-      severity: 'warning',
-      message: `时停地图旅行时钟同步失败：${err instanceof Error ? err.message : String(err)}`,
-      suggestion: '检查 map-system 是否已注册 pauseTravel/resumeTravel API',
-    })
+    reportMapClockSyncError(err)
+  }
+}
+
+function syncMapTravelPauseOnLoad(paused: boolean, pausedAtMinutes: number): void {
+  if (!apiSystem.has('map', 'syncTravelPauseState')) return
+  try {
+    apiSystem.callSync('map', 'syncTravelPauseState', paused, paused ? pausedAtMinutes : undefined)
+  } catch (err) {
+    reportMapClockSyncError(err)
   }
 }
 
 // 注释：关闭时停完整链（1244清搬运→1246清自由→536恢复H目标→1242恢复标记→527绝顶解放）——
 // 效果注册与精力归零强制中断共用（erArk realtime_settle.py:513-517 强制中断走完整 TIME_STOP_OFF 链）
 async function doTimeStopOff(quiet = false): Promise<void> {
-  if (!timeStopActive) return
+  if (!timeStopActive) {
+    // 幂等：时停已不活动时也清掉可能残留的地图暂停状态
+    syncMapTravelClock(false)
+    return
+  }
   timeStopActive = false
   frozenTime = null
   // 注释：清搬运 + 清自由（对齐 1244 + 1246）
@@ -518,6 +535,7 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
     const playerId = getPlayerId()
     if (!playerId) {
       timeStopActive = false; frozenTime = null
+      syncMapTravelClock(false)
       errorReporter.report({
         source: 'h-time-stop',
         severity: 'warning',
@@ -704,7 +722,11 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
       frozenTime = data?.frozenTime ? { ...data.frozenTime } : null
       prevUnconscious = new Map(Object.entries(data?.prevUnconscious ?? {}))
       timeStopDuration = Number(data?.timeStopDuration ?? 0)
-      syncMapTravelClock(timeStopActive)
+      const savedPausedAt = frozenTime ? gameTimeToTotalMinutes(frozenTime) : Number.NaN
+      const pausedAt = Number.isInteger(savedPausedAt) && savedPausedAt >= 0
+        ? savedPausedAt
+        : gameTimeToTotalMinutes(gameContext.getContext().time)
+      syncMapTravelPauseOnLoad(timeStopActive, pausedAt)
     },
   })
 }

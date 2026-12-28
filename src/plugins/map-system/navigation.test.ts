@@ -566,6 +566,46 @@ describe('planRoute', () => {
     })
   })
 
+  it('无路线时补算被更好路径延迟的条件边并纳入 obstacles', () => {
+    const map = compiled({
+      ...places(''),
+      '/mods/demo/maps/places/s.toml': '[[places]]\nid = "s"\nname = "起"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/a.toml': '[[places]]\nid = "a"\nname = "甲"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/b.toml': '[[places]]\nid = "b"\nname = "乙"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/t.toml': '[[places]]\nid = "t"\nname = "终"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/edges/e.toml': [
+        '[[edges]]',
+        'id = "e-sa"',
+        'from = "s"',
+        'to = "a"',
+        'time_cost = 1',
+        '',
+        '[[edges]]',
+        'id = "e-sb"',
+        'from = "s"',
+        'to = "b"',
+        'time_cost = 2',
+        '',
+        '[[edges]]',
+        'id = "e-ab-slow"',
+        'from = "a"',
+        'to = "b"',
+        'time_cost = 5',
+        'condition = "traveler.talents.key == 1"',
+      ].join('\n'),
+    })
+    const rt = runtime({ id: 'traveler', talents: { key: 0 }, base: {} }, { id: 'player', base: {} })
+    const plan = planRoute(map, { actorId: 'traveler', from: 's', target: 't', atMinutes: 0 }, rt)
+    expect(plan).toEqual({
+      ok: false,
+      reason: 'no_route',
+      destination: 't',
+      obstacles: [
+        { edgeId: 'e-ab-slow', destination: 'b', condition: 'traveler.talents.key == 1' },
+      ],
+    })
+  })
+
   it('atMinutes 必须是非负整数', () => {
     const map = compiled(places(''))
     const rt = runtime(null, { id: 'player', base: {} })

@@ -28,6 +28,7 @@ import { eventBus } from '../../core/event-bus'
 import { makeTestExecCtx, setTestLocation } from '../../utils/test-helpers'
 import { registerRuntimeMod, removeRuntimeMod } from '../../core/attribute-eval'
 import { getEntityAttr, readRawAttr } from '../../core/entity-utils'
+import { getTravelPauseState } from '../map-system/travel'
 
 // 注释：events 用真实 eventBus——h-time-stop 的 execution_end 监听器必须真实注册才能测到
 const stubCtx: any = {
@@ -483,6 +484,42 @@ describe('h-time-stop 资源统一（TSP → 精力）', () => {
       ], { sourceId: 'player', _targetIds: ['player'] })
       await apiSystem.call('map', 'teleport', { actorId: 'player', target: 'town_square', atMinutes: now, reason: 'test_cleanup' })
     }
+  })
+
+  it('时停缺失玩家分支解除时也恢复地图旅行暂停状态', async () => {
+    player().current_location = 'town_square'
+    player().travel = null
+    await apiSystem.call('effect-system', 'execute', [
+      { type: 'time_stop_on', params: { quiet: true } },
+    ], { sourceId: 'player', _targetIds: ['player'] })
+    expect(await apiSystem.call('h-time-stop', 'isActive')).toBe(true)
+    expect(getTravelPauseState().paused).toBe(true)
+    gameContext.reset()
+    try {
+      await eventBus.emit('game:execution_end', { commandId: 'x', timeCost: 10 })
+      expect(await apiSystem.call('h-time-stop', 'isActive')).toBe(false)
+      expect(getTravelPauseState().paused).toBe(false)
+    } finally {
+      gameContext.setPlayer('player')
+      apiSystem.callSync('map', 'syncTravelPauseState', false)
+    }
+  })
+
+  it('doTimeStopOff 幂等：时停本来未激活也能清除残留的地图暂停状态', async () => {
+    await apiSystem.call('effect-system', 'execute', [
+      { type: 'time_stop_off', params: { quiet: true } },
+    ], { sourceId: 'player', _targetIds: ['player'] })
+    expect(await apiSystem.call('h-time-stop', 'isActive')).toBe(false)
+    apiSystem.callSync('map', 'pauseTravel', gameTimeToTotalMinutes(gameContext.getContext().time))
+    expect(getTravelPauseState().paused).toBe(true)
+    await apiSystem.call('effect-system', 'execute', [
+      { type: 'time_stop_off', params: { quiet: true } },
+    ], { sourceId: 'player', _targetIds: ['player'] })
+    expect(getTravelPauseState().paused).toBe(false)
+    await apiSystem.call('effect-system', 'execute', [
+      { type: 'time_stop_off', params: { quiet: true } },
+    ], { sourceId: 'player', _targetIds: ['player'] })
+    expect(getTravelPauseState().paused).toBe(false)
   })
 })
 

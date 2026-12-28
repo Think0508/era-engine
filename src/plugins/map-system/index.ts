@@ -12,7 +12,7 @@ import { conditionEngine } from '../../core/condition-engine'
 import { errorReporter } from '../../core/error-reporter'
 import { registerDefinitionLoader, registerPostDefinitionValidator } from '../../core/definition-registry'
 import { modLoader } from '../../core/mod-loader'
-import { registerRestoreHook } from '../../core/save-system'
+import { registerGameStateProvider, registerRestoreHook } from '../../core/save-system'
 import { registerResettable } from '../../core/runtime-registry'
 import { registerWorldResetHook } from '../../core/world-hooks'
 import { apiSystem } from '../../core/api'
@@ -25,7 +25,12 @@ import {
   MAP_WORLD_DEFINITION,
 } from './load'
 import { registerMapLocationResolver, syncLocationEntities } from './projection'
-import { resetTravelRuntime, settleTravel } from './travel'
+import {
+  getTravelPauseState,
+  resetTravelRuntime,
+  settleTravel,
+  syncTravelPauseState,
+} from './travel'
 import { validateMapConditions, validateMapPlaceReferences } from './validate'
 
 // 注释：game:plugins_loaded 监听器只注册一次；onEnable 在启用/重载切换时会重复执行。
@@ -102,6 +107,19 @@ export function onEnable(ctx: PluginContext): void {
     })
   }
 
+  // 注释：旅行暂停时钟随存档（读档只同步状态，不平移已保存的旅行时间轴）
+  registerGameStateProvider({
+    id: 'map-travel-pause',
+    serialize: () => getTravelPauseState(),
+    restore: (data) => {
+      if (!data || typeof data.paused !== 'boolean') return
+      const pausedAt = typeof data.pausedAt === 'number' && Number.isFinite(data.pausedAt)
+        ? data.pausedAt
+        : undefined
+      syncTravelPauseState(data.paused, pausedAt)
+    },
+  })
+
   // 注释：读档恢复 hook——在存档角色/时间/玩家与 gameState providers 恢复后、game:load 前
   // 修复地图位置与旅行状态（不发射 map/character 事件）
   registerRestoreHook({
@@ -147,6 +165,8 @@ export function onEnable(ctx: PluginContext): void {
     settleActorTravel: mapApi.settleActorTravel,
     pauseTravel: mapApi.pauseTravel,
     resumeTravel: mapApi.resumeTravel,
+    syncTravelPauseState: mapApi.syncTravelPauseState,
+    getTravelPauseState: mapApi.getTravelPauseState,
     getTravel: mapApi.getTravel,
     getPresence: mapApi.getPresence,
     placeActor: mapApi.placeActor,

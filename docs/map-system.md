@@ -328,12 +328,14 @@ condition = "traveler.talents.key == 1 && origin.id == 'town_square' && destinat
 
 | 方法 | 参数 | 返回 | 说明 |
 |------|------|------|------|
-| `startTravel` | `{ actorId, target, atMinutes, reason, deferCompletion? }` | `Promise<StartTravelResult>` | 校验合法 place/region 目标、经 `planRoute` 固化 `edgeId[]` 路线并进入旅行；`target` 为 region 解析到 `default_entry`；`atMinutes` 非负整数、`reason` 非空；ETA 已到立即按 actor 结算；`deferCompletion: true` 时只提交出发态并入队事件，由调用方随后 `settleActorTravel` 完成/派发；起点=终点返回 `travel: null, arrived: true` |
+| `startTravel` | `{ actorId, target, atMinutes, reason, deferCompletion? }` | `Promise<StartTravelResult>` | 校验合法 place/region 目标、经 `planRoute` 固化 `edgeId[]` 路线并进入旅行；`target` 为 region 解析到 `default_entry`；`atMinutes` 非负整数、`reason` 非空；ETA 已到立即按 actor 结算；`deferCompletion: true` 时只提交出发态并入队事件，由调用方随后 `settleActorTravel` 完成/派发；起点=终点返回 `travel: null, arrived: true`；地图旅行暂停中返回 `{ ok: false, reason: 'travel_paused' }` 且不写状态/事件 |
 | `teleport` | `{ actorId, target, atMinutes, reason }` | `Promise<TeleportResult>` | 只接受合法 place（拒绝 region），必须非空 `reason`；绕过通行条件；清空进行中旅行并直接到达；同地点返回 `changed: false` 不发事件 |
 | `cancelTravel` | `{ actorId, atMinutes, reason }` | `Promise<CancelTravelResult>` | 取消进行中旅行，回到 `origin`，发 `map:arrived`（`method: 'cancel'`，保留调用方 reason） |
 | `settleTravel` | `atMinutes?: number` | `Promise<void>` | 幂等结算所有 `arriveAt <= atMinutes` 的旅行（缺省当前游戏时间）；按 `(arriveAt, id)` 排序；终点/起点缺失时按合法起点→家→模组起始地点恢复或清空并报告 |
 | `settleActorTravel` | `actorId, atMinutes?: number` | `Promise<void>` | actor-specific 幂等完成并派发事件（不扫描全员；用于立即到达与延迟提交收尾） |
-| `pauseTravel` / `resumeTravel` | `atMinutes?: number` | `void` | 同步暂停/恢复旅行时钟（时停协调，同步 API）：暂停期间不结算抵达；恢复时按当前时钟差平移所有在途 `startedAt`/`arriveAt`，保持各自剩余时长 |
+| `pauseTravel` / `resumeTravel` | `atMinutes?: number` | `void` | 同步暂停/恢复旅行时钟（时停协调，同步 API）：暂停期间不结算抵达；恢复时按当前时钟差平移所有在途 `startedAt`/`arriveAt`，保持各自剩余时长；暂停时已到期的旅行在恢复时刻到达（不提前/不回填过去事件） |
+| `syncTravelPauseState` | `paused: boolean, pausedAtMinutes?: number` | `void` | 读档同步专用幂等直设：只设置暂停标志/暂停时刻，**不平移任何旅行时间轴**（不走 pause/resume 差值） |
+| `getTravelPauseState` | — | `{ paused: boolean; pausedAt: number \| null }` | 查询当前地图旅行暂停状态 |
 | `getTravel` | `actorId` | `TravelState \| null` | 返回旅行记录深拷贝（含 route 副本） |
 | `getPresence` | `actorId` | `MapPresence` | `offline` / `traveling` / `present` / `unplaced` 结构化在场状态；目录中不存在的位置返回 `unplaced` |
 | `placeActor` | `{ actorId, target, reason }` | `PlaceActorResult` | 非旅行状态下直接放置到合法 place（不走事件、不花时间）；供初始化/生成/恢复使用 |
@@ -382,7 +384,8 @@ interface TravelState {
 ### 7.6 存读档恢复与旧档迁移
 
 - `save-system.restoreFromSave` 在恢复角色/时间/玩家/gameState providers 之后、`game:load` 之前按 order 运行 restore hooks；`map-system` 的 hook（order 100）开头 `syncLocationEntities(catalog)`，再逐角色恢复位置/旅行，不发任何 `map:*` / 口上 / 任务事件。
-- 合法未到期旅行保留（深拷贝 `route`，`current_location = null`）；已到期直接提交目的地；非法路线/终点报 `errorReporter` 并按“原起点 → 合法家地点（最高权重） → 模组起始地点”修复。
+- 合法未到期旅行保留（深拷贝 `route`，`current_location = null`）；已到期直接提交目的地——但 `travelPaused` 为真（时停冻结中读档）时，即使 `arriveAt <= now` 也保留为冻结的在途旅行，待恢复后再结算；非法路线/终点报 `errorReporter` 并按“原起点 → 合法家地点（最高权重） → 模组起始地点”修复。
+- 旅行暂停状态由 game-state provider `map-travel-pause` 持久化（`{ paused, pausedAt }`）；读档时 provider 与 `h-time-stop` provider 都调用 `syncTravelPauseState` 直接设定暂停状态，不改变已保存的 `startedAt`/`arriveAt`，保证暂停标志与 `timeStopActive` 一致。
 - 旧档中 `ai_behavior.type === 'move'` 且带 `move_path` / `move_final_target` 的未完成移动一次性安全取消到合法起点/原位置/fallback，清除旧字段并重置过期 wait；不将旧节点序列映射为新边。
 - 离线角色无位置/旅行；普通 NPC 合法空位置保持 unplaced，玩家空位置按 `starting_location` 落位；非法非空位置报错并 fallback。
 
@@ -430,6 +433,11 @@ npm run map:route -- --mod <模组> --from <起点place> --to <目标place|regio
 - 成功输出起止与目标名称、actor/时刻、目的地、总耗时，以及每段的 `edgeId`、起止名称、耗时、完整 `condition` 与 `blocked_message`；失败输出 `reason`（`invalid_origin` / `invalid_target` / `no_route`）以及去重后的障碍边 `edgeId`、目标名称、完整失败条件与 `blocked_message` 提示。
 - 退出码：`0` 可达；`1` 模组地图不存在、存在编译 error 或路线失败（不可达）；`2` 参数缺失/未知/取值非法（含非法 `--at` 与非法 JSON）。编译 error 报告文件、TOML 路径、原因与修复建议。
 - 仅供开发者排查，玩家可见界面不输出此诊断文本或条件表达式。
+
+### 8.6 导航性能基准（`npm run benchmark:map`）
+
+- 运行 `npm run benchmark:map` 执行 `scripts/benchmark-map-navigation.mjs`，对当前地图数据（或脚本参数指定的模组/场景）测量 `planRoute` 在典型批量查询下的耗时与结果稳定性，用于路线规划优化（代价上限截断、延迟条件求值等）的回归对比。
+- 基准只读调用正式 `compileMap` / `planRoute` / 条件求值，不修改游戏状态、不驱动事件，也不属于运行时依赖；CI 门禁仍是单测/类型检查/边界与 API 契约检查。
 
 ## 9. 回归守卫
 

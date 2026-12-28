@@ -10,6 +10,7 @@ import {
   cancelTravel,
   getPresence,
   getTravel,
+  getTravelPauseState,
   leaveWorld,
   pauseTravel,
   placeActor,
@@ -17,6 +18,7 @@ import {
   settleActorTravel,
   settleTravel,
   startTravel,
+  syncTravelPauseState,
   teleport,
 } from './travel'
 import type { MapLayoutView, MapLayoutViewLink, MapLayoutViewNode } from './travel-types'
@@ -98,6 +100,8 @@ export function createMapApi(): MapApi {
     settleActorTravel,
     pauseTravel,
     resumeTravel,
+    syncTravelPauseState,
+    getTravelPauseState,
     getTravel,
     getPresence,
     placeActor,

@@ -21,6 +21,7 @@ async function startRealStudio(rootDir = repoRoot): Promise<StudioServerHandle> 
     rootDir,
     port: 0,
     openBrowser: false,
+    serveMode: 'vite',
   })
   handles.push(handle)
   return handle
@@ -199,6 +200,7 @@ describe('Map Studio real Vite module serving', () => {
       rootDir: repoRoot,
       port: 0,
       openBrowser: false,
+      serveMode: 'vite',
       vite: {
         createServer: async (options) => {
           optionsSeen.push(options)
@@ -213,9 +215,13 @@ describe('Map Studio real Vite module serving', () => {
     handles.push(handle)
     expect(optionsSeen).toHaveLength(1)
     expect(optionsSeen[0]).toMatchObject({
+      configFile: path.join(studioRoot, 'vite.config.ts'),
+      root: studioRoot,
       server: {
-        middlewareMode: true,
-        hmr: false,
+        host: '127.0.0.1',
+        port: handle.port,
+        middlewareMode: { server: expect.anything() },
+        hmr: { server: expect.anything() },
         fs: {
           strict: true,
           allow: expect.arrayContaining([studioRoot, viteClientDir]),

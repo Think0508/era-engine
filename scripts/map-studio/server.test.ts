@@ -162,13 +162,32 @@ describe('startStudioServer', () => {
 
       expect(fake.options).toHaveLength(1)
       const options = fake.options[0]
+      const studioRoot = path.join(process.cwd(), 'tools', 'map-studio')
       expect(options).toMatchObject({
-        configFile: path.join(root, 'tools/map-studio/vite.config.ts'),
-        root: path.join(root, 'tools/map-studio'),
+        configFile: path.join(studioRoot, 'vite.config.ts'),
+        root: studioRoot,
         appType: 'custom',
         logLevel: 'silent',
-        server: { middlewareMode: true, hmr: false },
+        server: {
+          host: '127.0.0.1',
+          port: handle.port,
+          middlewareMode: { server: expect.anything() },
+          hmr: { server: expect.anything() },
+          ws: { server: expect.anything() },
+          fs: { strict: true, allow: expect.arrayContaining([studioRoot]) },
+        },
       })
+      const serverOptions = options.server as {
+        middlewareMode: { server: Server }
+        hmr: { server: Server }
+        ws: { server: Server }
+      }
+      expect(serverOptions.hmr.server).toBe(serverOptions.middlewareMode.server)
+      expect(serverOptions.ws.server).toBe(serverOptions.hmr.server)
+      const boundAddress = serverOptions.hmr.server.address()
+      expect(typeof boundAddress === 'object' && boundAddress !== null ? boundAddress.port : null).toBe(
+        handle.port,
+      )
       const plugins = options.plugins as { transformIndexHtml?: (html: string) => string }[]
       expect(plugins).toHaveLength(1)
       const pluginHtml = plugins[0].transformIndexHtml?.('<html><head></head><body></body></html>') ?? ''

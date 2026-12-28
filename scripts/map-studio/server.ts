@@ -1,5 +1,6 @@
-// Map Studio local server lifecycle: port binding, Vite middleware integration, token injection,
-// static path guard, Host/Origin gate and browser launch.
+// Map Studio local server lifecycle: port binding, production static bundle serving (default),
+// optional Vite dev middleware integration, token injection, static path guard, Host/Origin gate
+// and browser launch.
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { readFile, realpath, stat } from 'node:fs/promises'
@@ -7,7 +8,8 @@ import { createServer as createHttpServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import { createRequire } from 'node:module'
 import path from 'node:path'
-import { createServer as createViteServer } from 'vite'
+import { fileURLToPath } from 'node:url'
+import { build as viteBuild, createServer as createViteServer } from 'vite'
 import type { InlineConfig } from 'vite'
 import {
   apiError,
@@ -23,12 +25,23 @@ export interface StudioViteServer {
   close(): Promise<void>
 }
 
+export type StudioServeMode = 'static' | 'vite'
+export type StudioViteBuild = (options?: unknown) => Promise<unknown>
+
 export interface StudioViteModule {
   createServer(options: Record<string, unknown>): Promise<StudioViteServer>
+  build?: StudioViteBuild
 }
 
 export interface StudioServerOptions {
+  /** Mod-data root (`mods/`, `era-engine.config.toml`, ...), never the frontend code directory. */
   rootDir: string
+  /** Frontend code/assets directory; defaults to the repository's `tools/map-studio`. */
+  studioRoot?: string
+  /** Defaults to `'static'` unless an explicit `vite` module is injected without `serveMode`. */
+  serveMode?: StudioServeMode
+  /** Injectable production builder used by static mode (tests can provide a fast fake). */
+  buildStudio?: StudioViteBuild
   port?: number
   openBrowser?: boolean
   vite?: StudioViteModule
@@ -44,6 +57,14 @@ export interface StudioServerHandle {
   close(): Promise<void>
 }
 
+const DEFAULT_STUDIO_ROOT = path.resolve(
+  fileURLToPath(new URL('.', import.meta.url)),
+  '..',
+  '..',
+  'tools',
+  'map-studio',
+)
+
 function resolveViteClientDir(): string {
   const requireFromHere = createRequire(import.meta.url)
   return path.join(path.dirname(requireFromHere.resolve('vite/package.json')), 'dist', 'client')
@@ -57,6 +78,9 @@ const defaultViteModule: StudioViteModule = {
       transformIndexHtml: (url, html) => server.transformIndexHtml(url, html) as Promise<string>,
       close: () => server.close(),
     }
+  },
+  build: async (options) => {
+    await viteBuild(options as InlineConfig)
   },
 }
 
@@ -185,7 +209,9 @@ async function closeHttpServer(server: Server): Promise<void> {
 
 export async function startStudioServer(options: StudioServerOptions): Promise<StudioServerHandle> {
   const rootDir = path.resolve(options.rootDir)
-  const studioRoot = path.join(rootDir, 'tools', 'map-studio')
+  const studioRoot = path.resolve(options.studioRoot ?? DEFAULT_STUDIO_ROOT)
+  const studioDistDir = path.join(studioRoot, 'dist')
+  const serveMode: StudioServeMode = options.serveMode ?? (options.vite ? 'vite' : 'static')
   const viteClientDir = resolveViteClientDir()
   const token = randomBytes(32).toString('base64url')
   const clock = options.clock ?? Date.now
@@ -232,6 +258,14 @@ export async function startStudioServer(options: StudioServerOptions): Promise<S
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         sendPlainStatus(res, 404)
+        return
+      }
+      if (pathname === '/favicon.ico') {
+        sendPlainStatus(res, 204)
+        return
+      }
+      if (serveMode === 'static') {
+        await handleStaticSiteRequest(req, res, req.method, studioDistDir, token)
         return
       }
       if (!viteServer) {
@@ -304,23 +338,41 @@ export async function startStudioServer(options: StudioServerOptions): Promise<S
   actualPort = typeof address === 'object' && address !== null ? address.port : requestedPort
 
   try {
-    const viteModule = options.vite ?? defaultViteModule
-    viteServer = await viteModule.createServer({
-      configFile: path.join(rootDir, 'tools/map-studio/vite.config.ts'),
-      root: studioRoot,
-      appType: 'custom',
-      logLevel: 'silent',
-      server: {
-        middlewareMode: true,
-        hmr: false,
-        // Allow exactly the Studio root and Vite's built-in client runtime directory
-        // (node_modules/vite/dist/client): the Vite dev server injects and serves that
-        // runtime through /@fs/ for its own client env/HMR modules. Never allow the
-        // repository root or all of node_modules.
-        fs: { allow: [studioRoot, viteClientDir], strict: true },
-      },
-      plugins: [tokenPlugin(token)],
-    })
+    if (serveMode === 'static') {
+      const builder = options.buildStudio ?? options.vite?.build ?? defaultViteModule.build
+      if (!builder) {
+        throw new Error('Map Studio 静态模式缺少 Vite 构建器')
+      }
+      await builder({
+        configFile: path.join(studioRoot, 'vite.config.ts'),
+        root: studioRoot,
+        logLevel: 'silent',
+        build: { outDir: studioDistDir, emptyOutDir: true },
+      })
+    } else {
+      const viteModule = options.vite ?? defaultViteModule
+      viteServer = await viteModule.createServer({
+        configFile: path.join(studioRoot, 'vite.config.ts'),
+        root: studioRoot,
+        appType: 'custom',
+        logLevel: 'silent',
+        server: {
+          // Attach middleware mode and HMR WebSocket to the already-listening HTTP server so
+          // dev mode reuses the same loopback port instead of a separate 24678 WebSocket port.
+          middlewareMode: { server: httpServer },
+          host: '127.0.0.1',
+          port: actualPort,
+          hmr: { server: httpServer },
+          ws: { server: httpServer },
+          // Allow exactly the Studio root and Vite's built-in client runtime directory
+          // (node_modules/vite/dist/client): the Vite dev server injects and serves that
+          // runtime through /@fs/ for its own client env/HMR modules. Never allow the
+          // repository root or all of node_modules.
+          fs: { allow: [studioRoot, viteClientDir], strict: true },
+        },
+        plugins: [tokenPlugin(token)],
+      })
+    }
     apiHandler = createStudioHttpHandler({
       rootDir,
       token,
@@ -369,6 +421,165 @@ export async function createStudioServer(
     ...rest,
     clock: options.clock ?? now ?? Date.now,
   })
+}
+
+const STATIC_ASSET_MIME_TYPES: Record<string, string> = {
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.json': 'application/json; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+}
+
+const SAFE_STATIC_ASSET_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
+
+function mimeTypeForAsset(fileName: string): string {
+  return STATIC_ASSET_MIME_TYPES[path.extname(fileName).toLowerCase()] ?? 'application/octet-stream'
+}
+
+function decodeRawRequestPath(url: string | undefined): string | null {
+  const raw = url ?? '/'
+  if (!raw.startsWith('/')) {
+    const parsed = parsePathname(raw)
+    return parsed === null ? null : encodeStaticPath(parsed)
+  }
+  const queryIndex = raw.search(/[?#]/)
+  const rawPath = queryIndex === -1 ? raw : raw.slice(0, queryIndex)
+  return encodeStaticPath(rawPath)
+}
+
+async function handleStaticSiteRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  method: string,
+  distDir: string,
+  token: string,
+): Promise<void> {
+  const decoded = decodeRawRequestPath(req.url)
+  if (decoded === null) {
+    sendPlainStatus(res, 400)
+    return
+  }
+  if (decoded.includes('\0') || decoded.includes('\\') || hasControlCharacters(decoded)) {
+    sendPlainStatus(res, 403)
+    return
+  }
+  const segments = decoded.split('/').filter((segment) => segment !== '')
+  if (segments.some((segment) => segment === '.' || segment === '..')) {
+    sendPlainStatus(res, 403)
+    return
+  }
+  if (decoded === '/' || decoded === '/index.html') {
+    let template: string
+    try {
+      template = await readFile(path.join(distDir, 'index.html'), 'utf8')
+    } catch (error) {
+      console.error(
+        `[map-studio] 无法读取静态构建产物 ${path.join(distDir, 'index.html')}，请检查 Vite 构建是否成功`,
+        error,
+      )
+      sendPlainStatus(res, 500)
+      return
+    }
+    const html = injectTokenMeta(template, token)
+    res.statusCode = 200
+    res.setHeader('Content-Type', 'text/html; charset=utf-8')
+    res.setHeader('Cache-Control', 'no-store')
+    if (method === 'HEAD') res.end()
+    else res.end(html)
+    return
+  }
+  if (decoded.startsWith('/assets/')) {
+    await serveStaticAsset(res, decoded.slice('/assets/'.length), method, distDir)
+    return
+  }
+  const firstSegment = segments[0]?.toLowerCase() ?? ''
+  const blockedPrefixes = ['mods', 'src', 'scripts', 'node_modules']
+  const blocked =
+    decoded.startsWith('/@') ||
+    blockedPrefixes.includes(firstSegment) ||
+    segments.some(
+      (segment) =>
+        segment.startsWith('.') ||
+        segment.toLowerCase() === 'package.json' ||
+        segment.includes(':'),
+    )
+  sendPlainStatus(res, blocked ? 403 : 404)
+}
+
+async function serveStaticAsset(
+  res: ServerResponse,
+  assetName: string,
+  method: string,
+  distDir: string,
+): Promise<void> {
+  if (assetName === '') {
+    sendPlainStatus(res, 404)
+    return
+  }
+  if (
+    assetName.includes('/') ||
+    assetName.includes('\\') ||
+    assetName.includes('..') ||
+    assetName.includes(':') ||
+    assetName.includes('\0') ||
+    hasControlCharacters(assetName)
+  ) {
+    sendPlainStatus(res, 403)
+    return
+  }
+  if (!SAFE_STATIC_ASSET_NAME.test(assetName)) {
+    sendPlainStatus(res, 403)
+    return
+  }
+  const assetsDir = path.join(distDir, 'assets')
+  const realDistDir = await realpath(distDir).catch(() => null)
+  const realAssetsDir = await realpath(assetsDir).catch(() => null)
+  if (
+    realDistDir === null ||
+    realAssetsDir === null ||
+    !isWithinOrEqual(realDistDir, realAssetsDir) ||
+    realAssetsDir === realDistDir
+  ) {
+    sendPlainStatus(res, 404)
+    return
+  }
+  const candidate = path.join(assetsDir, assetName)
+  if (!isWithinOrEqual(assetsDir, candidate)) {
+    sendPlainStatus(res, 403)
+    return
+  }
+  const realCandidate = await realpath(candidate).catch(() => null)
+  if (
+    realCandidate === null ||
+    !isWithinOrEqual(realAssetsDir, realCandidate) ||
+    realCandidate === realAssetsDir
+  ) {
+    sendPlainStatus(res, 404)
+    return
+  }
+  const candidateStat = await stat(realCandidate).catch(() => null)
+  if (!candidateStat || !candidateStat.isFile()) {
+    sendPlainStatus(res, 404)
+    return
+  }
+  const content = await readFile(realCandidate)
+  res.statusCode = 200
+  res.setHeader('Content-Type', mimeTypeForAsset(assetName))
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+  if (method === 'HEAD') res.end()
+  else res.end(content)
 }
 
 const ALLOWED_VITE_PREFIXES = [

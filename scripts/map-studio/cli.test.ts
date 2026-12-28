@@ -80,12 +80,12 @@ function request(
 }
 
 describe('runMapStudioCli', () => {
-  it('parses --port, --no-open and --root, prints only the URL and never the token', async () => {
+  it('parses --dev, --port, --no-open and --root, prints only the URL and never the token', async () => {
     const root = await makeRoot()
     const stdout: string[] = []
     const stderr: string[] = []
     const handle = await runMapStudioCli(
-      ['--port', '0', '--no-open', '--root', root],
+      ['--dev', '--port', '0', '--no-open', '--root', root],
       {
         rootDir: process.cwd(),
         stdout: (line) => stdout.push(line),
@@ -142,9 +142,118 @@ describe('runMapStudioCli', () => {
       }), argv.join(' ')).rejects.toThrow('invalid arguments')
       expect(stderr.length, argv.join(' ')).toBeGreaterThan(0)
       expect(stderr.join('\n'), argv.join(' ')).toContain('--port')
+      expect(stderr.join('\n'), argv.join(' ')).toContain('--dev')
       expect(stdout, argv.join(' ')).toEqual([])
     }
     expect(created).toBe(0)
+  })
+
+  it('defaults to static mode with package tools/map-studio as studioRoot and mods from --root', async () => {
+    const root = await makeRoot()
+    const stdout: string[] = []
+    const stderr: string[] = []
+    const buildCalls: Record<string, unknown>[] = []
+    let viteCreateCalls = 0
+    const expectedStudioRoot = path.join(process.cwd(), 'tools', 'map-studio')
+    const vite: StudioViteModule = {
+      createServer: async () => {
+        viteCreateCalls += 1
+        throw new Error('static mode must not create a Vite dev server')
+      },
+    }
+    const handle = await runMapStudioCli(
+      ['--port', '0', '--no-open', '--root', root],
+      {
+        rootDir: process.cwd(),
+        stdout: (line) => stdout.push(line),
+        stderr: (line) => stderr.push(line),
+        vite,
+        buildStudio: async (options) => {
+          buildCalls.push(options as Record<string, unknown>)
+        },
+      },
+    )
+    try {
+      expect(viteCreateCalls).toBe(0)
+      expect(buildCalls).toHaveLength(1)
+      expect(buildCalls[0]).toMatchObject({
+        configFile: path.join(expectedStudioRoot, 'vite.config.ts'),
+        root: expectedStudioRoot,
+        logLevel: 'silent',
+        build: { outDir: path.join(expectedStudioRoot, 'dist'), emptyOutDir: true },
+      })
+      expect(buildCalls[0].root).not.toBe(path.join(root, 'tools', 'map-studio'))
+      expect(stderr).toEqual([])
+      expect(stdout.join('\n')).toContain(handle.url)
+
+      const bootstrap = await request(handle.port, '/api/studio/bootstrap', {
+        'X-Map-Studio-Token': handle.token,
+      })
+      expect(bootstrap.status).toBe(200)
+      expect(bootstrap.json).toMatchObject({ ok: true, activeMod: 'demo' })
+    } finally {
+      await handle.close()
+    }
+  })
+
+  it('--dev opts into Vite dev middleware with HMR bound to the same HTTP server and port', async () => {
+    const root = await makeRoot()
+    const stdout: string[] = []
+    const stderr: string[] = []
+    const captured: Record<string, unknown>[] = []
+    let buildCalls = 0
+    const vite: StudioViteModule = {
+      createServer: async (options) => {
+        captured.push(options)
+        return {
+          middlewares: (_req, _res, next) => next(),
+          transformIndexHtml: async (_url, html) => html,
+          close: async () => {},
+        }
+      },
+    }
+    const handle = await runMapStudioCli(
+      ['--dev', '--port', '0', '--no-open', '--root', root],
+      {
+        rootDir: process.cwd(),
+        stdout: (line) => stdout.push(line),
+        stderr: (line) => stderr.push(line),
+        vite,
+        buildStudio: async () => {
+          buildCalls += 1
+        },
+      },
+    )
+    try {
+      expect(buildCalls).toBe(0)
+      expect(captured).toHaveLength(1)
+      const studioRoot = path.join(process.cwd(), 'tools', 'map-studio')
+      expect(captured[0]).toMatchObject({
+        configFile: path.join(studioRoot, 'vite.config.ts'),
+        root: studioRoot,
+        server: {
+          host: '127.0.0.1',
+          port: handle.port,
+          middlewareMode: { server: expect.anything() },
+          hmr: { server: expect.anything() },
+          ws: { server: expect.anything() },
+        },
+      })
+      const serverOptions = captured[0].server as {
+        middlewareMode: { server: Server }
+        hmr: { server: Server }
+        ws: { server: Server }
+      }
+      expect(serverOptions.hmr.server).toBe(serverOptions.middlewareMode.server)
+      expect(serverOptions.ws.server).toBe(serverOptions.hmr.server)
+      expect(serverOptions.hmr.server.listening).toBe(true)
+      const address = serverOptions.hmr.server.address()
+      expect(typeof address === 'object' && address !== null ? address.port : null).toBe(handle.port)
+      expect(stderr).toEqual([])
+      expect(stdout.join('\n')).toContain(handle.url)
+    } finally {
+      await handle.close()
+    }
   })
 
   it('forwards vite, fs, extraHandlers and clock fallback through createStudioServer', async () => {

@@ -1,20 +1,24 @@
 # Map Studio 地图工作台
 
-Map Studio 是 era-engine 的本地地图工作台：浏览器端 Vue 3 + Pinia 界面（`tools/map-studio/`）配合 Vite 中间件 Node 服务（`scripts/map-studio/`），直接读取当前激活模组的 TOML 地图与布局文件，提供拓扑编辑、视觉布局编辑、影响预览、原子写入、路线试算与 AI 操作 JSON 导入。
+Map Studio 是 era-engine 的本地地图工作台：浏览器端 Vue 3 + Pinia 界面（`tools/map-studio/`）配合 Node 服务（`scripts/map-studio/`），默认启动时用 Vite 程序化生产构建并静态托管 `tools/map-studio/dist`，另提供 `--dev` 可选的 Vite 中间件开发模式；直接读取当前激活模组的 TOML 地图与布局文件，提供拓扑编辑、视觉布局编辑、影响预览、原子写入、路线试算与 AI 操作 JSON 导入。
 
 磁盘是唯一事实来源：每次预览都从重新读取的工作区计算，候选内容经根依赖 `@iarna/toml` v2 序列化、重新解析、走正式 `compileMap` 无头校验后，才生成一次性预览令牌。
 
 ## 使用命令
 
 ```bash
-npm run map:studio                      # 启动本地工作台（默认自动打开浏览器）
+npm run map:studio                      # 默认生产静态构建 + 托管，自动打开浏览器
 npm run map:studio -- --no-open         # 不自动打开浏览器
-npm run map:studio -- --port 5180 --root <仓库根目录>
+npm run map:studio -- --port 5180 --root <模组数据根目录>
+npm run map:studio -- --dev             # 可选 Vite 开发模式（HMR 复用同一 HTTP 端口）
 ```
 
 - 默认监听 `127.0.0.1:5180`（端口被占用时依次尝试后续端口）；终端只打印本地 URL，**不会把访问令牌打印到 URL 或终端**。
-- 令牌由服务启动时随机生成，经 Vite `transformIndexHtml` 注入页面 `<meta name="map-studio-token">`；客户端在每个 `/api/*` 请求携带 `X-Map-Studio-Token`。
-- 服务仅接受 `Host` 为 `127.0.0.1:<port>` / `localhost:<port>` 且 `Origin`（若存在）匹配的请求；不发送 CORS 头；API 与 HTML 均带 `Cache-Control: no-store`。
+- 默认模式在启动时用 Vite 程序化 `build`（`configFile: tools/map-studio/vite.config.ts`，`outDir: tools/map-studio/dist`，`logLevel: 'silent'`，通常 <1s）生成生产包，再由 Node 服务托管 `dist/index.html` 与哈希资源；不创建 Vite dev server、不注入 `@vite/client`、不建立 WebSocket。`dist/index.html` 缺失时返回 500 并记录明确错误日志，不回退到源码模块。
+- `--dev` 才启用 Vite middleware 开发模式：HMR/WebSocket 绑定到同一个 HTTP 服务与实际端口（不使用独立 24678 端口），继续保留 `/@id/`、`/@fs/` 与 `fs.allow: [tools/map-studio, viteClientDir]` 的严格校验。
+- 前端代码目录 `studioRoot` 由服务模块位置解析为仓库 `tools/map-studio`（测试/嵌入可通过 `studioRoot` 选项覆盖）；`--root` / `rootDir` 只表示模组数据根（`mods/`、`era-engine.config.toml` 等），自定义模组根仍使用真实前端。
+- 令牌由服务启动时随机生成：静态模式在响应 `dist/index.html` 时安全注入、开发模式经 Vite `transformIndexHtml` 注入页面 `<meta name="map-studio-token">`；客户端在每个 `/api/*` 请求携带 `X-Map-Studio-Token`。
+- 服务仅接受 `Host` 为 `127.0.0.1:<port>` / `localhost:<port>` 且 `Origin`（若存在）匹配的请求；不发送 CORS 头；API 与 HTML 均带 `Cache-Control: no-store`，`dist/assets/` 下哈希资源带 `Cache-Control: public, max-age=31536000, immutable`；`/favicon.ico` 返回 204（`index.html` 内联 SVG data favicon）。
 - 预览令牌 10 分钟内有效、**一次性使用**；`/apply` 前会校验输入清单（含目录项），发现外部修改返回 `409 conflict` 与冲突文件列表，不会静默覆盖。
 - 写入前把待替换原文件字节备份到系统临时目录 `map-studio/<backupId>/`（含 `meta.json`），再以同目录 `.map-studio-*.tmp` 临时文件写入、fsync、rename；失败时回滚并保留备份/日志标识。
 - 工作台只写入地图数据（`maps/places|regions|edges|layout/*.toml`），不会修改 `meta.toml`、角色或定义文件。
@@ -32,7 +36,8 @@ npm run map:studio -- --port 5180 --root <仓库根目录>
 - 仅本地回环绑定；严格的 `Host` / `Origin` 允许列表；无 CORS；非 `GET`/`HEAD` 静态请求拒绝。
 - `/api/*` 必须携带正确令牌（常量时间比较）；POST 必须是 `application/json`，请求体流式读取并限制 5 MB。
 - 错误响应统一为 `{ ok: false, code, message, details?, suggestions? }`，不返回绝对路径、用户名、堆栈或原始请求体。
-- 静态文件请求按 Vite 白名单前缀（`/src/`、`/shared/`、`/@vite/`、`/@id/`、`/node_modules/.vite/`）与 `@fs` 根校验转发：`/@fs/` 只允许工作台根目录 `tools/map-studio` 和 Vite 内置客户端运行时目录（由 `createRequire(import.meta.url).resolve('vite/package.json')` 定位到 `dist/client`，Vite dev server 自身客户端环境模块必需；不开放整个 `node_modules` 或仓库根）；`/@id/` 虚拟模块 URL 在拒绝控制字符、反斜杠、`.`/`..` 段、双斜杠与超长 URL 后交给 Vite resolver（允许插件虚拟 ID 中的 `:`）。直接访问 `/mods/**`、`/scripts/**`、`.git` 等路径一律拒绝。
+- 默认静态模式只响应 `/`、`/index.html`（读取 `dist/index.html` 注入 token，`Cache-Control: no-store`）与 `/assets/<safe-file-name>`：资产名拒绝斜杠、反斜杠、`..`、控制字符、冒号与编码穿越（400/403/404），按扩展名设置 MIME（`.js/.mjs`、`.css`、`.svg`、`.png/.jpg/.webp`、`.woff2` 等），校验真实路径为 `dist/assets/` 内的常规文件；直接访问 `/mods/**`、`/scripts/**`、`/src/**`、`/@id/**`、`/@fs/**`、`/@vite/**`、`/.git`、`package.json`、dotfiles 一律 403/404。
+- `--dev` 开发模式的静态文件请求按 Vite 白名单前缀（`/src/`、`/shared/`、`/@vite/`、`/@id/`、`/node_modules/.vite/`）与 `@fs` 根校验转发：`/@fs/` 只允许工作台根目录 `tools/map-studio` 和 Vite 内置客户端运行时目录（由 `createRequire(import.meta.url).resolve('vite/package.json')` 定位到 `dist/client`，Vite dev server 自身客户端环境模块必需；不开放整个 `node_modules` 或仓库根）；`/@id/` 虚拟模块 URL 在拒绝控制字符、反斜杠、`.`/`..` 段、双斜杠与超长 URL 后交给 Vite resolver（允许插件虚拟 ID 中的 `:`）。开发模式同样拒绝直接访问 `/mods/**`、`/scripts/**`、`.git` 等路径。
 - 沙箱脚本与浏览器端不访问文件系统；所有写盘由 Node 服务在 `/apply` 中串行化执行（按模组互斥锁）。
 - 不提供任意文件 API、不调用外部 LLM、不需要 API key。
 
@@ -67,7 +72,7 @@ npm run map:studio -- --port 5180 --root <仓库根目录>
 ## 测试与代码布局
 
 - 客户端：`tools/map-studio/src/`（`App.vue`、`store.ts`、`components/*`、`utils/*`）；共享纯契约在 `tools/map-studio/shared/contracts.ts`，不依赖 Node/DOM/Vue/Pinia。
-- 服务端：`scripts/map-studio/*.ts`（工作区、TOML 规范序列化、操作与影响、预览存储、写入事务、HTTP API、路线/AI 功能路由、CLI/Vite 中间件）。
+- 服务端：`scripts/map-studio/*.ts`（工作区、TOML 规范序列化、操作与影响、预览存储、写入事务、HTTP API、路线/AI 功能路由、CLI、默认生产静态构建托管与可选 Vite 开发中间件）。
 - 组件测试使用 `// @vitest-environment happy-dom`；服务端/API/文件系统测试使用 `// @vitest-environment node`。
 - 常用命令：
 

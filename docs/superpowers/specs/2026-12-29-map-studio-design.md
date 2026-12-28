@@ -1,6 +1,6 @@
 # Map Studio 地图工作台设计
 
-- 日期：2026-12-29（修订：加入分阶段交付、共享契约、安全/写入/TOML 安全改写与无头校验）
+- 日期：2026-12-29（修订：默认生产静态构建托管、`--dev` 可选 Vite 开发模式、`studioRoot` 与 `rootDir` 解耦）
 - 状态：已批准（用户明确选择“按你的想法做完整 Map Studio”，并弃用旧编辑器思路）
 - 目标用户：游戏作者、地图策划、内容开发者，以及通过 AI 协助修改地图的人
 - 替代范围：Phase 5 验收通过后替换并删除旧 `tools/map-editor`；Phase 1–4 期间旧工具只读保留，不新增功能
@@ -28,17 +28,18 @@ Map Studio 是一个本机运行、浏览器操作的地图工作台。开发者
 npm run map:studio
 ```
 
-入口脚本 `scripts/map-studio.mjs` 使用 Vite 的 middleware 模式运行独立前端 `tools/map-studio`，并挂载本机 HTTP API。服务只监听 `127.0.0.1`，从端口 5180 起自动选择空闲端口（bind 失败按顺序重试，不先探测再绑定），启动后在终端打印 URL，并尽力打开系统浏览器（失败不致命，URL 可直接复制）。测试时关闭自动开浏览器并监听随机端口（`port: 0`），入口导出可测试的 `createStudioServer({ rootDir, port, openBrowser, now, fs })` 工厂，返回 `{ url, port, token, close }`；测试不得依赖真实系统时钟或真实浏览器。
+入口脚本 `scripts/map-studio.mjs` 默认以**生产静态模式**运行独立前端 `tools/map-studio`：启动时用 Vite 程序化 `build`（`configFile: tools/map-studio/vite.config.ts`，`outDir: tools/map-studio/dist`，`logLevel: 'silent'`，耗时 <1s）生成静态包，再由 Node HTTP 服务托管 `dist/index.html` 与 `dist/assets/*` 并挂载本机 HTTP API；只有传入 `--dev`（或 `serveMode: 'vite'`）才启用 Vite middleware 开发模式，并将 HMR 绑定到同一 HTTP 服务/实际端口，不再使用独立 24678 WebSocket 端口。`studioRoot` 始终由服务模块位置解析为仓库 `tools/map-studio`（可由 `studioRoot` 选项覆盖），`rootDir` 仅是模组数据根（`mods/`、`era-engine.config.toml` 等），因此 `--root <自定义模组数据根>` 仍提供真实前端。服务只监听 `127.0.0.1`，从端口 5180 起自动选择空闲端口（bind 失败按顺序重试，不先探测再绑定），启动后在终端打印 URL，并尽力打开系统浏览器（失败不致命，URL 可直接复制）。测试时关闭自动开浏览器并监听随机端口（`port: 0`），入口导出可测试的 `createStudioServer({ rootDir, studioRoot?, serveMode?, buildStudio?, port, openBrowser, now, fs })` 工厂，返回 `{ url, port, token, close }`；测试不得依赖真实系统时钟或真实浏览器，静态模式测试通过临时 `studioRoot` + 注入 `buildStudio` 输出最小 `index.html`/哈希资源，不写真实仓库 `dist`。
 
 ### 2.1 安全（精确契约）
 
-- 每次启动生成 256-bit 随机令牌（`crypto.randomBytes(32).toString('base64url')`），仅通过 Vite `transformIndexHtml` 注入主页 `<meta name="map-studio-token" content="...">`；不写入 URL、日志或 API JSON。
+- 每次启动生成 256-bit 随机令牌（`crypto.randomBytes(32).toString('base64url')`），静态模式在响应 `dist/index.html` 时安全注入、开发模式通过 Vite `transformIndexHtml` 注入主页 `<meta name="map-studio-token" content="...">`；不写入 URL、日志或 API JSON。
 - **所有 `/api/*` 请求**（含 GET）必须带 `X-Map-Studio-Token`，服务端用 `crypto.timingSafeEqual` 比较等长 Buffer；缺失/错误返回 403 `{ ok:false, code:'forbidden', ... }`。
 - `Host` 必须严格等于允许列表中的 `127.0.0.1:<actualPort>` 或 `localhost:<actualPort>`（端口为实际绑定端口）；其他 Host（包括任意域名、缺端口、IPv6、尾部点）一律 403，防止 DNS rebinding。
 - 请求带 `Origin` 时，必须严格等于与 Host 相同的 `http://127.0.0.1:<actualPort>` 或 `http://localhost:<actualPort>`；`Origin: null`、`file://`、其他源一律拒绝。不返回任何 CORS 允许头，不处理 `OPTIONS` 预检。
-- `/api/*` 响应与 HTML 响应带 `Cache-Control: no-store`。
+- `/api/*` 响应、HTML 响应与缺失/错误响应带 `Cache-Control: no-store`；`dist/assets/` 下带哈希的静态资源带 `Cache-Control: public, max-age=31536000, immutable`。
 - 请求体以流式字节计数限制 5 MB，超过立即停止读取并返回 413 `payload_too_large`，不信任 `Content-Length`；POST/PUT 必须 `Content-Type: application/json`（允许 `; charset=utf-8`），严格 JSON 解析，错误响应详情带 `{ line, column, offset }`，不回显原文。
-- Vite 配置固定为 `appType: 'custom'`、`root: tools/map-studio`、`server.host: '127.0.0.1'`、`server.fs.allow: [tools/map-studio, viteClientDir]`，其中 `viteClientDir` 是通过 `createRequire(import.meta.url).resolve('vite/package.json')` 定位的精确 Vite 内置客户端运行时目录（`dist/client`，Vite dev server 自身必需；不开放整个 `node_modules`，也不含仓库根）。前端模块只能来自 `tools/map-studio` 的转换模块图；中间件拒绝任何非静态资源路径、`/@fs` 越界、`/mods`、`/scripts`、`/src`、`.git` 等原始文件访问；静态 `/@fs/` 允许列表同样仅含上述两个精确根（真实路径校验，拒绝符号链接逃逸）；`/@id/` 虚拟模块 URL 在拒绝控制字符、反斜杠、`.`/`..` 段、双斜杠和超长 URL 后交由 Vite resolver 解析（允许插件虚拟 ID 中的 `:`）。服务端 TypeScript 由入口脚本独立加载执行，不暴露为浏览器模块。
+- **默认静态模式**不创建 Vite dev server（`viteServer` 保持 `null`）、不注入 `@vite/client`、不建立任何 WebSocket 连接。HTTP 仅响应 `GET`/`HEAD`：`/` 与 `/index.html` 读取构建后的 `dist/index.html` 并注入令牌 meta（缺失时打印明确错误日志并返回 500，绝不回退到 Vite 源码模块托管）；`/assets/<safe-file-name>` 只接受单段安全文件名，拒绝斜杠、反斜杠、`..`、控制字符、`:` 与编码穿越（400/403/404），按 MIME 类型返回（`.js/.mjs` 为 `text/javascript`、`.css` 为 `text/css`、`.svg`/`.png`/`.jpg`/`.webp`/`.woff2` 等常见类型），并用真实路径校验常规文件位于 `dist/assets/` 内；`/favicon.ico` 返回 204，`index.html` 内联 SVG data favicon 避免浏览器请求。`/mods`、`/scripts`、`/src`、`/@id`、`/@fs`、`/@vite`、`.git`、`package.json` 与 dotfiles 一律 403/404。
+- **开发模式（`--dev` / `serveMode: 'vite'`）**才加载 Vite middleware：配置固定为 `appType: 'custom'`、`root: tools/map-studio`、`server.host: '127.0.0.1'`、`server.port: <实际端口>`，`middlewareMode`、`hmr` 与 `ws` 均绑定到同一个已监听的 `httpServer`（不另开 24678），`server.fs.allow: [tools/map-studio, viteClientDir]`，其中 `viteClientDir` 是通过 `createRequire(import.meta.url).resolve('vite/package.json')` 定位的精确 Vite 内置客户端运行时目录（`dist/client`，dev server 自身必需；不开放整个 `node_modules`，也不含仓库根）。开发模式前端模块只能来自 `tools/map-studio` 的转换模块图；中间件拒绝任何非静态资源路径、`/@fs` 越界、`/mods`、`/scripts`、`/src`、`.git` 等原始文件访问；`/@fs/` 允许列表同样仅含上述两个精确根（真实路径校验，拒绝符号链接逃逸）；`/@id/` 虚拟模块 URL 在拒绝控制字符、反斜杠、`.`/`..` 段、双斜杠和超长 URL 后交由 Vite resolver 解析（允许插件虚拟 ID 中的 `:`）。服务端 TypeScript 由入口脚本独立加载执行，不暴露为浏览器模块。
 - 模组列表来自扫描 `mods/*/meta.toml`；`modName` 一律为**目录名**（URL 中用 `encodeURIComponent`，服务端按已发现模组精确匹配，不接受路径片段）。显示名优先级 `title ?? name ?? id ?? modName`。`meta.id` 存在时必须与目录名一致，否则该模组只读并报告 `meta_id_mismatch` 错误。
 - API 不接受任意绝对路径；所有操作文件路径必须是 `mods/<modName>/maps/` 下的逻辑仓库相对 POSIX 路径（无前导 `/`），逐段校验并拒绝 `..`、`.`、空段、反斜杠、绝对盘符/UNC、NUL/控制字符（U+0000–U+001F、U+007F）。新文件名/目录段必须是 ASCII 安全标识（`^[A-Za-z0-9][A-Za-z0-9._-]*$`，扩展名必须小写 `.toml`），禁止 Windows 保留名（`CON/PRN/AUX/NUL/COM1-9/LPT1-9`，忽略大小写及带扩展名形式）、尾部点/空格、冒号 ADS（`name.toml:stream`）、无扩展名或 `.TOML`。按大小写不敏感规则检测目标文件与已有文件的碰撞。
 - 写入路径必须验证真实路径：用 `path.relative(root, target)` 确认包含关系（禁止字符串前缀判断）；对目标及每一级祖先做 `lstat`/`realpath`，任何符号链接或 junction 逃逸都拒绝；创建新文件前验证最近存在祖先的真实路径；替换前再次验证目标不是符号链接。错误信息只含逻辑仓库相对路径，不含绝对 OS 路径、用户名、堆栈或原始请求体。

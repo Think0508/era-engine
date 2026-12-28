@@ -143,6 +143,7 @@ describe('Map Studio full-stack', () => {
         stdout: () => {},
         stderr: () => {},
         vite: fakeVite,
+        buildStudio: async () => undefined,
         clock: () => 1_700_000_000_000,
       },
     )

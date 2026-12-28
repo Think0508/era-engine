@@ -1,13 +1,21 @@
 // CLI entry helpers for Map Studio: flag parsing, defaults and server factory wiring.
 import path from 'node:path'
 import type { StudioRouteRegistrarFactory } from '../../tools/map-studio/shared/contracts'
-import type { StudioServerHandle, StudioViteModule } from './server'
+import type {
+  StudioServeMode,
+  StudioServerHandle,
+  StudioViteBuild,
+  StudioViteModule,
+} from './server'
 import { createStudioServer as createServerCore, startStudioServer } from './server'
 import { studioFeatureRoutes } from './feature-routes'
 import type { StudioFs } from './write-transaction'
 
 export interface MapStudioCliOptions {
   rootDir: string
+  studioRoot?: string
+  serveMode?: StudioServeMode
+  buildStudio?: StudioViteBuild
   port?: number
   openBrowser?: boolean
   now?: () => number
@@ -19,7 +27,7 @@ export interface MapStudioCliOptions {
   clock?: () => number
 }
 
-const USAGE = '用法: npm run map:studio -- [--port <n>] [--no-open] [--root <dir>]'
+const USAGE = '用法: npm run map:studio -- [--port <n>] [--no-open] [--root <dir>] [--dev]'
 
 function parsePort(value: string): number | null {
   if (!/^\d+$/.test(value)) return null
@@ -57,6 +65,7 @@ export async function runMapStudioCli(
   options: MapStudioCliOptions,
 ): Promise<StudioServerHandle> {
   let rootDir = options.rootDir
+  let serveMode: StudioServeMode = options.serveMode ?? 'static'
   let port = 5180
   let openBrowser = true
   const stderr = options.stderr ?? ((line: string) => console.error(line))
@@ -66,6 +75,10 @@ export async function runMapStudioCli(
     const arg = argv[index]
     if (arg === '--no-open') {
       openBrowser = false
+      continue
+    }
+    if (arg === '--dev') {
+      serveMode = 'vite'
       continue
     }
     if (arg === '--port') {
@@ -98,8 +111,11 @@ export async function runMapStudioCli(
   const clock = options.clock ?? options.now
   const handle = await startStudioServer({
     rootDir,
+    serveMode,
     port,
     openBrowser,
+    ...(options.studioRoot !== undefined ? { studioRoot: options.studioRoot } : {}),
+    ...(options.buildStudio !== undefined ? { buildStudio: options.buildStudio } : {}),
     ...(options.vite !== undefined ? { vite: options.vite } : {}),
     extraHandlers: mergeExtraHandlers(options.extraHandlers),
     ...(options.fs !== undefined ? { fs: options.fs } : {}),
@@ -114,6 +130,9 @@ export async function createStudioServer(
 ): Promise<StudioServerHandle> {
   return createServerCore({
     rootDir: options.rootDir,
+    ...(options.serveMode !== undefined ? { serveMode: options.serveMode } : {}),
+    ...(options.studioRoot !== undefined ? { studioRoot: options.studioRoot } : {}),
+    ...(options.buildStudio !== undefined ? { buildStudio: options.buildStudio } : {}),
     ...(options.port !== undefined ? { port: options.port } : {}),
     ...(options.openBrowser !== undefined ? { openBrowser: options.openBrowser } : {}),
     ...(options.vite !== undefined ? { vite: options.vite } : {}),

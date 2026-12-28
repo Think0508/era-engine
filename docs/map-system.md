@@ -419,8 +419,8 @@ interface TravelState {
 
 ### 8.3 地图工作台（Map Studio）
 
-- 权威工具是 **Map Studio**：`tools/map-studio/`（Vue 3 + Pinia 独立前端）与 `scripts/map-studio/`（Vite 中间件 Node 服务）；详细使用、安全模型、API 与限制见 [`tools/map-studio/README.md`](../tools/map-studio/README.md)。
-- 启动命令：`npm run map:studio`（默认打开浏览器；可加 `--no-open`、`--port <n>`、`--root <仓库根目录>`）。服务仅绑定 `127.0.0.1`，访问令牌注入页面 meta，不打印到 URL/终端；预览令牌 10 分钟有效且一次性，写入前备份原文件到系统临时目录并在同目录临时文件 fsync + rename，冲突返回 409 并列出冲突文件。
+- 权威工具是 **Map Studio**：`tools/map-studio/`（Vue 3 + Pinia 独立前端）与 `scripts/map-studio/`（Node 服务，默认用 Vite 程序化生产构建并静态托管 `tools/map-studio/dist`；`--dev` 可选 Vite 中间件开发模式，HMR 绑定同一 HTTP 端口）；详细使用、安全模型、API 与限制见 [`tools/map-studio/README.md`](../tools/map-studio/README.md)。
+- 启动命令：`npm run map:studio`（默认生产静态模式并打开浏览器；可加 `--no-open`、`--port <n>`、`--root <模组数据根目录>`、`--dev`；前端目录 `studioRoot` 由服务模块位置解析到仓库 `tools/map-studio`，与 `--root` 模组数据根解耦）。服务仅绑定 `127.0.0.1`，访问令牌注入页面 meta，不打印到 URL/终端；预览令牌 10 分钟有效且一次性，写入前备份原文件到系统临时目录并在同目录临时文件 fsync + rename，冲突返回 409 并列出冲突文件。
 - 读写范围仅限当前模组 `maps/places/*.toml`、`maps/regions/*.toml`、`maps/edges/*.toml`、`maps/layout/*.toml`；所有操作先经预览（差异、诊断、影响与清理建议），影响确认后人工最终确认才写入；不修改 `meta.toml`、角色或定义文件。旧版 `maps/layout/*.json` 只读展示并产生诊断，不写回、不迁移。
 - 校验直接调用正式 `compileMap`（`src/plugins/map-system/compile.ts`）、`validateNavigationConditionSyntax` / `validateNavigationCondition`（`src/plugins/map-system/conditions.ts`）、`validateMapConditions` 与 `validateMapPlaceReferenceData`（`src/plugins/map-system/validate.ts`），不复制第二套 schema/条件/引用规则；未知条件字段与未注册前提报 error 并带文件、路径、原因与修复建议，且覆盖未经过的边。无头校验的注册/清理与免责声明见 §4。
 - 布局模型只含背景、缩放层级、节点（place/坐标/尺寸/zoom）与连线（edge/点集/zoom）；`points` 输出为单行内联表数组，数值使用 `safeNumber` 规范化；布局仍只贡献视觉坐标，不贡献拓扑。删除节点/边时布局引用作为影响列出，清理以显式 `update_layout` 清理操作完成。

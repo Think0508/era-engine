@@ -1,0 +1,5 @@
+[[places]]
+id = "qingxi_road"
+name = "清溪道"
+type = "road"
+tags = ["road", "trunk"]

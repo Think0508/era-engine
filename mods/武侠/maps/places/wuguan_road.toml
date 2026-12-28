@@ -1,0 +1,5 @@
+[[places]]
+id = "wuguan_road"
+name = "武关道"
+type = "road"
+tags = ["road", "trunk"]

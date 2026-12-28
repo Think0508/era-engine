@@ -1,0 +1,5 @@
+[[places]]
+id = "yanmen_road"
+name = "雁门古道"
+type = "road"
+tags = ["road", "trunk"]

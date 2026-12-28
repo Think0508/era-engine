@@ -1,0 +1,26 @@
+[[places]]
+id = "gusu"
+name = "姑苏"
+type = "city"
+tags = ["city", "trunk"]
+
+[[places]]
+id = "gusu_xingzi_forest"
+name = "杏子林"
+type = "forest"
+parent = "gusu"
+tags = ["city_child"]
+
+[[places]]
+id = "gusu_jiaxing"
+name = "嘉兴"
+type = "town"
+parent = "gusu"
+tags = ["city_child", "town"]
+
+[[places]]
+id = "gusu_jiaxing_tieqiang_temple"
+name = "铁枪庙"
+type = "temple"
+parent = "gusu_jiaxing"
+tags = ["third_level", "temple"]

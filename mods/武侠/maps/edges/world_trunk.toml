@@ -1,0 +1,328 @@
+[[edges]]
+id = "edge_luoyang_songshan_mountain"
+from = "luoyang"
+to = "songshan_mountain"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_luoyang_xiangyang"
+from = "luoyang"
+to = "xiangyang"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_hengyang_xiangyang"
+from = "hengyang"
+to = "xiangyang"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_chengdu_xiangyang"
+from = "chengdu"
+to = "xiangyang"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_chengdu_hengyang"
+from = "chengdu"
+to = "hengyang"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_guangzhou_hengyang"
+from = "guangzhou"
+to = "hengyang"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_fuzhou_guangzhou"
+from = "fuzhou"
+to = "guangzhou"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_xiangyang_yangzhou"
+from = "xiangyang"
+to = "yangzhou"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_gusu_yangzhou"
+from = "gusu"
+to = "yangzhou"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_gusu_hangzhou"
+from = "gusu"
+to = "hangzhou"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_hangzhou_yangzhou"
+from = "hangzhou"
+to = "yangzhou"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_fuzhou_hangzhou"
+from = "fuzhou"
+to = "hangzhou"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_fuzhou_xiangyang"
+from = "fuzhou"
+to = "xiangyang"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_luoyang_shandong"
+from = "luoyang"
+to = "shandong"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_luoyang_yanmenguan"
+from = "luoyang"
+to = "yanmenguan"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_changbaishan_yanjing"
+from = "changbaishan"
+to = "yanjing"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_yanjing_zhangjiakou"
+from = "yanjing"
+to = "zhangjiakou"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_chengdu_xizang"
+from = "chengdu"
+to = "xizang"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_qinghai_xizang"
+from = "qinghai"
+to = "xizang"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_kunlun_mountain_qinghai"
+from = "kunlun_mountain"
+to = "qinghai"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_lingzhou_qinghai"
+from = "lingzhou"
+to = "qinghai"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_tianshan_xiyu"
+from = "tianshan"
+to = "xiyu"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_xiyu_xizang"
+from = "xiyu"
+to = "xizang"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_kunlun_mountain_xiyu"
+from = "kunlun_mountain"
+to = "xiyu"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_dali_wuliang_mountain"
+from = "dali"
+to = "wuliang_mountain"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_daxueshan_kunlun_mountain"
+from = "daxueshan"
+to = "kunlun_mountain"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_changan_zhongnan_mountain"
+from = "changan"
+to = "zhongnan_mountain"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_dongting_lake_jingzhou"
+from = "dongting_lake"
+to = "jingzhou"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_dongting_lake_hengyang"
+from = "dongting_lake"
+to = "hengyang"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_jingxiang_road_xiangyang"
+from = "jingxiang_road"
+to = "xiangyang"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "edge_jingxiang_road_jingzhou"
+from = "jingxiang_road"
+to = "jingzhou"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "edge_jingzhou_wuguan_road"
+from = "jingzhou"
+to = "wuguan_road"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "edge_changan_wuguan_road"
+from = "changan"
+to = "wuguan_road"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "edge_gusu_taihu_lake"
+from = "gusu"
+to = "taihu_lake"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_hangzhou_xihu_lake"
+from = "hangzhou"
+to = "xihu_lake"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_dali_qingxi_road"
+from = "dali"
+to = "qingxi_road"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "edge_chengdu_qingxi_road"
+from = "chengdu"
+to = "qingxi_road"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "edge_chama_road_xizang"
+from = "chama_road"
+to = "xizang"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "edge_chama_road_dali"
+from = "chama_road"
+to = "dali"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "edge_lingzhou_lingzhou_road"
+from = "lingzhou"
+to = "lingzhou_road"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "edge_changan_lingzhou_road"
+from = "changan"
+to = "lingzhou_road"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "edge_yanmen_road_yanmenguan"
+from = "yanmen_road"
+to = "yanmenguan"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "edge_yanmen_road_zhangjiakou"
+from = "yanmen_road"
+to = "zhangjiakou"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "edge_qinghai_tangfan_road"
+from = "qinghai"
+to = "tangfan_road"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "edge_changan_tangfan_road"
+from = "changan"
+to = "tangfan_road"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "edge_luoyang_taihang_road"
+from = "luoyang"
+to = "taihang_road"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "edge_taihang_road_yanjing"
+from = "taihang_road"
+to = "yanjing"
+time_cost = 30
+bidirectional = true

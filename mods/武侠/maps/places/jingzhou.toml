@@ -1,0 +1,19 @@
+[[places]]
+id = "jingzhou"
+name = "荆州"
+type = "city"
+tags = ["city", "trunk"]
+
+[[places]]
+id = "jingzhou_government_office"
+name = "荆州官府"
+type = "government"
+parent = "jingzhou"
+tags = ["city_child"]
+
+[[places]]
+id = "jingzhou_prison"
+name = "荆州大牢"
+type = "prison"
+parent = "jingzhou"
+tags = ["city_child"]

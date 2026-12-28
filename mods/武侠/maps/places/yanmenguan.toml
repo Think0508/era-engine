@@ -1,0 +1,5 @@
+[[places]]
+id = "yanmenguan"
+name = "雁门关"
+type = "pass"
+tags = ["pass", "trunk"]

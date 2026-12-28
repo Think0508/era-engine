@@ -1,0 +1,19 @@
+[[places]]
+id = "hengyang"
+name = "衡阳"
+type = "city"
+tags = ["city", "trunk"]
+
+[[places]]
+id = "hengyang_qunyuyuan"
+name = "群玉院"
+type = "residence"
+parent = "hengyang"
+tags = ["city_child"]
+
+[[places]]
+id = "hengyang_miaorenfeng_residence"
+name = "苗人凤居"
+type = "residence"
+parent = "hengyang"
+tags = ["city_child"]

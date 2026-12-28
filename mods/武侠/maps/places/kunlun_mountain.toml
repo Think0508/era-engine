@@ -1,0 +1,5 @@
+[[places]]
+id = "kunlun_mountain"
+name = "昆仑山"
+type = "mountain"
+tags = ["mountain", "trunk"]

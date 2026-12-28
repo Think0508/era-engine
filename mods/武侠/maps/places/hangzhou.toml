@@ -1,0 +1,26 @@
+[[places]]
+id = "hangzhou"
+name = "杭州"
+type = "city"
+tags = ["city", "trunk"]
+
+[[places]]
+id = "hangzhou_ping_yizhi_residence"
+name = "平一指居"
+type = "residence"
+parent = "hangzhou"
+tags = ["city_child"]
+
+[[places]]
+id = "hangzhou_niujiacun"
+name = "牛家村"
+type = "village"
+parent = "hangzhou"
+tags = ["city_child"]
+
+[[places]]
+id = "hangzhou_seaside"
+name = "海滨"
+type = "seaside"
+parent = "hangzhou"
+tags = ["city_child"]

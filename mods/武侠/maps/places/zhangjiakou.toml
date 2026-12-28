@@ -1,0 +1,5 @@
+[[places]]
+id = "zhangjiakou"
+name = "张家口"
+type = "town"
+tags = ["town", "trunk"]

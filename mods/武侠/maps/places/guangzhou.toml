@@ -1,0 +1,5 @@
+[[places]]
+id = "guangzhou"
+name = "广州"
+type = "city"
+tags = ["city", "trunk"]

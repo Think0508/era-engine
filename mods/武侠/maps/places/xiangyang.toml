@@ -1,0 +1,19 @@
+[[places]]
+id = "xiangyang"
+name = "襄阳"
+type = "city"
+tags = ["city", "trunk"]
+
+[[places]]
+id = "xiangyang_outskirts"
+name = "襄阳城外"
+type = "outskirts"
+parent = "xiangyang"
+tags = ["city_child"]
+
+[[places]]
+id = "xiangyang_sword_tomb"
+name = "剑冢"
+type = "tomb"
+parent = "xiangyang_outskirts"
+tags = ["hidden", "relic"]

@@ -1,0 +1,26 @@
+[[places]]
+id = "yanjing"
+name = "燕京"
+type = "capital"
+tags = ["capital", "trunk"]
+
+[[places]]
+id = "yanjing_wanan_temple"
+name = "万安寺"
+type = "temple"
+parent = "yanjing"
+tags = ["city_child"]
+
+[[places]]
+id = "yanjing_ruyang_mansion"
+name = "汝阳王府"
+type = "residence"
+parent = "yanjing"
+tags = ["city_child"]
+
+[[places]]
+id = "yanjing_outskirts"
+name = "燕京城外"
+type = "outskirts"
+parent = "yanjing"
+tags = ["city_child"]

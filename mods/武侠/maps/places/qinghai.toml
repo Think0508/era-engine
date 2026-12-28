@@ -1,0 +1,5 @@
+[[places]]
+id = "qinghai"
+name = "青海"
+type = "province"
+tags = ["province", "trunk"]

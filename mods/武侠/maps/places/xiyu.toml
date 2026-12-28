@@ -1,0 +1,5 @@
+[[places]]
+id = "xiyu"
+name = "西域"
+type = "region"
+tags = ["region", "trunk"]

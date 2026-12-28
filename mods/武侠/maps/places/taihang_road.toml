@@ -1,0 +1,5 @@
+[[places]]
+id = "taihang_road"
+name = "太行道"
+type = "road"
+tags = ["road", "trunk"]

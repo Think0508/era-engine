@@ -1,0 +1,5 @@
+[[places]]
+id = "dali"
+name = "大理"
+type = "city"
+tags = ["city", "trunk"]

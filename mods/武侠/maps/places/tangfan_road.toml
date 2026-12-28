@@ -1,0 +1,5 @@
+[[places]]
+id = "tangfan_road"
+name = "唐蕃古道"
+type = "road"
+tags = ["road", "trunk"]

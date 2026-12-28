@@ -1,0 +1,5 @@
+[[places]]
+id = "dongting_lake"
+name = "洞庭湖"
+type = "lake"
+tags = ["lake", "trunk"]

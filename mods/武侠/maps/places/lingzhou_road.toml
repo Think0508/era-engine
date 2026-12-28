@@ -1,0 +1,5 @@
+[[places]]
+id = "lingzhou_road"
+name = "灵州道"
+type = "road"
+tags = ["road", "trunk"]

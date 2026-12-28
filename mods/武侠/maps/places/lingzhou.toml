@@ -1,0 +1,5 @@
+[[places]]
+id = "lingzhou"
+name = "灵州"
+type = "city"
+tags = ["city", "trunk"]

@@ -1,0 +1,132 @@
+[[edges]]
+id = "curated_xiangyang_xiangyang_outskirts"
+from = "xiangyang"
+to = "xiangyang_outskirts"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_xiangyang_outskirts_xiangyang_sword_tomb"
+from = "xiangyang_outskirts"
+to = "xiangyang_sword_tomb"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_hengyang_hengyang_qunyuyuan"
+from = "hengyang"
+to = "hengyang_qunyuyuan"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_hengyang_hengyang_miaorenfeng_residence"
+from = "hengyang"
+to = "hengyang_miaorenfeng_residence"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_jingzhou_jingzhou_government_office"
+from = "jingzhou"
+to = "jingzhou_government_office"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_jingzhou_jingzhou_prison"
+from = "jingzhou"
+to = "jingzhou_prison"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_shandong_shandong_seaside"
+from = "shandong"
+to = "shandong_seaside"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_yanjing_yanjing_wanan_temple"
+from = "yanjing"
+to = "yanjing_wanan_temple"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_yanjing_yanjing_ruyang_mansion"
+from = "yanjing"
+to = "yanjing_ruyang_mansion"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_yanjing_yanjing_outskirts"
+from = "yanjing"
+to = "yanjing_outskirts"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_changbaishan_changbaishan_guanwai_hu_family"
+from = "changbaishan"
+to = "changbaishan_guanwai_hu_family"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_fuzhou_fuzhou_xiangyang_alley_house"
+from = "fuzhou"
+to = "fuzhou_xiangyang_alley_house"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_yangzhou_yangzhou_lichunyuan"
+from = "yangzhou"
+to = "yangzhou_lichunyuan"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_gusu_gusu_xingzi_forest"
+from = "gusu"
+to = "gusu_xingzi_forest"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_gusu_gusu_jiaxing"
+from = "gusu"
+to = "gusu_jiaxing"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_gusu_jiaxing_gusu_jiaxing_tieqiang_temple"
+from = "gusu_jiaxing"
+to = "gusu_jiaxing_tieqiang_temple"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_hangzhou_hangzhou_ping_yizhi_residence"
+from = "hangzhou"
+to = "hangzhou_ping_yizhi_residence"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_hangzhou_hangzhou_niujiacun"
+from = "hangzhou"
+to = "hangzhou_niujiacun"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_hangzhou_hangzhou_seaside"
+from = "hangzhou"
+to = "hangzhou_seaside"
+time_cost = 5
+bidirectional = true

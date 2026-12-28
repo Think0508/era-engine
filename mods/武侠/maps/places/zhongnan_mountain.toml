@@ -1,0 +1,5 @@
+[[places]]
+id = "zhongnan_mountain"
+name = "终南山"
+type = "mountain"
+tags = ["mountain", "trunk"]

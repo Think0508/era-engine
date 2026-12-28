@@ -1,0 +1,5 @@
+[[places]]
+id = "taihu_lake"
+name = "太湖"
+type = "lake"
+tags = ["lake", "trunk"]

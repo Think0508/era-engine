@@ -1,0 +1,12 @@
+[[places]]
+id = "fuzhou"
+name = "福州"
+type = "city"
+tags = ["city", "trunk"]
+
+[[places]]
+id = "fuzhou_xiangyang_alley_house"
+name = "向阳巷老宅"
+type = "residence"
+parent = "fuzhou"
+tags = ["city_child"]

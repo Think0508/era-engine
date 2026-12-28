@@ -1,0 +1,12 @@
+[[places]]
+id = "changbaishan"
+name = "长白山"
+type = "mountain"
+tags = ["mountain", "trunk"]
+
+[[places]]
+id = "changbaishan_guanwai_hu_family"
+name = "关外胡家"
+type = "residence"
+parent = "changbaishan"
+tags = ["city_child"]

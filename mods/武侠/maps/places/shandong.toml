@@ -1,0 +1,12 @@
+[[places]]
+id = "shandong"
+name = "山东"
+type = "province"
+tags = ["province", "trunk"]
+
+[[places]]
+id = "shandong_seaside"
+name = "海滨"
+type = "seaside"
+parent = "shandong"
+tags = ["city_child"]

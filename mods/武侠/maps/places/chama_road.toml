@@ -1,0 +1,5 @@
+[[places]]
+id = "chama_road"
+name = "茶马古道"
+type = "road"
+tags = ["road", "trunk"]

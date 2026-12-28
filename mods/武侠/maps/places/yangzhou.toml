@@ -1,0 +1,12 @@
+[[places]]
+id = "yangzhou"
+name = "扬州"
+type = "city"
+tags = ["city", "trunk"]
+
+[[places]]
+id = "yangzhou_lichunyuan"
+name = "丽春院"
+type = "residence"
+parent = "yangzhou"
+tags = ["city_child"]

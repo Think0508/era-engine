@@ -47,7 +47,7 @@ describe('武侠地图 TOML 全局不变量', () => {
     }
   })
 
-  it('curated_ 与 edge_ 分组严格分离，边按字典序成对双向，curated_slice 精确为四条批准补边', () => {
+  it('curated_ 与 edge_ 分组严格分离，边按字典序成对双向，curated 精确为 23 条批准补边', () => {
     const { map } = compileWuxiaMap()
     for (const edge of map.graph.edges()) {
       const base = edge.id.replace(/:(forward|reverse)$/, '')
@@ -70,10 +70,29 @@ describe('武侠地图 TOML 全局不变量', () => {
       expect(reverse?.timeCost).toBe(edge.timeCost)
     }
     expect(curatedEdgeBases(map)).toEqual([
+      'curated_changbaishan_changbaishan_guanwai_hu_family',
+      'curated_fuzhou_fuzhou_xiangyang_alley_house',
+      'curated_gusu_gusu_jiaxing',
+      'curated_gusu_gusu_xingzi_forest',
+      'curated_gusu_jiaxing_gusu_jiaxing_tieqiang_temple',
+      'curated_hangzhou_hangzhou_niujiacun',
+      'curated_hangzhou_hangzhou_ping_yizhi_residence',
+      'curated_hangzhou_hangzhou_seaside',
+      'curated_hengyang_hengyang_miaorenfeng_residence',
+      'curated_hengyang_hengyang_qunyuyuan',
       'curated_huashan_dizi_dorm_huashan_training_ground',
+      'curated_jingzhou_jingzhou_government_office',
+      'curated_jingzhou_jingzhou_prison',
       'curated_luoyang_luoyang_gaibang_hq',
       'curated_luoyang_luoyang_jindao_mansion',
       'curated_luoyang_luoyang_lvzhu_lane',
+      'curated_shandong_shandong_seaside',
+      'curated_xiangyang_outskirts_xiangyang_sword_tomb',
+      'curated_xiangyang_xiangyang_outskirts',
+      'curated_yangzhou_yangzhou_lichunyuan',
+      'curated_yanjing_yanjing_outskirts',
+      'curated_yanjing_yanjing_ruyang_mansion',
+      'curated_yanjing_yanjing_wanan_temple',
     ])
   })
 })

@@ -1,0 +1,5 @@
+[[places]]
+id = "tianshan"
+name = "天山"
+type = "mountain"
+tags = ["mountain", "trunk"]

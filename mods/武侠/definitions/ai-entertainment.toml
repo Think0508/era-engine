@@ -1,7 +1,0 @@
-# 注释：武侠 mod 娱乐类型定义（npc-ai-system 消费）。
-# 洛阳地图落地后按引擎离线校验契约保留娱乐类型；地点引用与 maps/places/luoyang.toml 一致。
-
-[entertainment_types.luoyang_teahouse_tea]
-name = "茶肆听书"
-place = "luoyang"
-period = "afternoon"

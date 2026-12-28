@@ -15,7 +15,7 @@
 
 ## Global Constraints
 
-- 只创建/修改 `mods/武侠/maps/**` 下的 TOML、测试与测试 helper（以及本计划可明确列出的删除项），并仅在 Task 1 将 `mods/武侠/meta.toml` 的 `starting_location` 设为 `luoyang`，确保玩家初始位置有效。除此之外不改 `src/`、其他 `mods/武侠/meta.toml` 字段、角色数据、插件、文档生成器；不新增插件、指令、天赋、势力数据或条件字段名。
+- 只创建/修改 `mods/武侠/maps/**` 下的 TOML、测试与测试 helper（以及本计划可明确列出的删除项），并仅在 Task 1 将 `mods/武侠/meta.toml` 的 `starting_location` 设为 `luoyang`，确保玩家初始位置有效。除此之外不改 `src/`（经控制器单独批准修正错误校验假设的 `src/core/mod-validate.test.ts` 除外）、其他 `mods/武侠/meta.toml` 字段、角色数据、插件、文档生成器；不新增插件、指令、天赋、势力数据、AI 工种/娱乐类型或条件字段名。地点功能性后期由副职系统对接，本计划不得为地图预填 `ai-work.toml`、`ai-entertainment.toml` 或任何副职/功能占位定义。
 - TOML 只放在 `mods/武侠/maps/places/`、`regions/`、`edges/`；不新建 `layout/` 内容，不写旧 `maps/locations/*.toml` 或 `maps/graph/*.toml`。
 - 一个区域/地点一个文件：`places/<slug>.toml`；有区域实体时 `regions/<slug>.toml`；区域内边 `edges/<slug>.toml`；跨区域主干边只放在本计划指定的 trunk 文件。同一 ID 只在唯一文件声明一次。
 - `parent` 只表达包含关系，绝不产生通道；`region` 不能作为边端点，也不能成为 `current_location`；每个 `region.default_entry` 必须是归属该 region 的 `place`（其 `parent` 链经过该 region）。

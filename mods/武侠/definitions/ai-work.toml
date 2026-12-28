@@ -1,8 +1,0 @@
-# 注释：武侠 mod 工种定义（npc-ai-system 消费）。
-# 洛阳地图落地后按引擎离线校验契约保留工种；地点引用与 maps/places/luoyang.toml 一致。
-
-[work_types.luoyang_teahouse_waiter]
-name = "茶肆伙计"
-place = "luoyang"
-time_slots = [[8, 12], [14, 18]]
-auto_ai = true

@@ -1,3 +1,69 @@
+<script lang="ts">
+export interface ClientRectLike {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+export interface ViewBoxLike {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+const FALLBACK_CANVAS_WIDTH = 1000
+const FALLBACK_CANVAS_HEIGHT = 620
+
+function effectiveSvgScale(
+  rect: ClientRectLike,
+  viewBox: ViewBoxLike,
+): { scale: number; width: number; height: number } {
+  const width = rect.width > 0 ? rect.width : FALLBACK_CANVAS_WIDTH
+  const height = rect.height > 0 ? rect.height : FALLBACK_CANVAS_HEIGHT
+  const scale = Math.min(width / viewBox.w, height / viewBox.h)
+  return { scale: scale > 0 ? scale : 1, width, height }
+}
+
+export function clientDeltaToViewBox(
+  clientDx: number,
+  clientDy: number,
+  rect: ClientRectLike,
+  viewBox: ViewBoxLike,
+): { dx: number; dy: number } {
+  const { scale } = effectiveSvgScale(rect, viewBox)
+  return { dx: clientDx / scale, dy: clientDy / scale }
+}
+
+export function clientDeltaToNormalized(
+  clientDx: number,
+  clientDy: number,
+  rect: ClientRectLike,
+  viewBox: ViewBoxLike,
+  baseWidth = FALLBACK_CANVAS_WIDTH,
+  baseHeight = FALLBACK_CANVAS_HEIGHT,
+): { dx: number; dy: number } {
+  const delta = clientDeltaToViewBox(clientDx, clientDy, rect, viewBox)
+  return { dx: delta.dx / baseWidth, dy: delta.dy / baseHeight }
+}
+
+export function clientToViewBoxPoint(
+  clientX: number,
+  clientY: number,
+  rect: ClientRectLike,
+  viewBox: ViewBoxLike,
+): { x: number; y: number } {
+  const { scale, width, height } = effectiveSvgScale(rect, viewBox)
+  const offsetX = (width - viewBox.w * scale) / 2
+  const offsetY = (height - viewBox.h * scale) / 2
+  return {
+    x: viewBox.x + (clientX - rect.left - offsetX) / scale,
+    y: viewBox.y + (clientY - rect.top - offsetY) / scale,
+  }
+}
+</script>
+
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { CompiledNodeDto, ModWorkspaceDto } from '../../shared/contracts'
@@ -163,12 +229,50 @@ function toRect(box: CanvasBox): CanvasRect {
   return { x, y, w, h, cx: x + w / 2, cy: y + h / 2 }
 }
 
+interface NodeBadge {
+  kind: 'entry' | 'external' | 'locked'
+  label: string
+  x: number
+  y: number
+  width: number
+  title: string | null
+}
+
+function layoutNodeBadges(
+  rect: CanvasRect,
+  node: GraphNodeView,
+  condition: string | null,
+): NodeBadge[] {
+  const defs: { kind: NodeBadge['kind']; label: string; width: number; title: string | null }[] = []
+  if (node.isEntry) defs.push({ kind: 'entry', label: '入口', width: 44, title: null })
+  if (node.isExternal) defs.push({ kind: 'external', label: '外部', width: 40, title: null })
+  if (node.isLocked) {
+    defs.push({
+      kind: 'locked',
+      label: '受限',
+      width: 42,
+      title: condition ? `受限：${condition}` : '受限地点，设有通行条件',
+    })
+  }
+  const gap = 4
+  const offset = 6
+  let right = rect.x + rect.w - offset
+  const y = rect.y + offset
+  return defs.map((def) => {
+    const x = right - def.width
+    right = x - gap
+    return { ...def, x, y }
+  })
+}
+
 interface RenderNode {
   node: GraphNodeView
   rect: CanvasRect
   isSelected: boolean
+  isRoute: boolean
   condition: string | null
   defaultEntryName: string | null
+  badges: NodeBadge[]
   ariaLabel: string
   title: string
   classes: Record<string, boolean>
@@ -185,6 +289,7 @@ const renderNodes = computed<RenderNode[]>(() => {
     const isRoute = routeNodes.has(node.id)
     const condition = conditionFor(node)
     const defaultEntryName = node.isAggregate ? defaultEntryNameFor(node) : null
+    const badges = layoutNodeBadges(rect, node, condition)
     const ariaParts: string[] = [node.kind === 'region' ? '区域' : '地点', node.name]
     const titleParts: string[] = [...ariaParts]
     if (node.isAggregate) {
@@ -218,8 +323,10 @@ const renderNodes = computed<RenderNode[]>(() => {
       node,
       rect,
       isSelected,
+      isRoute,
       condition,
       defaultEntryName,
+      badges,
       ariaLabel: ariaParts.join('，'),
       title: titleParts.join('，'),
       classes: {
@@ -245,9 +352,21 @@ interface RenderEdge {
   y2: number
   midX: number
   midY: number
+  interactive: boolean
+  ariaLabel: string | null
   classes: Record<string, boolean>
   dataRouteEdge: boolean
   dataRouteObstacle: boolean
+}
+
+function isInteractiveEdge(edge: GraphEdgeView): boolean {
+  return edge.kind === 'real' && edge.editable
+}
+
+function edgeAriaLabel(edge: GraphEdgeView): string {
+  const parts = [`通道 ${edge.from} → ${edge.to}`, `${edge.timeCost} 分`]
+  if (edge.condition) parts.push(`通行条件：${edge.condition}`)
+  return parts.join('，')
 }
 
 const renderEdges = computed<RenderEdge[]>(() => {
@@ -268,6 +387,7 @@ const renderEdges = computed<RenderEdge[]>(() => {
       props.selection.id === edge.id
     const isRoute = routeEdges.has(edge.id)
     const isObstacle = obstacleEdges.has(edge.id)
+    const interactive = isInteractiveEdge(edge)
     edges.push({
       edge,
       x1: from.cx,
@@ -276,6 +396,8 @@ const renderEdges = computed<RenderEdge[]>(() => {
       y2: to.cy,
       midX: (from.cx + to.cx) / 2,
       midY: (from.cy + to.cy) / 2,
+      interactive,
+      ariaLabel: interactive ? edgeAriaLabel(edge) : null,
       classes: {
         'edge-group': true,
         'edge-real': edge.kind === 'real',
@@ -320,10 +442,17 @@ function onNodeDoubleClick(node: GraphNodeView): void {
 }
 
 function onEdgeClick(edge: GraphEdgeView): void {
-  if (edge.kind !== 'real' || !edge.editable) {
+  if (!isInteractiveEdge(edge)) {
     aggregateMessage.value = '聚合视图，非可直接编辑的边。进入区域查看真实通道。'
     return
   }
+  emit('select', { kind: 'edge', id: edge.id })
+}
+
+function onEdgeKeydown(edge: GraphEdgeView, event: KeyboardEvent): void {
+  if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar') return
+  if (!isInteractiveEdge(edge)) return
+  event.preventDefault()
   emit('select', { kind: 'edge', id: edge.id })
 }
 
@@ -339,6 +468,7 @@ let dragState: DragState | null = null
 
 function onNodePointerDown(node: GraphNodeView, event: PointerEvent): void {
   if (!props.canDrag) return
+  if (node.kind !== 'place' || node.isAggregate) return
   if (typeof event.button === 'number' && event.button !== 0) return
   const box = effectivePositions.value[node.id]
   if (!box) return
@@ -366,14 +496,11 @@ function onNodePointerDown(node: GraphNodeView, event: PointerEvent): void {
 function applyDragMove(event: PointerEvent): void {
   if (!dragState || !svgRef.value) return
   const rect = svgRef.value.getBoundingClientRect()
-  const rectWidth = rect.width > 0 ? rect.width : VIEW_W
-  const rectHeight = rect.height > 0 ? rect.height : VIEW_H
   const clientDx = event.clientX - dragState.startX
   const clientDy = event.clientY - dragState.startY
-  const worldDx = (clientDx / rectWidth) * viewport.value.w
-  const worldDy = (clientDy / rectHeight) * viewport.value.h
-  const dx = worldDx / VIEW_W
-  const dy = worldDy / VIEW_H
+  const delta = clientDeltaToNormalized(clientDx, clientDy, rect, viewport.value)
+  const dx = delta.dx
+  const dy = delta.dy
   const nextX = clamp(dragState.box.x + dx, 0, 1 - dragState.box.w)
   const nextY = clamp(dragState.box.y + dy, 0, 1 - dragState.box.h)
   dragBox.value = {
@@ -450,13 +577,16 @@ function onBackgroundPointerDown(event: PointerEvent): void {
 function onWindowPanMove(event: PointerEvent): void {
   if (!panState || !svgRef.value) return
   const rect = svgRef.value.getBoundingClientRect()
-  if (rect.width <= 0 || rect.height <= 0) return
-  const dxWorld = ((event.clientX - panState.startX) / rect.width) * viewport.value.w
-  const dyWorld = ((event.clientY - panState.startY) / rect.height) * viewport.value.h
+  const delta = clientDeltaToViewBox(
+    event.clientX - panState.startX,
+    event.clientY - panState.startY,
+    rect,
+    viewport.value,
+  )
   viewport.value = {
     ...viewport.value,
-    x: panState.startVx - dxWorld,
-    y: panState.startVy - dyWorld,
+    x: panState.startVx - delta.dx,
+    y: panState.startVy - delta.dy,
   }
 }
 
@@ -510,7 +640,11 @@ onBeforeUnmount(() => {
         :data-editable="edge.edge.editable ? 'true' : 'false'"
         :data-route-edge="edge.dataRouteEdge ? 'true' : undefined"
         :data-route-obstacle="edge.dataRouteObstacle ? 'true' : undefined"
+        :tabindex="edge.interactive ? 0 : undefined"
+        :role="edge.interactive ? 'button' : undefined"
+        :aria-label="edge.ariaLabel ?? undefined"
         @click.stop="onEdgeClick(edge.edge)"
+        @keydown="onEdgeKeydown(edge.edge, $event)"
       >
         <title>{{ edgeTitle(edge.edge) }}</title>
         <line
@@ -590,6 +724,15 @@ onBeforeUnmount(() => {
           @click.stop="onNodeClick(item.node)"
           @dblclick.stop="onNodeDoubleClick(item.node)"
         />
+        <rect
+          v-if="item.isSelected && item.isRoute"
+          class="node-route-marker"
+          :x="item.rect.x"
+          :y="item.rect.y + 8"
+          width="4"
+          :height="Math.max(8, item.rect.h - 16)"
+          rx="2"
+        />
         <g class="node-labels">
           <text
             class="node-name"
@@ -616,29 +759,17 @@ onBeforeUnmount(() => {
           </text>
         </g>
         <g
-          v-if="item.node.isEntry"
-          class="node-badge node-badge-entry"
-          :transform="`translate(${item.rect.x + item.rect.w - 50} ${item.rect.y + 6})`"
+          v-for="badge in item.badges"
+          :key="badge.kind"
+          class="node-badge"
+          :class="`node-badge-${badge.kind}`"
+          :data-badge="badge.kind"
+          :transform="`translate(${badge.x} ${badge.y})`"
+          :aria-label="badge.label"
         >
-          <rect width="44" height="20" rx="10" />
-          <text x="22" y="14" text-anchor="middle">入口</text>
-        </g>
-        <g
-          v-if="item.node.isExternal"
-          class="node-badge node-badge-external"
-          :transform="`translate(${item.rect.x + item.rect.w - 46} ${item.rect.y + 6})`"
-        >
-          <rect width="40" height="20" rx="10" />
-          <text x="20" y="14" text-anchor="middle">外部</text>
-        </g>
-        <g
-          v-if="item.node.isLocked"
-          class="node-badge node-badge-locked"
-          :transform="`translate(${item.rect.x + item.rect.w - 48} ${item.rect.y + 6})`"
-        >
-          <title>{{ item.condition ? `受限：${item.condition}` : '受限地点，设有通行条件' }}</title>
-          <rect width="42" height="20" rx="10" />
-          <text x="21" y="14" text-anchor="middle">受限</text>
+          <title v-if="badge.title">{{ badge.title }}</title>
+          <rect :width="badge.width" height="20" rx="10" />
+          <text :x="badge.width / 2" y="14" text-anchor="middle">{{ badge.label }}</text>
         </g>
       </g>
     </svg>
@@ -719,11 +850,7 @@ onBeforeUnmount(() => {
   stroke: #a8b3c2;
 }
 
-.edge-group.is-selected .edge-line {
-  stroke: var(--color-primary);
-  stroke-width: 2.5;
-}
-
+/* Route highlight is painted before selection so the active blue selection outline always wins. */
 .edge-group.route-edge .edge-line {
   stroke: var(--color-route);
   stroke-width: 2.5;
@@ -734,20 +861,28 @@ onBeforeUnmount(() => {
   stroke-dasharray: 4 3;
 }
 
+.edge-group.is-selected .edge-line,
+.edge-group.is-selected.route-edge .edge-line,
+.edge-group.is-selected.route-obstacle .edge-line {
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+}
+
 .edge-label rect {
   fill: #ffffff;
   stroke: var(--color-edge-label-border);
   stroke-width: 1;
 }
 
-.edge-group.is-selected .edge-label rect {
-  fill: var(--color-primary-soft);
-  stroke: var(--color-primary-border);
-}
-
 .edge-group.route-edge .edge-label rect {
   fill: var(--color-route-bg);
   stroke: var(--color-route);
+}
+
+.edge-group.is-selected .edge-label rect,
+.edge-group.is-selected.route-edge .edge-label rect {
+  fill: var(--color-primary-soft);
+  stroke: var(--color-primary-border);
 }
 
 .edge-label-text {
@@ -757,12 +892,27 @@ onBeforeUnmount(() => {
   font-weight: 500;
 }
 
-.edge-group.is-selected .edge-label-text {
+.edge-group.route-edge .edge-label-text {
+  fill: var(--color-route);
+}
+
+.edge-group.is-selected .edge-label-text,
+.edge-group.is-selected.route-edge .edge-label-text {
   fill: var(--color-primary-active);
 }
 
-.edge-group.route-edge .edge-label-text {
-  fill: var(--color-route);
+.edge-group:focus {
+  outline: none;
+}
+
+.edge-group:focus-visible .edge-line {
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 3px var(--color-focus-ring));
+}
+
+.edge-group:focus-visible .edge-label rect {
+  stroke: var(--color-primary);
 }
 
 .edge-condition rect {
@@ -812,14 +962,21 @@ onBeforeUnmount(() => {
   stroke: var(--color-node-external-border);
 }
 
-.node-group.is-selected .node-box {
+/* Route highlight is painted before selection so the active blue selection outline always wins. */
+.node-group.route-node .node-box {
+  stroke: var(--color-route);
+  stroke-width: 2.5;
+}
+
+.node-group.is-selected .node-box,
+.node-group.is-selected.route-node .node-box {
   stroke: var(--color-primary);
   stroke-width: 2.5;
 }
 
-.node-group.route-node .node-box {
-  stroke: var(--color-route);
-  stroke-width: 2.5;
+.node-route-marker {
+  fill: var(--color-route);
+  pointer-events: none;
 }
 
 .node-group.is-dragging .node-box {

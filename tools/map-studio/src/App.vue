@@ -56,6 +56,75 @@ const lastSavedLabel = computed(() => {
   return `${hours}:${minutes}`
 })
 
+function truncateText(value: string, max = 160): string {
+  if (value.length <= max) return value
+  return `${value.slice(0, max)}…（共 ${value.length} 字符）`
+}
+
+function isScalarDetail(value: unknown): value is string | number | boolean | null {
+  return (
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  )
+}
+
+function describeDetailValue(value: unknown): string {
+  if (value === null || value === undefined) return '无'
+  if (typeof value === 'string') return truncateText(value)
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  if (Array.isArray(value)) {
+    if (value.length === 0) return '无'
+    if (value.every(isScalarDetail)) {
+      return truncateText(value.map((item) => (item === null ? '无' : String(item))).join('、'))
+    }
+    return `${value.length} 项`
+  }
+  if (typeof value === 'object') {
+    return `${Object.keys(value as Record<string, unknown>).length} 项`
+  }
+  return String(value)
+}
+
+function formatErrorDetails(details: unknown): string[] {
+  if (details === undefined || details === null) return []
+  if (typeof details !== 'object' || Array.isArray(details)) {
+    return [`详情：${describeDetailValue(details)}`]
+  }
+  const lines: string[] = []
+  for (const [key, value] of Object.entries(details as Record<string, unknown>)) {
+    if (lines.length >= 6) {
+      lines.push('…还有更多详情')
+      break
+    }
+    if (key === 'conflictFiles' && Array.isArray(value)) {
+      const files = value.filter((item): item is string => typeof item === 'string')
+      lines.push(files.length > 0 ? `冲突文件：${truncateText(files.join('、'), 200)}` : '冲突文件：无')
+      continue
+    }
+    if (key === 'issues' && Array.isArray(value)) {
+      lines.push(`问题列表：${value.length} 项`)
+      for (const issue of value.slice(0, 2)) {
+        if (issue !== null && typeof issue === 'object' && !Array.isArray(issue)) {
+          const record = issue as Record<string, unknown>
+          const path = typeof record.path === 'string' ? record.path : ''
+          const reason = typeof record.reason === 'string' ? record.reason : ''
+          if (path || reason) {
+            lines.push(`· ${truncateText([path, reason].filter(Boolean).join('：'), 140)}`)
+          }
+        }
+      }
+      continue
+    }
+    lines.push(`${key}：${describeDetailValue(value)}`)
+  }
+  return lines
+}
+
+const errorDetails = computed<string[]>(() => formatErrorDetails(store.error?.details))
+const errorSuggestions = computed<string[]>(() => store.error?.suggestions ?? [])
+
 function fileForSource(sourceFile: string | null) {
   if (!sourceFile || !store.workspace) return null
   return (
@@ -188,7 +257,7 @@ onBeforeUnmount(() => {
       >
         <option v-if="store.activeMod === null" value="" disabled>选择模组</option>
         <option v-for="mod in store.mods" :key="mod.modName" :value="mod.modName">
-          {{ mod.displayLabel }}
+          {{ mod.displayLabel }}{{ mod.metaIdValid ? '' : '（只读）' }}
         </option>
       </select>
       <span class="state-badge" :class="{ 'is-dirty': store.operationCount > 0 }">
@@ -293,9 +362,35 @@ onBeforeUnmount(() => {
     </aside>
 
     <section class="canvas-pane" aria-label="地图画布">
-      <div v-if="store.error" class="error-banner" role="alert">
-        <span class="error-code mono">{{ store.error.code }}</span>
-        <span>{{ store.error.message }}</span>
+      <div
+        v-if="store.error"
+        class="error-banner"
+        role="alert"
+        aria-label="错误提示"
+      >
+        <div class="error-body">
+          <div class="error-main">
+            <span class="error-code mono">{{ store.error.code }}</span>
+            <span class="error-message">{{ store.error.message }}</span>
+          </div>
+          <ul v-if="errorDetails.length > 0" class="error-details">
+            <li v-for="(line, index) in errorDetails" :key="`detail-${index}`">{{ line }}</li>
+          </ul>
+          <ul v-if="errorSuggestions.length > 0" class="error-suggestions">
+            <li v-for="(suggestion, index) in errorSuggestions" :key="`suggestion-${index}`">
+              {{ suggestion }}
+            </li>
+          </ul>
+        </div>
+        <button
+          type="button"
+          class="error-dismiss"
+          aria-label="关闭错误提示"
+          title="关闭错误提示"
+          @click="store.clearError()"
+        >
+          ×
+        </button>
       </div>
       <div class="scope-bar">
         <nav class="breadcrumb" aria-label="作用域">

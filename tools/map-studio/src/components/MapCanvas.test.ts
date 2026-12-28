@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, reactive } from 'vue'
-import MapCanvas from './MapCanvas.vue'
+import MapCanvas, { clientDeltaToNormalized, clientToViewBoxPoint } from './MapCanvas.vue'
 import type {
   CompiledEdgeDto,
   CompiledNodeDto,
@@ -98,11 +98,18 @@ interface CanvasProps {
 let mountedApp: ReturnType<typeof createApp> | null = null
 let host: HTMLDivElement | null = null
 
-function mountCanvas(options: { scope?: string | null; positions?: CanvasProps['positions']; canDrag?: boolean } = {}) {
+function mountCanvas(
+  options: {
+    scope?: string | null
+    positions?: CanvasProps['positions']
+    canDrag?: boolean
+    view?: GraphView
+  } = {},
+) {
   host = document.createElement('div')
   document.body.appendChild(host)
   const workspace = makeWorkspace()
-  const view = buildGraphView(workspace, options.scope ?? null)
+  const view = options.view ?? buildGraphView(workspace, options.scope ?? null)
   const props = reactive<CanvasProps>({
     workspace,
     view,
@@ -310,5 +317,185 @@ describe('MapCanvas', () => {
     firePointer(svg, 'pointermove', 300, 186)
     firePointer(svg, 'pointerup', 300, 186)
     expect(moveNode).not.toHaveBeenCalled()
+  })
+
+  it('lays out multiple node badges sequentially from the top-right without overlap', async () => {
+    const { host: container } = mountCanvas({ scope: 'r1' })
+    const twoBadgeNode = container.querySelector('[data-node-id="p1"]')!
+    const twoBadges = Array.from(twoBadgeNode.querySelectorAll<SVGGElement>('.node-badge'))
+    expect(twoBadges).toHaveLength(2)
+    const toInterval = (badge: SVGGElement) => {
+      const match = /translate\(\s*([-\d.]+)[ ,]+([-\d.]+)\s*\)/.exec(
+        badge.getAttribute('transform') ?? '',
+      )
+      expect(match).not.toBeNull()
+      const x = Number(match![1])
+      const y = Number(match![2])
+      const rect = badge.querySelector('rect')!
+      const width = Number(rect.getAttribute('width'))
+      const height = Number(rect.getAttribute('height'))
+      return { x, y, width, height }
+    }
+    const intervalsTwo = twoBadges.map(toInterval)
+    for (let i = 0; i < intervalsTwo.length; i += 1) {
+      for (let j = i + 1; j < intervalsTwo.length; j += 1) {
+        const a = intervalsTwo[i]!
+        const b = intervalsTwo[j]!
+        expect(a.x + a.width <= b.x || b.x + b.width <= a.x).toBe(true)
+      }
+    }
+
+    const baseView = buildGraphView(makeWorkspace(), 'r1')
+    const customView: GraphView = {
+      ...baseView,
+      nodes: baseView.nodes.map((node) =>
+        node.id === 'p1' ? { ...node, isEntry: true, isExternal: true, isLocked: true } : node,
+      ),
+    }
+    const second = mountCanvas({ view: customView })
+    const threeBadgeNode = second.host.querySelector('[data-node-id="p1"]')!
+    const threeBadges = Array.from(threeBadgeNode.querySelectorAll<SVGGElement>('.node-badge'))
+    expect(threeBadges).toHaveLength(3)
+    const intervalsThree = threeBadges.map(toInterval)
+    for (let i = 0; i < intervalsThree.length; i += 1) {
+      for (let j = i + 1; j < intervalsThree.length; j += 1) {
+        const a = intervalsThree[i]!
+        const b = intervalsThree[j]!
+        expect(a.x + a.width <= b.x || b.x + b.width <= a.x).toBe(true)
+      }
+    }
+    const lockedBadge = threeBadges.find((badge) => badge.getAttribute('data-badge') === 'locked')
+    expect(lockedBadge?.querySelector('title')?.textContent).toContain('traveler.talents.key >= 1')
+    const entryBadge = threeBadges.find((badge) => badge.getAttribute('data-badge') === 'entry')
+    expect(entryBadge?.textContent).toContain('入口')
+  })
+
+  it('makes real edges keyboard operable while aggregate edges stay non-focusable', async () => {
+    const { host: container, props, workspace, select } = mountCanvas()
+    const aggregateEdge = container.querySelector('[data-edge-id="aggregate:r1->r2"]')!
+    expect(aggregateEdge.getAttribute('tabindex')).toBeNull()
+    expect(aggregateEdge.getAttribute('role')).toBeNull()
+    aggregateEdge.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    )
+    expect(select).not.toHaveBeenCalled()
+
+    setScope(props, workspace, 'r1')
+    await nextTick()
+    const realEdge = container.querySelector('[data-edge-id="e1:forward"]')!
+    expect(realEdge.getAttribute('tabindex')).toBe('0')
+    expect(realEdge.getAttribute('role')).toBe('button')
+    expect(realEdge.getAttribute('aria-label')).toContain('15 分')
+    realEdge.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    expect(select).toHaveBeenCalledWith({ kind: 'edge', id: 'e1:forward' })
+    select.mockClear()
+    realEdge.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))
+    expect(select).toHaveBeenCalledWith({ kind: 'edge', id: 'e1:forward' })
+  })
+
+  it('never drags aggregate cards even when canDrag is true', async () => {
+    const workspace = makeWorkspace()
+    const world = buildGraphView(workspace, null)
+    const { host: container, moveNode } = mountCanvas({
+      view: world,
+      canDrag: true,
+      positions: positionsFor(workspace, world),
+    })
+    const svg = container.querySelector<SVGSVGElement>('.map-canvas')!
+    svg.getBoundingClientRect = () =>
+      ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        right: 1000,
+        bottom: 620,
+        width: 1000,
+        height: 620,
+        toJSON: () => ({}),
+      }) as DOMRect
+    const aggregateNode = container.querySelector('[data-node-id="r1"]')!
+    firePointer(aggregateNode, 'pointerdown', 200, 124)
+    firePointer(svg, 'pointermove', 300, 186)
+    firePointer(svg, 'pointerup', 300, 186)
+    await nextTick()
+    expect(moveNode).not.toHaveBeenCalled()
+  })
+
+  it('marks combined selection + route state while keeping selection classes and marker', async () => {
+    const { host: container, props } = mountCanvas({ scope: 'r1' })
+    props.selection = { kind: 'place', id: 'p1' }
+    props.highlight = {
+      highlightedNodeIds: ['p1'],
+      highlightedEdgeIds: ['e1:forward'],
+      obstacleEdgeIds: [],
+      activeLegEdgeId: 'e1:forward',
+    }
+    await nextTick()
+    const node = container.querySelector('[data-node-id="p1"]')!
+    expect(node.classList.contains('is-selected')).toBe(true)
+    expect(node.classList.contains('route-node')).toBe(true)
+    expect(node.querySelector('.node-route-marker')).not.toBeNull()
+    props.selection = { kind: 'edge', id: 'e1:forward' }
+    await nextTick()
+    const edge = container.querySelector('[data-edge-id="e1:forward"]')!
+    expect(edge.classList.contains('is-selected')).toBe(true)
+    expect(edge.classList.contains('route-edge')).toBe(true)
+    expect(edge.getAttribute('data-route-edge')).toBe('true')
+  })
+
+  it('maps drag deltas through letterboxed preserveAspectRatio meet scaling', async () => {
+    const positions = {
+      p1: { x: 0.2, y: 0.2, w: 0.18, h: 0.08 },
+      p2: { x: 0.5, y: 0.5, w: 0.18, h: 0.08 },
+      p3: { x: 0.7, y: 0.2, w: 0.14, h: 0.06 },
+    }
+    const { host: container, moveNode } = mountCanvas({ scope: 'r1', positions, canDrag: true })
+    const svg = container.querySelector<SVGSVGElement>('.map-canvas')!
+    svg.getBoundingClientRect = () =>
+      ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        right: 800,
+        bottom: 800,
+        width: 800,
+        height: 800,
+        toJSON: () => ({}),
+      }) as DOMRect
+    const node = container.querySelector('[data-node-id="p1"]')!
+    firePointer(node, 'pointerdown', 100, 100)
+    firePointer(svg, 'pointermove', 180, 149.6)
+    firePointer(svg, 'pointerup', 180, 149.6)
+    await nextTick()
+    expect(moveNode).toHaveBeenCalledWith({
+      place: 'p1',
+      x: 0.3,
+      y: 0.3,
+      w: 0.18,
+      h: 0.08,
+    })
+  })
+})
+
+describe('MapCanvas coordinate transforms', () => {
+  it('converts client deltas to normalized deltas using uniform meet scale', () => {
+    const rect = { left: 0, top: 0, width: 800, height: 800 }
+    const viewBox = { x: 0, y: 0, w: 1000, h: 620 }
+    const delta = clientDeltaToNormalized(80, 49.6, rect, viewBox)
+    expect(delta.dx).toBeCloseTo(0.1)
+    expect(delta.dy).toBeCloseTo(0.1)
+  })
+
+  it('converts client points with xMidYMid letterbox offsets', () => {
+    const rect = { left: 0, top: 0, width: 800, height: 800 }
+    const viewBox = { x: 0, y: 0, w: 1000, h: 620 }
+    const topCenter = clientToViewBoxPoint(400, 152, rect, viewBox)
+    expect(topCenter.x).toBeCloseTo(500)
+    expect(topCenter.y).toBeCloseTo(0)
+    const center = clientToViewBoxPoint(400, 400, rect, viewBox)
+    expect(center.x).toBeCloseTo(500)
+    expect(center.y).toBeCloseTo(310)
   })
 })

@@ -6,6 +6,7 @@ import App from './App.vue'
 import { useStudioStore } from './store'
 import type { StudioApiClient } from './api'
 import type {
+  ApiErrorResponse,
   BootstrapResponse,
   ModWorkspaceDto,
   Operation,
@@ -153,7 +154,7 @@ async function flushUi(): Promise<void> {
 let mountedApp: ReturnType<typeof createApp> | null = null
 let host: HTMLDivElement | null = null
 
-async function mountApp() {
+async function mountApp(options: { bootstrap?: BootstrapResponse } = {}) {
   host = document.createElement('div')
   document.body.appendChild(host)
   const pinia = createPinia()
@@ -161,6 +162,9 @@ async function mountApp() {
   const store = useStudioStore()
   const workspace = makeWorkspace()
   const fakeApi = makeFakeApi(workspace)
+  if (options.bootstrap) {
+    fakeApi.bootstrap.mockResolvedValue(options.bootstrap)
+  }
   store.configureApi(fakeApi as unknown as StudioApiClient)
   const app = createApp(App)
   app.use(pinia)
@@ -341,5 +345,73 @@ describe('App', () => {
     mountedApp = null
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))
     expect(undoSpy).not.toHaveBeenCalled()
+  })
+
+  it('renders readable error details and suggestions with an accessible dismiss button', async () => {
+    const { host: container, store } = await mountApp()
+    const errorResponse: ApiErrorResponse = {
+      ok: false,
+      code: 'conflict',
+      message: '磁盘上的文件已发生变化',
+      details: {
+        conflictFiles: ['mods/demo/maps/places/p1.toml'],
+        conflictCount: 1,
+        huge: 'x'.repeat(5000),
+      },
+      suggestions: ['重新加载并保留操作', '检查外部修改'],
+    }
+    store.error = errorResponse
+    await flushUi()
+    const banner = container.querySelector<HTMLElement>('.error-banner')
+    expect(banner).not.toBeNull()
+    expect(banner!.getAttribute('role')).toBe('alert')
+    expect(banner!.getAttribute('aria-label')).toBeTruthy()
+    const text = banner!.textContent ?? ''
+    expect(text).toContain('磁盘上的文件已发生变化')
+    expect(text).toContain('conflict')
+    expect(text).toContain('mods/demo/maps/places/p1.toml')
+    expect(text).toContain('重新加载并保留操作')
+    expect(text).toContain('检查外部修改')
+    expect(text).not.toContain('x'.repeat(300))
+    expect(text.length).toBeLessThan(1200)
+    const dismiss = banner!.querySelector<HTMLButtonElement>('button')
+    expect(dismiss).not.toBeNull()
+    expect(dismiss!.getAttribute('aria-label')).toContain('关闭')
+    dismiss!.click()
+    await flushUi()
+    expect(store.error).toBeNull()
+    expect(container.querySelector('.error-banner')).toBeNull()
+  })
+
+  it('marks read-only mods in the mod selector', async () => {
+    const bootstrap: BootstrapResponse = {
+      ok: true,
+      activeMod: 'demo',
+      mods: [
+        {
+          modName: 'demo',
+          displayLabel: '示例模组',
+          metaId: 'demo',
+          metaIdValid: true,
+          startingLocation: 'p1',
+          hasMaps: true,
+        },
+        {
+          modName: 'readonly',
+          displayLabel: '只读模组',
+          metaId: null,
+          metaIdValid: false,
+          startingLocation: null,
+          hasMaps: true,
+        },
+      ],
+      session: { apiVersion: 1, port: 1, boundHost: '127.0.0.1' },
+    }
+    const { host: container } = await mountApp({ bootstrap })
+    const options = Array.from(
+      container.querySelectorAll<HTMLOptionElement>('select[aria-label="选择模组"] option'),
+    ).map((option) => (option.textContent ?? '').trim())
+    expect(options).toContain('示例模组')
+    expect(options).toContain('只读模组（只读）')
   })
 })

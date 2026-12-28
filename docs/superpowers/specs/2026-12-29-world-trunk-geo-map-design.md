@@ -98,7 +98,7 @@ export interface GraphEdgeView {
 
 ## 6. 古风底图与原生 `background`
 
-- 图像：用 `opencode/seedream-5.5` 生成原创青绿山水/水墨平面古地图（3:2，2K；前端 `<image>` 以 `preserveAspectRatio="none"` 铺满 `1000×620` 画布坐标空间，使图片分数坐标 `(fx, fy)` 与卡片归一化坐标 `box.x = fx, box.y = fy` 严格线性 1:1 对应），配色用低饱和石绿、三绿、花青、黛青、赭石、土黄、暖米黄绢本，**严禁任何文字、印章、红标、图标或边框题字**。主代理用视觉读图验收后压缩为 WebP（目标 ≤ 700 KB）存至 `mods/武侠/assets/map/world-bg.webp`。
+- 图像（已记录的环境调整）：实施时调用 `opencode/seedream-5.5`、`opencode/muse-image-2.0` 及默认生图均返回服务商 `Invalid credential`（图像服务凭证在本环境整体失效）。经主代理确认改用**确定性程序化青绿山水绘制器**（HTML5 Canvas，固定种子 PRNG）：绘制器与节点坐标共用同一经纬→归一化投影函数（`lonMin=71, lonSpan=60`（71–131°E）、`latMin=16.8, latSpan=36.2`（16.8–53°N），使每经度与每纬度像素尺度接近且严格线性对应归一化坐标），绘制暖米绢本颗粒底、中国大陆真实海岸轮廓（含辽东/渤海/山东半岛/长三角/杭州湾）与台湾、海南及东海岛屿、西北浅赭石大漠、西部雪山与程式化青绿山水峰丛（受光石绿/背光花青黛青、白顶雪冠、山脚赭石晕染、墨褐细线勾勒与苔点、山间淡云气）、黄河几字弯与长江水系、右侧极浅花青海水与淡墨波纹，严格零文字零红标。前端 `<image>` 以 `preserveAspectRatio="none"` 铺满 `1000×620` 画布坐标空间，故图片分数坐标 `(fx, fy)` 与卡片归一化坐标 `box.x = fx, box.y = fy` 严格线性 1:1 对应。渲染后由主代理导出压缩 WebP 并亲自读图验收。，配色用低饱和石绿、三绿、花青、黛青、赭石、土黄、暖米黄绢本，**严禁任何文字、印章、红标、图标或边框题字**。主代理用视觉读图验收后压缩为 WebP（目标 ≤ 700 KB）存至 `mods/武侠/assets/map/world-bg.webp`。
 - Map Studio 服务端只读接口：
   - `GET /api/studio/mods/:mod/layout-background?layoutId=<layoutId>`，走 `/api/studio/*` 既有 token 中间件。
   - `layoutId` 必须存在于当前工作区 `workspace.layouts` 且该布局 `background` 非空，否则 `404`（JSON `{ ok:false, code:'not_found', message }`，不读盘）。

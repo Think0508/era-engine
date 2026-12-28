@@ -199,7 +199,7 @@ export async function escapeSuccess(charId: string): Promise<void> {
   char.sp_flag.unnormal_flag = (char.sp_flag.unnormal_flag ?? 0) & ~UNNORMAL_BIT_2
   delete prisoners[charId]
 
-  let offlineOk = false
+  let offlineOk: boolean
   let offlineError: unknown = null
   try {
     offlineOk = await apiSystem.call('character', 'setOffline', charId, 'escaping')
@@ -328,7 +328,7 @@ export async function createFugitiveCommission(fugitiveId: string): Promise<void
   }
   const fugitive = entitySystem.get('character', fugitiveId) as any
   // 藏匿点上线（escaping 标记保留——npc-ai 跳过集拦截，不参与 AI 结算）
-  let onlineOk = false
+  let onlineOk: boolean
   let onlineError: unknown = null
   try {
     onlineOk = await apiSystem.call('character', 'setOnline', fugitiveId, hideout)

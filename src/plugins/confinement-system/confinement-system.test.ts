@@ -696,7 +696,7 @@ describe('confinement-system', () => {
       }
       eventBus.on('map:arrived', handler)
       eventBus.on('character:changed', changedHandler)
-      let ok = false
+      let ok: boolean
       try {
         ok = await apiSystem.call('confinement', 'designateWarden', 'warden_new')
       } finally {

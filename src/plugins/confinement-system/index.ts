@@ -129,7 +129,7 @@ export function onLoad(_ctx: PluginContext): void {
     player.sp_flag.bagging_chara_id = targetId
     // 目标进袋 + 离线
     target.sp_flag.be_bagged = true
-    let offlineOk = false
+    let offlineOk: boolean
     let offlineError: unknown = null
     try {
       offlineOk = await apiSystem.call('character', 'setOffline', targetId, 'bagged')
@@ -174,7 +174,7 @@ export function onLoad(_ctx: PluginContext): void {
       return true
     }
     // 上线到当前地点（牢房）——setOnline 幂等（offline 才生效）；失败保留搬运/袋状态
-    let onlineOk = false
+    let onlineOk: boolean
     let onlineError: unknown = null
     try {
       onlineOk = await apiSystem.call('character', 'setOnline', baggedId, loc)
@@ -216,7 +216,7 @@ export function onLoad(_ctx: PluginContext): void {
     if (!baggedId) return true
     const target = entitySystem.get('character', baggedId) as any
     // 先上线成功再清标记；失败保留 be_bagged 与搬运记录，玩家可重试
-    let onlineOk = false
+    let onlineOk: boolean
     let onlineError: unknown = null
     try {
       onlineOk = await apiSystem.call('character', 'setOnline', baggedId, undefined)

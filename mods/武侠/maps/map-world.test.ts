@@ -1,5 +1,19 @@
+import { readdirSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { compileWuxiaMap, loadWuxiaMapToml } from './test-helpers'
+import { compileWuxiaMap, curatedEdgeBases, loadWuxiaMapToml } from './test-helpers'
+
+const MAP_ROOT = __dirname
+
+function walkFiles(dir: string): string[] {
+  const out: string[] = []
+  for (const name of readdirSync(dir).sort()) {
+    const full = join(dir, name)
+    if (statSync(full).isDirectory()) out.push(...walkFiles(full))
+    else out.push(relative(MAP_ROOT, full).replaceAll('\\', '/'))
+  }
+  return out
+}
 
 describe('武侠地图 TOML 全局不变量', () => {
   it('编译无 error、无 warning，region 默认入口可解析且归属该 region', () => {
@@ -13,7 +27,7 @@ describe('武侠地图 TOML 全局不变量', () => {
     }
   })
 
-  it('ID/显示名/标签遵守约定，不含旧目录 TOML', () => {
+  it('ID/显示名/标签遵守约定，不含旧目录 maps/locations 或 maps/graph 文件', () => {
     const { map } = compileWuxiaMap()
     for (const place of map.catalog.placeMap.values()) {
       expect(place.id).toMatch(/^[a-z][a-z0-9_]*$/)
@@ -21,12 +35,19 @@ describe('武侠地图 TOML 全局不变量', () => {
       expect(place.type).toMatch(/^[a-z][a-z0-9_]*$/)
       for (const tag of place.tags) expect(tag).toMatch(/^[a-z][a-z0-9_]*$/)
     }
+    const files = walkFiles(MAP_ROOT)
+    expect(files.some(file => file.startsWith('locations/') || file.startsWith('graph/'))).toBe(false)
+    const tomlFiles = files.filter(file => file.endsWith('.toml'))
+    expect(tomlFiles.length).toBeGreaterThan(0)
+    for (const file of tomlFiles) {
+      expect(file).toMatch(/^(places|regions|edges|layout)\//)
+    }
     for (const key of Object.keys(loadWuxiaMapToml())) {
       expect(key).toMatch(/^\/mods\/武侠\/maps\/(places|regions|edges|layout)\//)
     }
   })
 
-  it('curated_ 与 edge_ 分组严格分离，边按字典序成对双向', () => {
+  it('curated_ 与 edge_ 分组严格分离，边按字典序成对双向，curated_slice 精确为四条批准补边', () => {
     const { map } = compileWuxiaMap()
     for (const edge of map.graph.edges()) {
       const base = edge.id.replace(/:(forward|reverse)$/, '')
@@ -48,7 +69,11 @@ describe('武侠地图 TOML 全局不变量', () => {
       expect(reverse?.to).toBe(edge.from)
       expect(reverse?.timeCost).toBe(edge.timeCost)
     }
-    const curated = [...map.graph.edges()].filter((edge) => edge.id.startsWith('curated_'))
-    expect(curated.length % 2).toBe(0)
+    expect(curatedEdgeBases(map)).toEqual([
+      'curated_huashan_dizi_dorm_huashan_training_ground',
+      'curated_luoyang_luoyang_gaibang_hq',
+      'curated_luoyang_luoyang_jindao_mansion',
+      'curated_luoyang_luoyang_lvzhu_lane',
+    ])
   })
 })

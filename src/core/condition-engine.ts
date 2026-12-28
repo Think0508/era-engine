@@ -345,20 +345,37 @@ export function registerProxyDomain(domain: string, namespace: string, method: s
   proxyDomains.set(domain, { namespace, method })
 }
 
+function isFactionPath(parts: string[]): boolean {
+  return parts.includes('factions')
+}
+
+function missingPathValue(strict: boolean, factionPath: boolean): undefined | 0 {
+  return strict || factionPath ? undefined : 0
+}
+
+function normalizeFactionPathValue(value: unknown): string | false | undefined {
+  if (value === false) return false
+  if (typeof value === 'string' && value.trim().length > 0) return value
+  return undefined
+}
+
 function resolvePath(node: PathNode, ctx: GameContext, strict = false): any {
   const parts = node.segments
+  const factionPath = isFactionPath(parts)
+  const missingValue = () => missingPathValue(strict, factionPath)
+  const finish = (value: unknown) => (factionPath ? normalizeFactionPathValue(value) : value)
   let current: any = ctx
 
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i]
-    if (current === null || current === undefined) return strict ? undefined : 0
+    if (current === null || current === undefined) return missingValue()
 
     if (i === 0) {
       // 注释：代理域转发（counter-system 的 counters 根域等）——整段剩余路径交给插件求值
       const proxy = proxyDomains.get(part)
       if (proxy) {
         try {
-          return callApiSync(proxy.namespace, proxy.method, parts.slice(i + 1), ctx)
+          return finish(callApiSync(proxy.namespace, proxy.method, parts.slice(i + 1), ctx))
         } catch {
           return undefined
         }
@@ -424,23 +441,23 @@ function resolvePath(node: PathNode, ctx: GameContext, strict = false): any {
       const idx = parseInt(remaining[0])
       const isNumIdx = !isNaN(idx) && String(idx) === remaining[0]
       if (isNumIdx) {
-        if (remaining.length === 1) return current[idx] === undefined ? (strict ? undefined : 0) : current[idx]
+        if (remaining.length === 1) return current[idx] === undefined ? missingValue() : finish(current[idx])
         current = current[idx]
-        if (current === undefined) return strict ? undefined : 0
+        if (current === undefined) return missingValue()
         continue
       }
       if (remaining.length === 1) {
         const first = current[0]
         if (first && typeof first === 'object') {
-          return current.some((item: any) => item?.id === remaining[0] || item?.itemId === remaining[0])
+          return finish(current.some((item: any) => item?.id === remaining[0] || item?.itemId === remaining[0]))
         }
-        return current.includes(remaining[0])
+        return finish(current.includes(remaining[0]))
       }
       const found = current.find((item: any) =>
         typeof item === 'object' && item !== null && (item.id === remaining[0] || item.itemId === remaining[0])
       )
       if (found) { current = found; continue }
-      return false
+      return finish(false)
     }
 
     if (typeof current === 'object' && current !== null) {
@@ -456,15 +473,16 @@ function resolvePath(node: PathNode, ctx: GameContext, strict = false): any {
         } else if ('base' in current && typeof current.base === 'object') {
           current = getEntityAttr(current, part)
         } else {
-          return strict ? undefined : 0
+          return missingValue()
         }
       }
     } else {
-      return strict ? undefined : 0
+      return missingValue()
     }
   }
 
-  if (current === null || current === undefined) return undefined
+  if (current === null || current === undefined) return finish(current)
+  if (factionPath) return finish(current)
   if (typeof current === 'object') {
     if (typeof (current as any).level === 'number' && 'xp' in current) return (current as any).level
     if ('remaining_duration' in current && 'stack' in current) return true

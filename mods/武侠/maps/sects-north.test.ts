@@ -128,12 +128,36 @@ describe('北地/中原门派与入口', () => {
   it('古墓派 9 地点与全量 mermaid 边，Task 6 权限与密道使最短路线经后山捷径', () => {
     // 蓝本 817-848 行实际为 9 个地点、8 条 mermaid 边；Task 6 的 15 分钟后山密道令墓门→空棺石室最短为 45 分钟。
     expect([...map.catalog.placeMap.values()].filter(p => p.id.startsWith('gumu_')).length).toBe(9)
+    const internalLegs = [
+      routeLeg('gumu_gate', 'gumu_entrance_tunnel', 15),
+      routeLeg('gumu_entrance_tunnel', 'gumu_living_room', 15),
+      routeLeg('gumu_living_room', 'gumu_cold_jade_chamber', 15),
+      routeLeg('gumu_cold_jade_chamber', 'gumu_coffin_chamber', 15),
+    ]
+    for (const leg of internalLegs) {
+      const edge = map.graph.getEdge(leg.edgeId)
+      expect(edge, leg.edgeId).toMatchObject({ from: leg.from, to: leg.to, timeCost: 15 })
+      expect(edge?.file, leg.edgeId).toMatch(/\/maps\/edges\/gumu\.toml$/)
+    }
+    expect(internalLegs.reduce((sum, leg) => sum + leg.timeCost, 0)).toBe(60)
     expect(planFor(map, TRAVELERS.gumu_member, 'zhongnan_mountain', 'gumu_region')).toEqual({
       ok: true,
       destination: 'gumu_gate',
       legs: [routeLeg('zhongnan_mountain', 'gumu_gate', 120)],
       totalMinutes: 120,
     })
+    for (const nonMember of [TRAVELERS.ordinary, TRAVELERS.stranger]) {
+      expect(planFor(map, nonMember, 'gumu_gate', 'gumu_coffin_chamber')).toMatchObject({
+        ok: false,
+        reason: 'no_route',
+        destination: 'gumu_coffin_chamber',
+      })
+      expect(planFor(map, nonMember, 'quanzhen_back_stream', 'gumu_coffin_chamber')).toMatchObject({
+        ok: false,
+        reason: 'no_route',
+        destination: 'gumu_coffin_chamber',
+      })
+    }
     expect(planFor(map, TRAVELERS.gumu_member, 'gumu_gate', 'gumu_coffin_chamber')).toEqual({
       ok: true,
       destination: 'gumu_coffin_chamber',

@@ -54,27 +54,24 @@ export function compileWuxiaMap(raw: RawTomlMap = loadWuxiaMapToml()) {
 export type TestTraveler = {
   id: string
   talents?: Record<string, number>
-  factions?: Record<string, string | false>
+  factions?: Record<string, string>
 }
 
-// 非成员在已知势力槽位显式为 false：条件 `traveler.factions.<slug> != false` 不接受缺失路径，
-// 只接受任一有效 rank 字符串（如“弟子”/“leader”），不虚构 member 等级。
-const NO_FACTIONS = { gumu: false, lingjiu: false, meizhuang: false } as const
-
 export const TRAVELERS = {
-  ordinary: { id: 'ordinary_guest', talents: {}, factions: { ...NO_FACTIONS } },
-  linghuchong: { id: 'linghuchong', talents: {}, factions: { ...NO_FACTIONS } },
-  fengqingyang: { id: 'fengqingyang', talents: {}, factions: { ...NO_FACTIONS } },
-  wang_yuyan: { id: 'wang_yuyan', talents: {}, factions: { ...NO_FACTIONS } },
-  li_canghai: { id: 'li_canghai', talents: {}, factions: { ...NO_FACTIONS } },
-  li_qiushui: { id: 'li_qiushui', talents: {}, factions: { ...NO_FACTIONS } },
-  ding_chunqiu: { id: 'ding_chunqiu', talents: {}, factions: { ...NO_FACTIONS } },
-  li_qingluo: { id: 'li_qingluo', talents: {}, factions: { ...NO_FACTIONS } },
-  wu_yazi: { id: 'wu_yazi', talents: {}, factions: { ...NO_FACTIONS } },
-  su_xinghe: { id: 'su_xinghe', talents: {}, factions: { ...NO_FACTIONS } },
-  gumu_member: { id: 'gumu_member', talents: {}, factions: { ...NO_FACTIONS, gumu: '弟子' } },
-  lingjiu_member: { id: 'lingjiu_member', talents: {}, factions: { ...NO_FACTIONS, lingjiu: '弟子' } },
-  meizhuang_member: { id: 'meizhuang_member', talents: {}, factions: { ...NO_FACTIONS, meizhuang: '庄客' } },
+  ordinary: { id: 'ordinary_guest', talents: {}, factions: {} },
+  stranger: { id: 'stranger_no_factions', talents: {} },
+  linghuchong: { id: 'linghuchong', talents: {}, factions: {} },
+  fengqingyang: { id: 'fengqingyang', talents: {}, factions: {} },
+  wang_yuyan: { id: 'wang_yuyan', talents: {}, factions: {} },
+  li_canghai: { id: 'li_canghai', talents: {}, factions: {} },
+  li_qiushui: { id: 'li_qiushui', talents: {}, factions: {} },
+  ding_chunqiu: { id: 'ding_chunqiu', talents: {}, factions: {} },
+  li_qingluo: { id: 'li_qingluo', talents: {}, factions: {} },
+  wu_yazi: { id: 'wu_yazi', talents: {}, factions: {} },
+  su_xinghe: { id: 'su_xinghe', talents: {}, factions: {} },
+  gumu_member: { id: 'gumu_member', talents: {}, factions: { gumu: '弟子' } },
+  lingjiu_member: { id: 'lingjiu_member', talents: {}, factions: { lingjiu: '弟子' } },
+  meizhuang_member: { id: 'meizhuang_member', talents: {}, factions: { meizhuang: '庄客' } },
 } satisfies Record<string, TestTraveler>
 
 export function routeLeg(from: string, to: string, timeCost: number, curated = false) {

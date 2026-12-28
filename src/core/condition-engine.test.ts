@@ -415,6 +415,52 @@ describe('resolvePathValue', () => {
   it('非路径输入返回 undefined', () => {
     expect(resolvePathValue('a && b', ctx)).toBeUndefined()
   })
+
+  it('factions 缺失对象时返回 undefined 并拒绝 != false', () => {
+    const scoped: GameContext = { ...ctx, scopes: { traveler: { id: 'no_factions' } } }
+    expect(resolvePathValue('traveler.factions.gumu', scoped)).toBeUndefined()
+    expect(conditionEngine.evaluate('traveler.factions.gumu != false', scoped)).toBe(false)
+  })
+
+  it('factions 空对象时返回 undefined 并拒绝 != false', () => {
+    const scoped: GameContext = { ...ctx, scopes: { traveler: { id: 'empty_factions', factions: {} } } }
+    expect(resolvePathValue('traveler.factions.gumu', scoped)).toBeUndefined()
+    expect(conditionEngine.evaluate('traveler.factions.gumu != false', scoped)).toBe(false)
+  })
+
+  it('factions 有效 rank 字符串返回原字符串并允许 != false', () => {
+    const scoped: GameContext = { ...ctx, scopes: { traveler: { id: 'member', factions: { gumu: '弟子' } } } }
+    expect(resolvePathValue('traveler.factions.gumu', scoped)).toBe('弟子')
+    expect(conditionEngine.evaluate('traveler.factions.gumu != false', scoped)).toBe(true)
+  })
+
+  it('factions 显式 false 保留 false 并拒绝 != false', () => {
+    const scoped: GameContext = { ...ctx, scopes: { traveler: { id: 'non_member', factions: { gumu: false } } } }
+    expect(resolvePathValue('traveler.factions.gumu', scoped)).toBe(false)
+    expect(conditionEngine.evaluate('traveler.factions.gumu != false', scoped)).toBe(false)
+  })
+
+  it('factions 显式 0/null/空串/true/对象都归一为 undefined 并拒绝 != false', () => {
+    for (const value of [0, null, '', true, {}, []]) {
+      const scoped: GameContext = { ...ctx, scopes: { traveler: { id: 'invalid_rank', factions: { gumu: value } } } }
+      expect(resolvePathValue('traveler.factions.gumu', scoped), String(value)).toBeUndefined()
+      expect(conditionEngine.evaluate('traveler.factions.gumu != false', scoped), String(value)).toBe(false)
+    }
+  })
+
+  it('factions 路径中非对象中间段也返回 undefined 而不是数值 0', () => {
+    const scoped: GameContext = { ...ctx, scopes: { traveler: { id: 'bad_factions', factions: 'bad' } } }
+    expect(resolvePathValue('traveler.factions.gumu', scoped)).toBeUndefined()
+    expect(resolvePathValue('character.missing.factions.gumu', scoped)).toBeUndefined()
+    expect(conditionEngine.evaluate('traveler.factions.gumu != false', scoped)).toBe(false)
+  })
+
+  it('非 factions 路径缺失字段仍默认返回数值 0', () => {
+    const scoped: GameContext = { ...ctx, scopes: { traveler: { id: 'plain', talents: {} } } }
+    expect(resolvePathValue('player.nonexistent', ctx)).toBe(0)
+    expect(resolvePathValue('traveler.talents.missing', scoped)).toBe(0)
+    expect(conditionEngine.evaluate('player.nonexistent == 0', ctx)).toBe(true)
+  })
 })
 
 

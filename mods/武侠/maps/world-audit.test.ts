@@ -71,6 +71,12 @@ export const NO_MAPPED_CONDITION = [
     handling: '保留 墓门↔入口墓道↔起居室 的普通内部边，不新增动态断龙石状态字段',
   },
   {
+    blueprint: '地点.md 819-821 行',
+    requirement: '后山小溪：古墓密道外围入口未声明独立条件',
+    places: ['quanzhen_back_stream'],
+    handling: '保持普通无条件地点与显式双向密道，不发明额外条件',
+  },
+  {
     blueprint: '地点.md 555、560 行',
     requirement: '桃花岛按条件才能去 / 桃林有术数条件',
     places: ['taohua_island_beach', 'taohua_taolin'],
@@ -206,21 +212,43 @@ describe('武侠地图全图审计', () => {
   })
 
   it('势力私有：古墓派/灵鹫宫石壁/梅庄地牢与密道', () => {
-    const deniedGate = planFor(map, TRAVELERS.ordinary, 'zhongnan_mountain', 'gumu_region')
-    expect(deniedGate).toMatchObject({ ok: false, reason: 'no_route', destination: 'gumu_gate' })
-    if (!deniedGate.ok) {
-      expect(deniedGate.obstacles).toEqual(
-        expect.arrayContaining([
-          {
-            edgeId: routeLeg('zhongnan_mountain', 'gumu_gate', 120).edgeId,
-            destination: 'gumu_gate',
-            condition: 'traveler.factions.gumu != false',
-          },
-        ])
-      )
-      const gateObstacles = deniedGate.obstacles!.filter(o => o.destination === 'gumu_gate')
-      expect(gateObstacles.length).toBeGreaterThan(0)
-      expect(gateObstacles.every(o => o.condition === 'traveler.factions.gumu != false')).toBe(true)
+    for (const nonMember of [TRAVELERS.ordinary, TRAVELERS.stranger]) {
+      const deniedGate = planFor(map, nonMember, 'zhongnan_mountain', 'gumu_region')
+      expect(deniedGate).toMatchObject({ ok: false, reason: 'no_route', destination: 'gumu_gate' })
+      if (!deniedGate.ok) {
+        expect(deniedGate.obstacles).toEqual(
+          expect.arrayContaining([
+            {
+              edgeId: routeLeg('zhongnan_mountain', 'gumu_gate', 120).edgeId,
+              destination: 'gumu_gate',
+              condition: 'traveler.factions.gumu != false',
+            },
+          ])
+        )
+        const gateObstacles = deniedGate.obstacles!.filter(o => o.destination === 'gumu_gate')
+        expect(gateObstacles.length).toBeGreaterThan(0)
+        expect(gateObstacles.every(o => o.condition === 'traveler.factions.gumu != false')).toBe(true)
+      }
+      expect(planFor(map, nonMember, 'quanzhen_back_stream', 'gumu_coffin_chamber')).toMatchObject({
+        ok: false,
+        reason: 'no_route',
+        destination: 'gumu_coffin_chamber',
+      })
+      expect(planFor(map, nonMember, 'quanzhen_back_mountain', 'gumu_gate')).toMatchObject({
+        ok: false,
+        reason: 'no_route',
+        destination: 'gumu_gate',
+      })
+      expect(planFor(map, nonMember, 'piaomiao_back_mountain', 'piaomiao_lingjiu_cliff')).toMatchObject({
+        ok: false,
+        reason: 'no_route',
+        destination: 'piaomiao_lingjiu_cliff',
+      })
+      expect(planFor(map, nonMember, 'meizhuang_inner_room', 'meizhuang_dungeon')).toMatchObject({
+        ok: false,
+        reason: 'no_route',
+        destination: 'meizhuang_dungeon',
+      })
     }
     expect(planFor(map, TRAVELERS.gumu_member, 'quanzhen_back_stream', 'gumu_coffin_chamber')).toEqual({
       ok: true,
@@ -228,33 +256,21 @@ describe('武侠地图全图审计', () => {
       legs: [routeLeg('quanzhen_back_stream', 'gumu_coffin_chamber', 15)],
       totalMinutes: 15,
     })
-    expect(planFor(map, TRAVELERS.ordinary, 'quanzhen_back_stream', 'gumu_coffin_chamber')).toMatchObject({ ok: false, reason: 'no_route' })
     expect(planFor(map, TRAVELERS.gumu_member, 'quanzhen_back_mountain', 'gumu_gate')).toEqual({
       ok: true,
       destination: 'gumu_gate',
       legs: [routeLeg('quanzhen_back_mountain', 'gumu_gate', 15)],
       totalMinutes: 15,
     })
-    expect(planFor(map, TRAVELERS.ordinary, 'quanzhen_back_mountain', 'gumu_gate')).toMatchObject({ ok: false, reason: 'no_route' })
     expect(planFor(map, travelerWithFaction('gumu', '弟子'), 'quanzhen_back_mountain', 'gumu_gate')).toMatchObject({ ok: true, totalMinutes: 15 })
 
     expect(planFor(map, TRAVELERS.lingjiu_member, 'piaomiao_back_mountain', 'piaomiao_lingjiu_cliff')).toMatchObject({ ok: true, totalMinutes: 15 })
-    expect(planFor(map, TRAVELERS.ordinary, 'piaomiao_back_mountain', 'piaomiao_lingjiu_cliff')).toMatchObject({
-      ok: false,
-      reason: 'no_route',
-      destination: 'piaomiao_lingjiu_cliff',
-    })
     expect(planFor(map, travelerWithFaction('lingjiu', 'leader'), 'piaomiao_back_mountain', 'piaomiao_lingjiu_cliff')).toMatchObject({
       ok: true,
       totalMinutes: 15,
     })
 
     expect(planFor(map, TRAVELERS.meizhuang_member, 'meizhuang_inner_room', 'meizhuang_dungeon')).toMatchObject({ ok: true, totalMinutes: 15 })
-    expect(planFor(map, TRAVELERS.ordinary, 'meizhuang_inner_room', 'meizhuang_dungeon')).toMatchObject({
-      ok: false,
-      reason: 'no_route',
-      destination: 'meizhuang_dungeon',
-    })
     expect(planFor(map, travelerWithFaction('meizhuang', '庄主'), 'meizhuang_inner_room', 'meizhuang_dungeon')).toMatchObject({
       ok: true,
       totalMinutes: 15,

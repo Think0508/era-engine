@@ -4,7 +4,7 @@
 
 ## ⚠ 待补汇总（0 块事件）
 
-- **dialogue-system**（location）：`location:enter`
+- **dialogue-system**（map）：`map:arrived`
 - **h-npc-ai**（h）：`h:unconscious_cum_on_body`
 - **未声明**（h）：`h:anal_beads`、`h:anal_beads_off`、`h:anal_caress`、`h:back_anal_sex`、`h:back_cervix_sex`、`h:back_hug_anal_sex`、`h:back_hug_cervix_sex`、`h:back_hug_sex`、`h:back_hug_womb_sex`、`h:back_lay_anal_sex`、`h:back_lay_cervix_sex`、`h:back_lay_sex`、`h:back_lay_womb_sex`、`h:back_riding_anal_sex`、`h:back_riding_cervix_sex`、`h:back_riding_sex`、`h:back_riding_womb_sex`、`h:back_seat_anal_sex`、`h:back_seat_cervix_sex`、`h:back_seat_sex`、`h:back_seat_womb_sex`、`h:back_sex`、`h:back_stand_anal_sex`、`h:back_stand_cervix_sex`、`h:back_stand_sex`、`h:back_stand_womb_sex`、`h:back_womb_sex`、`h:birth_control_pills_after`、`h:birth_control_pills_before`、`h:blowjob`、`h:body_lubricant`、`h:bondage`、`h:breast_caress`、`h:breast_sucking`、`h:clean_blowjob`、`h:clit_caress`、`h:clit_clamp_off`、`h:clit_clamp_on`、`h:clit_love_egg`、`h:clomid`、`h:cunnilingus`、`h:deep_throat`、`h:electric_message_stick`、`h:exhibitionism_sex_end`、`h:external_womb_massage`、`h:face_hug_anal_sex`、`h:face_hug_cervix_sex`、`h:face_hug_sex`、`h:face_hug_womb_sex`、`h:face_lay_anal_sex`、`h:face_lay_cervix_sex`、`h:face_lay_sex`、`h:face_lay_womb_sex`、`h:face_rub`、`h:face_seat_anal_sex`、`h:face_seat_cervix_sex`、`h:face_seat_sex`、`h:face_seat_womb_sex`、`h:face_stand_anal_sex`、`h:face_stand_cervix_sex`、`h:face_stand_sex`、`h:face_stand_womb_sex`、`h:finger_insertion`、`h:focus_blowjob`、`h:footjob`、`h:gag_off`、`h:gag_on`、`h:h_end`、`h:hand_blowjob`、`h:handjob`、`h:hidden_sex_end`、`h:kiss_h`、`h:legjob`、`h:lick_anal`、`h:make_lick_anal`、`h:make_masturebate`、`h:making_out`、`h:nipple_clamp_off`、`h:nipple_clamp_on`、`h:nipples_love_egg`、`h:normal_anal_sex`、`h:normal_cervix_sex`、`h:normal_sex`、`h:normal_womb_sex`、`h:open_anus`、`h:open_labia`、`h:orgasm_edge_off`、`h:orgasm_edge_on`、`h:paizuri`、`h:philter`、`h:pull_out_penis`、`h:put_condom`、`h:remote_toy_level_up_in_h`、`h:remote_toy_off_in_h`、`h:remote_toy_on_in_h`、`h:riding_anal_sex`、`h:riding_cervix_sex`、`h:riding_sex`、`h:riding_womb_sex`、`h:rub_buttock`、`h:sixty_nine`、`h:sleep_obscenity`、`h:sleeping_pills`、`h:stimulate_g_point`、`h:stimulate_sigmoid_colon`、`h:stimulate_vagina`、`h:stop_endure`、`h:stop_sleep_obscenity`、`h:take_condom_out`、`h:time_stop_h`、`h:tits_blowjob`、`h:twiddle_nipples`、`h:unconscious_h`、`h:unconscious_h_end`、`h:undress`、`h:vibrator_insertion`、`h:vibrator_insertion_anal`、`h:vibrator_insertion_anal_off`、`h:vibrator_insertion_off`、`h:wait_5_min_in_h`、`h:womb_os_caress`
 - **未声明**（instruction）：`instruction:ask_exhibitionism_sex`、`instruction:ask_target_sleep`、`instruction:embrace`、`instruction:hand_in_hand`、`instruction:kiss`、`instruction:lap_pillow`、`instruction:raise_skirt`、`instruction:touch_anus`、`instruction:touch_clitoris`、`instruction:touch_vagina`
@@ -24,9 +24,9 @@
 ## character:greet ✓
 
 - owner: dialogue-system
-- 说明: 进入地点时对在场角色的问候（无意识/文本版本 0 的角色跳过）
+- 说明: 到达地点时对在场角色发出的问候（无意识/文本版本 0 的角色不触发）
 - 输出去向: narrative_log
-- 触发来源: dialogue-system/index.ts#location:enter
+- 触发来源: dialogue-system/index.ts#map:arrived
 - 上下文角色: target
 - 文本组: 2；块: 2（默认 0 / 通用 2 / 角色 0）
 - 块文件: mod: mods/test-mod/definitions/narrative/blocks/greet.toml
@@ -315,12 +315,12 @@
   - 「就算你有证据，我也不会受你摆布。」 × 1
   - …其余 27 组见 JSON
 
-## location:enter ⚠ 待补
+## map:arrived ⚠ 待补
 
 - owner: dialogue-system
-- 说明: 进入地点后的场景旁白
+- 说明: 到达地点后的场景口上
 - 输出去向: narrative_log
-- 触发来源: dialogue-system/index.ts#location:enter
+- 触发来源: dialogue-system/index.ts#map:arrived
 - 上下文角色: location
 - 参数: locationId
 - 文本组: 0；块: 0（默认 0 / 通用 0 / 角色 0）

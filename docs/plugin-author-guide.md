@@ -220,7 +220,7 @@ ctx.api.call('map', 'leaveWorld', { actorId, reason })         // 清空位置�
   - 成功：`{ ok: true, destination, legs: [{ edgeId, from, to, timeCost }], totalMinutes }`（`legs` 保存真实边 ID）。
   - 失败：`{ ok: false, reason: 'invalid_origin' | 'invalid_target' | 'no_route', destination?, obstacles? }`。
   - `no_route` 的 `obstacles` 为 `{ edgeId, destination, condition, message? }[]`：收集可达边界上失败的边 `condition` 或目标 `access_condition`，按 `edgeId + condition` 去重，再按 `edgeId`、`condition` 升序排序；`message` 来自该边的 `blocked_message`（未声明则省略）。
-- 导航条件是纯查询，按旅行者求值：`traveler.*`（查询路线的角色）、`origin.*` / `destination.*`（当前边起点/终点 place：`id` / `name` / `type` / `parent` / `tags.{tag}`）、`game.time.*` 五字段（`minute` / `hour` / `day` / `month` / `year`）、显式 `player.*` 始终只表示玩家；不允许 `location.*`。经过一条边同时检查边 `condition` 与目标地点 `access_condition`。
+- 导航条件是纯查询，按旅行者求值：`traveler.*`（查询路线的角色）、`origin.*` / `destination.*`（当前边起点/终点 place：`id` / `name` / `type` / `parent` / `tags.{tag}`）、`game.time.*` 五字段（`minute` / `hour` / `day` / `month` / `year`）、显式 `player.*` 始终只表示玩家；不允许 `location.*`。经过一条边同时检查边 `condition` 与目标地点 `access_condition`。`traveler.factions.<slug> != false` 仅当该势力终端值为非空排名字符串时成立；路径缺失、空串、`0`、`false` 均拒绝（见“条件与前提 API”）。
 - 通用根域扩展：`GameContext.scopes` 可注入命名根域快照（条件内 `<scope>.<field>`）；**内置根优先于同名 scope**（如 `player` / `location` / `game` 不会被 scope 覆盖）。求值时 `scopes` 的键自动作为额外根域；静态校验用 `inspectCondition(expr, { scopes })` 声明额外根域名，具体字段再经 `conditionRegistry.validateField` 校验。内置 `game.time.*` 提供上述五字段（`minute` / `hour` / `day` / `month` / `year`）。
 - 条件在编译期由 `validateNavigationCondition` 校验语法/字段；未注册前提在 `game:plugins_loaded` 时统一报错。
 - 位置写入归 `map-system`：`character.current_location` / `character.travel` 只能由 `map` API 改变（`startTravel` / `teleport` / `cancelTravel` / `placeActor` / `leaveWorld` / `movePlayer`），禁止其他插件直接赋值；`gameContext.location` 只是派生只读视图（离线/旅行/非法地点为 `null`）。
@@ -1229,6 +1229,7 @@ ctx.api.call('engine', 'premises.getRegisteredIds')            // → string[]
 - 返回 `false` 或 `<= 0` 时前提不满足；返回数值在权重场景（NPC AI/随机事件）按值求和
 - 重复注册允许（后注册覆盖前注册，用于子系统覆盖基础前提）
 - `GameContext.scopes` 为通用根域扩展：调用方在快照中提供 `{ <scope>: value }`，表达式 `<scope>.<field>` 在解析器未命中内置根时读取该值；内置根（`player` / `location` / `game` / `character` / `selected` / `target` / `inventory` / `quest` 等）始终优先，同名 scope 不会覆盖它们。地图导航据此提供 `traveler` / `origin` / `destination` 根域（见 map API）。
+- 路径求值：普通路径缺失字段默认返回数值 `0`（严格解析 `resolvePathValue(..., { strict: true })` 返回 `undefined`）；包含 `factions` 段的路径（如 `traveler.factions.<slug>`）缺失或中间段非对象时返回 `undefined`，而非 `0`。`factions` 终端值只接受非空排名字符串或 `false`，其余值（缺失、空串/纯空白、`0`、`true`、对象等）归一为 `undefined`；因此 `...factions.<slug> != false` 仅由非空排名字符串满足，缺失/空串/`0`/`false` 均拒绝（`undefined` 在布尔比较中按 false 处理）。
 - 条件表达式内联引用：`condition = "premise(NOT_H) && player.气血 < 30"`；`premises` 数组 = 简写
 - 校验严格：未注册前提 → 加载期 error + 注销（详见 `docs/premises.md`）
 

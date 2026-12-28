@@ -134,12 +134,13 @@ describe('北地/中原门派与入口', () => {
       routeLeg('gumu_living_room', 'gumu_cold_jade_chamber', 15),
       routeLeg('gumu_cold_jade_chamber', 'gumu_coffin_chamber', 15),
     ]
-    for (const leg of internalLegs) {
+    const internalEdges = internalLegs.map(leg => {
       const edge = map.graph.getEdge(leg.edgeId)
       expect(edge, leg.edgeId).toMatchObject({ from: leg.from, to: leg.to, timeCost: 15 })
       expect(edge?.file, leg.edgeId).toMatch(/\/maps\/edges\/gumu\.toml$/)
-    }
-    expect(internalLegs.reduce((sum, leg) => sum + leg.timeCost, 0)).toBe(60)
+      return edge!
+    })
+    expect(internalEdges.reduce((sum, edge) => sum + edge.timeCost, 0)).toBe(60)
     expect(planFor(map, TRAVELERS.gumu_member, 'zhongnan_mountain', 'gumu_region')).toEqual({
       ok: true,
       destination: 'gumu_gate',

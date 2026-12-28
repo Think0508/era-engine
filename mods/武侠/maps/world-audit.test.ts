@@ -71,8 +71,8 @@ export const NO_MAPPED_CONDITION = [
     handling: '保留 墓门↔入口墓道↔起居室 的普通内部边，不新增动态断龙石状态字段',
   },
   {
-    blueprint: '地点.md 819-821 行',
-    requirement: '后山小溪：古墓密道外围入口未声明独立条件',
+    blueprint: '地点.md 597 行',
+    requirement: '后山小溪（未解锁）：古墓密道外围入口未声明独立条件',
     places: ['quanzhen_back_stream'],
     handling: '保持普通无条件地点与显式双向密道，不发明额外条件',
   },

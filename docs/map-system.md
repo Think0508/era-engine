@@ -223,6 +223,7 @@ edge_default_time_cost = 10
 | `player.*` | 始终只表示玩家（与 `traveler` 分离；玩家/NPC 共用条件语义） |
 
 - 条件中**不允许** `location.*`（导航上下文 `location` 为 null）、`character.*` 等其他根域；`validateNavigationCondition(expr)` 只接受上述根域与字段，未知字段/非法语法返回 `{ ok: false, error / unknown }`。
+- 势力路径 `*.factions.<slug>`（如 `traveler.factions.gumu`）有专门求值语义：路径缺失或中间段不是对象时返回 `undefined`（而非普通未知路径的默认数值 `0`）；终端值只保留 `false` 与非空排名字符串，其余值（缺失、空串/纯空白、`0`、`true`、对象等）一律归一为 `undefined`。因此 `traveler.factions.<slug> != false` 仅由非空排名字符串满足；缺失、空串、`0`、`false` 均拒绝（`undefined` 在布尔比较中按 false 处理）。
 - 每次边尝试使用 `traveler = runtime.getTraveler(actorId)`、`origin = edge.from` place、`destination = edge.to` place、`time = totalMinutesToGameTime(atMinutes)` 构造上下文；`player` 为当前玩家快照。
 - 通用核心机制 `GameContext.scopes` 提供插件命名根域快照（解析 `<scope>.<field>`）；**内置根优先于同名 scope**（`player` / `location` / `game` / `character` / `selected` / `target` 等不会被 scope 覆盖）。地图只通过该机制注入 `traveler` / `origin` / `destination`，不把地图语义写进 core。
 - 条件校验分两阶段：编译期 `validateNavigationCondition` 检查语法、根域与字段（place 的 `access_condition` 非法会使该节点被排除并连带排除其后代；边的 `condition` 非法使该边不进入图）；`game:plugins_loaded` 时 `validateMapPremises` 检查 `place.access_condition` 与 `edge.condition` 引用的前提是否已注册，未注册报 error（含文件与路径 `places.<id>.access_condition` / `edges.<id>.condition`）。

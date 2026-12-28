@@ -45,11 +45,13 @@ const includeDiagnostics = ref(false)
 const customNodeIdsText = ref('')
 
 const parseTextInput = ref('')
-const copyStatus = ref('')
+const copyStatus = ref<{ message: string; tone: 'success' | 'error' } | null>(null)
 
 const dialogRef = ref<HTMLDivElement | null>(null)
 const userTextRef = ref<HTMLTextAreaElement | null>(null)
 const parseTextRef = ref<HTMLTextAreaElement | null>(null)
+const packTabRef = ref<HTMLButtonElement | null>(null)
+const importTabRef = ref<HTMLButtonElement | null>(null)
 
 const selectedNodeSelectable = computed(
   () => props.selection !== null && (props.selection.kind === 'place' || props.selection.kind === 'region'),
@@ -199,20 +201,27 @@ function requestPack(): void {
 
 async function copyPack(): Promise<void> {
   if (!props.pack) return
-  copyStatus.value = ''
+  copyStatus.value = null
   const markdown = props.pack.markdown
+  const markSuccess = (): void => {
+    copyStatus.value = { message: '已复制任务包', tone: 'success' }
+  }
+  const markFailure = (): void => {
+    copyStatus.value = { message: '无法访问剪贴板，请手动复制', tone: 'error' }
+  }
   try {
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(markdown)
-      copyStatus.value = '已复制任务包'
+      markSuccess()
       return
     }
   } catch {
-    copyStatus.value = '无法访问剪贴板，请手动复制'
+    markFailure()
     return
   }
+  let helper: HTMLTextAreaElement | null = null
   try {
-    const helper = document.createElement('textarea')
+    helper = document.createElement('textarea')
     helper.value = markdown
     helper.setAttribute('readonly', '')
     helper.style.position = 'fixed'
@@ -220,10 +229,12 @@ async function copyPack(): Promise<void> {
     document.body.appendChild(helper)
     helper.select()
     const copied = typeof document.execCommand === 'function' && document.execCommand('copy')
-    helper.remove()
-    copyStatus.value = copied ? '已复制任务包' : '无法访问剪贴板，请手动复制'
+    if (copied) markSuccess()
+    else markFailure()
   } catch {
-    copyStatus.value = '无法访问剪贴板，请手动复制'
+    markFailure()
+  } finally {
+    helper?.remove()
   }
 }
 
@@ -265,6 +276,17 @@ function selectStep(step: Step): void {
   activeStep.value = step
 }
 
+function handleTabListKeydown(event: KeyboardEvent): void {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+  event.preventDefault()
+  const next: Step = activeStep.value === 'pack' ? 'import' : 'pack'
+  activeStep.value = next
+  void nextTick(() => {
+    if (next === 'pack') packTabRef.value?.focus()
+    else importTabRef.value?.focus()
+  })
+}
+
 function handleDocumentKeydown(event: KeyboardEvent): void {
   if (!props.open) return
   if (event.key === 'Escape') {
@@ -287,8 +309,15 @@ function handleDocumentKeydown(event: KeyboardEvent): void {
     const first = focusable[0]
     const last = focusable[focusable.length - 1]
     const active = document.activeElement as HTMLElement | null
+    const activeInside = active !== null && dialog.contains(active)
+    if (!activeInside) {
+      event.preventDefault()
+      if (event.shiftKey) last.focus()
+      else first.focus()
+      return
+    }
     if (event.shiftKey) {
-      if (active === first || !dialog.contains(active)) {
+      if (active === first) {
         event.preventDefault()
         last.focus()
       }
@@ -320,7 +349,7 @@ watch(
 watch(
   () => props.pack,
   () => {
-    copyStatus.value = ''
+    copyStatus.value = null
   },
 )
 </script>
@@ -358,23 +387,36 @@ watch(
         </button>
       </header>
 
-      <div class="ai-tabs" role="tablist" aria-label="AI 助手步骤">
+      <div
+        class="ai-tabs"
+        role="tablist"
+        aria-label="AI 助手步骤"
+        @keydown="handleTabListKeydown"
+      >
         <button
+          id="ai-tab-pack"
+          ref="packTabRef"
           type="button"
           role="tab"
           class="ai-tab"
           :class="{ 'is-active': activeStep === 'pack' }"
           :aria-selected="activeStep === 'pack'"
+          aria-controls="ai-panel-pack"
+          :tabindex="activeStep === 'pack' ? 0 : -1"
           @click="selectStep('pack')"
         >
           1 生成任务包
         </button>
         <button
+          id="ai-tab-import"
+          ref="importTabRef"
           type="button"
           role="tab"
           class="ai-tab"
           :class="{ 'is-active': activeStep === 'import' }"
           :aria-selected="activeStep === 'import'"
+          aria-controls="ai-panel-import"
+          :tabindex="activeStep === 'import' ? 0 : -1"
           @click="selectStep('import')"
         >
           2 导入 AI 结果
@@ -384,9 +426,10 @@ watch(
       <div class="modal-body">
         <section
           v-if="activeStep === 'pack'"
+          id="ai-panel-pack"
           class="step-panel"
           role="tabpanel"
-          aria-label="生成任务包"
+          aria-labelledby="ai-tab-pack"
         >
           <p class="step-desc">
             描述你的修改需求并选择上下文，Map Studio 会生成一份含原始文件、规则与操作格式的任务包，交给你的 AI 工具处理。不需要 API Key。
@@ -498,16 +541,24 @@ watch(
             <div class="pack-actions">
               <button type="button" class="btn btn-secondary" @click="copyPack">复制任务包</button>
               <button type="button" class="btn btn-secondary" @click="downloadPack">下载 .md</button>
-              <span v-if="copyStatus" class="copy-status" role="status">{{ copyStatus }}</span>
+              <span
+                v-if="copyStatus"
+                class="copy-status"
+                :class="copyStatus.tone === 'success' ? 'is-success' : 'is-error'"
+                role="status"
+              >
+                {{ copyStatus.message }}
+              </span>
             </div>
           </div>
         </section>
 
         <section
           v-else
+          id="ai-panel-import"
           class="step-panel"
           role="tabpanel"
-          aria-label="导入 AI 结果"
+          aria-labelledby="ai-tab-import"
         >
           <p class="import-warning">
             只接受整段 JSON 对象或唯一一个 ```json 代码块。AI 结果不会直接写入磁盘，也不会自动确认影响；解析成功后仍需你查看普通预览并人工确认。
@@ -609,6 +660,7 @@ watch(
   place-items: center;
   padding: 24px;
   background: var(--color-backdrop);
+  animation: ai-backdrop-in var(--dur-base) var(--ease-standard);
 }
 
 .ai-modal {
@@ -623,6 +675,27 @@ watch(
   border-radius: var(--radius-lg);
   background: var(--color-bg-panel);
   box-shadow: var(--shadow-lg);
+  animation: ai-modal-in var(--dur-base) var(--ease-out);
+}
+
+@keyframes ai-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ai-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .modal-header {
@@ -866,9 +939,16 @@ watch(
 }
 
 .copy-status {
-  color: var(--color-success-text);
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
+}
+
+.copy-status.is-success {
+  color: var(--color-success-text);
+}
+
+.copy-status.is-error {
+  color: var(--color-danger-text);
 }
 
 .import-warning {
@@ -982,7 +1062,9 @@ watch(
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spinner {
+  .spinner,
+  .modal-backdrop,
+  .ai-modal {
     animation: none;
   }
 }

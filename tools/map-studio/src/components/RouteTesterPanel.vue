@@ -34,6 +34,7 @@ const factionSlug = ref('')
 const factionRank = ref('')
 const customTravelerJson = ref('')
 const playerJson = ref('')
+const playerDetailsOpen = ref(false)
 
 const errors = reactive<Record<string, string>>({})
 
@@ -53,12 +54,17 @@ function isPlainObject(value: unknown): value is Record<string, JsonValue> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function parseAtMinutes(raw: string): number | null {
-  const trimmed = raw.trim()
+function parseAtMinutes(raw: unknown): number | null {
+  const trimmed = String(raw ?? '').trim()
   if (!/^\d+$/.test(trimmed)) return null
   const value = Number(trimmed)
   if (!Number.isSafeInteger(value) || value < 0) return null
   return value
+}
+
+function handlePlayerDetailsToggle(event: Event): void {
+  const target = event.currentTarget as HTMLDetailsElement | null
+  if (target) playerDetailsOpen.value = target.open
 }
 
 function parseJsonField(
@@ -143,8 +149,12 @@ function submit(): void {
   let player: Record<string, JsonValue> | null | undefined
   if (playerJson.value.trim() !== '') {
     const parsed = parseJsonField(playerJson.value, 'player', '自定义 player ', true)
-    if (!parsed.ok) valid = false
-    else player = parsed.value
+    if (!parsed.ok) {
+      valid = false
+      playerDetailsOpen.value = true
+    } else {
+      player = parsed.value
+    }
   }
 
   if (!valid || atMinutes === null) return
@@ -243,10 +253,9 @@ function locateEdge(edgeId: string): void {
           id="route-at-minutes"
           v-model="atMinutesInput"
           class="input tabular"
-          type="number"
-          min="0"
-          step="1"
+          type="text"
           inputmode="numeric"
+          autocomplete="off"
           :aria-invalid="!!errors.atMinutes"
         />
         <p v-if="errors.atMinutes" class="field-error" role="alert">{{ errors.atMinutes }}</p>
@@ -323,7 +332,7 @@ function locateEdge(edgeId: string): void {
         <p class="field-help">仅设置 actorId / traveler.id，不查询角色卡。</p>
       </div>
 
-      <details class="advanced-json">
+      <details class="advanced-json" :open="playerDetailsOpen" @toggle="handlePlayerDetailsToggle">
         <summary>高级：自定义 player JSON</summary>
         <div class="field" :class="{ 'has-error': !!errors.player }">
           <label class="field-label" for="route-player-json">自定义 player JSON（可选）</label>

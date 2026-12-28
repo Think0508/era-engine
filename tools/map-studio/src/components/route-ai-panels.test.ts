@@ -231,6 +231,43 @@ describe('RouteTesterPanel', () => {
     })
   })
 
+  it('accepts valid numeric minutes and rejects negative, decimal, empty and non-numeric input without throwing', async () => {
+    const { host: container, runRoute } = mountRoute()
+    setValue(container.querySelector('#route-from')!, 'a')
+    setValue(container.querySelector('#route-target')!, 'b')
+    const minutes = container.querySelector<HTMLInputElement>('#route-at-minutes')!
+    setValue(minutes, '120')
+    click(buttonByText(container, '试算路线'))
+    await nextTick()
+    expect(runRoute).toHaveBeenCalledTimes(1)
+    expect((runRoute.mock.calls[0]![0] as RouteRequestDto).atMinutes).toBe(120)
+    expect(container.querySelector('#route-at-minutes ~ .field-error')).toBeNull()
+
+    for (const invalid of ['-5', '1.5', '', 'abc']) {
+      setValue(minutes, invalid)
+      click(buttonByText(container, '试算路线'))
+      await nextTick()
+      const error = container.querySelector('#route-at-minutes')!.parentElement!.querySelector('.field-error')
+      expect(error?.textContent).toContain('非负整数')
+      expect(runRoute).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it('auto-opens advanced player JSON details when player validation fails', async () => {
+    const { host: container, runRoute } = mountRoute()
+    setValue(container.querySelector('#route-from')!, 'a')
+    setValue(container.querySelector('#route-target')!, 'b')
+    const details = container.querySelector<HTMLDetailsElement>('details.advanced-json')!
+    expect(details.open).toBe(false)
+    const player = container.querySelector<HTMLTextAreaElement>('#route-player-json')!
+    setValue(player, '[]')
+    click(buttonByText(container, '试算路线'))
+    await nextTick()
+    expect(runRoute).not.toHaveBeenCalled()
+    expect(details.open).toBe(true)
+    expect(details.querySelector('.field-error')?.textContent).toContain('必须是 JSON 对象或 null')
+  })
+
   it('renders legs, shows developer condition details, highlights the active leg and emits locate-edge', async () => {
     const result: RouteResponseDto = {
       ok: true,
@@ -481,12 +518,16 @@ describe('AiAssistantModal', () => {
     await nextTick()
     expect(writeText).toHaveBeenCalledWith('# 任务包\n内容')
     expect(container.textContent).toContain('已复制任务包')
+    expect(container.querySelector('.copy-status')?.classList.contains('is-success')).toBe(true)
 
     writeText.mockRejectedValueOnce(new Error('denied'))
     click(buttonByText(container, '复制任务包'))
     await flush()
     await nextTick()
     expect(container.textContent).toContain('无法访问剪贴板，请手动复制')
+    const failedStatus = container.querySelector('.copy-status')
+    expect(failedStatus?.classList.contains('is-error')).toBe(true)
+    expect(failedStatus?.classList.contains('is-success')).toBe(false)
 
     let blobArg: Blob | null = null
     const createObjectURL = vi.fn((blob: Blob) => {
@@ -509,6 +550,94 @@ describe('AiAssistantModal', () => {
     expect(downloadedName).toBe('map-task.md')
     expect(clickSpy).toHaveBeenCalledTimes(1)
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock')
+  })
+
+  it('cleans up the fallback copy textarea and marks failure when execCommand throws', async () => {
+    const pack: AiPackResponse = {
+      ok: true,
+      markdown: '# 任务包\n内容',
+      suggestedFilename: 'map-task.md',
+      includedNodeIds: ['a'],
+      includedEdgeIds: [],
+    }
+    const { host: container } = mountAi({ pack })
+    await nextTick()
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+    const originalExec = document.execCommand
+    const execMock = vi.fn(() => {
+      throw new Error('exec failed')
+    })
+    Object.defineProperty(document, 'execCommand', {
+      value: execMock,
+      configurable: true,
+      writable: true,
+    })
+    try {
+      const textareaCountBefore = document.querySelectorAll('textarea').length
+      click(buttonByText(container, '复制任务包'))
+      await flush()
+      await nextTick()
+      expect(execMock).toHaveBeenCalledWith('copy')
+      const status = container.querySelector('.copy-status')
+      expect(status?.textContent).toContain('无法访问剪贴板，请手动复制')
+      expect(status?.classList.contains('is-error')).toBe(true)
+      expect(status?.classList.contains('is-success')).toBe(false)
+      expect(document.querySelectorAll('textarea').length).toBe(textareaCountBefore)
+    } finally {
+      Object.defineProperty(document, 'execCommand', {
+        value: originalExec,
+        configurable: true,
+        writable: true,
+      })
+    }
+  })
+
+  it('wires tabs with aria-controls and switches with ArrowLeft/ArrowRight', async () => {
+    const { host: container } = mountAi()
+    await nextTick()
+    const packTab = container.querySelector<HTMLButtonElement>('#ai-tab-pack')!
+    const importTab = container.querySelector<HTMLButtonElement>('#ai-tab-import')!
+    expect(packTab).not.toBeNull()
+    expect(importTab).not.toBeNull()
+    expect(packTab.getAttribute('aria-controls')).toBe('ai-panel-pack')
+    expect(importTab.getAttribute('aria-controls')).toBe('ai-panel-import')
+    const packPanel = container.querySelector('#ai-panel-pack')
+    expect(packPanel?.getAttribute('role')).toBe('tabpanel')
+    expect(packPanel?.getAttribute('aria-labelledby')).toBe('ai-tab-pack')
+    expect(packTab.getAttribute('aria-selected')).toBe('true')
+
+    packTab.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+    )
+    await nextTick()
+    expect(importTab.getAttribute('aria-selected')).toBe('true')
+    expect(container.querySelector('#ai-panel-import')?.getAttribute('aria-labelledby')).toBe(
+      'ai-tab-import',
+    )
+    expect(document.activeElement).toBe(importTab)
+
+    importTab.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }),
+    )
+    await nextTick()
+    expect(packTab.getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(packTab)
+  })
+
+  it('traps forward Tab when focus is outside the dialog', async () => {
+    const { host: container } = mountAi()
+    await nextTick()
+    const dialog = container.querySelector<HTMLElement>('[role="dialog"]')!
+    const outside = document.createElement('button')
+    outside.textContent = '外部按钮'
+    document.body.appendChild(outside)
+    outside.focus()
+    expect(document.activeElement).toBe(outside)
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }),
+    )
+    expect(dialog.contains(document.activeElement)).toBe(true)
+    expect(document.activeElement).not.toBe(outside)
   })
 
   it('switches to the import tab and emits parse-text with pasted text', async () => {

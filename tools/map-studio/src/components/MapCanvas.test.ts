@@ -105,18 +105,18 @@ function makeEdge(
 ): GraphEdgeView {
   const id = overrides.id
   return {
+    ...overrides,
     id,
     baseId: overrides.baseId ?? id.split(':')[0]!,
     from: overrides.from,
     to: overrides.to,
-    timeCost: 15,
-    condition: null,
-    blockedMessage: null,
+    timeCost: overrides.timeCost ?? 15,
+    condition: overrides.condition ?? null,
+    blockedMessage: overrides.blockedMessage ?? null,
     kind: overrides.kind ?? 'real',
-    aggregateCount: 1,
-    editable: true,
-    edgeGroup: 'edge',
-    ...overrides,
+    aggregateCount: overrides.aggregateCount ?? 1,
+    editable: overrides.editable ?? true,
+    edgeGroup: overrides.edgeGroup ?? 'edge',
   }
 }
 
@@ -1131,6 +1131,7 @@ describe('MapCanvas', () => {
       width: luoyangBox.getAttribute('width'),
       height: luoyangBox.getAttribute('height'),
     }
+    await nextTick()
     const viewBoxBefore = svg.getAttribute('viewBox')
     click(bgButton)
     await nextTick()
@@ -1163,11 +1164,17 @@ describe('MapCanvas', () => {
       }) as DOMRect
     click(container.querySelector<HTMLButtonElement>('button[aria-label="适应视图"]')!)
     await nextTick()
-    expect(svg.getAttribute('viewBox')).toBe('0 -190 1000 1000')
+    const fittedFull = svg.getAttribute('viewBox')!.split(' ').map(Number)
+    expect(fittedFull[2]! / fittedFull[3]!).toBeCloseTo(1, 2)
+    expect(fittedFull[0]!).toBeLessThanOrEqual(-20)
+    expect(fittedFull[1]!).toBeLessThanOrEqual(-20)
+    expect(fittedFull[0]! + fittedFull[2]!).toBeGreaterThanOrEqual(1020)
+    expect(fittedFull[1]! + fittedFull[3]!).toBeGreaterThanOrEqual(640)
+    const afterFitViewBox = svg.getAttribute('viewBox')
 
     click(bgButton)
     await nextTick()
-    expect(svg.getAttribute('viewBox')).toBe('0 -190 1000 1000')
+    expect(svg.getAttribute('viewBox')).toBe(afterFitViewBox)
     click(container.querySelector<HTMLButtonElement>('button[aria-label="适应视图"]')!)
     await nextTick()
     expect(svg.getAttribute('viewBox')).toBe('64 -59.5 770 770')
@@ -1651,6 +1658,68 @@ describe('MapCanvas', () => {
     await nextTick()
     expect(moveNode).toHaveBeenCalled()
     expect(svg.getAttribute('viewBox')).toBe('0 0 1000 620')
+  })
+})
+
+describe('MapCanvas ancient background regressions', () => {
+  it('pans the canvas even when pointerdown originates on the background image element', async () => {
+    const world = makeWorldFixture()
+    const { host: container } = mountCanvas({
+      workspace: world.workspace,
+      view: world.view,
+      positions: world.positions,
+      backgroundUrl: 'blob:world-bg',
+    })
+    const svg = container.querySelector<SVGSVGElement>('.map-canvas')!
+    const image = container.querySelector<SVGImageElement>('image.world-map-bg')!
+    svg.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 1000, height: 620, right: 1000, bottom: 620, toJSON: () => ({}) }) as DOMRect
+    container.querySelector<HTMLButtonElement>('button[aria-label="重置缩放"]')!.click()
+    await nextTick()
+    expect(svg.getAttribute('viewBox')).toBe('0 0 1000 620')
+
+    firePointer(image, 'pointerdown', 200, 200)
+    window.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 260, clientY: 230 }))
+    window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientX: 260, clientY: 230 }))
+    await nextTick()
+    expect(svg.getAttribute('viewBox')).not.toBe('0 0 1000 620')
+  })
+
+  it('fitView shows the entire background without cropping on wide containers', async () => {
+    const world = makeWorldFixture()
+    const { host: container } = mountCanvas({
+      workspace: world.workspace,
+      view: world.view,
+      positions: world.positions,
+      backgroundUrl: 'blob:world-bg',
+    })
+    const svg = container.querySelector<SVGSVGElement>('.map-canvas')!
+    svg.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 1400, height: 600, right: 1400, bottom: 600, toJSON: () => ({}) }) as DOMRect
+    click(container.querySelector<HTMLButtonElement>('button[aria-label="适应视图"]')!)
+    await nextTick()
+    const [vx, vy, vw, vh] = svg.getAttribute('viewBox')!.split(' ').map(Number)
+    expect(vw! / vh!).toBeCloseTo(1400 / 600, 2)
+    expect(vx!).toBeLessThanOrEqual(0)
+    expect(vy!).toBeLessThanOrEqual(0)
+    expect(vx! + vw!).toBeGreaterThanOrEqual(1000)
+    expect(vy! + vh!).toBeGreaterThanOrEqual(620)
+  })
+
+  it('does not draw world tag title text outside sub-4-unit boxes', async () => {
+    const world = makeWorldFixture()
+    const positions = {
+      ...world.positions,
+      luoyang: { x: 0.2, y: 0.3, w: 0.098, h: 2 / 620 },
+    }
+    const { host: container } = mountCanvas({
+      workspace: world.workspace,
+      view: world.view,
+      positions,
+    })
+    const card = container.querySelector('[data-node-id="luoyang"]')!
+    expect(card.querySelector('.world-tag-title')).toBeNull()
+    expect(card.querySelector('title')?.textContent?.length).toBeGreaterThan(0)
   })
 })
 

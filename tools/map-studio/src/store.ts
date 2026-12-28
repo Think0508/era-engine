@@ -194,8 +194,12 @@ export const useStudioStore = defineStore('map-studio', () => {
     const custom: Record<string, LayoutBox> = {}
     const base = baseLayout.value
     const baseByPlace = layoutBaseBoxByPlace(view, base)
+    const targetFile = workspace.value
+      ? layoutTargetFileForScope(workspace.value, scopeId.value)
+      : null
     for (const operation of operations.value) {
       if (operation.op !== 'update_layout') continue
+      if (targetFile === null || operation.targetFile !== targetFile) continue
       const layout = operation.layout
       if (layout.removeNodePlaces) {
         for (const place of layout.removeNodePlaces) {

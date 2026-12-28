@@ -1057,6 +1057,27 @@ describe('useStudioStore', () => {
     expect(store.layoutPositions.r).toEqual({ x: 0.12, y: 0.23, w: 0.098, h: 0.05 })
   })
 
+  it('never leaks update_layout overrides across different layout targetFiles in either direction', async () => {
+    const workspace = makeRegionWorkspace([worldLayout()])
+    const { store } = await createLoadedStore(workspace)
+    const worldInitial = { ...store.layoutPositions.r! }
+
+    store.setScope('r')
+    store.recordLayoutMove('b', { x: 0.55, y: 0.66, w: 0.15, h: 0.06 }, 'r')
+    expect(store.layoutPositions.b).toMatchObject({ x: 0.55, y: 0.66 })
+
+    store.setScope(null)
+    expect(store.layoutOverrides.r).toBeUndefined()
+    expect(store.layoutPositions.r).toEqual(worldInitial)
+
+    store.recordLayoutMove('b', { x: 0.11, y: 0.22, w: 0.098, h: 0.05 }, null)
+    expect(store.layoutPositions.r).toMatchObject({ x: 0.11, y: 0.22 })
+
+    store.setScope('r')
+    expect(store.layoutPositions.b).toMatchObject({ x: 0.55, y: 0.66 })
+    expect(store.layoutPositions.b).not.toMatchObject({ x: 0.11, y: 0.22 })
+  })
+
   it('handles partial layout overrides and removeNodePlaces for a region layoutPlaceId', async () => {
     const workspace = makeRegionWorkspace([worldLayout()])
     const { store } = await createLoadedStore(workspace)

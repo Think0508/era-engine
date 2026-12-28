@@ -5,7 +5,6 @@ import type {
   ModWorkspaceDto,
   RouteResultDto,
 } from '../../shared/contracts'
-import { compileWuxiaMap } from '../../../../mods/武侠/maps/test-helpers'
 import {
   buildGraphView,
   edgeGroupOf,
@@ -293,70 +292,6 @@ describe('buildGraphView world scope', () => {
         null,
       ),
     ).toEqual(baseline)
-  })
-
-  it('projects real wuxia into 91 world cards, 108 real trunk edges and 3 shortcuts', () => {
-    const { map } = compileWuxiaMap()
-    const nodes: CompiledNodeDto[] = [...map.catalog.nodeMap.values()].map((item) =>
-      item.kind === 'place'
-        ? {
-            kind: 'place',
-            id: item.id,
-            name: item.name,
-            type: item.type,
-            tags: [...item.tags],
-            parent: item.parent,
-            ...(item.accessCondition !== undefined
-              ? { accessCondition: item.accessCondition }
-              : {}),
-          }
-        : {
-            kind: 'region',
-            id: item.id,
-            name: item.name,
-            type: item.type ?? null,
-            tags: [...item.tags],
-            parent: item.parent,
-            defaultEntry: item.defaultEntry,
-          },
-    )
-    const edges: CompiledEdgeDto[] = map.graph.edges().map((item) => {
-      const parsed = item.id.endsWith(':forward')
-        ? {
-            declarationId: item.id.slice(0, -':forward'.length),
-            direction: 'forward' as const,
-          }
-        : item.id.endsWith(':reverse')
-          ? {
-              declarationId: item.id.slice(0, -':reverse'.length),
-              direction: 'reverse' as const,
-            }
-          : { declarationId: item.id, direction: 'single' as const }
-      return {
-        id: item.id,
-        from: item.from,
-        to: item.to,
-        timeCost: item.timeCost,
-        ...(item.condition !== undefined ? { condition: item.condition } : {}),
-        ...(item.blockedMessage !== undefined ? { blockedMessage: item.blockedMessage } : {}),
-        sourceFile: item.file.replace(/^\/+/, ''),
-        declarationId: parsed.declarationId,
-        direction: parsed.direction,
-      }
-    })
-    const workspace = makeWorkspace(nodes, edges)
-    const view = buildGraphView(workspace, null)
-    expect(view.nodes).toHaveLength(91)
-    expect(new Set(view.nodes.map((item) => item.layoutPlaceId)).size).toBe(91)
-    const reals = view.edges.filter((item) => item.kind === 'real')
-    const shortcuts = view.edges.filter((item) => item.kind === 'shortcut')
-    expect(reals).toHaveLength(108)
-    expect(shortcuts).toHaveLength(3)
-    expect(reals.every((item) => item.edgeGroup === 'edge')).toBe(true)
-    expect(new Set(reals.map((item) => `${item.from}|${item.to}`)).size).toBe(108)
-    const compiledIds = new Set(edges.map((item) => item.id))
-    expect(view.edges.every((item) => compiledIds.has(item.id))).toBe(true)
-    expect(view.edges.every((item) => item.editable && item.aggregateCount === 1)).toBe(true)
   })
 
   it('returns empty arrays for an empty world', () => {

@@ -131,7 +131,7 @@ async function bootServer(root: string): Promise<StudioServerHandle> {
   return handle
 }
 
-function backgroundPath(handle: StudioServerHandle, layoutId: string, mod = 'demo'): string {
+function backgroundPath(layoutId: string, mod = 'demo'): string {
   return `/api/studio/mods/${encodeURIComponent(mod)}/layout-background?layoutId=${encodeURIComponent(layoutId)}`
 }
 
@@ -204,11 +204,11 @@ describe('GET /api/studio/mods/:mod/layout-background', () => {
     const root = await makeRoot()
     const handle = await bootServer(root)
 
-    const noToken = await rawRequest(handle.port, backgroundPath(handle, 'valid'))
+    const noToken = await rawRequest(handle.port, backgroundPath('valid'))
     expect(noToken.status).toBe(403)
     expect(JSON.parse(noToken.text)).toMatchObject({ ok: false, code: 'forbidden' })
 
-    const wrongToken = await rawRequest(handle.port, backgroundPath(handle, 'valid'), { token: 'wrong' })
+    const wrongToken = await rawRequest(handle.port, backgroundPath('valid'), { token: 'wrong' })
     expect(wrongToken.status).toBe(403)
     expect(wrongToken.text).not.toContain('RIFF')
   })
@@ -217,7 +217,7 @@ describe('GET /api/studio/mods/:mod/layout-background', () => {
     const root = await makeRoot()
     const handle = await bootServer(root)
 
-    const webp = await rawRequest(handle.port, backgroundPath(handle, 'valid'), { token: handle.token })
+    const webp = await rawRequest(handle.port, backgroundPath('valid'), { token: handle.token })
     expect(webp.status).toBe(200)
     expect(webp.headers['content-type']).toBe('image/webp')
     expect(webp.headers['cache-control']).toBe('private, no-cache')
@@ -227,18 +227,18 @@ describe('GET /api/studio/mods/:mod/layout-background', () => {
     expect(webp.body.includes(0x89)).toBe(false)
     expect(webp.body.includes(0xff)).toBe(true)
 
-    const png = await rawRequest(handle.port, backgroundPath(handle, 'leading-slash'), { token: handle.token })
+    const png = await rawRequest(handle.port, backgroundPath('leading-slash'), { token: handle.token })
     expect(png.status).toBe(200)
     expect(png.headers['content-type']).toBe('image/png')
     expect(png.body.equals(PNG_BYTES)).toBe(true)
     expect(png.body[0]).toBe(0x89)
 
-    const jpg = await rawRequest(handle.port, backgroundPath(handle, 'relative-mod'), { token: handle.token })
+    const jpg = await rawRequest(handle.port, backgroundPath('relative-mod'), { token: handle.token })
     expect(jpg.status).toBe(200)
     expect(jpg.headers['content-type']).toBe('image/jpeg')
     expect(jpg.body.equals(JPEG_BYTES)).toBe(true)
 
-    const jpeg = await rawRequest(handle.port, backgroundPath(handle, 'upper-ext'), { token: handle.token })
+    const jpeg = await rawRequest(handle.port, backgroundPath('upper-ext'), { token: handle.token })
     expect(jpeg.status).toBe(200)
     expect(jpeg.headers['content-type']).toBe('image/jpeg')
     expect(jpeg.body.equals(JPEG_BYTES)).toBe(true)
@@ -248,17 +248,17 @@ describe('GET /api/studio/mods/:mod/layout-background', () => {
     const root = await makeRoot()
     const handle = await bootServer(root)
 
-    const unknown = await rawRequest(handle.port, backgroundPath(handle, 'does-not-exist'), {
+    const unknown = await rawRequest(handle.port, backgroundPath('does-not-exist'), {
       token: handle.token,
     })
     expect(unknown.status).toBe(404)
     expect(JSON.parse(unknown.text)).toMatchObject({ ok: false, code: 'not_found' })
 
-    const empty = await rawRequest(handle.port, backgroundPath(handle, 'empty'), { token: handle.token })
+    const empty = await rawRequest(handle.port, backgroundPath('empty'), { token: handle.token })
     expect(empty.status).toBe(404)
     expect(JSON.parse(empty.text)).toMatchObject({ ok: false, code: 'not_found' })
 
-    const missing = await rawRequest(handle.port, backgroundPath(handle, 'missing-file'), { token: handle.token })
+    const missing = await rawRequest(handle.port, backgroundPath('missing-file'), { token: handle.token })
     expect(missing.status).toBe(404)
     expect(JSON.parse(missing.text)).toMatchObject({ ok: false, code: 'not_found' })
 
@@ -283,7 +283,7 @@ describe('GET /api/studio/mods/:mod/layout-background', () => {
       'wrong-mod',
     ]
     for (const layoutId of unsafeIds) {
-      const response = await rawRequest(handle.port, backgroundPath(handle, layoutId), {
+      const response = await rawRequest(handle.port, backgroundPath(layoutId), {
         token: handle.token,
       })
       expect([400, 403], layoutId).toContain(response.status)
@@ -317,7 +317,7 @@ describe('GET /api/studio/mods/:mod/layout-background', () => {
     handles.pop()
     const refreshed = await bootServer(root)
 
-    const response = await rawRequest(refreshed.port, backgroundPath(refreshed, 'symlink'), {
+    const response = await rawRequest(refreshed.port, backgroundPath('symlink'), {
       token: refreshed.token,
     })
     expect([403, 404]).toContain(response.status)

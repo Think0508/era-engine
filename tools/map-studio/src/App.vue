@@ -600,6 +600,7 @@ onBeforeUnmount(() => {
       </div>
       <template v-if="store.workspace">
         <MapCanvas
+          :background-url="store.backgroundUrl"
           :workspace="store.workspace"
           :view="store.graphView"
           :positions="store.layoutPositions"

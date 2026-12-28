@@ -69,6 +69,7 @@ export function computeContentFitViewport(
   rects: readonly ViewBoxLike[],
   containerWidth: number,
   containerHeight: number,
+  options?: { allowZoomOut?: boolean },
 ): ViewBoxLike {
   if (rects.length === 0) return { x: 0, y: 0, w: VIEW_W, h: VIEW_H }
   let minX = Infinity
@@ -91,7 +92,7 @@ export function computeContentFitViewport(
   let h = contentH
   if (w / h < aspect) w = h * aspect
   else h = w / aspect
-  if (w > VIEW_W) {
+  if (w > VIEW_W && !options?.allowZoomOut) {
     w = VIEW_W
     h = w / aspect
   }
@@ -257,11 +258,14 @@ function zoomOut(): void {
 }
 
 function fitView(): void {
-  const rects = showWorldBackground.value
+  const fittingBackground = showWorldBackground.value
+  const rects = fittingBackground
     ? [{ x: 0, y: 0, w: VIEW_W, h: VIEW_H }]
     : renderNodes.value.map((item) => item.rect)
   const domRect = svgRef.value?.getBoundingClientRect()
-  viewport.value = computeContentFitViewport(rects, domRect?.width ?? 0, domRect?.height ?? 0)
+  viewport.value = computeContentFitViewport(rects, domRect?.width ?? 0, domRect?.height ?? 0, {
+    allowZoomOut: fittingBackground,
+  })
 }
 
 const zoomPercent = computed(() => Math.round((VIEW_W / viewport.value.w) * 100))
@@ -498,9 +502,9 @@ const renderNodes = computed<RenderNode[]>(() => {
     let metaY: number
     let secondaryY: number
     if (worldScope) {
-      titleFontSize = 12.5
+      titleFontSize = rect.h >= 4 ? Math.min(12.5, Math.max(1, (rect.h - 1) / 0.75)) : 0
       const minTitleY = rect.y + titleFontSize * 0.75
-      const maxTitleY = Math.max(minTitleY, rect.y + rect.h - 3)
+      const maxTitleY = Math.max(minTitleY, rect.y + rect.h - 1)
       titleY = clamp(rect.cy + 4.5, minTitleY, maxTitleY)
       metaY = titleY
       secondaryY = titleY
@@ -897,6 +901,8 @@ let panState: PanState | null = null
 function onBackgroundPointerDown(event: PointerEvent): void {
   if (typeof event.button === 'number' && event.button !== 0) return
   if (!svgRef.value) return
+  const target = event.target instanceof Element ? event.target : null
+  if (target?.closest('[data-node-id], [data-edge-id]')) return
   panning.value = true
   panState = {
     startX: event.clientX,
@@ -953,7 +959,7 @@ onBeforeUnmount(() => {
       preserveAspectRatio="xMidYMid meet"
       role="group"
       :aria-label="`地图画布：${workspace.displayLabel}`"
-      @pointerdown.self="onBackgroundPointerDown"
+      @pointerdown="onBackgroundPointerDown"
       @pointermove="onSvgPointerMove"
       @pointerup="onSvgPointerUp"
       @pointercancel="onSvgPointerUp"
@@ -1529,11 +1535,8 @@ onBeforeUnmount(() => {
   stroke: var(--color-primary);
 }
 
-.world-tag-title {
-  fill: #2b2520;
-  font-family: var(--font-sans);
-  font-size: 12.5px;
-  font-weight: 600;
+.world-map-bg {
+  pointer-events: none;
 }
 
 .node-name {
@@ -1561,6 +1564,12 @@ onBeforeUnmount(() => {
 
 .node-group.is-compact .node-sub {
   font-size: 9px;
+}
+
+.node-group .world-tag-title {
+  fill: #2b2520;
+  font-family: var(--font-sans);
+  font-weight: 600;
 }
 
 .node-badge rect {

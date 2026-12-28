@@ -13,6 +13,43 @@ export interface ViewBoxLike {
   h: number
 }
 
+export type WorldTagCategory = 'city' | 'mountain' | 'sect' | 'water-road' | 'estate'
+
+/**
+ * Intersects the ray from the rect center toward (towardX, towardY) with the rect border.
+ * Degenerate zero delta returns the top-center point.
+ */
+export function borderAnchor(
+  rect: ViewBoxLike,
+  towardX: number,
+  towardY: number,
+): { x: number; y: number } {
+  const cx = rect.x + rect.w / 2
+  const cy = rect.y + rect.h / 2
+  const dx = towardX - cx
+  const dy = towardY - cy
+  if (dx === 0 && dy === 0) return { x: cx, y: rect.y }
+  const hw = rect.w / 2
+  const hh = rect.h / 2
+  const scaleX = dx !== 0 ? hw / Math.abs(dx) : Infinity
+  const scaleY = dy !== 0 ? hh / Math.abs(dy) : Infinity
+  const t = Math.min(scaleX, scaleY)
+  return { x: cx + dx * t, y: cy + dy * t }
+}
+
+export function worldTagCategory(
+  node: import('../utils/graph-view').GraphNodeView,
+): WorldTagCategory {
+  const type = node.type ?? ''
+  if (type === 'city' || type === 'capital' || type === 'town') return 'city'
+  if (type === 'mountain' || type === 'peak') return 'mountain'
+  if (type === 'lake' || type === 'road' || type === 'pass') return 'water-road'
+  if (node.kind === 'region' || type === 'sect' || type === 'faction' || type === 'temple') {
+    return 'sect'
+  }
+  return 'estate'
+}
+
 const VIEW_W = 1000
 const VIEW_H = 620
 const FALLBACK_CANVAS_WIDTH = VIEW_W
@@ -150,10 +187,12 @@ const props = withDefaults(
     selection: Selection | null
     highlight?: RouteHighlight | null
     canDrag?: boolean
+    backgroundUrl?: string | null
   }>(),
   {
     highlight: null,
     canDrag: false,
+    backgroundUrl: null,
   },
 )
 
@@ -171,10 +210,17 @@ const viewBoxAttr = computed(
 const scopeKey = computed(() =>
   props.view.scope.kind === 'world' ? 'world' : `node:${props.view.scope.id}`,
 )
+const isWorldScope = computed(() => props.view.scope.kind === 'world')
 
-const aggregateMessage = ref<string | null>(null)
+const canvasMessage = ref<string | null>(null)
 const panning = ref(false)
 const showEdgeLabels = ref(false)
+const showBackground = ref(true)
+const showShortcuts = ref(false)
+
+const showWorldBackground = computed(
+  () => isWorldScope.value && Boolean(props.backgroundUrl) && showBackground.value,
+)
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
@@ -211,7 +257,9 @@ function zoomOut(): void {
 }
 
 function fitView(): void {
-  const rects = renderNodes.value.map((item) => item.rect)
+  const rects = showWorldBackground.value
+    ? [{ x: 0, y: 0, w: VIEW_W, h: VIEW_H }]
+    : renderNodes.value.map((item) => item.rect)
   const domRect = svgRef.value?.getBoundingClientRect()
   viewport.value = computeContentFitViewport(rects, domRect?.width ?? 0, domRect?.height ?? 0)
 }
@@ -231,7 +279,8 @@ function onWheel(event: WheelEvent): void {
 }
 
 watch(scopeKey, () => {
-  aggregateMessage.value = null
+  canvasMessage.value = null
+  showShortcuts.value = false
   fitView()
 })
 
@@ -297,6 +346,9 @@ interface NodeBadge {
   x: number
   y: number
   width: number
+  height: number
+  rx: number
+  textY: number
   title: string | null
 }
 
@@ -304,6 +356,7 @@ function layoutNodeBadges(
   rect: CanvasRect,
   node: GraphNodeView,
   condition: string | null,
+  worldTag: boolean,
 ): NodeBadge[] {
   const defs: { kind: NodeBadge['kind']; label: string; width: number; title: string | null }[] = []
   if (node.isEntry) defs.push({ kind: 'entry', label: '入口', width: 44, title: null })
@@ -316,6 +369,23 @@ function layoutNodeBadges(
       title: condition ? `受限：${condition}` : '受限地点，设有通行条件',
     })
   }
+  if (worldTag) {
+    const height = 14
+    const rx = 3
+    const textY = 10.5
+    const gap = 3
+    const y = rect.y - 7
+    let right = rect.x + rect.w - 4
+    const badges: NodeBadge[] = []
+    for (const def of defs) {
+      const width = def.label.length >= 2 ? 26 : 18
+      const x = right - width
+      if (x < rect.x) break
+      badges.push({ ...def, width, height, rx, textY, x, y })
+      right = x - gap
+    }
+    return badges
+  }
   const gap = 4
   const offset = 6
   let right = rect.x + rect.w - offset
@@ -323,7 +393,7 @@ function layoutNodeBadges(
   return defs.map((def) => {
     const x = right - def.width
     right = x - gap
-    return { ...def, x, y }
+    return { ...def, height: 20, rx: 10, textY: 14, x, y }
   })
 }
 
@@ -341,6 +411,7 @@ interface RenderNode {
   condition: string | null
   defaultEntryName: string | null
   compact: boolean
+  category: WorldTagCategory
   displayName: string
   metaLine: string | null
   secondaryLine: string | null
@@ -356,6 +427,7 @@ interface RenderNode {
 
 const renderNodes = computed<RenderNode[]>(() => {
   const routeNodes = new Set(props.highlight?.highlightedNodeIds ?? [])
+  const worldScope = isWorldScope.value
   return props.view.nodes.map((node, index) => {
     const rect = toRect(boxFor(node.id, index))
     const compact = rect.w < 130 || rect.h < 48
@@ -363,10 +435,10 @@ const renderNodes = computed<RenderNode[]>(() => {
       props.selection !== null &&
       props.selection.kind === node.kind &&
       props.selection.id === node.id
-    const isRoute = routeNodes.has(node.id)
+    const isRoute = routeNodes.has(node.id) || routeNodes.has(node.layoutPlaceId)
     const condition = conditionFor(node)
     const defaultEntryName = node.isAggregate ? defaultEntryNameFor(node) : null
-    const badges = layoutNodeBadges(rect, node, condition)
+    const badges = layoutNodeBadges(rect, node, condition, worldScope)
     const ariaParts: string[] = [node.kind === 'region' ? '区域' : '地点', node.name]
     const titleParts: string[] = [...ariaParts]
     if (node.isAggregate) {
@@ -376,7 +448,8 @@ const renderNodes = computed<RenderNode[]>(() => {
       const countLabel = `共 ${node.internalPlaceCount ?? 0} 个地点（含下级）`
       ariaParts.push(countLabel)
       titleParts.push(countLabel)
-    } else if (node.type) {
+    }
+    if (node.type) {
       ariaParts.push(`类型 ${node.type}`)
       titleParts.push(`类型 ${node.type}`)
     }
@@ -400,7 +473,10 @@ const renderNodes = computed<RenderNode[]>(() => {
     let displayName = node.name
     let metaLine: string | null = null
     let secondaryLine: string | null = null
-    if (compact) {
+    if (worldScope) {
+      const maxChars = Math.max(2, Math.floor((rect.w - 28) / 12.5))
+      displayName = truncateLabel(node.name, maxChars)
+    } else if (compact) {
       const titleChars = Math.max(2, Math.min(7, Math.floor((rect.w - 16) / 12)))
       const metaChars = Math.max(3, Math.min(9, Math.floor((rect.w - 16) / 9)))
       displayName = truncateLabel(node.name, titleChars)
@@ -415,44 +491,57 @@ const renderNodes = computed<RenderNode[]>(() => {
     } else if (!node.isExternal) {
       metaLine = node.type ?? node.id
     }
-    if (node.isExternal && compact) metaLine = null
+    if (!worldScope && node.isExternal && compact) metaLine = null
 
-    // Below 4 canvas units a box cannot contain readable text with its ascent inside;
-    // omit labels (full name remains in <title>) instead of overflowing sub-pixel boxes.
-    const canRenderTitle = rect.h >= 4
-    const desiredTitleFontSize = Math.min(13, Math.max(6, rect.h * 0.48))
-    const fittingTitleFontSize = Math.max(1, (rect.h - 1) / 0.75)
-    const titleFontSize = canRenderTitle
-      ? Math.min(desiredTitleFontSize, fittingTitleFontSize)
-      : 0
-    const idealTitleOffset = compact
-      ? Math.min(18, Math.max(titleFontSize * 0.9, rect.h * 0.42))
-      : node.isAggregate
-        ? Math.min(22, rect.h * 0.35)
-        : node.isExternal
-          ? Math.min(28, rect.h * 0.45)
-          : Math.min(26, rect.h * 0.4)
-    const minTitleY = rect.y + titleFontSize * 0.75
-    const maxTitleY = Math.max(minTitleY, rect.y + rect.h - 1)
-    const titleY = clamp(rect.y + idealTitleOffset, minTitleY, maxTitleY)
+    let titleFontSize: number
+    let titleY: number
+    let metaY: number
+    let secondaryY: number
+    if (worldScope) {
+      titleFontSize = 12.5
+      const minTitleY = rect.y + titleFontSize * 0.75
+      const maxTitleY = Math.max(minTitleY, rect.y + rect.h - 3)
+      titleY = clamp(rect.cy + 4.5, minTitleY, maxTitleY)
+      metaY = titleY
+      secondaryY = titleY
+    } else {
+      // Below 4 canvas units a box cannot contain readable text with its ascent inside;
+      // omit labels (full name remains in <title>) instead of overflowing sub-pixel boxes.
+      const canRenderTitle = rect.h >= 4
+      const desiredTitleFontSize = Math.min(13, Math.max(6, rect.h * 0.48))
+      const fittingTitleFontSize = Math.max(1, (rect.h - 1) / 0.75)
+      titleFontSize = canRenderTitle
+        ? Math.min(desiredTitleFontSize, fittingTitleFontSize)
+        : 0
+      const idealTitleOffset = compact
+        ? Math.min(18, Math.max(titleFontSize * 0.9, rect.h * 0.42))
+        : node.isAggregate
+          ? Math.min(22, rect.h * 0.35)
+          : node.isExternal
+            ? Math.min(28, rect.h * 0.45)
+            : Math.min(26, rect.h * 0.4)
+      const minTitleY = rect.y + titleFontSize * 0.75
+      const maxTitleY = Math.max(minTitleY, rect.y + rect.h - 1)
+      titleY = clamp(rect.y + idealTitleOffset, minTitleY, maxTitleY)
 
-    if (rect.h < 28) {
-      metaLine = null
-      secondaryLine = null
+      if (rect.h < 28) {
+        metaLine = null
+        secondaryLine = null
+      }
+      const hasMetaRoom = metaLine !== null && rect.h >= 28
+      const metaOffset = compact
+        ? Math.min(rect.h - 4, titleY - rect.y + Math.max(12, rect.h * 0.3))
+        : node.isAggregate
+          ? Math.min(rect.h - 14, titleY - rect.y + 15)
+          : Math.min(rect.h - 8, titleY - rect.y + 18)
+      metaY = hasMetaRoom
+        ? clamp(rect.y + metaOffset, rect.y + 1, rect.y + Math.max(1, rect.h - 2))
+        : titleY
+      secondaryY =
+        secondaryLine !== null
+          ? clamp(rect.y + rect.h - 6, rect.y + 1, rect.y + Math.max(1, rect.h - 2))
+          : metaY
     }
-    const hasMetaRoom = metaLine !== null && rect.h >= 28
-    const metaOffset = compact
-      ? Math.min(rect.h - 4, titleY - rect.y + Math.max(12, rect.h * 0.3))
-      : node.isAggregate
-        ? Math.min(rect.h - 14, titleY - rect.y + 15)
-        : Math.min(rect.h - 8, titleY - rect.y + 18)
-    const metaY = hasMetaRoom
-      ? clamp(rect.y + metaOffset, rect.y + 1, rect.y + Math.max(1, rect.h - 2))
-      : titleY
-    const secondaryY =
-      secondaryLine !== null
-        ? clamp(rect.y + rect.h - 6, rect.y + 1, rect.y + Math.max(1, rect.h - 2))
-        : metaY
 
     return {
       node,
@@ -462,6 +551,7 @@ const renderNodes = computed<RenderNode[]>(() => {
       condition,
       defaultEntryName,
       compact,
+      category: worldTagCategory(node),
       displayName,
       metaLine,
       secondaryLine,
@@ -490,10 +580,7 @@ const renderNodes = computed<RenderNode[]>(() => {
 
 interface RenderEdge {
   edge: GraphEdgeView
-  x1: number
-  y1: number
-  x2: number
-  y2: number
+  pathD: string
   midX: number
   midY: number
   interactive: boolean
@@ -504,13 +591,41 @@ interface RenderEdge {
 }
 
 function isInteractiveEdge(edge: GraphEdgeView): boolean {
-  return edge.kind === 'real' && edge.editable
+  return edge.editable
+}
+
+const nodeNameById = computed(() => {
+  const map = new Map<string, string>()
+  for (const node of props.view.nodes) map.set(node.id, node.name)
+  return map
+})
+
+const declarationIdByEdgeId = computed(() => {
+  const map = new Map<string, string>()
+  for (const edge of props.workspace.compiled.edges) map.set(edge.id, edge.declarationId)
+  return map
+})
+
+function edgeEndpointLabel(id: string): string {
+  const name = nodeNameById.value.get(id)
+  return name && name !== id ? `${name}（${id}）` : id
+}
+
+function edgeSummaryParts(edge: GraphEdgeView): string[] {
+  const parts = [`通道 ${edgeEndpointLabel(edge.from)} → ${edgeEndpointLabel(edge.to)}`]
+  const cost = edge.kind === 'shortcut' ? `${edge.timeCost} 分·密道` : `${edge.timeCost} 分`
+  parts.push(cost)
+  if (edge.kind === 'shortcut') parts.push('（秘密捷径/跨区支线）')
+  if (edge.condition) parts.push(`通行条件：${edge.condition}`)
+  return parts
 }
 
 function edgeAriaLabel(edge: GraphEdgeView): string {
-  const parts = [`通道 ${edge.from} → ${edge.to}`, `${edge.timeCost} 分`]
-  if (edge.condition) parts.push(`通行条件：${edge.condition}`)
-  return parts.join('，')
+  return edgeSummaryParts(edge).join('，')
+}
+
+function shortcutPairKey(edge: GraphEdgeView): string {
+  return edge.from < edge.to ? `${edge.from}\u0000${edge.to}` : `${edge.to}\u0000${edge.from}`
 }
 
 const renderEdges = computed<RenderEdge[]>(() => {
@@ -520,6 +635,30 @@ const renderEdges = computed<RenderEdge[]>(() => {
   })
   const routeEdges = new Set(props.highlight?.highlightedEdgeIds ?? [])
   const obstacleEdges = new Set(props.highlight?.obstacleEdgeIds ?? [])
+  const declarationIdMap = declarationIdByEdgeId.value
+  const routeDeclarations = new Set<string>()
+  for (const id of routeEdges) {
+    const declarationId = declarationIdMap.get(id)
+    if (declarationId) routeDeclarations.add(declarationId)
+  }
+  const obstacleDeclarations = new Set<string>()
+  for (const id of obstacleEdges) {
+    const declarationId = declarationIdMap.get(id)
+    if (declarationId) obstacleDeclarations.add(declarationId)
+  }
+
+  const shortcutGroups = new Map<string, GraphEdgeView[]>()
+  for (const edge of props.view.edges) {
+    if (edge.kind !== 'shortcut') continue
+    const key = shortcutPairKey(edge)
+    const group = shortcutGroups.get(key)
+    if (group) group.push(edge)
+    else shortcutGroups.set(key, [edge])
+  }
+  for (const group of shortcutGroups.values()) {
+    group.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  }
+
   const edges: RenderEdge[] = []
   for (const edge of props.view.edges) {
     const from = rectById.get(edge.from)
@@ -529,23 +668,57 @@ const renderEdges = computed<RenderEdge[]>(() => {
       props.selection !== null &&
       props.selection.kind === 'edge' &&
       props.selection.id === edge.id
-    const isRoute = routeEdges.has(edge.id)
-    const isObstacle = obstacleEdges.has(edge.id)
+    const isRoute = routeEdges.has(edge.id) || routeDeclarations.has(edge.baseId)
+    const isObstacle = obstacleEdges.has(edge.id) || obstacleDeclarations.has(edge.baseId)
     const interactive = isInteractiveEdge(edge)
+
+    let offset = 0
+    if (edge.kind === 'shortcut') {
+      const group = shortcutGroups.get(shortcutPairKey(edge))
+      if (group && group.length > 1) {
+        const index = group.findIndex((item) => item.id === edge.id)
+        offset = (index - (group.length - 1) / 2) * 22
+        // Keep the perpendicular offset consistent for the unordered card pair even
+        // when parallel shortcut edges are declared in opposite directions.
+        if (edge.from > edge.to) offset = -offset
+      }
+    }
+
+    const p1 = borderAnchor(from, to.cx, to.cy)
+    const p2 = borderAnchor(to, from.cx, from.cy)
+    let pathD: string
+    let midX: number
+    let midY: number
+    if (offset !== 0) {
+      const mx = (p1.x + p2.x) / 2
+      const my = (p1.y + p2.y) / 2
+      const dx = p2.x - p1.x
+      const dy = p2.y - p1.y
+      const len = Math.hypot(dx, dy)
+      const nx = len > 0 ? -dy / len : 0
+      const ny = len > 0 ? dx / len : 0
+      const cx = mx + nx * offset
+      const cy = my + ny * offset
+      pathD = `M ${round6(p1.x)} ${round6(p1.y)} Q ${round6(cx)} ${round6(cy)} ${round6(p2.x)} ${round6(p2.y)}`
+      midX = 0.25 * p1.x + 0.5 * cx + 0.25 * p2.x
+      midY = 0.25 * p1.y + 0.5 * cy + 0.25 * p2.y
+    } else {
+      pathD = `M ${round6(p1.x)} ${round6(p1.y)} L ${round6(p2.x)} ${round6(p2.y)}`
+      midX = (p1.x + p2.x) / 2
+      midY = (p1.y + p2.y) / 2
+    }
+
     edges.push({
       edge,
-      x1: from.cx,
-      y1: from.cy,
-      x2: to.cx,
-      y2: to.cy,
-      midX: (from.cx + to.cx) / 2,
-      midY: (from.cy + to.cy) / 2,
+      pathD,
+      midX,
+      midY,
       interactive,
       ariaLabel: interactive ? edgeAriaLabel(edge) : null,
       classes: {
         'edge-group': true,
         'edge-real': edge.kind === 'real',
-        'aggregate-edge': edge.kind === 'aggregate',
+        'shortcut-edge': edge.kind === 'shortcut',
         'is-selected': isSelected,
         'route-edge': isRoute,
         'route-obstacle': isObstacle,
@@ -557,24 +730,30 @@ const renderEdges = computed<RenderEdge[]>(() => {
   return edges
 })
 
-const hasAggregateEdges = computed(() => renderEdges.value.some((item) => item.edge.kind === 'aggregate'))
+const visibleEdges = computed<RenderEdge[]>(() =>
+  renderEdges.value.filter((item) => {
+    if (item.edge.kind !== 'shortcut') return true
+    return (
+      showShortcuts.value ||
+      Boolean(
+        item.classes['is-selected'] ||
+          item.classes['route-edge'] ||
+          item.classes['route-obstacle'],
+      )
+    )
+  }),
+)
 
 function edgeLabelText(edge: GraphEdgeView): string {
-  if (edge.kind === 'aggregate') return `${edge.aggregateCount} 条连接`
-  return `${edge.timeCost} 分`
+  return edge.kind === 'shortcut' ? `${edge.timeCost} 分·密道` : `${edge.timeCost} 分`
 }
 
 function edgeLabelWidth(edge: GraphEdgeView): number {
-  return edge.kind === 'aggregate' ? 74 : 56
+  return edge.kind === 'shortcut' ? 68 : 56
 }
 
 function edgeTitle(edge: GraphEdgeView): string {
-  if (edge.kind === 'aggregate') {
-    return `聚合视图，非可直接编辑的边。${edge.aggregateCount} 条连接`
-  }
-  const parts = [`${edge.from} → ${edge.to}`, `${edge.timeCost} 分`]
-  if (edge.condition) parts.push(`通行条件：${edge.condition}`)
-  return parts.join('，')
+  return edgeSummaryParts(edge).join('，')
 }
 
 function edgeLabelVisible(edge: RenderEdge): boolean {
@@ -596,7 +775,7 @@ function onNodeDoubleClick(node: GraphNodeView): void {
 
 function onEdgeClick(edge: GraphEdgeView): void {
   if (!isInteractiveEdge(edge)) {
-    aggregateMessage.value = '聚合视图，非可直接编辑的边。进入区域查看真实通道。'
+    canvasMessage.value = '该连线不可直接编辑，进入区域查看真实通道。'
     return
   }
   emit('select', { kind: 'edge', id: edge.id })
@@ -611,6 +790,7 @@ function onEdgeKeydown(edge: GraphEdgeView, event: KeyboardEvent): void {
 
 interface DragState {
   place: string
+  layoutPlace: string
   startX: number
   startY: number
   box: CanvasBox
@@ -621,12 +801,14 @@ let dragState: DragState | null = null
 
 function onNodePointerDown(node: GraphNodeView, event: PointerEvent): void {
   if (!props.canDrag) return
-  if (node.kind !== 'place' || node.isAggregate) return
+  const draggable = isWorldScope.value || (node.kind === 'place' && !node.isAggregate)
+  if (!draggable) return
   if (typeof event.button === 'number' && event.button !== 0) return
   const box = effectivePositions.value[node.id]
   if (!box) return
   dragState = {
     place: node.id,
+    layoutPlace: node.layoutPlaceId,
     startX: event.clientX,
     startY: event.clientY,
     box: { ...box },
@@ -678,7 +860,7 @@ function finishDrag(event?: PointerEvent): void {
   window.removeEventListener('pointercancel', onWindowPointerUp)
   if (state.moved && box) {
     emit('move-node', {
-      place: state.place,
+      place: state.layoutPlace,
       x: round6(box.x),
       y: round6(box.y),
       w: round6(box.w),
@@ -762,7 +944,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="map-canvas-shell">
+  <div class="map-canvas-shell" :class="{ 'has-world-bg': showWorldBackground }">
     <svg
       ref="svgRef"
       class="map-canvas"
@@ -777,15 +959,26 @@ onBeforeUnmount(() => {
       @pointercancel="onSvgPointerUp"
       @wheel.prevent="onWheel"
     >
+      <image
+        v-if="showWorldBackground"
+        class="world-map-bg"
+        x="0"
+        y="0"
+        width="1000"
+        height="620"
+        preserveAspectRatio="none"
+        :href="backgroundUrl ?? undefined"
+        aria-hidden="true"
+      />
       <desc>
-        地图画布：实线框为地点，虚线框为区域聚合卡或外部地点，蓝色描边表示选中，紫色表示试算路线；聚合视图，非可直接编辑的边。
+        地图画布：实线框为地点，虚线框为区域聚合卡或外部地点，蓝色描边表示选中，紫色表示试算路线；朱砂虚线为密道捷径。
       </desc>
       <text v-if="renderNodes.length === 0" x="500" y="310" text-anchor="middle" class="canvas-empty-text">
         这个模组还没有地图数据
       </text>
 
       <g
-        v-for="edge in renderEdges"
+        v-for="edge in visibleEdges"
         :key="edge.edge.id"
         :class="edge.classes"
         :data-edge-id="edge.edge.id"
@@ -800,21 +993,14 @@ onBeforeUnmount(() => {
         @keydown="onEdgeKeydown(edge.edge, $event)"
       >
         <title>{{ edgeTitle(edge.edge) }}</title>
-        <line
+        <path
           class="edge-line"
-          :x1="edge.x1"
-          :y1="edge.y1"
-          :x2="edge.x2"
-          :y2="edge.y2"
-          :stroke-dasharray="edge.edge.kind === 'aggregate' ? '6 4' : undefined"
+          :d="edge.pathD"
           @click.stop="onEdgeClick(edge.edge)"
         />
-        <line
+        <path
           class="edge-hit"
-          :x1="edge.x1"
-          :y1="edge.y1"
-          :x2="edge.x2"
-          :y2="edge.y2"
+          :d="edge.pathD"
           stroke="transparent"
           stroke-width="16"
           @click.stop="onEdgeClick(edge.edge)"
@@ -836,7 +1022,7 @@ onBeforeUnmount(() => {
           </text>
         </g>
         <g
-          v-if="edge.edge.kind === 'real' && edge.edge.condition"
+          v-if="edge.edge.condition"
           class="edge-condition"
           :transform="`translate(${edge.midX} ${edge.midY + 18})`"
         >
@@ -844,16 +1030,6 @@ onBeforeUnmount(() => {
           <rect x="-17" y="-8" width="34" height="16" rx="4" />
           <text text-anchor="middle" y="3">条件</text>
         </g>
-      </g>
-
-      <g
-        v-if="hasAggregateEdges"
-        class="aggregate-note"
-        aria-hidden="true"
-        :transform="`translate(${viewport.x + 14} ${viewport.y + 82})`"
-      >
-        <rect class="aggregate-note-bg" x="-8" y="-15" width="174" height="23" rx="5" />
-        <text x="0" y="1" class="aggregate-note-text">聚合视图，非可直接编辑的边</text>
       </g>
 
       <g
@@ -877,6 +1053,19 @@ onBeforeUnmount(() => {
       >
         <title>{{ item.title }}</title>
         <rect
+          v-if="isWorldScope"
+          class="node-box world-tag-box"
+          :x="item.rect.x"
+          :y="item.rect.y"
+          :width="item.rect.w"
+          :height="item.rect.h"
+          rx="5"
+          :stroke-dasharray="item.node.kind === 'region' ? '4 2' : undefined"
+          @click.stop="onNodeClick(item.node)"
+          @dblclick.stop="onNodeDoubleClick(item.node)"
+        />
+        <rect
+          v-else
           class="node-box"
           :x="item.rect.x"
           :y="item.rect.y"
@@ -896,47 +1085,101 @@ onBeforeUnmount(() => {
           :height="Math.max(8, item.rect.h - 16)"
           rx="2"
         />
-        <g class="node-labels">
+        <template v-if="isWorldScope">
+          <g
+            class="world-tag-marker"
+            :data-category="item.category"
+            :transform="`translate(${item.rect.x + 11.5} ${item.rect.cy})`"
+          >
+            <rect
+              v-if="item.category === 'city'"
+              x="-4"
+              y="-4"
+              width="8"
+              height="8"
+              rx="1"
+              fill="#b54534"
+            />
+            <polygon
+              v-else-if="item.category === 'mountain'"
+              points="0,-5 5,4 -5,4"
+              fill="#3d5a5b"
+            />
+            <polygon
+              v-else-if="item.category === 'water-road'"
+              points="0,-5.5 4.5,0 0,5.5 -4.5,0"
+              fill="#4d7a6e"
+            />
+            <circle v-else-if="item.category === 'sect'" r="4.5" fill="#2f4858" />
+            <rect v-else x="-3.5" y="-3.5" width="7" height="7" fill="#8a6b45" />
+          </g>
           <text
             v-if="item.titleFontSize > 0"
-            class="node-name node-title"
-            :x="item.rect.x + 12"
+            class="node-name node-title world-tag-title"
+            :x="item.rect.x + 22"
             :y="item.titleY"
             :font-size="item.titleFontSize"
             :style="{ fontSize: `${item.titleFontSize}px` }"
           >
             {{ item.displayName }}
           </text>
-          <text
-            v-if="item.metaLine !== null"
-            class="node-sub node-meta"
-            :x="item.rect.x + 12"
-            :y="item.metaY"
+          <g
+            v-for="badge in item.badges"
+            :key="badge.kind"
+            class="node-badge world-tag-badge"
+            :class="`node-badge-${badge.kind}`"
+            :data-badge="badge.kind"
+            :transform="`translate(${badge.x} ${badge.y})`"
+            :aria-label="badge.label"
           >
-            {{ item.metaLine }}
-          </text>
-          <text
-            v-if="item.secondaryLine !== null"
-            class="node-sub node-meta"
-            :x="item.rect.x + 12"
-            :y="item.secondaryY"
+            <title v-if="badge.title">{{ badge.title }}</title>
+            <rect :width="badge.width" :height="badge.height" :rx="badge.rx" />
+            <text :x="badge.width / 2" :y="badge.textY" text-anchor="middle">{{ badge.label }}</text>
+          </g>
+        </template>
+        <template v-else>
+          <g class="node-labels">
+            <text
+              v-if="item.titleFontSize > 0"
+              class="node-name node-title"
+              :x="item.rect.x + 12"
+              :y="item.titleY"
+              :font-size="item.titleFontSize"
+              :style="{ fontSize: `${item.titleFontSize}px` }"
+            >
+              {{ item.displayName }}
+            </text>
+            <text
+              v-if="item.metaLine !== null"
+              class="node-sub node-meta"
+              :x="item.rect.x + 12"
+              :y="item.metaY"
+            >
+              {{ item.metaLine }}
+            </text>
+            <text
+              v-if="item.secondaryLine !== null"
+              class="node-sub node-meta"
+              :x="item.rect.x + 12"
+              :y="item.secondaryY"
+            >
+              {{ item.secondaryLine }}
+            </text>
+          </g>
+          <g
+            v-for="badge in item.badges"
+            :key="badge.kind"
+            class="node-badge"
+            :class="`node-badge-${badge.kind}`"
+            :data-badge="badge.kind"
+            :transform="`translate(${badge.x} ${badge.y})`"
+            :aria-label="badge.label"
           >
-            {{ item.secondaryLine }}
-          </text>
-        </g>
-        <g
-          v-for="badge in item.badges"
-          :key="badge.kind"
-          class="node-badge"
-          :class="`node-badge-${badge.kind}`"
-          :data-badge="badge.kind"
-          :transform="`translate(${badge.x} ${badge.y})`"
-          :aria-label="badge.label"
-        >
-          <title v-if="badge.title">{{ badge.title }}</title>
-          <rect :width="badge.width" height="20" rx="10" />
-          <text :x="badge.width / 2" y="14" text-anchor="middle">{{ badge.label }}</text>
-        </g>
+            <title v-if="badge.title">{{ badge.title }}</title>
+            <rect :width="badge.width" :height="badge.height" :rx="badge.rx" />
+            <text :x="badge.width / 2" :y="badge.textY" text-anchor="middle">{{ badge.label }}</text>
+          </g>
+        </template>
       </g>
     </svg>
 
@@ -976,9 +1219,71 @@ onBeforeUnmount(() => {
       >
         连线标签
       </button>
+      <template v-if="isWorldScope">
+        <button
+          type="button"
+          class="canvas-button"
+          :class="{ 'is-active': showBackground }"
+          aria-label="古风底图"
+          title="古风底图"
+          :aria-pressed="showBackground"
+          :disabled="!backgroundUrl"
+          @click="showBackground = !showBackground"
+        >
+          古风底图
+        </button>
+        <button
+          type="button"
+          class="canvas-button"
+          :class="{ 'is-active': showShortcuts }"
+          aria-label="密道捷径"
+          title="显示或隐藏跨区秘密捷径"
+          :aria-pressed="showShortcuts"
+          @click="showShortcuts = !showShortcuts"
+        >
+          密道捷径
+        </button>
+      </template>
     </div>
 
-    <div v-if="aggregateMessage" class="canvas-toast" role="status">{{ aggregateMessage }}</div>
+    <details v-if="isWorldScope" class="world-legend" open>
+      <summary>图例</summary>
+      <ul class="world-legend-list">
+        <li>
+          <svg class="world-legend-swatch" viewBox="-6 -6 12 12" width="12" height="12" aria-hidden="true">
+            <rect x="-4" y="-4" width="8" height="8" rx="1" fill="#b54534" />
+          </svg>
+          城池
+        </li>
+        <li>
+          <svg class="world-legend-swatch" viewBox="-6 -6 12 12" width="12" height="12" aria-hidden="true">
+            <polygon points="0,-5 5,4 -5,4" fill="#3d5a5b" />
+          </svg>
+          山岳
+        </li>
+        <li>
+          <svg class="world-legend-swatch" viewBox="-6 -6 12 12" width="12" height="12" aria-hidden="true">
+            <circle r="4.5" fill="#2f4858" />
+          </svg>
+          门派势力
+        </li>
+        <li>
+          <svg class="world-legend-swatch" viewBox="-6 -6 12 12" width="12" height="12" aria-hidden="true">
+            <polygon points="0,-5.5 4.5,0 0,5.5 -4.5,0" fill="#4d7a6e" />
+          </svg>
+          湖泽道路
+        </li>
+        <li>
+          <svg class="world-legend-swatch" viewBox="-6 -6 12 12" width="12" height="12" aria-hidden="true">
+            <rect x="-3.5" y="-3.5" width="7" height="7" fill="#8a6b45" />
+          </svg>
+          庄园地界
+        </li>
+      </ul>
+      <p class="world-legend-note">虚线框＝区域可下钻；朱砂虚线＝密道捷径</p>
+    </details>
+
+    <div v-if="canvasMessage" class="canvas-toast" role="status">{{ canvasMessage }}</div>
   </div>
 </template>
 
@@ -992,6 +1297,11 @@ onBeforeUnmount(() => {
   background-color: var(--color-bg-canvas);
   background-image: radial-gradient(circle, var(--color-canvas-dot) 1px, transparent 1.2px);
   background-size: 20px 20px;
+}
+
+.map-canvas-shell.has-world-bg {
+  background-color: #efe6d2;
+  background-image: none;
 }
 
 .map-canvas {
@@ -1017,35 +1327,44 @@ onBeforeUnmount(() => {
 }
 
 .edge-hit {
+  fill: none;
   pointer-events: stroke;
 }
 
 .edge-line {
-  stroke: var(--color-edge);
-  stroke-width: 1.5;
   fill: none;
-  transition: stroke var(--dur-fast) var(--ease-standard);
+  stroke: #5c4f42;
+  stroke-width: 1.6;
+  opacity: 0.8;
+  transition:
+    stroke var(--dur-fast) var(--ease-standard),
+    stroke-width var(--dur-fast) var(--ease-standard);
+}
+
+.edge-real .edge-line {
+  stroke: #5c4f42;
+  stroke-width: 1.6;
+  opacity: 0.8;
+}
+
+.shortcut-edge .edge-line {
+  stroke: #9c5a4a;
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4;
+  opacity: 0.85;
 }
 
 .edge-group:hover .edge-line {
-  stroke: var(--color-edge-strong);
-  stroke-width: 2;
-}
-
-.aggregate-edge .edge-line {
-  stroke: #b6c0cd;
-  stroke-width: 1.2;
-  opacity: 0.45;
-}
-
-.aggregate-edge:hover .edge-line {
-  opacity: 0.75;
+  stroke: #3f352c;
+  stroke-width: 2.6;
+  opacity: 1;
 }
 
 /* Route highlight is painted before selection so the active blue selection outline always wins. */
 .edge-group.route-edge .edge-line {
   stroke: var(--color-route);
   stroke-width: 2.5;
+  stroke-dasharray: none;
   opacity: 1;
 }
 
@@ -1060,6 +1379,7 @@ onBeforeUnmount(() => {
 .edge-group.is-selected.route-obstacle .edge-line {
   stroke: var(--color-primary);
   stroke-width: 2.5;
+  stroke-dasharray: none;
   opacity: 1;
 }
 
@@ -1123,22 +1443,6 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 
-.aggregate-note {
-  pointer-events: none;
-}
-
-.aggregate-note-bg {
-  fill: var(--color-node-bg);
-  stroke: var(--color-node-border);
-  opacity: 0.94;
-}
-
-.aggregate-note-text {
-  fill: var(--color-text-muted);
-  font-family: var(--font-sans);
-  font-size: 12px;
-}
-
 .node-group {
   cursor: pointer;
   outline: none;
@@ -1192,6 +1496,44 @@ onBeforeUnmount(() => {
 .node-group:focus-visible .node-box {
   stroke: var(--color-primary);
   stroke-dasharray: 4 2;
+}
+
+.node-group .node-box.world-tag-box {
+  fill: rgba(250, 246, 235, 0.93);
+  stroke: #6b5d4f;
+  stroke-width: 1;
+}
+
+.node-group:hover .node-box.world-tag-box {
+  stroke: var(--color-edge-strong);
+}
+
+.node-group.route-node .node-box.world-tag-box {
+  fill: var(--color-route-bg);
+  stroke: var(--color-route);
+  stroke-width: 2.5;
+}
+
+.node-group.is-selected .node-box.world-tag-box,
+.node-group.is-selected.route-node .node-box.world-tag-box {
+  fill: var(--color-primary-soft);
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+}
+
+.node-group.is-dragging .node-box.world-tag-box {
+  stroke: var(--color-primary);
+}
+
+.node-group:focus-visible .node-box.world-tag-box {
+  stroke: var(--color-primary);
+}
+
+.world-tag-title {
+  fill: #2b2520;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .node-name {
@@ -1257,6 +1599,10 @@ onBeforeUnmount(() => {
   stroke: var(--color-border-strong);
 }
 
+.node-badge.world-tag-badge text {
+  font-size: 9.5px;
+}
+
 .canvas-toolbar {
   position: absolute;
   top: 8px;
@@ -1295,6 +1641,11 @@ onBeforeUnmount(() => {
   color: var(--color-primary-active);
 }
 
+.canvas-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .canvas-zoom-readout {
   min-width: 46px;
   height: 28px;
@@ -1310,6 +1661,50 @@ onBeforeUnmount(() => {
 .canvas-zoom-readout:hover {
   background: var(--color-bg-hover);
   color: var(--color-text);
+}
+
+.world-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 5;
+  padding: 4px 10px;
+  border: 1px solid #d8ccb8;
+  border-radius: 6px;
+  background: rgba(250, 246, 235, 0.92);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+
+.world-legend summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.world-legend-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.world-legend-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.world-legend-swatch {
+  flex: none;
+  overflow: visible;
+}
+
+.world-legend-note {
+  margin: 2px 0 0;
+  color: var(--color-text-muted);
+  font-size: 10px;
 }
 
 .canvas-toast {

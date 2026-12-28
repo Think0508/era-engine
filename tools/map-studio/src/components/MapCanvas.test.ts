@@ -2,9 +2,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, reactive } from 'vue'
 import MapCanvas, {
+  borderAnchor,
   clientDeltaToNormalized,
   clientToViewBoxPoint,
   computeContentFitViewport,
+  worldTagCategory,
 } from './MapCanvas.vue'
 import type {
   CompiledEdgeDto,
@@ -13,7 +15,7 @@ import type {
 } from '../../shared/contracts'
 import type { Selection } from '../types'
 import { buildGraphView } from '../utils/graph-view'
-import type { GraphView, RouteHighlight } from '../utils/graph-view'
+import type { GraphEdgeView, GraphNodeView, GraphView, RouteHighlight } from '../utils/graph-view'
 import { computeDeterministicLayout } from '../utils/graph-layout'
 
 function makeWorkspace(): ModWorkspaceDto {
@@ -82,6 +84,292 @@ function makeWorkspace(): ModWorkspaceDto {
   }
 }
 
+function makeNode(
+  overrides: Partial<GraphNodeView> & Pick<GraphNodeView, 'id' | 'name' | 'kind'>,
+): GraphNodeView {
+  return {
+    type: null,
+    parent: null,
+    tags: [],
+    isExternal: false,
+    isEntry: false,
+    isLocked: false,
+    isAggregate: false,
+    ...overrides,
+    layoutPlaceId: overrides.layoutPlaceId ?? overrides.id,
+  }
+}
+
+function makeEdge(
+  overrides: Partial<GraphEdgeView> & Pick<GraphEdgeView, 'id' | 'from' | 'to'>,
+): GraphEdgeView {
+  const id = overrides.id
+  return {
+    id,
+    baseId: overrides.baseId ?? id.split(':')[0]!,
+    from: overrides.from,
+    to: overrides.to,
+    timeCost: 15,
+    condition: null,
+    blockedMessage: null,
+    kind: overrides.kind ?? 'real',
+    aggregateCount: 1,
+    editable: true,
+    edgeGroup: 'edge',
+    ...overrides,
+  }
+}
+
+function withLayoutPlaceIds(view: GraphView): GraphView {
+  return {
+    ...view,
+    nodes: view.nodes.map((node) => ({ ...node, layoutPlaceId: node.id })),
+  }
+}
+
+function makeWorldFixture() {
+  const compiledNodes: CompiledNodeDto[] = [
+    { kind: 'region', id: 'r', name: '古墓派', type: 'district', tags: [], parent: null, defaultEntry: 'b' },
+    { kind: 'place', id: 'b', name: '古墓地宫', type: 'cave', tags: [], parent: 'r' },
+    { kind: 'place', id: 'luoyang', name: '洛阳', type: 'city', tags: [], parent: null },
+    { kind: 'place', id: 'huashan', name: '华山派', type: 'sect', tags: [], parent: null },
+    {
+      kind: 'place',
+      id: 'zhuxia',
+      name: '朱武连环庄',
+      type: 'estate',
+      tags: [],
+      parent: null,
+      accessCondition: 'traveler.items.token >= 1',
+    },
+    { kind: 'place', id: 'tianshan', name: '天山缥缈峰', type: 'mountain', tags: [], parent: null },
+    { kind: 'place', id: 'lake', name: '太湖', type: 'lake', tags: [], parent: null },
+    { kind: 'place', id: 'road', name: '蜀道', type: 'road', tags: [], parent: null },
+  ]
+  const edgeSource = 'mods/demo/maps/edges/world.toml'
+  const compiledEdges: CompiledEdgeDto[] = [
+    {
+      id: 'edge_lh:forward',
+      from: 'luoyang',
+      to: 'huashan',
+      timeCost: 30,
+      condition: 'traveler.talents.key >= 1',
+      sourceFile: edgeSource,
+      declarationId: 'edge_lh',
+      direction: 'forward',
+    },
+    {
+      id: 'edge_lh:reverse',
+      from: 'huashan',
+      to: 'luoyang',
+      timeCost: 30,
+      condition: 'traveler.talents.key >= 1',
+      sourceFile: edgeSource,
+      declarationId: 'edge_lh',
+      direction: 'reverse',
+    },
+    {
+      id: 'edge_lz:forward',
+      from: 'luoyang',
+      to: 'zhuxia',
+      timeCost: 120,
+      sourceFile: edgeSource,
+      declarationId: 'edge_lz',
+      direction: 'forward',
+    },
+    {
+      id: 'edge_rz:forward',
+      from: 'b',
+      to: 'zhuxia',
+      timeCost: 45,
+      sourceFile: edgeSource,
+      declarationId: 'edge_rz',
+      direction: 'forward',
+    },
+    {
+      id: 'sc1:forward',
+      from: 'luoyang',
+      to: 'tianshan',
+      timeCost: 15,
+      sourceFile: edgeSource,
+      declarationId: 'sc1',
+      direction: 'forward',
+    },
+    {
+      id: 'sc2:forward',
+      from: 'luoyang',
+      to: 'lake',
+      timeCost: 10,
+      sourceFile: edgeSource,
+      declarationId: 'sc2',
+      direction: 'forward',
+    },
+    {
+      id: 'sc2:reverse',
+      from: 'lake',
+      to: 'luoyang',
+      timeCost: 10,
+      sourceFile: edgeSource,
+      declarationId: 'sc2',
+      direction: 'reverse',
+    },
+    {
+      id: 'sc3:forward',
+      from: 'lake',
+      to: 'luoyang',
+      timeCost: 12,
+      sourceFile: edgeSource,
+      declarationId: 'sc3',
+      direction: 'forward',
+    },
+  ]
+  const workspace: ModWorkspaceDto = {
+    modName: 'demo',
+    displayLabel: '示例模组',
+    metaId: 'demo',
+    metaIdValid: true,
+    startingLocation: null,
+    version: 'v1',
+    loadedAt: 1,
+    mapFiles: [],
+    places: [],
+    regions: [],
+    edgeDeclarations: [],
+    layouts: [],
+    compiled: { nodes: compiledNodes, edges: compiledEdges, layouts: [] },
+    diagnostics: [],
+    manifest: { files: [], directories: [] },
+  }
+  const nodes: GraphNodeView[] = [
+    makeNode({ id: 'luoyang', kind: 'place', name: '洛阳', type: 'city' }),
+    makeNode({
+      id: 'r',
+      kind: 'region',
+      name: '古墓派',
+      type: 'district',
+      isAggregate: true,
+      internalPlaceCount: 2,
+      layoutPlaceId: 'b',
+    }),
+    makeNode({ id: 'huashan', kind: 'place', name: '华山派', type: 'sect' }),
+    makeNode({
+      id: 'zhuxia',
+      kind: 'place',
+      name: '朱武连环庄',
+      type: 'estate',
+      isEntry: true,
+      isExternal: true,
+      isLocked: true,
+    }),
+    makeNode({ id: 'tianshan', kind: 'place', name: '天山缥缈峰', type: 'mountain' }),
+    makeNode({ id: 'lake', kind: 'place', name: '太湖', type: 'lake' }),
+    makeNode({ id: 'road', kind: 'place', name: '蜀道', type: 'road' }),
+  ]
+  const edges: GraphEdgeView[] = [
+    makeEdge({
+      id: 'edge_lh:forward',
+      baseId: 'edge_lh',
+      from: 'luoyang',
+      to: 'huashan',
+      timeCost: 30,
+      condition: 'traveler.talents.key >= 1',
+      kind: 'real',
+    }),
+    makeEdge({
+      id: 'edge_lz:forward',
+      baseId: 'edge_lz',
+      from: 'luoyang',
+      to: 'zhuxia',
+      timeCost: 120,
+      kind: 'real',
+    }),
+    makeEdge({
+      id: 'edge_rz:forward',
+      baseId: 'edge_rz',
+      from: 'r',
+      to: 'zhuxia',
+      timeCost: 45,
+      kind: 'real',
+    }),
+    makeEdge({
+      id: 'sc1:forward',
+      baseId: 'sc1',
+      from: 'luoyang',
+      to: 'tianshan',
+      timeCost: 15,
+      kind: 'shortcut',
+      edgeGroup: 'other',
+    }),
+    makeEdge({
+      id: 'sc2:forward',
+      baseId: 'sc2',
+      from: 'luoyang',
+      to: 'lake',
+      timeCost: 10,
+      kind: 'shortcut',
+      edgeGroup: 'other',
+    }),
+    makeEdge({
+      id: 'sc3:forward',
+      baseId: 'sc3',
+      from: 'lake',
+      to: 'luoyang',
+      timeCost: 12,
+      kind: 'shortcut',
+      edgeGroup: 'other',
+    }),
+  ]
+  const view: GraphView = {
+    scope: { kind: 'world' },
+    breadcrumb: [],
+    nodes,
+    edges,
+    scopeAnchorId: null,
+  }
+  const positions = {
+    luoyang: { x: 0.1, y: 0.2, w: 0.098, h: 0.05 },
+    huashan: { x: 0.4, y: 0.2, w: 0.098, h: 0.05 },
+    r: { x: 0.7, y: 0.2, w: 0.098, h: 0.05 },
+    zhuxia: { x: 0.1, y: 0.5, w: 0.098, h: 0.05 },
+    tianshan: { x: 0.4, y: 0.5, w: 0.098, h: 0.05 },
+    lake: { x: 0.7, y: 0.5, w: 0.098, h: 0.05 },
+    road: { x: 0.4, y: 0.8, w: 0.098, h: 0.05 },
+  }
+  return { workspace, view, positions }
+}
+
+function makeCardScopeFixture() {
+  const workspace = makeWorkspace()
+  const nodes: GraphNodeView[] = [
+    makeNode({
+      id: 'r1',
+      kind: 'region',
+      name: '城内',
+      type: 'district',
+      isAggregate: true,
+      internalPlaceCount: 2,
+      layoutPlaceId: 'p1',
+    }),
+    makeNode({
+      id: 'r2',
+      kind: 'region',
+      name: '江南',
+      type: 'district',
+      isAggregate: true,
+      internalPlaceCount: 1,
+      layoutPlaceId: 'p3',
+    }),
+  ]
+  const view: GraphView = {
+    scope: { kind: 'node', id: 'root' },
+    breadcrumb: [],
+    nodes,
+    edges: [],
+    scopeAnchorId: null,
+  }
+  return { workspace, view }
+}
+
 function positionsFor(workspace: ModWorkspaceDto, view: GraphView) {
   return computeDeterministicLayout({
     nodes: view.nodes.map((node) => ({ id: node.id, kind: node.kind, parent: node.parent })),
@@ -97,6 +385,7 @@ interface CanvasProps {
   selection: Selection | null
   highlight: RouteHighlight | null
   canDrag: boolean
+  backgroundUrl: string | null
 }
 
 let mountedApp: ReturnType<typeof createApp> | null = null
@@ -104,16 +393,20 @@ let host: HTMLDivElement | null = null
 
 function mountCanvas(
   options: {
+    workspace?: ModWorkspaceDto
     scope?: string | null
     positions?: CanvasProps['positions']
     canDrag?: boolean
     view?: GraphView
+    backgroundUrl?: string | null
   } = {},
 ) {
   host = document.createElement('div')
   document.body.appendChild(host)
-  const workspace = makeWorkspace()
-  const view = options.view ?? buildGraphView(workspace, options.scope ?? null)
+  const workspace = options.workspace ?? makeWorkspace()
+  const view =
+    options.view ??
+    withLayoutPlaceIds(buildGraphView(workspace, options.scope ?? null))
   const props = reactive<CanvasProps>({
     workspace,
     view,
@@ -121,6 +414,7 @@ function mountCanvas(
     selection: null,
     highlight: null,
     canDrag: options.canDrag ?? false,
+    backgroundUrl: options.backgroundUrl ?? null,
   })
   const select = vi.fn()
   const enterScope = vi.fn()
@@ -134,6 +428,7 @@ function mountCanvas(
         selection: props.selection,
         highlight: props.highlight,
         canDrag: props.canDrag,
+        backgroundUrl: props.backgroundUrl,
         onSelect: select,
         onEnterScope: enterScope,
         onMoveNode: moveNode,
@@ -145,7 +440,7 @@ function mountCanvas(
 }
 
 function setScope(props: CanvasProps, workspace: ModWorkspaceDto, scope: string | null) {
-  const view = buildGraphView(workspace, scope)
+  const view = withLayoutPlaceIds(buildGraphView(workspace, scope))
   props.view = view
   props.positions = positionsFor(workspace, view)
 }
@@ -164,6 +459,56 @@ function firePointer(el: Element, type: string, clientX: number, clientY: number
   el.dispatchEvent(event)
 }
 
+function parseEdgePath(d: string): {
+  p1: { x: number; y: number }
+  p2: { x: number; y: number }
+  control?: { x: number; y: number }
+} {
+  const nums = (d.match(/-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/gi) ?? []).map(Number)
+  if (d.includes('Q')) {
+    expect(nums).toHaveLength(6)
+    return {
+      p1: { x: nums[0]!, y: nums[1]! },
+      control: { x: nums[2]!, y: nums[3]! },
+      p2: { x: nums[4]!, y: nums[5]! },
+    }
+  }
+  expect(d).toContain('L')
+  expect(nums).toHaveLength(4)
+  return {
+    p1: { x: nums[0]!, y: nums[1]! },
+    p2: { x: nums[2]!, y: nums[3]! },
+  }
+}
+
+function expectOnBorder(
+  point: { x: number; y: number },
+  rect: { x: number; y: number; w: number; h: number },
+) {
+  const tol = 0.02
+  const onVertical =
+    (Math.abs(point.x - rect.x) <= tol || Math.abs(point.x - (rect.x + rect.w)) <= tol) &&
+    point.y >= rect.y - tol &&
+    point.y <= rect.y + rect.h + tol
+  const onHorizontal =
+    (Math.abs(point.y - rect.y) <= tol || Math.abs(point.y - (rect.y + rect.h)) <= tol) &&
+    point.x >= rect.x - tol &&
+    point.x <= rect.x + rect.w + tol
+  expect(onVertical || onHorizontal).toBe(true)
+  const strictlyInside =
+    point.x > rect.x + tol &&
+    point.x < rect.x + rect.w - tol &&
+    point.y > rect.y + tol &&
+    point.y < rect.y + rect.h - tol
+  expect(strictlyInside).toBe(false)
+}
+
+const LUOYANG_RECT = { x: 100, y: 124, w: 98, h: 31 }
+const HUASHAN_RECT = { x: 400, y: 124, w: 98, h: 31 }
+const ZHU_RECT = { x: 100, y: 310, w: 98, h: 31 }
+const TIANSHAN_RECT = { x: 400, y: 310, w: 98, h: 31 }
+const LAKE_RECT = { x: 700, y: 310, w: 98, h: 31 }
+
 afterEach(() => {
   mountedApp?.unmount()
   mountedApp = null
@@ -172,13 +517,75 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
+describe('borderAnchor and worldTagCategory', () => {
+  it('intersects horizontal, vertical and diagonal rays with the rect border', () => {
+    const rect = { x: 100, y: 200, w: 100, h: 60 }
+    const cx = 150
+    const cy = 230
+
+    expect(borderAnchor(rect, cx, cy)).toEqual({ x: cx, y: rect.y })
+
+    const right = borderAnchor(rect, 500, cy)
+    expect(right.x).toBeCloseTo(200)
+    expect(right.y).toBeCloseTo(cy)
+    const left = borderAnchor(rect, -500, cy)
+    expect(left.x).toBeCloseTo(100)
+    expect(left.y).toBeCloseTo(cy)
+
+    const down = borderAnchor(rect, cx, 500)
+    expect(down.x).toBeCloseTo(cx)
+    expect(down.y).toBeCloseTo(260)
+    const up = borderAnchor(rect, cx, -500)
+    expect(up.x).toBeCloseTo(cx)
+    expect(up.y).toBeCloseTo(200)
+
+    const corner = borderAnchor(rect, 200, 260)
+    expect(corner.x).toBeCloseTo(200)
+    expect(corner.y).toBeCloseTo(260)
+
+    const diagonal = borderAnchor(rect, 300, 240)
+    expect(diagonal.x).toBeCloseTo(200)
+    expect(diagonal.y).toBeCloseTo(233.3333, 3)
+    expectOnBorder(diagonal, rect)
+  })
+
+  it('maps node types and region kind to five visual categories', () => {
+    const classify = (overrides: Partial<GraphNodeView>) =>
+      worldTagCategory(makeNode({ id: 'n', name: 'n', kind: 'place', ...overrides }))
+
+    expect(classify({ type: 'city' })).toBe('city')
+    expect(classify({ type: 'capital' })).toBe('city')
+    expect(classify({ type: 'town' })).toBe('city')
+
+    expect(classify({ type: 'mountain' })).toBe('mountain')
+    expect(classify({ type: 'peak' })).toBe('mountain')
+
+    expect(classify({ type: 'lake' })).toBe('water-road')
+    expect(classify({ type: 'road' })).toBe('water-road')
+    expect(classify({ type: 'pass' })).toBe('water-road')
+
+    expect(classify({ kind: 'region', type: 'district' })).toBe('sect')
+    expect(classify({ type: 'sect' })).toBe('sect')
+    expect(classify({ type: 'faction' })).toBe('sect')
+    expect(classify({ type: 'temple' })).toBe('sect')
+
+    expect(classify({ type: 'estate' })).toBe('estate')
+    expect(classify({ type: null })).toBe('estate')
+  })
+})
+
 describe('MapCanvas', () => {
-  it('renders the normalized SVG with aggregate region cards and aggregate edge note', () => {
-    const { host: container } = mountCanvas()
+  it('renders world trunk nodes and edges without aggregate notes', () => {
+    const world = makeWorldFixture()
+    const { host: container } = mountCanvas({
+      workspace: world.workspace,
+      view: world.view,
+      positions: world.positions,
+    })
     const svg = container.querySelector<SVGSVGElement>('.map-canvas')
     expect(svg).not.toBeNull()
     const initialViewBox = svg!.getAttribute('viewBox')!.split(' ').map(Number)
-    for (const box of container.querySelectorAll('.node-box')) {
+    for (const box of Array.from(container.querySelectorAll('.node-box'))) {
       const bx = Number(box.getAttribute('x'))
       const by = Number(box.getAttribute('y'))
       const bw = Number(box.getAttribute('width'))
@@ -189,25 +596,158 @@ describe('MapCanvas', () => {
       expect(by + bh).toBeLessThanOrEqual(initialViewBox[1]! + initialViewBox[3]!)
     }
     const text = svg!.textContent ?? ''
-    expect(text).toContain('城内')
-    expect(text).toContain('江南')
-    expect(text).toContain('默认入口：客栈')
-    expect(text).toContain('默认入口：渡口')
+    expect(text).toContain('洛阳')
+    expect(text).toContain('古墓派')
+    expect(text).toContain('默认入口：古墓地宫')
     expect(text).toContain('共 2 个地点（含下级）')
-    expect(text).toContain('共 1 个地点（含下级）')
-    expect(text).toContain('聚合视图，非可直接编辑的边')
-    expect(text).toContain('1 条连接')
-    const aggregateNode = container.querySelector('[data-node-id="r1"]')
-    expect(aggregateNode?.classList.contains('node-aggregate')).toBe(true)
-    expect(aggregateNode?.querySelector('rect')?.getAttribute('stroke-dasharray')).toBeTruthy()
-    const aggregateEdge = container.querySelector('[data-edge-id="aggregate:r1->r2"]')
-    expect(aggregateEdge?.classList.contains('aggregate-edge')).toBe(true)
-    expect(aggregateEdge?.querySelector('line')?.getAttribute('stroke-dasharray')).toBeTruthy()
-    expect(aggregateEdge?.getAttribute('data-editable')).toBe('false')
+    expect(text).not.toContain('聚合视图')
+    expect(container.querySelector('.aggregate-note')).toBeNull()
+    expect(container.querySelector('.aggregate-edge')).toBeNull()
+    const region = container.querySelector('[data-node-id="r"]')!
+    expect(region.classList.contains('node-aggregate')).toBe(true)
+    expect(region.querySelector('.world-tag-box')?.getAttribute('stroke-dasharray')).toBe('4 2')
   })
 
-  it('renders real edges with time and condition labels, external nodes, and emits selection/navigation events', () => {
-    const { host: container, props, workspace, select, enterScope } = mountCanvas({ scope: 'r1' })
+  it('renders world trunk edges as border-anchored paths and emits selection', () => {
+    const world = makeWorldFixture()
+    const { host: container, select } = mountCanvas({
+      workspace: world.workspace,
+      view: world.view,
+      positions: world.positions,
+    })
+    const lz = container.querySelector('[data-edge-id="edge_lz:forward"]')!
+    expect(lz.classList.contains('edge-real')).toBe(true)
+    expect(lz.classList.contains('aggregate-edge')).toBe(false)
+    expect(lz.classList.contains('shortcut-edge')).toBe(false)
+    expect(lz.getAttribute('data-edge-kind')).toBe('real')
+    expect(lz.getAttribute('data-editable')).toBe('true')
+    const lzLine = lz.querySelector('path.edge-line')!
+    expect(lzLine).not.toBeNull()
+    expect(lzLine.tagName.toLowerCase()).toBe('path')
+    expect(lz.querySelector('path.edge-hit')?.getAttribute('d')).toBe(lzLine.getAttribute('d'))
+    const lzPath = parseEdgePath(lzLine.getAttribute('d')!)
+    expectOnBorder(lzPath.p1, LUOYANG_RECT)
+    expectOnBorder(lzPath.p2, ZHU_RECT)
+    expect(lzPath.p1.x).toBeCloseTo(149, 1)
+    expect(lzPath.p1.y).toBeCloseTo(155, 1)
+    expect(lzPath.p2.x).toBeCloseTo(149, 1)
+    expect(lzPath.p2.y).toBeCloseTo(310, 1)
+
+    const lh = container.querySelector('[data-edge-id="edge_lh:forward"]')!
+    const lhPath = parseEdgePath(lh.querySelector('path.edge-line')!.getAttribute('d')!)
+    expectOnBorder(lhPath.p1, LUOYANG_RECT)
+    expectOnBorder(lhPath.p2, HUASHAN_RECT)
+    expect(lhPath.p1.x).toBeCloseTo(198, 1)
+    expect(lhPath.p1.y).toBeCloseTo(139.5, 1)
+    expect(lhPath.p2.x).toBeCloseTo(400, 1)
+    expect(lhPath.p2.y).toBeCloseTo(139.5, 1)
+
+    click(lh)
+    expect(select).toHaveBeenCalledWith({ kind: 'edge', id: 'edge_lh:forward' })
+  })
+
+  it('hides shortcuts by default and reveals curved parallel shortcuts via 密道捷径', async () => {
+    const world = makeWorldFixture()
+    const { host: container, props } = mountCanvas({
+      workspace: world.workspace,
+      view: world.view,
+      positions: world.positions,
+    })
+    expect(container.querySelectorAll('[data-edge-kind="shortcut"]')).toHaveLength(0)
+    expect(container.querySelectorAll('.shortcut-edge')).toHaveLength(0)
+
+    const toggle = container.querySelector<HTMLButtonElement>('button[aria-label="密道捷径"]')!
+    expect(toggle).not.toBeNull()
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    click(toggle)
+    await nextTick()
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+
+    const shortcuts = container.querySelectorAll('[data-edge-kind="shortcut"]')
+    expect(shortcuts).toHaveLength(3)
+    for (const edge of Array.from(shortcuts)) {
+      expect(edge.classList.contains('shortcut-edge')).toBe(true)
+    }
+
+    const sc2D = container.querySelector('[data-edge-id="sc2:forward"] path.edge-line')!.getAttribute('d')!
+    const sc3D = container.querySelector('[data-edge-id="sc3:forward"] path.edge-line')!.getAttribute('d')!
+    expect(sc2D).toContain('Q')
+    expect(sc3D).toContain('Q')
+    expect(sc2D).not.toBe(sc3D)
+    const sc2Path = parseEdgePath(sc2D)
+    const sc3Path = parseEdgePath(sc3D)
+    expectOnBorder(sc2Path.p1, LUOYANG_RECT)
+    expectOnBorder(sc2Path.p2, LAKE_RECT)
+    expectOnBorder(sc3Path.p1, LAKE_RECT)
+    expectOnBorder(sc3Path.p2, LUOYANG_RECT)
+    expect(sc2Path.control!.y).not.toBeCloseTo(sc3Path.control!.y)
+
+    const sc1D = container.querySelector('[data-edge-id="sc1:forward"] path.edge-line')!.getAttribute('d')!
+    expect(sc1D).not.toContain('Q')
+    const sc1Path = parseEdgePath(sc1D)
+    expectOnBorder(sc1Path.p1, LUOYANG_RECT)
+    expectOnBorder(sc1Path.p2, TIANSHAN_RECT)
+
+    click(toggle)
+    await nextTick()
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    expect(container.querySelectorAll('[data-edge-kind="shortcut"]')).toHaveLength(0)
+
+    props.selection = { kind: 'edge', id: 'sc1:forward' }
+    await nextTick()
+    const selected = container.querySelector('[data-edge-id="sc1:forward"]')!
+    expect(selected.classList.contains('is-selected')).toBe(true)
+    expect(selected.querySelector('.edge-label')?.textContent).toContain('15 分·密道')
+    expect(selected.querySelector('title')?.textContent).toContain('秘密捷径')
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+
+    props.selection = null
+    props.highlight = {
+      highlightedNodeIds: [],
+      highlightedEdgeIds: ['sc2:reverse'],
+      obstacleEdgeIds: ['sc3:forward'],
+      activeLegEdgeId: null,
+    }
+    await nextTick()
+    expect(container.querySelector('[data-edge-id="sc2:forward"]')?.classList.contains('route-edge')).toBe(true)
+    expect(container.querySelector('[data-edge-id="sc3:forward"]')?.classList.contains('route-obstacle')).toBe(true)
+    expect(container.querySelectorAll('[data-edge-kind="shortcut"]')).toHaveLength(2)
+  })
+
+  it('resets the shortcut toggle when the scope changes', async () => {
+    const world = makeWorldFixture()
+    const card = makeCardScopeFixture()
+    const { host: container, props } = mountCanvas({
+      workspace: world.workspace,
+      view: world.view,
+      positions: world.positions,
+    })
+    const toggle = container.querySelector<HTMLButtonElement>('button[aria-label="密道捷径"]')!
+    click(toggle)
+    await nextTick()
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    expect(container.querySelectorAll('[data-edge-kind="shortcut"]')).toHaveLength(3)
+
+    props.workspace = card.workspace
+    props.view = card.view
+    props.positions = {
+      r1: { x: 0.1, y: 0.1, w: 0.1, h: 0.05 },
+      r2: { x: 0.4, y: 0.1, w: 0.1, h: 0.05 },
+    }
+    await nextTick()
+    expect(container.querySelector('button[aria-label="密道捷径"]')).toBeNull()
+
+    props.workspace = world.workspace
+    props.view = world.view
+    props.positions = world.positions
+    await nextTick()
+    const resetToggle = container.querySelector<HTMLButtonElement>('button[aria-label="密道捷径"]')!
+    expect(resetToggle.getAttribute('aria-pressed')).toBe('false')
+    expect(container.querySelectorAll('[data-edge-kind="shortcut"]')).toHaveLength(0)
+  })
+
+  it('renders real edges with time and condition labels, external nodes, and emits selection/navigation events', async () => {
+    const { host: container, props, select, enterScope } = mountCanvas({ scope: 'r1' })
     const svg = container.querySelector<SVGSVGElement>('.map-canvas')!
     const text = svg.textContent ?? ''
     expect(text).toContain('客栈')
@@ -237,32 +777,39 @@ describe('MapCanvas', () => {
     expect(select).toHaveBeenCalledWith({ kind: 'edge', id: 'e1:forward' })
 
     select.mockClear()
-    setScope(props, workspace, null)
-    return nextTick().then(() => {
-      click(container.querySelector('[data-node-id="r1"] rect')!)
-      expect(select).toHaveBeenCalledWith({ kind: 'region', id: 'r1' })
-      select.mockClear()
-      click(container.querySelector('[data-edge-id="aggregate:r1->r2"]')!)
-      expect(select).not.toHaveBeenCalled()
-    })
+    const world = makeWorldFixture()
+    props.workspace = world.workspace
+    props.view = world.view
+    props.positions = world.positions
+    await nextTick()
+    click(container.querySelector('[data-node-id="r"] .world-tag-box')!)
+    expect(select).toHaveBeenCalledWith({ kind: 'region', id: 'r' })
+    select.mockClear()
+    click(container.querySelector('[data-edge-id="edge_lh:forward"]')!)
+    expect(select).toHaveBeenCalledWith({ kind: 'edge', id: 'edge_lh:forward' })
   })
 
-  it('hides aggregate edge labels by default and reveals them with the edge label toggle', async () => {
-    const { host: container } = mountCanvas()
-    const aggregate = container.querySelector('[data-edge-id="aggregate:r1->r2"]')!
-    expect(aggregate.querySelector('.edge-label')).toBeNull()
-    expect(aggregate.querySelector('title')?.textContent).toContain('1 条连接')
+  it('hides edge labels by default and reveals them with the edge label toggle', async () => {
+    const world = makeWorldFixture()
+    const { host: container } = mountCanvas({
+      workspace: world.workspace,
+      view: world.view,
+      positions: world.positions,
+    })
+    const edge = container.querySelector('[data-edge-id="edge_lh:forward"]')!
+    expect(edge.querySelector('.edge-label')).toBeNull()
+    expect(edge.querySelector('title')?.textContent).toContain('30 分')
     const toggle = container.querySelector<HTMLButtonElement>('button[aria-label="连线标签"]')!
     expect(toggle).not.toBeNull()
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
     click(toggle)
     await nextTick()
     expect(toggle.getAttribute('aria-pressed')).toBe('true')
-    expect(aggregate.querySelector('.edge-label')?.textContent).toContain('1 条连接')
+    expect(edge.querySelector('.edge-label')?.textContent).toContain('30 分')
     click(toggle)
     await nextTick()
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
-    expect(aggregate.querySelector('.edge-label')).toBeNull()
+    expect(edge.querySelector('.edge-label')).toBeNull()
   })
 
   it('keeps labels visible for selected, route and obstacle edges while labels are off', async () => {
@@ -292,17 +839,19 @@ describe('MapCanvas', () => {
     expect(container.querySelector('[data-edge-id="e1:forward"] .edge-label')).toBeNull()
   })
 
-  it('renders compact cards with truncated title, one short meta line and full tooltip', async () => {
-    const workspace = makeWorkspace()
-    const world = buildGraphView(workspace, null)
-    world.nodes = world.nodes.map((node) =>
-      node.id === 'r1' ? { ...node, name: '非常非常非常长的区域名称' } : node,
-    )
+  it('renders compact cards with truncated title, one short meta line and full tooltip', () => {
+    const { view } = makeCardScopeFixture()
+    const cardView: GraphView = {
+      ...view,
+      nodes: view.nodes.map((node) =>
+        node.id === 'r1' ? { ...node, name: '非常非常非常长的区域名称' } : node,
+      ),
+    }
     const positions = {
       r1: { x: 0.1, y: 0.1, w: 0.1, h: 0.05 },
       r2: { x: 0.4, y: 0.1, w: 0.1, h: 0.05 },
     }
-    const { host: container } = mountCanvas({ view: world, positions })
+    const { host: container } = mountCanvas({ view: cardView, positions })
     const card = container.querySelector('[data-node-id="r1"]')!
     const title = card.querySelector('title')?.textContent ?? ''
     expect(title).toContain('非常非常非常长的区域名称')
@@ -329,11 +878,10 @@ describe('MapCanvas', () => {
   })
 
   it('keeps tiny card titles and font sizes inside the card bounds', () => {
-    const workspace = makeWorkspace()
-    const world = buildGraphView(workspace, null)
+    const { view } = makeCardScopeFixture()
     const tinyHeights = [4, 6, 9, 12, 15]
     const positions = Object.fromEntries(
-      world.nodes.map((node, index) => [
+      view.nodes.map((node, index) => [
         node.id,
         {
           x: 0.05 + index * 0.18,
@@ -343,9 +891,9 @@ describe('MapCanvas', () => {
         },
       ]),
     )
-    const { host: container } = mountCanvas({ view: world, positions })
+    const { host: container } = mountCanvas({ view, positions })
     const cards = Array.from(container.querySelectorAll<SVGGElement>('.node-group'))
-    expect(cards).toHaveLength(world.nodes.length)
+    expect(cards).toHaveLength(view.nodes.length)
     for (const card of cards) {
       const box = card.querySelector('.node-box')!
       const boxY = Number(box.getAttribute('y'))
@@ -372,11 +920,10 @@ describe('MapCanvas', () => {
   })
 
   it('omits text labels on sub-pixel-height cards while keeping tooltips', () => {
-    const workspace = makeWorkspace()
-    const world = buildGraphView(workspace, null)
+    const { view } = makeCardScopeFixture()
     const subHeights = [0.5, 1, 2, 3.5]
     const positions = Object.fromEntries(
-      world.nodes.map((node, index) => [
+      view.nodes.map((node, index) => [
         node.id,
         {
           x: 0.05 + index * 0.2,
@@ -386,7 +933,7 @@ describe('MapCanvas', () => {
         },
       ]),
     )
-    const { host: container } = mountCanvas({ view: world, positions })
+    const { host: container } = mountCanvas({ view, positions })
     const cards = Array.from(container.querySelectorAll<SVGGElement>('.node-group'))
     expect(cards.length).toBeGreaterThan(0)
     for (const card of cards) {
@@ -397,11 +944,10 @@ describe('MapCanvas', () => {
   })
 
   it('only renders compact meta lines when the card has vertical room and keeps labels inside', () => {
-    const workspace = makeWorkspace()
-    const world = buildGraphView(workspace, null)
+    const { view } = makeCardScopeFixture()
     const compactHeights = [20, 28, 31, 44]
     const positions = Object.fromEntries(
-      world.nodes.map((node, index) => [
+      view.nodes.map((node, index) => [
         node.id,
         {
           x: 0.04 + index * 0.19,
@@ -411,9 +957,9 @@ describe('MapCanvas', () => {
         },
       ]),
     )
-    const { host: container } = mountCanvas({ view: world, positions })
+    const { host: container } = mountCanvas({ view, positions })
     const cards = Array.from(container.querySelectorAll<SVGGElement>('.node-group'))
-    expect(cards).toHaveLength(world.nodes.length)
+    expect(cards).toHaveLength(view.nodes.length)
     for (const card of cards) {
       const box = card.querySelector('.node-box')!
       const boxY = Number(box.getAttribute('y'))
@@ -459,6 +1005,30 @@ describe('MapCanvas', () => {
     expect(container.querySelector('[data-edge-id="obstacle:forward"]')?.classList.contains('route-obstacle')).toBe(true)
   })
 
+  it('highlights world route nodes via layoutPlaceId and edges via shared declaration id', async () => {
+    const world = makeWorldFixture()
+    const { host: container, props } = mountCanvas({
+      workspace: world.workspace,
+      view: world.view,
+      positions: world.positions,
+    })
+    props.highlight = {
+      highlightedNodeIds: ['b', 'luoyang'],
+      highlightedEdgeIds: ['edge_lh:reverse'],
+      obstacleEdgeIds: [],
+      activeLegEdgeId: null,
+    }
+    await nextTick()
+    const regionNode = container.querySelector('[data-node-id="r"]')!
+    expect(regionNode.classList.contains('route-node')).toBe(true)
+    expect(regionNode.getAttribute('data-route-node')).toBe('true')
+    expect(container.querySelector('[data-node-id="luoyang"]')?.classList.contains('route-node')).toBe(true)
+    const edge = container.querySelector('[data-edge-id="edge_lh:forward"]')!
+    expect(edge.classList.contains('route-edge')).toBe(true)
+    expect(edge.getAttribute('data-route-edge')).toBe('true')
+    expect(container.querySelector('[data-edge-id="edge_lz:forward"]')?.classList.contains('route-edge')).toBe(false)
+  })
+
   it('supports accessible zoom buttons and resets the viewport when the scope changes', async () => {
     const { host: container, props, workspace } = mountCanvas({ scope: 'r1' })
     const svg = container.querySelector<SVGSVGElement>('.map-canvas')!
@@ -491,7 +1061,10 @@ describe('MapCanvas', () => {
   })
 
   it('fits the viewport to node bounds and real container aspect without letterboxing', async () => {
+    const { view, workspace } = makeCardScopeFixture()
     const { host: container } = mountCanvas({
+      workspace,
+      view,
       positions: {
         r1: { x: 0.1, y: 0.4, w: 0.15, h: 0.1 },
         r2: { x: 0.7, y: 0.45, w: 0.15, h: 0.1 },
@@ -521,10 +1094,235 @@ describe('MapCanvas', () => {
     expect(vx! + vw!).toBeGreaterThan(850)
     expect(vy!).toBeLessThan(0.4 * 620)
     expect(vy! + vh!).toBeGreaterThan(0.55 * 620)
+    expect(container.querySelector('.aggregate-note')).toBeNull()
+  })
 
-    const note = container.querySelector<SVGGElement>('.aggregate-note')
-    expect(note).not.toBeNull()
-    expect(note!.getAttribute('transform')).toBe(`translate(${vx! + 14} ${vy! + 82})`)
+  it('renders the ancient map background, toggles it without moving tags, and fits the full map', async () => {
+    const world = makeWorldFixture()
+    const { host: container } = mountCanvas({
+      workspace: world.workspace,
+      view: world.view,
+      positions: world.positions,
+      backgroundUrl: 'blob:world-bg',
+    })
+    const svg = container.querySelector<SVGSVGElement>('.map-canvas')!
+    const shell = container.querySelector('.map-canvas-shell')!
+    const image = container.querySelector<SVGImageElement>('image.world-map-bg')!
+    expect(image).not.toBeNull()
+    expect(svg.firstElementChild).toBe(image)
+    expect(image.getAttribute('href')).toBe('blob:world-bg')
+    expect(image.getAttribute('x')).toBe('0')
+    expect(image.getAttribute('y')).toBe('0')
+    expect(image.getAttribute('width')).toBe('1000')
+    expect(image.getAttribute('height')).toBe('620')
+    expect(image.getAttribute('preserveAspectRatio')).toBe('none')
+    expect(image.getAttribute('aria-hidden')).toBe('true')
+    expect(shell.classList.contains('has-world-bg')).toBe(true)
+
+    const bgButton = container.querySelector<HTMLButtonElement>('button[aria-label="古风底图"]')!
+    expect(bgButton).not.toBeNull()
+    expect(bgButton.getAttribute('aria-pressed')).toBe('true')
+    expect(bgButton.disabled).toBe(false)
+
+    const luoyangBox = container.querySelector('[data-node-id="luoyang"] .world-tag-box')!
+    const before = {
+      x: luoyangBox.getAttribute('x'),
+      y: luoyangBox.getAttribute('y'),
+      width: luoyangBox.getAttribute('width'),
+      height: luoyangBox.getAttribute('height'),
+    }
+    const viewBoxBefore = svg.getAttribute('viewBox')
+    click(bgButton)
+    await nextTick()
+    expect(bgButton.getAttribute('aria-pressed')).toBe('false')
+    expect(container.querySelector('image.world-map-bg')).toBeNull()
+    expect(shell.classList.contains('has-world-bg')).toBe(false)
+    const afterBox = container.querySelector('[data-node-id="luoyang"] .world-tag-box')!
+    expect(afterBox.getAttribute('x')).toBe(before.x)
+    expect(afterBox.getAttribute('y')).toBe(before.y)
+    expect(afterBox.getAttribute('width')).toBe(before.width)
+    expect(afterBox.getAttribute('height')).toBe(before.height)
+    expect(svg.getAttribute('viewBox')).toBe(viewBoxBefore)
+
+    click(bgButton)
+    await nextTick()
+    expect(container.querySelector('image.world-map-bg')).not.toBeNull()
+    expect(bgButton.getAttribute('aria-pressed')).toBe('true')
+
+    svg.getBoundingClientRect = () =>
+      ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        right: 1000,
+        bottom: 1000,
+        width: 1000,
+        height: 1000,
+        toJSON: () => ({}),
+      }) as DOMRect
+    click(container.querySelector<HTMLButtonElement>('button[aria-label="适应视图"]')!)
+    await nextTick()
+    expect(svg.getAttribute('viewBox')).toBe('0 -190 1000 1000')
+
+    click(bgButton)
+    await nextTick()
+    expect(svg.getAttribute('viewBox')).toBe('0 -190 1000 1000')
+    click(container.querySelector<HTMLButtonElement>('button[aria-label="适应视图"]')!)
+    await nextTick()
+    expect(svg.getAttribute('viewBox')).toBe('64 -59.5 770 770')
+  })
+
+  it('disables 古风底图 without a background URL and hides world controls outside world scope', () => {
+    const world = makeWorldFixture()
+    const first = mountCanvas({
+      workspace: world.workspace,
+      view: world.view,
+      positions: world.positions,
+    })
+    const bgButton = first.host.querySelector<HTMLButtonElement>('button[aria-label="古风底图"]')!
+    expect(bgButton).not.toBeNull()
+    expect(bgButton.disabled).toBe(true)
+    expect(bgButton.getAttribute('aria-pressed')).toBe('true')
+    expect(first.host.querySelector('image.world-map-bg')).toBeNull()
+    expect(first.host.querySelector('button[aria-label="密道捷径"]')).not.toBeNull()
+
+    const card = makeCardScopeFixture()
+    const second = mountCanvas({
+      workspace: card.workspace,
+      view: card.view,
+      positions: {
+        r1: { x: 0.1, y: 0.1, w: 0.1, h: 0.05 },
+        r2: { x: 0.4, y: 0.1, w: 0.1, h: 0.05 },
+      },
+      backgroundUrl: 'blob:hidden',
+    })
+    expect(second.host.querySelector('button[aria-label="古风底图"]')).toBeNull()
+    expect(second.host.querySelector('button[aria-label="密道捷径"]')).toBeNull()
+    expect(second.host.querySelector('.world-legend')).toBeNull()
+    expect(second.host.querySelector('image.world-map-bg')).toBeNull()
+    expect(second.host.querySelector('.map-canvas-shell')?.classList.contains('has-world-bg')).toBe(false)
+  })
+
+  it('renders world tags with five category markers, full names, no meta line, and compact badges above titles', () => {
+    const world = makeWorldFixture()
+    const { host: container } = mountCanvas({
+      workspace: world.workspace,
+      view: world.view,
+      positions: world.positions,
+    })
+    const zhu = container.querySelector('[data-node-id="zhuxia"]')!
+    const zhuTitle = zhu.querySelector('.world-tag-title')!
+    expect(zhuTitle.textContent?.trim()).toBe('朱武连环庄')
+    expect(zhuTitle.getAttribute('class')).toContain('node-name')
+    expect(zhuTitle.getAttribute('class')).toContain('node-title')
+    expect(zhu.querySelector('.node-meta')).toBeNull()
+    expect(zhu.querySelector('.node-labels')).toBeNull()
+    const tian = container.querySelector('[data-node-id="tianshan"]')!
+    expect(tian.querySelector('.world-tag-title')?.textContent?.trim()).toBe('天山缥缈峰')
+    for (const node of Array.from(container.querySelectorAll('.node-group'))) {
+      expect(node.querySelector('.node-meta')).toBeNull()
+    }
+
+    const categoryOf = (id: string) =>
+      container
+        .querySelector(`[data-node-id="${id}"] .world-tag-marker`)
+        ?.getAttribute('data-category')
+    expect(categoryOf('luoyang')).toBe('city')
+    expect(categoryOf('tianshan')).toBe('mountain')
+    expect(categoryOf('huashan')).toBe('sect')
+    expect(categoryOf('r')).toBe('sect')
+    expect(categoryOf('lake')).toBe('water-road')
+    expect(categoryOf('road')).toBe('water-road')
+    expect(categoryOf('zhuxia')).toBe('estate')
+    expect(container.querySelectorAll('.world-tag-marker[data-category]')).toHaveLength(7)
+
+    const cityMarker = container.querySelector('[data-node-id="luoyang"] .world-tag-marker')!
+    expect(cityMarker.getAttribute('transform')).toBe('translate(111.5 139.5)')
+    const cityShape = cityMarker.querySelector('rect')!
+    expect(cityShape.getAttribute('fill')).toBe('#b54534')
+    expect(cityShape.getAttribute('x')).toBe('-4')
+    expect(cityShape.getAttribute('width')).toBe('8')
+    const mountainShape = container.querySelector('[data-node-id="tianshan"] .world-tag-marker polygon')!
+    expect(mountainShape.getAttribute('fill')).toBe('#3d5a5b')
+    const waterShape = container.querySelector('[data-node-id="lake"] .world-tag-marker polygon')!
+    expect(waterShape.getAttribute('fill')).toBe('#4d7a6e')
+    const sectShape = container.querySelector('[data-node-id="huashan"] .world-tag-marker circle')!
+    expect(sectShape.getAttribute('fill')).toBe('#2f4858')
+    expect(sectShape.getAttribute('r')).toBe('4.5')
+    const estateShape = container.querySelector('[data-node-id="zhuxia"] .world-tag-marker rect')!
+    expect(estateShape.getAttribute('fill')).toBe('#8a6b45')
+
+    const zhuBox = zhu.querySelector('.world-tag-box')!
+    expect(zhuBox.getAttribute('rx')).toBe('5')
+    expect(zhuBox.getAttribute('stroke-dasharray')).toBeNull()
+    const regionBox = container.querySelector('[data-node-id="r"] .world-tag-box')!
+    expect(regionBox.getAttribute('stroke-dasharray')).toBe('4 2')
+
+    expect(zhuTitle.getAttribute('x')).toBe('122')
+    expect(zhuTitle.getAttribute('font-size')).toBe('12.5')
+    expect(zhuTitle.getAttribute('style')).toContain('12.5px')
+    const titleY = Number(zhuTitle.getAttribute('y'))
+    expect(titleY).toBeGreaterThan(ZHU_RECT.y)
+    expect(titleY).toBeLessThan(ZHU_RECT.y + ZHU_RECT.h)
+
+    const badges = Array.from(zhu.querySelectorAll<SVGGElement>('.node-badge'))
+    expect(badges).toHaveLength(3)
+    const glyphTop = titleY - 12.5 * 0.75
+    for (const badge of badges) {
+      expect(badge.classList.contains('world-tag-badge')).toBe(true)
+      const match = /translate\(\s*([-\d.]+)[ ,]+([-\d.]+)\s*\)/.exec(badge.getAttribute('transform') ?? '')
+      expect(match).not.toBeNull()
+      const bx = Number(match![1])
+      const by = Number(match![2])
+      const rect = badge.querySelector('rect')!
+      const bw = Number(rect.getAttribute('width'))
+      const bh = Number(rect.getAttribute('height'))
+      expect(bh).toBe(14)
+      expect(rect.getAttribute('rx')).toBe('3')
+      expect(bw).toBe(26)
+      expect(by).toBe(ZHU_RECT.y - 7)
+      expect(by + bh).toBeLessThanOrEqual(glyphTop)
+      expect(bx).toBeGreaterThanOrEqual(ZHU_RECT.x)
+      expect(bx + bw).toBeLessThanOrEqual(ZHU_RECT.x + ZHU_RECT.w)
+    }
+    const entryBadge = badges.find((badge) => badge.getAttribute('data-badge') === 'entry')!
+    const entryMatch = /translate\(\s*([-\d.]+)[ ,]+([-\d.]+)\s*\)/.exec(entryBadge.getAttribute('transform')!)!
+    expect(Number(entryMatch[1]) + 26).toBe(ZHU_RECT.x + ZHU_RECT.w - 4)
+    expect(entryBadge.textContent).toContain('入口')
+    const lockedBadge = badges.find((badge) => badge.getAttribute('data-badge') === 'locked')!
+    expect(lockedBadge.querySelector('title')?.textContent).toContain('traveler.items.token >= 1')
+    const externalBadge = badges.find((badge) => badge.getAttribute('data-badge') === 'external')!
+    expect(externalBadge.textContent).toContain('外部')
+
+    expect(zhu.getAttribute('aria-label')).toContain('类型 estate')
+    expect(zhu.getAttribute('aria-label')).toContain('入口')
+    expect(zhu.getAttribute('aria-label')).toContain('外部')
+    expect(zhu.getAttribute('aria-label')).toContain('受限：traveler.items.token >= 1')
+    expect(zhu.querySelector('title')?.textContent).toContain('朱武连环庄')
+    expect(zhu.querySelector('title')?.textContent).toContain('外部')
+    const regionNode = container.querySelector('[data-node-id="r"]')!
+    expect(regionNode.getAttribute('aria-label')).toContain('默认入口：古墓地宫')
+    expect(regionNode.getAttribute('aria-label')).toContain('共 2 个地点（含下级）')
+    expect(regionNode.getAttribute('aria-label')).toContain('类型 district')
+  })
+
+  it('renders the world legend with five categories and notes', () => {
+    const world = makeWorldFixture()
+    const { host: container } = mountCanvas({
+      workspace: world.workspace,
+      view: world.view,
+      positions: world.positions,
+    })
+    const legend = container.querySelector('details.world-legend')!
+    expect(legend).not.toBeNull()
+    expect(legend.hasAttribute('open')).toBe(true)
+    expect(legend.querySelector('summary')?.textContent).toBe('图例')
+    const items = Array.from(legend.querySelectorAll('li')).map((li) => li.textContent?.trim())
+    expect(items).toEqual(['城池', '山岳', '门派势力', '湖泽道路', '庄园地界'])
+    expect(legend.textContent).toContain('虚线框＝区域可下钻')
+    expect(legend.textContent).toContain('朱砂虚线＝密道捷径')
+    expect(legend.querySelectorAll('.world-legend-swatch')).toHaveLength(5)
   })
 
   it('emits move-node with normalized deltas when dragging with canDrag enabled', async () => {
@@ -571,6 +1369,82 @@ describe('MapCanvas', () => {
     expect(moveNode).not.toHaveBeenCalled()
   })
 
+  it('drags world region tags using layoutPlaceId as the move-node place', async () => {
+    const world = makeWorldFixture()
+    const { host: container, moveNode } = mountCanvas({
+      workspace: world.workspace,
+      view: world.view,
+      positions: world.positions,
+      canDrag: true,
+    })
+    const svg = container.querySelector<SVGSVGElement>('.map-canvas')!
+    svg.getBoundingClientRect = () =>
+      ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        right: 1000,
+        bottom: 620,
+        width: 1000,
+        height: 620,
+        toJSON: () => ({}),
+      }) as DOMRect
+    click(container.querySelector<HTMLButtonElement>('button[aria-label="重置缩放"]')!)
+    await nextTick()
+    expect(svg.getAttribute('viewBox')).toBe('0 0 1000 620')
+    const regionNode = container.querySelector('[data-node-id="r"]')!
+    firePointer(regionNode, 'pointerdown', 700, 124)
+    firePointer(svg, 'pointermove', 800, 186)
+    await nextTick()
+    const box = container.querySelector('[data-node-id="r"] .node-box')!
+    expect(Number(box.getAttribute('x'))).toBeCloseTo(800, 3)
+    expect(Number(box.getAttribute('y'))).toBeCloseTo(186, 3)
+    expect(svg.getAttribute('viewBox')).toBe('0 0 1000 620')
+    firePointer(svg, 'pointerup', 800, 186)
+    await nextTick()
+    expect(moveNode).toHaveBeenCalledWith({
+      place: 'b',
+      x: 0.8,
+      y: 0.3,
+      w: 0.098,
+      h: 0.05,
+    })
+    expect(svg.getAttribute('viewBox')).toBe('0 0 1000 620')
+  })
+
+  it('never drags aggregate cards outside world scope even when canDrag is true', async () => {
+    const card = makeCardScopeFixture()
+    const { host: container, moveNode } = mountCanvas({
+      workspace: card.workspace,
+      view: card.view,
+      positions: {
+        r1: { x: 0.1, y: 0.1, w: 0.1, h: 0.05 },
+        r2: { x: 0.4, y: 0.1, w: 0.1, h: 0.05 },
+      },
+      canDrag: true,
+    })
+    const svg = container.querySelector<SVGSVGElement>('.map-canvas')!
+    svg.getBoundingClientRect = () =>
+      ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        right: 1000,
+        bottom: 620,
+        width: 1000,
+        height: 620,
+        toJSON: () => ({}),
+      }) as DOMRect
+    const aggregateNode = container.querySelector('[data-node-id="r1"]')!
+    firePointer(aggregateNode, 'pointerdown', 200, 124)
+    firePointer(svg, 'pointermove', 300, 186)
+    firePointer(svg, 'pointerup', 300, 186)
+    await nextTick()
+    expect(moveNode).not.toHaveBeenCalled()
+  })
+
   it('lays out multiple node badges sequentially from the top-right without overlap', async () => {
     const { host: container } = mountCanvas({ scope: 'r1' })
     const twoBadgeNode = container.querySelector('[data-node-id="p1"]')!
@@ -597,7 +1471,7 @@ describe('MapCanvas', () => {
       }
     }
 
-    const baseView = buildGraphView(makeWorkspace(), 'r1')
+    const baseView = withLayoutPlaceIds(buildGraphView(makeWorkspace(), 'r1'))
     const customView: GraphView = {
       ...baseView,
       nodes: baseView.nodes.map((node) =>
@@ -622,56 +1496,48 @@ describe('MapCanvas', () => {
     expect(entryBadge?.textContent).toContain('入口')
   })
 
-  it('makes real edges keyboard operable while aggregate edges stay non-focusable', async () => {
-    const { host: container, props, workspace, select } = mountCanvas()
-    const aggregateEdge = container.querySelector('[data-edge-id="aggregate:r1->r2"]')!
-    expect(aggregateEdge.getAttribute('tabindex')).toBeNull()
-    expect(aggregateEdge.getAttribute('role')).toBeNull()
-    aggregateEdge.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
-    )
-    expect(select).not.toHaveBeenCalled()
-
-    setScope(props, workspace, 'r1')
+  it('makes real and shortcut edges keyboard operable while non-editable edges stay non-focusable', async () => {
+    const world = makeWorldFixture()
+    const lockedView: GraphView = {
+      ...world.view,
+      edges: world.view.edges.map((edge) =>
+        edge.id === 'edge_lz:forward' ? { ...edge, editable: false } : edge,
+      ),
+    }
+    const { host: container, select } = mountCanvas({
+      workspace: world.workspace,
+      view: lockedView,
+      positions: world.positions,
+    })
+    const lockedEdge = container.querySelector('[data-edge-id="edge_lz:forward"]')!
+    expect(lockedEdge.getAttribute('tabindex')).toBeNull()
+    expect(lockedEdge.getAttribute('role')).toBeNull()
+    expect(lockedEdge.getAttribute('data-editable')).toBe('false')
+    click(lockedEdge)
     await nextTick()
-    const realEdge = container.querySelector('[data-edge-id="e1:forward"]')!
+    expect(select).not.toHaveBeenCalled()
+    expect(container.querySelector('.canvas-toast')?.textContent).toContain('不可直接编辑')
+
+    const realEdge = container.querySelector('[data-edge-id="edge_lh:forward"]')!
     expect(realEdge.getAttribute('tabindex')).toBe('0')
     expect(realEdge.getAttribute('role')).toBe('button')
-    expect(realEdge.getAttribute('aria-label')).toContain('15 分')
+    expect(realEdge.getAttribute('aria-label')).toContain('30 分')
+    expect(realEdge.getAttribute('aria-label')).toContain('洛阳')
     realEdge.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
-    expect(select).toHaveBeenCalledWith({ kind: 'edge', id: 'e1:forward' })
+    expect(select).toHaveBeenCalledWith({ kind: 'edge', id: 'edge_lh:forward' })
     select.mockClear()
     realEdge.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))
-    expect(select).toHaveBeenCalledWith({ kind: 'edge', id: 'e1:forward' })
-  })
+    expect(select).toHaveBeenCalledWith({ kind: 'edge', id: 'edge_lh:forward' })
 
-  it('never drags aggregate cards even when canDrag is true', async () => {
-    const workspace = makeWorkspace()
-    const world = buildGraphView(workspace, null)
-    const { host: container, moveNode } = mountCanvas({
-      view: world,
-      canDrag: true,
-      positions: positionsFor(workspace, world),
-    })
-    const svg = container.querySelector<SVGSVGElement>('.map-canvas')!
-    svg.getBoundingClientRect = () =>
-      ({
-        x: 0,
-        y: 0,
-        left: 0,
-        top: 0,
-        right: 1000,
-        bottom: 620,
-        width: 1000,
-        height: 620,
-        toJSON: () => ({}),
-      }) as DOMRect
-    const aggregateNode = container.querySelector('[data-node-id="r1"]')!
-    firePointer(aggregateNode, 'pointerdown', 200, 124)
-    firePointer(svg, 'pointermove', 300, 186)
-    firePointer(svg, 'pointerup', 300, 186)
+    click(container.querySelector<HTMLButtonElement>('button[aria-label="密道捷径"]')!)
     await nextTick()
-    expect(moveNode).not.toHaveBeenCalled()
+    select.mockClear()
+    const shortcut = container.querySelector('[data-edge-id="sc1:forward"]')!
+    expect(shortcut.getAttribute('tabindex')).toBe('0')
+    expect(shortcut.getAttribute('aria-label')).toContain('15 分·密道')
+    expect(shortcut.getAttribute('aria-label')).toContain('秘密捷径')
+    shortcut.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    expect(select).toHaveBeenCalledWith({ kind: 'edge', id: 'sc1:forward' })
   })
 
   it('marks combined selection + route state while keeping selection classes and marker', async () => {
@@ -731,6 +1597,7 @@ describe('MapCanvas', () => {
       h: 0.08,
     })
   })
+
   it('pans the background, zooms with ctrl+wheel, resets via the zoom readout, and never pans during node drag', async () => {
     const positions = {
       p1: { x: 0.2, y: 0.2, w: 0.18, h: 0.08 },

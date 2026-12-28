@@ -15,7 +15,7 @@
 
 ## Global Constraints
 
-- 只创建/修改 `mods/武侠/maps/**` 下的 TOML、测试与测试 helper（以及本计划可明确列出的删除项）。不改 `src/`、`mods/武侠/meta.toml`、角色数据、插件、文档生成器；不新增插件、指令、天赋、势力数据或条件字段名。
+- 只创建/修改 `mods/武侠/maps/**` 下的 TOML、测试与测试 helper（以及本计划可明确列出的删除项），并仅在 Task 1 将 `mods/武侠/meta.toml` 的 `starting_location` 设为 `luoyang`，确保玩家初始位置有效。除此之外不改 `src/`、其他 `mods/武侠/meta.toml` 字段、角色数据、插件、文档生成器；不新增插件、指令、天赋、势力数据或条件字段名。
 - TOML 只放在 `mods/武侠/maps/places/`、`regions/`、`edges/`；不新建 `layout/` 内容，不写旧 `maps/locations/*.toml` 或 `maps/graph/*.toml`。
 - 一个区域/地点一个文件：`places/<slug>.toml`；有区域实体时 `regions/<slug>.toml`；区域内边 `edges/<slug>.toml`；跨区域主干边只放在本计划指定的 trunk 文件。同一 ID 只在唯一文件声明一次。
 - `parent` 只表达包含关系，绝不产生通道；`region` 不能作为边端点，也不能成为 `current_location`；每个 `region.default_entry` 必须是归属该 region 的 `place`（其 `parent` 链经过该 region）。
@@ -296,7 +296,8 @@ N50 回部       huibu              N52 罗刹       luocha
 - Create: `mods/武侠/maps/edges/curated_slice.toml`
 - Create: `mods/武侠/maps/edges/huashan.toml`
 - Create: `mods/武侠/maps/edges/slice_trunk.toml`
-- Delete: `mods/武侠/maps/locations/.gitkeep`
+- Delete（若存在）: `mods/武侠/maps/locations/.gitkeep`
+- Modify: `mods/武侠/meta.toml`（仅设置 `starting_location = "luoyang"`）
 
 **Consumes / Produces:**
 - Consumes: 子计划 1 的 `compileMap`、`CompiledMap`、`MapDiagnostic`、`validateNavigationCondition`、`planRoute`、`RoutePlan`、`NavigationRuntime`、`conditionEngine`（`../../../src/plugins/map-system/*` 与 `../../../src/core/*`）；`mods/武侠/maps/` 现有空目录。

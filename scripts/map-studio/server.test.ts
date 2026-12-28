@@ -133,14 +133,43 @@ function request(
   })
 }
 
-async function startBlocker(): Promise<number> {
+async function listenBlocker(port: number): Promise<Server> {
   const server = createServer((_req, res) => res.end())
-  blockers.push(server)
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject)
-    server.listen(0, '127.0.0.1', () => resolve())
+    server.listen(port, '127.0.0.1', () => resolve())
   })
-  return (server.address() as AddressInfo).port
+  return server
+}
+
+async function closeBlocker(server: Server): Promise<void> {
+  server.closeAllConnections?.()
+  if (!server.listening) return
+  await new Promise<void>((resolve) => server.close(() => resolve()))
+}
+
+/**
+ * Binds two consecutive ports and returns the lower one. Another process may already occupy
+ * any fixed candidate, so each attempt obtains an ephemeral OS-assigned port and verifies that
+ * the next port is also free; both servers stay open so the retry loop sees an occupied run.
+ */
+async function startConsecutiveBlockers(): Promise<number> {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const first = await listenBlocker(0)
+    const base = (first.address() as AddressInfo).port
+    if (base >= 65535) {
+      await closeBlocker(first)
+      continue
+    }
+    try {
+      const second = await listenBlocker(base + 1)
+      blockers.push(first, second)
+      return base
+    } catch {
+      await closeBlocker(first)
+    }
+  }
+  throw new Error('unable to bind two consecutive blocker ports')
 }
 
 describe('startStudioServer', () => {
@@ -271,20 +300,23 @@ describe('startStudioServer', () => {
     }
   })
 
-  it('retries the next port on EADDRINUSE', async () => {
+  it('retries the next ports on EADDRINUSE until the first free port after an occupied run', async () => {
     const root = await makeRoot()
-    const blockerPort = await startBlocker()
+    const basePort = await startConsecutiveBlockers()
     const fake = makeFakeVite()
     const handle = await startStudioServer({
       rootDir: root,
-      port: blockerPort,
+      port: basePort,
       openBrowser: false,
       vite: fake.module,
     })
     try {
-      expect(handle.port).not.toBe(blockerPort)
-      expect(handle.port).toBe(blockerPort + 1)
+      expect(handle.port).toBe(basePort + 2)
       expect(handle.url).toBe(`http://127.0.0.1:${handle.port}`)
+      const html = await request(handle.port, '/')
+      expect(html.status).toBe(200)
+      expect(html.headers['content-type']).toContain('text/html')
+      expect(html.text).toContain(`<meta name="map-studio-token" content="${handle.token}">`)
     } finally {
       await handle.close()
     }

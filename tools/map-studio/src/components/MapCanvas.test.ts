@@ -314,6 +314,94 @@ describe('MapCanvas', () => {
     }
   })
 
+  it('keeps tiny card titles and font sizes inside the card bounds', () => {
+    const workspace = makeWorkspace()
+    const world = buildGraphView(workspace, null)
+    const tinyHeights = [3, 6, 9, 12, 15]
+    const positions = Object.fromEntries(
+      world.nodes.map((node, index) => [
+        node.id,
+        {
+          x: 0.05 + index * 0.18,
+          y: 0.2,
+          w: 0.14,
+          h: tinyHeights[index % tinyHeights.length]! / 620,
+        },
+      ]),
+    )
+    const { host: container } = mountCanvas({ view: world, positions })
+    const cards = Array.from(container.querySelectorAll<SVGGElement>('.node-group'))
+    expect(cards).toHaveLength(world.nodes.length)
+    for (const card of cards) {
+      const box = card.querySelector('.node-box')!
+      const boxY = Number(box.getAttribute('y'))
+      const boxH = Number(box.getAttribute('height'))
+      expect(boxH).toBeGreaterThan(0)
+      const title = card.querySelector<SVGTextElement>('.node-title')
+      expect(title).not.toBeNull()
+      const titleY = Number(title!.getAttribute('y'))
+      const fontSize = Number(title!.getAttribute('font-size'))
+      expect(Number.isFinite(fontSize)).toBe(true)
+      expect(fontSize).toBeGreaterThan(0)
+      expect(fontSize).toBeLessThanOrEqual(
+        Math.min(13, Math.max(6, boxH * 0.48)) + 1e-9,
+      )
+      expect(titleY).toBeGreaterThanOrEqual(boxY + fontSize * 0.75 - 1e-9)
+      expect(titleY).toBeLessThanOrEqual(boxY + boxH - 1 + 1e-9)
+      expect(card.querySelector('.node-meta')).toBeNull()
+      for (const label of Array.from(card.querySelectorAll<SVGTextElement>('.node-labels text'))) {
+        const y = Number(label.getAttribute('y'))
+        expect(y).toBeGreaterThanOrEqual(boxY)
+        expect(y).toBeLessThanOrEqual(boxY + boxH)
+      }
+    }
+  })
+
+  it('only renders compact meta lines when the card has vertical room and keeps labels inside', () => {
+    const workspace = makeWorkspace()
+    const world = buildGraphView(workspace, null)
+    const compactHeights = [20, 28, 31, 44]
+    const positions = Object.fromEntries(
+      world.nodes.map((node, index) => [
+        node.id,
+        {
+          x: 0.04 + index * 0.19,
+          y: 0.2,
+          w: 0.13,
+          h: compactHeights[index % compactHeights.length]! / 620,
+        },
+      ]),
+    )
+    const { host: container } = mountCanvas({ view: world, positions })
+    const cards = Array.from(container.querySelectorAll<SVGGElement>('.node-group'))
+    expect(cards).toHaveLength(world.nodes.length)
+    for (const card of cards) {
+      const box = card.querySelector('.node-box')!
+      const boxY = Number(box.getAttribute('y'))
+      const boxH = Number(box.getAttribute('height'))
+      const title = card.querySelector<SVGTextElement>('.node-title')!
+      const titleY = Number(title.getAttribute('y'))
+      const fontSize = Number(title.getAttribute('font-size'))
+      expect(fontSize).toBe(Math.min(13, Math.max(6, boxH * 0.48)))
+      expect(titleY).toBeGreaterThanOrEqual(boxY + fontSize * 0.75 - 1e-9)
+      expect(titleY).toBeLessThanOrEqual(boxY + boxH - 1 + 1e-9)
+      const meta = card.querySelector<SVGTextElement>('.node-meta')
+      if (boxH < 28) {
+        expect(meta).toBeNull()
+      } else {
+        expect(meta).not.toBeNull()
+        const metaY = Number(meta!.getAttribute('y'))
+        expect(metaY).toBeGreaterThanOrEqual(boxY)
+        expect(metaY).toBeLessThanOrEqual(boxY + boxH - 2 + 1e-9)
+      }
+      for (const label of Array.from(card.querySelectorAll<SVGTextElement>('.node-labels text'))) {
+        const y = Number(label.getAttribute('y'))
+        expect(y).toBeGreaterThanOrEqual(boxY)
+        expect(y).toBeLessThanOrEqual(boxY + boxH)
+      }
+    }
+  })
+
   it('applies selection and route highlight classes reactively', async () => {
     const { host: container, props } = mountCanvas({ scope: 'r1' })
     props.selection = { kind: 'edge', id: 'e1:forward' }

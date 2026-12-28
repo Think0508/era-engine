@@ -171,6 +171,135 @@ describe('computeDeterministicLayout', () => {
     ).toEqual(boxes)
   })
 
+  describe('large graphs and saved anchors', () => {
+    function makeWorld(nodeCount: number, edgeCount: number) {
+      const nodes: { id: string; kind: 'place' | 'region'; parent: string | null }[] = []
+      for (let index = 0; index < nodeCount; index += 1) {
+        const isRegion = index < 27
+        nodes.push({
+          id: isRegion
+            ? `region_${String(index).padStart(2, '0')}`
+            : `place_${String(index - 27).padStart(3, '0')}`,
+          kind: isRegion ? 'region' : 'place',
+          parent: isRegion ? null : `region_${String(index % 27).padStart(2, '0')}`,
+        })
+      }
+      const edges: { from: string; to: string }[] = []
+      for (let index = 0; index < edgeCount; index += 1) {
+        const fromIndex = 27 + (index % (nodeCount - 27))
+        const toIndex = 27 + ((index * 7 + 3) % (nodeCount - 27))
+        if (fromIndex !== toIndex) {
+          edges.push({ from: nodes[fromIndex]!.id, to: nodes[toIndex]!.id })
+        }
+      }
+      return { nodes, edges }
+    }
+
+    const anchorSlots = [
+      { x: 0.02, y: 0.03, w: 0.12, h: 0.08 },
+      { x: 0.16, y: 0.03, w: 0.12, h: 0.08 },
+      { x: 0.3, y: 0.03, w: 0.12, h: 0.08 },
+      { x: 0.44, y: 0.03, w: 0.12, h: 0.08 },
+      { x: 0.58, y: 0.03, w: 0.12, h: 0.08 },
+      { x: 0.72, y: 0.03, w: 0.12, h: 0.08 },
+      { x: 0.86, y: 0.03, w: 0.12, h: 0.08 },
+      { x: 0.02, y: 0.14, w: 0.12, h: 0.08 },
+      { x: 0.16, y: 0.14, w: 0.12, h: 0.08 },
+      { x: 0.3, y: 0.14, w: 0.12, h: 0.08 },
+    ]
+
+    function boxesWithAnchors(anchorCount: number) {
+      const world = makeWorld(91, 80)
+      const anchorNodes = anchorSlots.slice(0, anchorCount).map((box, index) => ({
+        place: `region_${String(index).padStart(2, '0')}`,
+        ...box,
+      }))
+      const existing = [
+        {
+          id: 'layout-anchors',
+          file: 'mods/demo/maps/layout/anchors.toml',
+          zoomLevels: 1,
+          nodes: anchorNodes,
+          links: [],
+        },
+      ]
+      return { world, existing, anchorIds: new Set(anchorNodes.map((node) => node.place)) }
+    }
+
+    function expectNoUnpinnedOverlaps(
+      boxes: Record<string, { x: number; y: number; w: number; h: number }>,
+      anchorIds: ReadonlySet<string>,
+    ) {
+      const ids = Object.keys(boxes)
+      for (const id of ids) {
+        const box = boxes[id]!
+        expect(box.w).toBeGreaterThan(0)
+        expect(box.h).toBeGreaterThan(0)
+        expect(box.x).toBeGreaterThanOrEqual(0.02 - 1e-9)
+        expect(box.y).toBeGreaterThanOrEqual(0.03 - 1e-9)
+        expect(box.x + box.w).toBeLessThanOrEqual(0.98 + 1e-9)
+        expect(box.y + box.h).toBeLessThanOrEqual(0.97 + 1e-9)
+      }
+      for (let i = 0; i < ids.length; i += 1) {
+        for (let j = i + 1; j < ids.length; j += 1) {
+          const aId = ids[i]!
+          const bId = ids[j]!
+          if (anchorIds.has(aId) && anchorIds.has(bId)) continue
+          const a = boxes[aId]!
+          const b = boxes[bId]!
+          const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)
+          const overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)
+          expect(overlapX <= 1e-9 || overlapY <= 1e-9, `${aId} overlaps ${bId}`).toBe(true)
+        }
+      }
+    }
+
+    it.each([1, 2, 10])(
+      'places 91 nodes with %i non-overlapping saved anchors without unpinned overlaps',
+      (anchorCount) => {
+        const { world, existing, anchorIds } = boxesWithAnchors(anchorCount)
+        const input: GraphLayoutInput = { ...world, existing }
+        const boxes = computeDeterministicLayout(input)
+        expect(Object.keys(boxes)).toHaveLength(91)
+        expectNoUnpinnedOverlaps(boxes, anchorIds)
+        for (const anchor of existing[0]!.nodes) {
+          expect(boxes[anchor.place]).toEqual({
+            x: anchor.x,
+            y: anchor.y,
+            w: anchor.w,
+            h: anchor.h,
+          })
+        }
+        expect(computeDeterministicLayout(input)).toEqual(boxes)
+        const permuted = computeDeterministicLayout({
+          nodes: [...world.nodes].reverse(),
+          edges: [...world.edges].reverse(),
+          existing: [
+            {
+              ...existing[0]!,
+              nodes: [...existing[0]!.nodes].reverse(),
+            },
+          ],
+        })
+        expect(permuted).toEqual(boxes)
+      },
+    )
+
+    it('lays out 337 nodes and 300 edges quickly with zero overlaps and within bounds', () => {
+      const world = makeWorld(337, 300)
+      // Warm the JIT so the measured run is not dominated by one-time compilation.
+      const warm = computeDeterministicLayout(world)
+      expect(Object.keys(warm)).toHaveLength(337)
+      const started = performance.now()
+      const boxes = computeDeterministicLayout(world)
+      const elapsedMs = performance.now() - started
+      expect(boxes).toEqual(warm)
+      expectNoUnpinnedOverlaps(boxes, new Set())
+      // CI machines can be slower than developer hardware; typical local runs are well under 50ms.
+      expect(elapsedMs).toBeLessThan(120)
+    })
+  })
+
   it('quantizes generated coordinates and handles empty graphs', () => {
     expect(computeDeterministicLayout({ nodes: [], edges: [] })).toEqual({})
     const boxes = computeDeterministicLayout({

@@ -285,6 +285,7 @@ interface RenderNode {
   displayName: string
   metaLine: string | null
   secondaryLine: string | null
+  titleFontSize: number
   titleY: number
   metaY: number
   secondaryY: number
@@ -340,9 +341,6 @@ const renderNodes = computed<RenderNode[]>(() => {
     let displayName = node.name
     let metaLine: string | null = null
     let secondaryLine: string | null = null
-    let titleY: number
-    let metaY: number
-    let secondaryY: number
     if (compact) {
       const titleChars = Math.max(2, Math.min(7, Math.floor((rect.w - 16) / 12)))
       const metaChars = Math.max(3, Math.min(9, Math.floor((rect.w - 16) / 9)))
@@ -352,28 +350,50 @@ const renderNodes = computed<RenderNode[]>(() => {
       } else if (!node.isExternal) {
         metaLine = truncateLabel(node.type ?? node.id, metaChars)
       }
-      const titleOffset = Math.min(18, Math.max(11, rect.h * 0.42))
-      titleY = rect.y + titleOffset
-      metaY = rect.y + Math.min(rect.h - 4, titleOffset + Math.max(12, rect.h * 0.3))
-      secondaryY = metaY
-      if (metaLine !== null && rect.h < 24) metaLine = null
     } else if (node.isAggregate) {
-      titleY = rect.y + Math.min(22, rect.h * 0.35)
-      metaY = rect.y + Math.min(rect.h - 14, titleY - rect.y + 15)
-      secondaryY = rect.y + rect.h - 6
-    } else {
-      titleY = rect.y + (node.isExternal ? Math.min(28, rect.h * 0.45) : Math.min(26, rect.h * 0.4))
-      metaY = rect.y + Math.min(rect.h - 8, titleY - rect.y + 18)
-      secondaryY = metaY
-    }
-    if (node.isAggregate && !compact) {
       metaLine = `默认入口：${defaultEntryName ?? '未设置'}`
       secondaryLine = `共 ${node.internalPlaceCount ?? 0} 个地点（含下级）`
-    } else if (!node.isAggregate && !compact && !node.isExternal) {
+    } else if (!node.isExternal) {
       metaLine = node.type ?? node.id
-    } else if (node.isExternal && compact) {
-      metaLine = null
     }
+    if (node.isExternal && compact) metaLine = null
+
+    const desiredTitleFontSize = Math.min(13, Math.max(6, rect.h * 0.48))
+    // Below the normal minimum font size a title can only fit if it shrinks further;
+    // keep the 0.75em ascent inside the card instead of overflowing tiny boxes.
+    const fittingTitleFontSize = (rect.h - 1) / 0.75
+    const titleFontSize =
+      fittingTitleFontSize > 0
+        ? Math.min(desiredTitleFontSize, fittingTitleFontSize)
+        : desiredTitleFontSize
+    const idealTitleOffset = compact
+      ? Math.min(18, Math.max(titleFontSize * 0.9, rect.h * 0.42))
+      : node.isAggregate
+        ? Math.min(22, rect.h * 0.35)
+        : node.isExternal
+          ? Math.min(28, rect.h * 0.45)
+          : Math.min(26, rect.h * 0.4)
+    const minTitleY = rect.y + titleFontSize * 0.75
+    const maxTitleY = Math.max(minTitleY, rect.y + rect.h - 1)
+    const titleY = clamp(rect.y + idealTitleOffset, minTitleY, maxTitleY)
+
+    if (rect.h < 28) {
+      metaLine = null
+      secondaryLine = null
+    }
+    const hasMetaRoom = metaLine !== null && rect.h >= 28
+    const metaOffset = compact
+      ? Math.min(rect.h - 4, titleY - rect.y + Math.max(12, rect.h * 0.3))
+      : node.isAggregate
+        ? Math.min(rect.h - 14, titleY - rect.y + 15)
+        : Math.min(rect.h - 8, titleY - rect.y + 18)
+    const metaY = hasMetaRoom
+      ? clamp(rect.y + metaOffset, rect.y + 1, rect.y + Math.max(1, rect.h - 2))
+      : titleY
+    const secondaryY =
+      secondaryLine !== null
+        ? clamp(rect.y + rect.h - 6, rect.y + 1, rect.y + Math.max(1, rect.h - 2))
+        : metaY
 
     return {
       node,
@@ -386,6 +406,7 @@ const renderNodes = computed<RenderNode[]>(() => {
       displayName,
       metaLine,
       secondaryLine,
+      titleFontSize,
       titleY,
       metaY,
       secondaryY,
@@ -811,12 +832,18 @@ onBeforeUnmount(() => {
           rx="2"
         />
         <g class="node-labels">
-          <text class="node-name" :x="item.rect.x + 12" :y="item.titleY">
+          <text
+            class="node-name node-title"
+            :x="item.rect.x + 12"
+            :y="item.titleY"
+            :font-size="item.titleFontSize"
+            :style="{ fontSize: `${item.titleFontSize}px` }"
+          >
             {{ item.displayName }}
           </text>
           <text
             v-if="item.metaLine !== null"
-            class="node-sub"
+            class="node-sub node-meta"
             :x="item.rect.x + 12"
             :y="item.metaY"
           >
@@ -824,7 +851,7 @@ onBeforeUnmount(() => {
           </text>
           <text
             v-if="item.secondaryLine !== null"
-            class="node-sub"
+            class="node-sub node-meta"
             :x="item.rect.x + 12"
             :y="item.secondaryY"
           >

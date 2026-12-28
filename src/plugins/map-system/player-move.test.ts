@@ -98,6 +98,22 @@ describe('player move', () => {
     }
   })
 
+  it('地图旅行暂停时玩家移动返回 travel_paused，不改位置且不报不可达错误', async () => {
+    const at = now()
+    apiSystem.callSync('map', 'pauseTravel', at)
+    errorReporter.clear()
+    try {
+      const result = await apiSystem.call('map', 'movePlayer', { target: 'tavern' })
+      expect(result).toEqual({ ok: false, reason: 'travel_paused' })
+      expect(player().current_location).toBe('town_square')
+      expect(player().travel).toBeNull()
+      expect(gameContext.getExecutionState()).toBe('IDLE')
+      expect(errorReporter.getErrors().some(e => e.source === 'map-system')).toBe(false)
+    } finally {
+      apiSystem.callSync('map', 'resumeTravel', at)
+    }
+  })
+
   it('moveStart 调用后传送失败：恢复 IDLE，execution_end timeCost=0', async () => {
     const timeline: string[] = []
     listen('game:execution_end', (p) => timeline.push(`end:${gameContext.getExecutionState()}:${p.timeCost}`))

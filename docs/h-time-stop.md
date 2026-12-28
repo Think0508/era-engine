@@ -23,14 +23,14 @@
 - **门槛（2026-08-16 grill 定案 + 审查修正）**：`PRIMARY_TIME_STOP`=窄域时停素质（经验解锁：时姦经验 124≥50）；`INTERMEDIATE_TIME_STOP`/`TIME_STOP_JUDGE_FOR_MOVE`=广域时停素质（124≥200；原含"无意识绝顶经验 78≥10"——78 只写給目标/NPC，玩家恒 0 即死门槛，审查修正删除）；`ADVANCED_TIME_STOP` 恒 false（318 未实装）。窄域时停中**不可移动**（move 指令补 `TIME_STOP_JUDGE_FOR_MOVE` 前提）。
 - **搬运/自由**：carry_target（搬运目标随玩家到达——`map:arrived` 经 `map.teleport(reason:'time_stop_carry')` 同步）、free（目标自由活动，扣 50 精力）。⚠️ **free 为半成品**（2026-08-15 标注）：效果+前提已注册，但 NPC 侧"自由活动"的 AI 豁免未实现（npc-ai 跳过集无 freeTargetId 豁免，目标仍被冻结）；无默认指令暴露本效果（erArk 原指令未实装已砍）。
 - **自动时停移动**：UI 开关（指令栏 Ex_COM）。开启后普通场景移动自动 时停on→瞬移→时停off（完全静默，时间不前进，扣精力；**需广域时停素质**）。
-- **地图旅行暂停同步（2026-12-29）**：时停冻结期间经 map 公共 API `pauseTravel(atMinutes)` 暂停旅行结算——冻结期不产生 `map:arrived`；暂停中 `startTravel` 返回结构化失败 `travel_paused`（不落状态/事件）。解除时 `resumeTravel(atMinutes)` 按暂停到恢复的游戏时钟差平移在途 `startedAt`/`arriveAt`（保持剩余时长；对暂停时已到期的旅行在恢复时刻再到达，不向过去回填事件）。**读档同步契约**：`h-time-stop` 与 `map-system` 的 `map-travel-pause` game-state provider 恢复时都调用 `syncTravelPauseState(paused, pausedAt)` **直接设定**暂停标志与暂停时刻、绝不平移已保存的旅行时间轴；四种保存/运行时暂停组合下加载的 `startedAt`/`arriveAt` 保持不变，之后 `resumeTravel` 只按“保存的暂停时刻 → 实际恢复时刻”的差值平移。暂停中读档恢复保留 `arriveAt <= now` 的冻结旅行（不提前判到达）。所有转为未激活的路径（正常关闭、精力归零自动中断、缺失玩家强制解除、幂等 `doTimeStopOff`）都会同步恢复/清理地图暂停状态。
+- **地图旅行暂停同步（2026-12-29）**：时停冻结期间经 map 公共 API `pauseTravel(atMinutes)` 暂停旅行结算——冻结期不产生 `map:arrived`；暂停中 `startTravel` 返回结构化失败 `travel_paused`（不落状态/事件）。解除时 `resumeTravel(atMinutes)` 按暂停到恢复的游戏时钟差平移在途 `startedAt`/`arriveAt`（保持剩余时长；对暂停时已到期的旅行在恢复时刻再到达，不向过去回填事件）。**读档同步契约**：`h-time-stop` provider 只恢复自己的 `timeStopActive`/`frozenTime` 等字段，`map-travel-pause` provider 只持久化/恢复自己的存档段且 restore 不写地图暂停；地图暂停由 `map-system` 的**唯一** restore hook `map-travel-pause-reconcile`（order 50，早于地图恢复 hook order 100）调用 `syncTravelPauseState` **直接设定**一次、绝不平移已保存的旅行时间轴。裁决优先级固定：**`h-time-stop` 存档段存在且 `timeStopActive` 为 boolean 时该值权威**（`true` 用有效 `frozenTime` 分钟、否则存档当前时间作 `pausedAt`；`false` 为未暂停；时停拥有时间冻结权）→ 否则回退 `map-travel-pause` 段的 boolean `paused`（无 h-time-stop 时手动地图暂停仍可往返，`pausedAt` 取有效值否则存档当前时间）→ 两者都不存在则未暂停。因此结果与 provider 注册顺序无关；四种保存/运行时暂停组合下加载的 `startedAt`/`arriveAt` 保持不变，之后 `resumeTravel` 只按“保存的暂停时刻 → 实际恢复时刻”的差值平移。暂停中读档恢复保留 `arriveAt <= now` 的冻结旅行（不提前判到达）。所有转为未激活的路径（正常关闭、精力归零自动中断、缺失玩家强制解除、幂等 `doTimeStopOff`）都会同步恢复/清理地图暂停状态。
 - **无意识精液叙事（2026-12-11 迁移）**：时停/睡奸中射精记 `dirty.body_semen_in_unconscious`（引擎部位编号），醒来由 `settle_unconscious_semen_and_cloth` 发出叙事事件 **`h:unconscious_cum_on_body`**（`params.part` / `params.level`）；文本由 narrative-system 按块选择，**内容待补**（事件声明在 h-npc-ai 默认层，mod 可写块覆盖）。
 
 ## 数据
 
 - 指令：插件默认层 `data/default/instructions/time_stop.toml`（6 条：time_stop_on/off/off_in_h/carry_target/stop_carry_target/**time_stop_h 时停奸**），mod 可 override
 - 前提：TIME_STOP_ON/OFF、SANITY_POINT_G_0、PRIMARY/INTERMEDIATE/ADVANCED_TIME_STOP（门槛，见 ADR-0015）、TIME_STOP_JUDGE_FOR_MOVE（移动门控）、PL_NOT_BAGGING_CHARA（自注册，confinement 同语义）、搬运/自由全套、时停解放前提（self/target_time_stop_orgasm_relase）
-- 存档：时停开关/冻结时刻/无意识快照/时长统计随存档（gameState provider `h-time-stop`）；地图旅行暂停状态随存档（provider `map-travel-pause`），读档两侧均走 `syncTravelPauseState` 幂等直设
+- 存档：时停开关/冻结时刻/无意识快照/时长统计随存档（gameState provider `h-time-stop`）；地图旅行暂停状态随存档（provider `map-travel-pause`），读档由 map-system 单一 restore hook `map-travel-pause-reconcile`（order 50）按 `h-time-stop.timeStopActive` 优先的规则幂等直设
 
 ## 与其他系统交互
 
@@ -39,7 +39,7 @@
 | h-core | 时停门控（settle-gate）、judge_check +9999、绝顶释放 effect、**恢复判定（严重骚扰 calcJudge + getFallLevel API，2026-08-16）** |
 | h-npc-ai | **536 恢复链（recoverFromUnconsciousH mode='time_stop'，2026-08-16）**；无意识醒来精液口上触发 |
 | sleep-system | consume_sanity 扣费（计入今日消耗→睡眠精力成长）、add_small_sanity_point 恢复 |
-| map-system | moveStart 瞬移改道（可选集成，try/catch 降级）；**move 指令前提门控（TIME_STOP_JUDGE_FOR_MOVE 补丁）**；`pauseTravel`/`resumeTravel` 冻结与平移在途旅行，`syncTravelPauseState` 负责读档同步 |
+| map-system | moveStart 瞬移改道（可选集成，try/catch 降级）；**move 指令前提门控（TIME_STOP_JUDGE_FOR_MOVE 补丁）**；`pauseTravel`/`resumeTravel` 冻结与平移在途旅行，`syncTravelPauseState` 由单一 restore hook 按 `h-time-stop` 段优先完成读档协调 |
 | npc-ai-system | 跳过集（unconscious 冻结，不结算）；时停中不生成路人（spawn 守卫） |
 | random-event-system | 时停中不触发玩家随机事件（守卫） |
 | follow-system | 冻结角色不跟随；搬运目标随玩家移动 |

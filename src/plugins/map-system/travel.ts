@@ -177,13 +177,8 @@ export function resumeTravel(atMinutes?: number): void {
     const remaining = remainingRaw > 0 ? remainingRaw : 0
     const nextArrive = at + remaining
     const candidateStart = nextArrive - duration
-    if (candidateStart < 0) {
-      travel.startedAt = 0
-      travel.arriveAt = duration
-    } else {
-      travel.startedAt = candidateStart
-      travel.arriveAt = nextArrive
-    }
+    travel.startedAt = candidateStart < 0 ? 0 : candidateStart
+    travel.arriveAt = nextArrive
   }
 }
 

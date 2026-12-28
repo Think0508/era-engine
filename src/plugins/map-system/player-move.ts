@@ -67,6 +67,7 @@ export async function movePlayer(input: PlayerMoveRequest): Promise<PlayerMoveRe
     }
     const started = await startTravel({ actorId: playerId, target: input.target, atMinutes: at, reason })
     if (!started.ok) {
+      if (started.reason === 'travel_paused') return { ok: false, reason: 'travel_paused' }
       errorReporter.report({
         source: 'map-system', severity: 'warning',
         message: `玩家 '${playerId}' 移动到 '${input.target}' 失败：${started.reason}`,

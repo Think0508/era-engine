@@ -616,6 +616,27 @@ describe('abstract travel', () => {
     expect(arrivals[0]).toMatchObject({ actorId: PLAYER, to: 'tavern', occurredAt: at + 15 })
   })
 
+  it('恢复时极端回拨仍精确保留剩余旅行时间', async () => {
+    const char = player()
+    try {
+      char.current_location = null
+      char.travel = {
+        id: 'huge-rollback', origin: 'town_square', destination: 'tavern',
+        route: ['town_square_tavern:forward'], startedAt: 500, arriveAt: 600,
+      }
+      apiSystem.callSync('map', 'pauseTravel', 550)
+      gameContext.setTime({ minute: 0, hour: 0, day: 1, month: 1, year: 0 })
+      apiSystem.callSync('map', 'resumeTravel', 0)
+      const travel = await apiSystem.call('map', 'getTravel', PLAYER)
+      expect(travel).toMatchObject({ startedAt: 0, arriveAt: 50 })
+      expect(travel.arriveAt - 0).toBe(50)
+    } finally {
+      char.travel = null
+      char.current_location = 'town_square'
+      gameContext.setTime({ minute: 0, hour: 8, day: 1, month: 1, year: 1 })
+    }
+  })
+
   it('settleActorTravel 与 settleTravel 忽略非法/非有限 arriveAt', async () => {
     const at = nowMinutes()
     const girl = entitySystem.get('character', GIRL) as any

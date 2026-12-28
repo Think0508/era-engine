@@ -56,7 +56,9 @@ export async function commitBehaviorBlock(char: any, block: BehaviorBlock): Prom
     actorId: char.id, target, atMinutes: block.start_time, reason: 'npc_ai', deferCompletion: true,
   })
   if (!started?.ok) {
-    reportUnreachable(char.id, target, started?.reason ?? 'start_failed')
+    const reason = started?.reason ?? 'start_failed'
+    // 地图旅行暂停是临时状态：等待重试，不记作不可达地点也不污染去重键
+    if (reason !== 'travel_paused') reportUnreachable(char.id, target, reason)
     const wait = waitFallback(block.start_time, target)
     setBehaviorBlock(char, wait)
     return { block: wait, deferredTravel: false }

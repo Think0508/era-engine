@@ -124,15 +124,6 @@ function recalcUnnormalAfterRestore(ch: any, unconsciousH: number): void {
 
 // 注释：地图旅行时钟协调（跨插件只走 map 公共 API）——时停开始暂停旅行结算，
 // 结束时按当前时钟差恢复并平移在途 ETA，保证冻结期间不抵达且剩余时长不丢。
-function reportMapClockSyncError(err: unknown): void {
-  errorReporter.report({
-    source: 'h-time-stop',
-    severity: 'warning',
-    message: `时停地图旅行时钟同步失败：${err instanceof Error ? err.message : String(err)}`,
-    suggestion: '检查 map-system 是否已注册 pauseTravel/resumeTravel/syncTravelPauseState API',
-  })
-}
-
 function syncMapTravelClock(paused: boolean): void {
   const method = paused ? 'pauseTravel' : 'resumeTravel'
   if (!apiSystem.has('map', method)) return
@@ -140,16 +131,12 @@ function syncMapTravelClock(paused: boolean): void {
     const at = gameTimeToTotalMinutes(gameContext.getContext().time)
     apiSystem.callSync('map', method, at)
   } catch (err) {
-    reportMapClockSyncError(err)
-  }
-}
-
-function syncMapTravelPauseOnLoad(paused: boolean, pausedAtMinutes: number): void {
-  if (!apiSystem.has('map', 'syncTravelPauseState')) return
-  try {
-    apiSystem.callSync('map', 'syncTravelPauseState', paused, paused ? pausedAtMinutes : undefined)
-  } catch (err) {
-    reportMapClockSyncError(err)
+    errorReporter.report({
+      source: 'h-time-stop',
+      severity: 'warning',
+      message: `时停地图旅行时钟同步失败：${err instanceof Error ? err.message : String(err)}`,
+      suggestion: '检查 map-system 是否已注册 pauseTravel/resumeTravel API',
+    })
   }
 }
 
@@ -722,11 +709,6 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
       frozenTime = data?.frozenTime ? { ...data.frozenTime } : null
       prevUnconscious = new Map(Object.entries(data?.prevUnconscious ?? {}))
       timeStopDuration = Number(data?.timeStopDuration ?? 0)
-      const savedPausedAt = frozenTime ? gameTimeToTotalMinutes(frozenTime) : Number.NaN
-      const pausedAt = Number.isInteger(savedPausedAt) && savedPausedAt >= 0
-        ? savedPausedAt
-        : gameTimeToTotalMinutes(gameContext.getContext().time)
-      syncMapTravelPauseOnLoad(timeStopActive, pausedAt)
     },
   })
 }

@@ -84,6 +84,44 @@ export function onLoad(_ctx: PluginContext): void {
   })
 }
 
+function savedFrozenAtMinutes(raw: unknown): number | null {
+  if (!raw || typeof raw !== 'object') return null
+  const data = raw as Record<string, unknown>
+  for (const key of ['year', 'month', 'day', 'hour', 'minute']) {
+    if (typeof data[key] !== 'number' || !Number.isFinite(data[key])) return null
+  }
+  const total = gameTimeToTotalMinutes(raw as any)
+  return Number.isInteger(total) && total >= 0 ? total : null
+}
+
+/** 读档唯一暂停协调点：h-time-stop 段（布尔 timeStopActive）权威 > map-travel-pause 段 > 未暂停。 */
+function reconcileTravelPauseOnLoad(gameState: Record<string, any> | undefined, nowMinutes: number): void {
+  const timeStop = gameState?.['h-time-stop']
+  const mapPause = gameState?.['map-travel-pause']
+  if (timeStop && typeof timeStop.timeStopActive === 'boolean') {
+    if (!timeStop.timeStopActive) {
+      syncTravelPauseState(false, nowMinutes)
+      return
+    }
+    const pausedAt = savedFrozenAtMinutes(timeStop.frozenTime) ?? nowMinutes
+    syncTravelPauseState(true, pausedAt)
+    return
+  }
+  if (mapPause && typeof mapPause.paused === 'boolean') {
+    if (!mapPause.paused) {
+      syncTravelPauseState(false, nowMinutes)
+      return
+    }
+    const pausedAt = typeof mapPause.pausedAt === 'number'
+      && Number.isInteger(mapPause.pausedAt) && mapPause.pausedAt >= 0
+      ? mapPause.pausedAt
+      : nowMinutes
+    syncTravelPauseState(true, pausedAt)
+    return
+  }
+  syncTravelPauseState(false, nowMinutes)
+}
+
 // 注释：onEnable——注册 map API + move 指令
 export function onEnable(ctx: PluginContext): void {
   registerMapLocationResolver()
@@ -107,16 +145,19 @@ export function onEnable(ctx: PluginContext): void {
     })
   }
 
-  // 注释：旅行暂停时钟随存档（读档只同步状态，不平移已保存的旅行时间轴）
+  // 注释：旅行暂停状态只持久化；读档不做 provider 写入，由下方单一 restore hook 统一协调
   registerGameStateProvider({
     id: 'map-travel-pause',
     serialize: () => getTravelPauseState(),
-    restore: (data) => {
-      if (!data || typeof data.paused !== 'boolean') return
-      const pausedAt = typeof data.pausedAt === 'number' && Number.isFinite(data.pausedAt)
-        ? data.pausedAt
-        : undefined
-      syncTravelPauseState(data.paused, pausedAt)
+    restore: () => { /* 由 map-travel-pause-reconcile restore hook 统一裁决 */ },
+  })
+
+  // 注释：单一暂停协调点——在全部 gameState providers 恢复之后、地图位置/旅行恢复（order 100）之前
+  registerRestoreHook({
+    id: 'map-travel-pause-reconcile',
+    order: 50,
+    run: ({ data, nowMinutes }) => {
+      reconcileTravelPauseOnLoad(data.gameState, nowMinutes)
     },
   })
 

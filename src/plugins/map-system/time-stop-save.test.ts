@@ -5,7 +5,13 @@ import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
 import { errorReporter } from '../../core/error-reporter'
 import { gameContext, totalMinutesToGameTime } from '../../core/game-context'
-import { getGameStateProviders, restoreFromSave, type SaveData } from '../../core/save-system'
+import {
+  clearGameStateProviders,
+  getGameStateProviders,
+  registerGameStateProvider,
+  restoreFromSave,
+  type SaveData,
+} from '../../core/save-system'
 import { getTravelPauseState } from './travel'
 
 const PLAYER = 'player'
@@ -59,6 +65,16 @@ async function makeSavedState(active: boolean): Promise<SaveData> {
     characters,
     gameState,
     uiState: { foldStates: {} },
+  }
+}
+
+function reverseProviderRegistration(): () => void {
+  const original = getGameStateProviders().slice()
+  clearGameStateProviders()
+  for (const provider of [...original].reverse()) registerGameStateProvider(provider)
+  return () => {
+    clearGameStateProviders()
+    for (const provider of original) registerGameStateProvider(provider)
   }
 }
 
@@ -130,6 +146,105 @@ describe('time-stop pause travel load synchronization', () => {
       }
     })
   }
+
+  const disagreements: { label: string; htsActive: boolean; mapPaused: boolean }[] = [
+    { label: 'h-time-stop 暂停权威覆盖 map 未暂停段', htsActive: true, mapPaused: false },
+    { label: 'h-time-stop 未暂停权威覆盖 map 暂停段', htsActive: false, mapPaused: true },
+  ]
+
+  for (const c of disagreements) {
+    it(`存档段冲突时单一协调点按优先级裁决且 provider 注册顺序无关：${c.label}`, async () => {
+      const run = async (reverse: boolean): Promise<any> => {
+        const saved = await makeSavedState(c.htsActive)
+        saved.gameState['map-travel-pause'] = c.mapPaused
+          ? { paused: true, pausedAt: 420 }
+          : { paused: false, pausedAt: null }
+        await prepareRuntime({ active: true, pauseAt: 400 })
+        const restoreProviders = reverse ? reverseProviderRegistration() : () => {}
+        try {
+          await restoreFromSave(saved)
+          const restored = entitySystem.get('character', GUARD) as any
+          const pauseState = getTravelPauseState()
+          const travelBefore = { startedAt: restored.travel.startedAt, arriveAt: restored.travel.arriveAt }
+          const arrivals: any[] = []
+          listen('map:arrived', (p) => { if (p.actorId === GUARD) arrivals.push(p) })
+          if (c.htsActive) {
+            expect(pauseState).toEqual({ paused: true, pausedAt: 480 })
+            expect(travelBefore).toEqual({ startedAt: 480, arriveAt: 485 })
+            setTime(490)
+            await effect('time_stop_off')
+            expect(getTravelPauseState()).toEqual({ paused: false, pausedAt: null })
+            expect(restored.travel).toMatchObject({ startedAt: 490, arriveAt: 495 })
+            await apiSystem.call('map', 'settleTravel', 494)
+            expect(arrivals).toHaveLength(0)
+            await apiSystem.call('map', 'settleTravel', 495)
+            expect(arrivals).toHaveLength(1)
+            expect(arrivals[0]).toMatchObject({ actorId: GUARD, to: 'tavern', occurredAt: 495 })
+            return { pauseState, travelBefore, resumed: { startedAt: 490, arriveAt: 495 }, arrivedAt: 495 }
+          }
+          expect(pauseState).toEqual({ paused: false, pausedAt: null })
+          expect(travelBefore).toEqual({ startedAt: 480, arriveAt: 485 })
+          await apiSystem.call('map', 'settleTravel', 484)
+          expect(arrivals).toHaveLength(0)
+          await apiSystem.call('map', 'settleTravel', 485)
+          expect(arrivals).toHaveLength(1)
+          expect(arrivals[0]).toMatchObject({ actorId: GUARD, to: 'tavern', occurredAt: 485 })
+          return { pauseState, travelBefore, resumed: null, arrivedAt: 485 }
+        } finally {
+          restoreProviders()
+        }
+      }
+      const normal = await run(false)
+      const reversed = await run(true)
+      expect(reversed).toEqual(normal)
+    })
+  }
+
+  it('无 h-time-stop 段时回退 map-travel-pause，暂停恢复 hook 在协调之后保留到期冻结旅行', async () => {
+    const saved = await makeSavedState(false)
+    delete saved.gameState['h-time-stop']
+    saved.gameTime = totalMinutesToGameTime(490)
+    saved.gameState['map-travel-pause'] = { paused: true, pausedAt: 480 }
+    await prepareRuntime({ active: false })
+    const restoreProviders = reverseProviderRegistration()
+    try {
+      await restoreFromSave(saved)
+      const restored = entitySystem.get('character', GUARD) as any
+      expect(getTravelPauseState()).toEqual({ paused: true, pausedAt: 480 })
+      expect(restored.current_location).toBeNull()
+      expect(restored.travel).toMatchObject({ startedAt: 480, arriveAt: 485 })
+      const arrivals: any[] = []
+      listen('map:arrived', (p) => { if (p.actorId === GUARD) arrivals.push(p) })
+      await effect('time_stop_off')
+      expect(getTravelPauseState()).toEqual({ paused: false, pausedAt: null })
+      expect(restored.travel).toMatchObject({ startedAt: 490, arriveAt: 495 })
+      await apiSystem.call('map', 'settleTravel', 494)
+      expect(arrivals).toHaveLength(0)
+      await apiSystem.call('map', 'settleTravel', 495)
+      expect(arrivals).toHaveLength(1)
+      expect(arrivals[0]).toMatchObject({ actorId: GUARD, to: 'tavern', occurredAt: 495 })
+    } finally {
+      restoreProviders()
+    }
+  })
+
+  it('两段存档都不存在时协调为未暂停，并按当前时刻正常结算到期旅行', async () => {
+    const saved = await makeSavedState(false)
+    delete saved.gameState['h-time-stop']
+    delete saved.gameState['map-travel-pause']
+    saved.gameTime = totalMinutesToGameTime(490)
+    await prepareRuntime({ active: true, pauseAt: 400 })
+    const restoreProviders = reverseProviderRegistration()
+    try {
+      await restoreFromSave(saved)
+      expect(getTravelPauseState()).toEqual({ paused: false, pausedAt: null })
+      const restored = entitySystem.get('character', GUARD) as any
+      expect(restored.current_location).toBe('tavern')
+      expect(restored.travel).toBeNull()
+    } finally {
+      restoreProviders()
+    }
+  })
 
   it('暂停中读档恢复不把 arriveAt <= now 的冻结旅行提前结算', async () => {
     const saved = await makeSavedState(true)

@@ -340,7 +340,9 @@ condition = "traveler.talents.key == 1 && origin.id == 'town_square' && destinat
 | `getPresence` | `actorId` | `MapPresence` | `offline` / `traveling` / `present` / `unplaced` 结构化在场状态；目录中不存在的位置返回 `unplaced` |
 | `placeActor` | `{ actorId, target, reason }` | `PlaceActorResult` | 非旅行状态下直接放置到合法 place（不走事件、不花时间）；供初始化/生成/恢复使用 |
 | `leaveWorld` | `{ actorId, reason }` | `LeaveWorldResult` | 清空位置与旅行（离线/离开世界）；返回 `hadPlace` |
-| `movePlayer` | `{ target, reason? }` | `Promise<PlayerMoveResult>` | 玩家相邻移动收口：`EXECUTING` 生命周期、单段 `planRoute`、`h-time-stop.moveStart`（时停走 `teleport(reason:'time_stop')`）、普通旅行推进耗时并结算到达；非相邻返回 `not_adjacent` |
+| `movePlayer` | `{ target, reason? }` | `Promise<PlayerMoveResult>` | 玩家相邻移动收口：`EXECUTING` 生命周期、单段 `planRoute`、`h-time-stop.moveStart`（时停走 `teleport(reason:'time_stop')`）、普通旅行推进耗时并结算到达；非相邻返回 `not_adjacent`；地图旅行暂停时返回 `{ ok: false, reason: 'travel_paused' }`（不改位置、不报不可达错误） |
+
+`startTravel` 失败原因（`TravelFailureReason`）：`actor_not_found` / `offline` / `already_traveling` / `not_present` / `invalid_time` / `missing_reason` / `map_not_loaded` / `invalid_origin` / `invalid_target` / `no_route` / `travel_paused`。玩家 `movePlayer` 在 `travel_paused` 时直接透传该结构化原因且不写 `map-system` 错误。
 
 ### 7.3 `TravelState` 字段
 
@@ -385,7 +387,12 @@ interface TravelState {
 
 - `save-system.restoreFromSave` 在恢复角色/时间/玩家/gameState providers 之后、`game:load` 之前按 order 运行 restore hooks；`map-system` 的 hook（order 100）开头 `syncLocationEntities(catalog)`，再逐角色恢复位置/旅行，不发任何 `map:*` / 口上 / 任务事件。
 - 合法未到期旅行保留（深拷贝 `route`，`current_location = null`）；已到期直接提交目的地——但 `travelPaused` 为真（时停冻结中读档）时，即使 `arriveAt <= now` 也保留为冻结的在途旅行，待恢复后再结算；非法路线/终点报 `errorReporter` 并按“原起点 → 合法家地点（最高权重） → 模组起始地点”修复。
-- 旅行暂停状态由 game-state provider `map-travel-pause` 持久化（`{ paused, pausedAt }`）；读档时 provider 与 `h-time-stop` provider 都调用 `syncTravelPauseState` 直接设定暂停状态，不改变已保存的 `startedAt`/`arriveAt`，保证暂停标志与 `timeStopActive` 一致。
+- 旅行暂停状态由 game-state provider `map-travel-pause` 持久化（`{ paused, pausedAt }`），其 `restore` 不写地图暂停状态；`h-time-stop` provider 也只恢复自己的时停字段。两者都不在 provider 恢复阶段调用 `syncTravelPauseState`，因此结果与 provider 注册顺序无关。
+- 唯一的读档暂停协调点是 `map-system` 的 restore hook `map-travel-pause-reconcile`（**order 50**，晚于全部 gameState providers、早于 `map-travel-recovery` order 100）：严格按以下优先级裁决一次并调用 `syncTravelPauseState`（只设状态、不移动任何 `startedAt`/`arriveAt`）：
+  1. 若 `data.gameState['h-time-stop']` 存在且 `timeStopActive` 为 boolean，**该值权威**（时停拥有时间冻结权）：`true` → 暂停，`pausedAt` 取有效 `frozenTime` 的累计分钟，否则取存档当前时间；`false` → 未暂停。
+  2. 否则若 `data.gameState['map-travel-pause']` 存在且 `paused` 为 boolean，使用该值；暂停时 `pausedAt` 取有效 `pausedAt`，否则取存档当前时间（保证无 h-time-stop 时手动 map 暂停仍可往返）。
+  3. 否则设为未暂停（以存档当前时间为基准）。
+  协调完成后才执行 `map-travel-recovery`，因此暂停中 `arriveAt <= now` 的冻结旅行仍按暂停态保留。
 - 旧档中 `ai_behavior.type === 'move'` 且带 `move_path` / `move_final_target` 的未完成移动一次性安全取消到合法起点/原位置/fallback，清除旧字段并重置过期 wait；不将旧节点序列映射为新边。
 - 离线角色无位置/旅行；普通 NPC 合法空位置保持 unplaced，玩家空位置按 `starting_location` 落位；非法非空位置报错并 fallback。
 

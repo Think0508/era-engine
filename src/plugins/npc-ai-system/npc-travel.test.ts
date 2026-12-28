@@ -6,6 +6,10 @@ import { entitySystem } from '../../core/entity-system'
 import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
 import { errorReporter } from '../../core/error-reporter'
 import { narrativeLog } from '../../core/narrative-log'
+import { getDefinition, putDefinition } from '../../core/definition-registry'
+import type { CompiledMap } from '../map-system/model'
+import { compileMap } from '../map-system/compile'
+import { clearUnreachableReport } from './behavior-handlers'
 
 const GUARD = 'guard'
 const handlers: { event: string; fn: (p: any) => void }[] = []
@@ -121,6 +125,38 @@ describe('npc travel', () => {
     expect(guard().current_location).toBe('town_square')
     expect(guard().travel).toBeNull()
     expect(guard().ai_behavior.type).toBe('work')
+  })
+
+  it('地图暂停中 NPC move 作为临时等待，不报不可达也不污染不可达去重键', async () => {
+    const at = now()
+    const original = getDefinition<CompiledMap>('map_world')!
+    clearUnreachableReport()
+    apiSystem.callSync('map', 'pauseTravel', at)
+    errorReporter.clear()
+    try {
+      await apiSystem.call('npc-ai', 'setBehavior', GUARD, 'move', { to: 'tavern' })
+      expect(guard().travel).toBeNull()
+      expect(guard().current_location).toBe('town_square')
+      expect(guard().ai_behavior.type).toBe('wait')
+      expect(errorReporter.getErrors().some(e =>
+        e.source === 'npc-ai-system' && String(e.message).includes('无法到达'),
+      )).toBe(false)
+
+      apiSystem.callSync('map', 'resumeTravel', at)
+      putDefinition('map_world', compileMap({
+        '/mods/reduced/maps/places/p.toml': '[[places]]\nid = "town_square"\nname = "城镇广场"\ntype = "town"\n',
+      }, 'reduced').map)
+      errorReporter.clear()
+      await apiSystem.call('npc-ai', 'setBehavior', GUARD, 'move', { to: 'tavern' })
+      expect(errorReporter.getErrors().some(e =>
+        e.source === 'npc-ai-system' && String(e.message).includes('无法到达') && String(e.message).includes('tavern'),
+      )).toBe(true)
+    } finally {
+      putDefinition('map_world', original)
+      apiSystem.callSync('map', 'resumeTravel', at)
+      clearUnreachableReport()
+      errorReporter.clear()
+    }
   })
 
   it('强制覆盖旅行中角色：fromLocation=travel.origin，叙事与随机事件同地点，取消到达先于新行为', async () => {

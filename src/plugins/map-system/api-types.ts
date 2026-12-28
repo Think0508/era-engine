@@ -73,7 +73,7 @@ export type PlayerMoveResult =
       reason:
         | 'no_player' | 'busy' | 'offline' | 'already_traveling'
         | 'invalid_target' | 'already_there' | 'not_adjacent'
-        | 'no_route' | 'move_failed'
+        | 'no_route' | 'travel_paused' | 'move_failed'
     }
 
 /** `map` API 类型；只读/无事件方法同步，旅行与传送写入方法异步。 */

@@ -23,6 +23,12 @@ npm run map:studio -- --dev             # 可选 Vite 开发模式（HMR 复用�
 - 写入前把待替换原文件字节备份到系统临时目录 `map-studio/<backupId>/`（含 `meta.json`），再以同目录 `.map-studio-*.tmp` 临时文件写入、fsync、rename；失败时回滚并保留备份/日志标识。
 - 工作台只写入地图数据（`maps/places|regions|edges|layout/*.toml`），不会修改 `meta.toml`、角色或定义文件。
 
+## 世界古风底图（原生 layout `background`）
+
+- 底图文件放在 `mods/<模组>/assets/...` 下（仅 `.webp` / `.png` / `.jpg` / `.jpeg`），在地图布局 `maps/layout/<布局>.toml` 的 `[layout]` 写入 `background = "assets/..."`（也接受 `/mods/<模组>/assets/...` 或 `mods/<模组>/assets/...`，统一规范化为该模组 `assets/` 内的相对路径）。
+- Map Studio 通过带 token 的只读接口 `GET /api/studio/mods/:mod/layout-background?layoutId=<id>` 读取工作区布局声明的底图；服务端校验路径位于该模组 `assets/` 真实目录内且为普通图片文件，避免穿越与符号链接逃逸。游戏端 `resolveAsset` 共用同一 `assets/...` 路径规则。
+- 仅使用已有布局中 `background` 非空的条目；未配置底图时页面回退为无底图画布。
+
 ## TOML 规范与布局约束
 
 - 序列化使用根 `@iarna/toml` v2 的 `parse` / `stringify`，但布局相关由 Studio 规范输出：`[layout]` 的 `points` 一律写成单行内联表数组（如 `points = [ { x = 0.1, y = 0.2 }, { x = 0.3, y = 0.4 } ]`），不允许 `[[layout.links.points]]` 子表。
@@ -47,6 +53,7 @@ npm run map:studio -- --dev             # 可选 Vite 开发模式（HMR 复用�
 |---|---|
 | `GET /api/studio/bootstrap` | 返回激活模组、可用模组摘要与会话信息（端口/主机） |
 | `GET /api/studio/mods/:mod` | 读取模组工作区快照：文件记录、places/regions/edges/layouts、编译视图、诊断、输入清单 |
+| `GET /api/studio/mods/:mod/layout-background?layoutId=<id>` | 只读返回当前工作区布局 `background` 指向的原始图片字节（需 token；未知布局、无 `background` 或文件不存在返回 404；非法路径、越界或不允许的扩展名返回 400/403；成功响应带 `Content-Type`、`Cache-Control: private, no-cache` 与 `X-Content-Type-Options: nosniff`） |
 | `POST /api/studio/mods/:mod/preview` | 校验并预览操作列表；返回 `ready`（含 `previewId`、diff、影响、诊断）或 `impact_required`（无令牌，需确认影响/清理）或 4xx 错误 |
 | `POST /api/studio/mods/:mod/apply` | 消费 `previewId`，复核清单并原子写入；成功返回 `workspace` 与新清单；过期/已用/不存在令牌返回 `409 preview_unavailable`；外部变更返回 `409 conflict` |
 | `POST /api/studio/route` | 复用 `route-diagnostic` 服务计算路线（`modName` / `from` / `target` / `atMinutes` / 可选 `actorId` / `traveler` / `player`） |

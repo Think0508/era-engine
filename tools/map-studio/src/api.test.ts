@@ -158,4 +158,92 @@ describe('StudioApiClient', () => {
     const offlineApi = new StudioApiClient({ fetch: offline as unknown as typeof fetch })
     await expect(offlineApi.bootstrap()).rejects.toBeInstanceOf(ApiClientError)
   })
+
+  it('fetches layout background blobs with encoded URL, token header and binary bytes', async () => {
+    const bytes = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0xff, 0x80, 0x00, 0xfe])
+    const fetchMock = vi.fn(async () => {
+      return new Response(new Blob([bytes], { type: 'image/webp' }), {
+        status: 200,
+        headers: { 'Content-Type': 'image/webp' },
+      })
+    })
+    const api = new StudioApiClient({
+      fetch: fetchMock as unknown as typeof fetch,
+      token: 'layout-token',
+    })
+    const blob = await api.getLayoutBackground('武侠', 'world layout/&?')
+    expect(blob).toBeInstanceOf(Blob)
+    expect(blob?.type).toBe('image/webp')
+    expect(Array.from(new Uint8Array(await blob!.arrayBuffer()))).toEqual(Array.from(bytes))
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe(
+      '/api/studio/mods/%E6%AD%A6%E4%BE%A0/layout-background?layoutId=world%20layout%2F%26%3F',
+    )
+    expect(init.method).toBe('GET')
+    expect(init.body).toBeUndefined()
+    expect((init.headers as Record<string, string>)['X-Map-Studio-Token']).toBe('layout-token')
+  })
+
+  it('returns null for a 404 layout background and throws ApiClientError for other failures', async () => {
+    const notFoundFetch = vi.fn(async () =>
+      jsonResponse({ ok: false, code: 'not_found', message: '未找到布局底图' }, 404),
+    )
+    const notFoundApi = new StudioApiClient({ fetch: notFoundFetch as unknown as typeof fetch })
+    await expect(notFoundApi.getLayoutBackground('demo', 'missing')).resolves.toBeNull()
+
+    const serverErrorFetch = vi.fn(async () =>
+      jsonResponse(
+        {
+          ok: false,
+          code: 'internal_error',
+          message: '服务内部错误',
+          suggestions: ['稍后重试'],
+        },
+        500,
+      ),
+    )
+    const serverErrorApi = new StudioApiClient({
+      fetch: serverErrorFetch as unknown as typeof fetch,
+    })
+    let caught: unknown
+    try {
+      await serverErrorApi.getLayoutBackground('demo', 'world')
+    } catch (error) {
+      caught = error
+    }
+    expect(caught).toBeInstanceOf(ApiClientError)
+    expect(caught).toMatchObject({
+      name: 'ApiClientError',
+      status: 500,
+      code: 'internal_error',
+      message: '服务内部错误',
+      suggestions: ['稍后重试'],
+    })
+
+    const forbiddenFetch = vi.fn(async () => new Response('nope', { status: 403 }))
+    const forbiddenApi = new StudioApiClient({
+      fetch: forbiddenFetch as unknown as typeof fetch,
+    })
+    await expect(forbiddenApi.getLayoutBackground('demo', 'world')).rejects.toMatchObject({
+      status: 403,
+      code: 'internal_error',
+    })
+  })
+
+  it('times out layout background requests', async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn((_url: string, _init?: RequestInit) => new Promise<Response>(() => {}))
+    const api = new StudioApiClient({
+      fetch: fetchMock as unknown as typeof fetch,
+      timeoutMs: 50,
+    })
+    const pending = api.getLayoutBackground('demo', 'world')
+    const assertion = expect(pending).rejects.toMatchObject({
+      status: 0,
+      code: 'internal_error',
+      message: '请求超时',
+    })
+    await vi.advanceTimersByTimeAsync(50)
+    await assertion
+  })
 })

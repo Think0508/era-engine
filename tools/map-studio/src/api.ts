@@ -73,6 +73,33 @@ function asStringArray(value: unknown): string[] | undefined {
   return value.filter((item): item is string => typeof item === 'string')
 }
 
+async function readJsonRecord(response: Response): Promise<Record<string, unknown> | null> {
+  try {
+    const parsed: unknown = await response.json()
+    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>
+    }
+  } catch {
+    // Non-JSON bodies fall through to a generic error.
+  }
+  return null
+}
+
+function responseError(response: Response, data: Record<string, unknown> | null): ApiClientError {
+  if (data === null) {
+    return new ApiClientError(
+      response.status,
+      'internal_error',
+      response.ok ? '服务器返回了无效的响应' : '请求失败',
+    )
+  }
+  const errorBody = data as Partial<ApiErrorResponse>
+  const code = isErrorCode(errorBody.code) ? errorBody.code : 'internal_error'
+  const message = typeof errorBody.message === 'string' && errorBody.message ? errorBody.message : '请求失败'
+  const suggestions = asStringArray(errorBody.suggestions)
+  return new ApiClientError(response.status, code, message, errorBody.details, suggestions)
+}
+
 export class StudioApiClient {
   private readonly tokenOption: string | undefined
   private readonly fetchImpl: typeof fetch | undefined
@@ -120,15 +147,24 @@ export class StudioApiClient {
     return this.request<AiParseResponse>('POST', '/api/studio/ai/parse', request)
   }
 
-  private async request<T>(method: 'GET' | 'POST', url: string, body?: unknown): Promise<T> {
+  async getLayoutBackground(modName: string, layoutId: string): Promise<Blob | null> {
     const token = this.tokenOption ?? readStudioToken()
-    const headers: Record<string, string> = { 'X-Map-Studio-Token': token }
-    const init: RequestInit = { method, headers }
-    if (method === 'POST') {
-      headers['Content-Type'] = 'application/json'
-      init.body = JSON.stringify(body ?? {})
+    const url =
+      `/api/studio/mods/${encodeURIComponent(modName)}/layout-background`
+      + `?layoutId=${encodeURIComponent(layoutId)}`
+    const response = await this.fetchWithTimeout(url, {
+      method: 'GET',
+      headers: { 'X-Map-Studio-Token': token },
+    })
+    if (response.status === 404) return null
+    if (!response.ok) {
+      const data = await readJsonRecord(response)
+      throw responseError(response, data)
     }
+    return await response.blob()
+  }
 
+  private async fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
     const controller = new AbortController()
     init.signal = controller.signal
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -141,12 +177,11 @@ export class StudioApiClient {
       }, this.timeoutMs)
     })
 
-    let response: Response
     try {
       const fetchPromise = this.fetchImpl
         ? Promise.resolve(this.fetchImpl(url, init))
         : Promise.resolve(globalThis.fetch(url, init))
-      response = await Promise.race([fetchPromise, timeoutPromise])
+      return await Promise.race([fetchPromise, timeoutPromise])
     } catch (error) {
       if (error instanceof ApiClientError) throw error
       if (timedOut) throw new ApiClientError(0, 'internal_error', '请求超时')
@@ -154,30 +189,22 @@ export class StudioApiClient {
     } finally {
       if (timer !== undefined) clearTimeout(timer)
     }
+  }
 
-    let data: Record<string, unknown> | null = null
-    try {
-      const parsed: unknown = await response.json()
-      if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
-        data = parsed as Record<string, unknown>
-      }
-    } catch {
-      data = null
+  private async request<T>(method: 'GET' | 'POST', url: string, body?: unknown): Promise<T> {
+    const token = this.tokenOption ?? readStudioToken()
+    const headers: Record<string, string> = { 'X-Map-Studio-Token': token }
+    const init: RequestInit = { method, headers }
+    if (method === 'POST') {
+      headers['Content-Type'] = 'application/json'
+      init.body = JSON.stringify(body ?? {})
     }
 
+    const response = await this.fetchWithTimeout(url, init)
+    const data = await readJsonRecord(response)
+
     if (!response.ok || data === null || data.ok !== true) {
-      if (data === null) {
-        throw new ApiClientError(
-          response.status,
-          'internal_error',
-          response.ok ? '服务器返回了无效的响应' : '请求失败',
-        )
-      }
-      const errorBody = data as Partial<ApiErrorResponse>
-      const code = isErrorCode(errorBody.code) ? errorBody.code : 'internal_error'
-      const message = typeof errorBody.message === 'string' && errorBody.message ? errorBody.message : '请求失败'
-      const suggestions = asStringArray(errorBody.suggestions)
-      throw new ApiClientError(response.status, code, message, errorBody.details, suggestions)
+      throw responseError(response, data)
     }
 
     return data as T

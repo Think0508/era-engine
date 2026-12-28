@@ -31,6 +31,11 @@ import type {
   StudioRouteRequest,
 } from '../../tools/map-studio/shared/contracts'
 import { formatUnifiedDiff } from './diff'
+import {
+  isStudioBinaryReply,
+  registerLayoutBackgroundRoute,
+  sendStudioBinaryReply,
+} from './layout-background'
 import { applyOperations, hasBlockingImpact, validateAndNormalizeOperations } from './operations'
 import { PreviewStore } from './preview-store'
 import type { PreparedFileEntry } from './preview-store'
@@ -752,6 +757,7 @@ export function createStudioHttpHandler(context: StudioApiContext): StudioHttpHa
     handlePreview(request.params.mod, request.body))
   router.register('POST', '/api/studio/mods/:mod/apply', (request) =>
     handleApply(request.params.mod, request.body))
+  registerLayoutBackgroundRoute(router, { rootDir, clock, mutex })
 
   router.beginExtraRegistration()
   for (const factory of context.extraHandlers ?? []) {
@@ -771,9 +777,11 @@ export function createStudioHttpHandler(context: StudioApiContext): StudioHttpHa
     }
   }
 
+  type StudioRouteInvocation = StudioRouteRequest & { query: URLSearchParams }
+
   const dispatch = async (
     route: RegisteredRoute,
-    request: StudioRouteRequest,
+    request: StudioRouteInvocation,
     res: ServerResponse,
   ): Promise<void> => {
     try {
@@ -792,7 +800,11 @@ export function createStudioHttpHandler(context: StudioApiContext): StudioHttpHa
       } else {
         reply = await route.handler(request)
       }
-      sendJson(res, reply.status, reply.body)
+      if (isStudioBinaryReply(reply)) {
+        sendStudioBinaryReply(res, reply)
+      } else {
+        sendJson(res, reply.status, reply.body)
+      }
     } catch (error) {
       handleInternalError(res, error)
     }
@@ -866,9 +878,10 @@ export function createStudioHttpHandler(context: StudioApiContext): StudioHttpHa
       sendJson(res, 404, apiError('not_found', '未找到接口'))
       return
     }
+    const query = new URL(req.url ?? '/', 'http://127.0.0.1').searchParams
     await dispatch(
       matched.route,
-      { params: matched.params, body: bodyValue },
+      { params: matched.params, body: bodyValue, query },
       res,
     )
   }

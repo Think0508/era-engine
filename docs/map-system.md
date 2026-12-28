@@ -394,11 +394,13 @@ interface TravelState {
 - **无布局或布局为空**（无可解析节点）：按 `listEdgesFrom(placeId)` 渲染文本出口，目标名称来自 `getPlace`；可直达出口显示耗时，受阻出口显示 `blocked_message` / 障碍 `message` 文本，没有消息时显示固定文案 `暂不可通行`；需绕行出口显示绕行耗时且不可点击。
 - 玩家可见 UI（视觉与文本两种模式）绝不展示 `condition` / `access_condition` 表达式或无障碍条件原文；完整条件只允许出现在 `docs/generated/map/route-diagnostics.md` 与 `map:route` 开发者输出。
 - 节点点击与文本出口点击统一走 `map.movePlayer`；移动失败（`result.ok !== true` 或异常）只写固定文案 `无法到达该地点`。`parent` / `children` 只表达包含关系，不生成出口或推断可达性。
+- 连线不变量：`presentLayout` 只保留两端都解析到 `PresentedLayout.nodes` 的连线；MapView 仅按连线自身 zoom 过滤，不做额外端点猜测。
+- 宿主契约：默认（`MapLayout` / 核心 `map` 模式）的 MapView 在关闭或移动成功后调用 `gameContext.exitMode()`；`embedded`（`LogEntryBody` 日志/全屏输出中的 interactive map 条目）只 emit `close`，由所属外壳消费条目（`consume` → `gameStore.markLogConsumed`），绝不弹出核心模式栈。
 
 ### 8.2 `move` 指令与日志
 
 - 当前地点有布局时进入 interactive `map` 模式，由 `MapView` 渲染视觉地图。
-- 无布局时写入 interactive `map` 日志条目（`narrativeLog.write(..., 'map', 'map-system', true, { locationId })`），由 `LogEntryBody` → `MapView` 渲染文本模式；历史只读条目退化为普通文本。
+- 无布局时写入 interactive `map` 日志条目（`narrativeLog.write(..., 'map', 'map-system', true, { locationId })`），由 `LogEntryBody` → 嵌入 MapView 渲染文本模式；关闭或移动成功消费该条目后回退为其文本，历史只读条目退化为普通文本。
 
 ### 8.3 地图编辑器
 

@@ -51,6 +51,11 @@ function choiceIndexFor(entry: LogEntry): number | null {
     : choiceFocus.focusIndexFor(entry.id)
 }
 
+// 注释：内嵌交互条目（如 map）关闭/完成后只消费该条目，不触碰核心模式栈
+function onConsume(entry: LogEntry): void {
+  gameStore.markLogConsumed(entry.id)
+}
+
 // 注释：自动滚动到底部
 watch(cursor, async () => {
   await nextTick()
@@ -88,6 +93,7 @@ onBeforeUnmount(() => {
         :click-hint="false"
         @choice="(idx) => choiceFocus.select(entry, idx)"
         @focus="(idx) => choiceFocus.setFocus(entry.id, idx)"
+        @consume="onConsume(entry)"
         @typewriter-complete="onTypewriterComplete(entry)"
       />
     </div>

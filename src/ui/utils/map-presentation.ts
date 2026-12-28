@@ -133,9 +133,11 @@ export function presentLayout(
     })
   }
   if (nodes.length === 0) return null
+  const nodeIds = new Set(nodes.map((node) => node.place))
   const links: PresentedLayoutLink[] = []
   for (const link of layout.links ?? []) {
-    if (!resolvePlace(link.from) || !resolvePlace(link.to)) continue
+    // 不变量：呈现后的连线两端必须都存在于已解析节点集，不引用被过滤/未布置的节点
+    if (!nodeIds.has(link.from) || !nodeIds.has(link.to)) continue
     if (!Array.isArray(link.points) || link.points.length < 2) continue
     links.push({
       edgeId: link.edgeId,

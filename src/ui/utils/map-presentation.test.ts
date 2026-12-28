@@ -9,24 +9,28 @@ const places = {
 }
 
 describe('presentLayout', () => {
-  it('节点名称/类型/标签来自目录，过滤目录缺失节点与悬空连线', () => {
+  it('节点名称/类型/标签来自目录，连线两端必须都在已解析节点集内', () => {
     const layout = {
       id: 'town',
       background: 'assets/town.png',
       zoomLevels: 3,
       nodes: [
         { place: 'square', name: '布局里的旧名', x: 0.1, y: 0.2, w: 0.2, h: 0.1 },
+        { place: 'inn', name: '布局里的旧名2', x: 0.5, y: 0.5, w: 0.2, h: 0.1 },
         { place: 'ghost', name: '幽灵', x: 0, y: 0, w: 0.1, h: 0.1 },
       ],
       links: [
         { edgeId: 'e1', from: 'square', to: 'inn', points: [{ x: 0.1, y: 0.2 }, { x: 0.5, y: 0.5 }], zoom: [1, 2] as [number, number] },
         { edgeId: 'e2', from: 'square', to: 'ghost', points: [{ x: 0, y: 0 }, { x: 0.2, y: 0.2 }] },
+        // 目录里有 road，但布局节点集中没有它：不能成为 PresentedLayout 连线
+        { edgeId: 'e3', from: 'square', to: 'road', points: [{ x: 0.1, y: 0.2 }, { x: 0.8, y: 0.8 }] },
       ],
     }
     const view = presentLayout(layout, (id) => (places as any)[id] ?? null)
     expect(view).not.toBeNull()
     expect(view!.nodes).toEqual([
       { place: 'square', name: '广场', type: 'town', tags: ['public'], x: 0.1, y: 0.2, w: 0.2, h: 0.1, zoom: [1, 3] },
+      { place: 'inn', name: '酒馆', type: 'building', tags: ['rest'], x: 0.5, y: 0.5, w: 0.2, h: 0.1, zoom: [1, 3] },
     ])
     expect(view!.links).toEqual([
       { edgeId: 'e1', from: 'square', to: 'inn', points: [{ x: 0.1, y: 0.2 }, { x: 0.5, y: 0.5 }], zoom: [1, 2] },

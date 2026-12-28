@@ -15,6 +15,18 @@ import {
   type TextMapView,
 } from '../utils/map-presentation'
 
+// 宿主契约：默认（MapLayout / 核心 map 模式）关闭或移动成功时退出核心模式栈；
+// embedded（LogEntryBody 内嵌的日志/全屏输出条目）只发 close，由所属外壳消费条目，
+// 绝不触碰核心模式栈。
+const props = withDefaults(defineProps<{
+  embedded?: boolean
+}>(), {
+  embedded: false,
+})
+const emit = defineEmits<{
+  (e: 'close'): void
+}>()
+
 const gameStore = useGameStore()
 const layout = ref<PresentedLayout | null>(null)
 const textMap = ref<TextMapView | null>(null)
@@ -110,12 +122,12 @@ const visibleNodes = computed(() =>
   layout.value?.nodes.filter((node) => currentZoom.value >= node.zoom[0] && currentZoom.value <= node.zoom[1]) ?? [],
 )
 
+// 连线端点已在 presentLayout 净化（只保留端点均属于 PresentedLayout.nodes 的连线），
+// 这里只按连线自身缩放层级过滤，不再重复/漂移地猜测端点。
 const visibleLinks = computed(() => {
   if (!layout.value) return []
-  const ids = new Set(visibleNodes.value.map((node) => node.place))
   return layout.value.links.filter((link) =>
-    currentZoom.value >= link.zoom[0] && currentZoom.value <= link.zoom[1] &&
-    ids.has(link.from) && ids.has(link.to),
+    currentZoom.value >= link.zoom[0] && currentZoom.value <= link.zoom[1],
   )
 })
 
@@ -134,6 +146,14 @@ function getNodeStyle(node: PresentedLayoutNode) {
   }
 }
 
+async function requestClose(): Promise<void> {
+  if (props.embedded) {
+    emit('close')
+    return
+  }
+  await gameContext.exitMode()
+}
+
 async function moveTo(targetId: string): Promise<void> {
   try {
     const result = await apiSystem.call('map', 'movePlayer', { target: targetId })
@@ -141,7 +161,7 @@ async function moveTo(targetId: string): Promise<void> {
       narrativeLog.write('无法到达该地点', 'system', 'map-system')
       return
     }
-    await gameContext.exitMode()
+    await requestClose()
   } catch {
     narrativeLog.write('无法到达该地点', 'system', 'map-system')
   }
@@ -200,13 +220,13 @@ function handleZoomOut() { currentZoom.value = Math.max(currentZoom.value - 1, 1
       </button>
     </div>
     <div class="map-actions">
-      <button type="button" class="map-close" @click="gameContext.exitMode()">关闭</button>
+      <button type="button" class="map-close" @click="requestClose">关闭</button>
     </div>
   </div>
   <div v-else-if="error" class="map-fallback">
     <p>{{ error }}</p>
     <p>当前地点：{{ gameStore.location?.name }}</p>
-    <button type="button" @click="gameContext.exitMode()">关闭</button>
+    <button type="button" @click="requestClose">关闭</button>
   </div>
 </template>
 

@@ -18,7 +18,7 @@ afterEach(() => {
 })
 
 describe('move command', () => {
-  it('无布局时写 interactive map 日志条目并带 locationId', async () => {
+  it('无布局时写 interactive map 日志条目并带精确 locationId payload', async () => {
     const at = gameTimeToTotalMinutes(gameContext.getContext().time)
     await apiSystem.call('map', 'teleport', { actorId: 'player', target: 'town_square', atMinutes: at, reason: 'test' })
     const enterMode = vi.spyOn(gameContext, 'enterMode').mockResolvedValue()
@@ -26,8 +26,34 @@ describe('move command', () => {
     const command = commandRegistry.getById('move')!
     await command.handler!({} as any)
     const entry = narrativeLog.getEntries().at(-1)!
-    expect(entry).toMatchObject({ type: 'map', interactive: true, payload: { locationId: 'town_square' } })
+    expect(entry).toMatchObject({
+      text: '地图：城镇广场',
+      type: 'map',
+      source: 'map-system',
+      interactive: true,
+    })
+    expect(entry.payload).toEqual({ locationId: 'town_square' })
+    expect(entry.consumed).toBeUndefined()
     expect(enterMode).not.toHaveBeenCalled()
+  })
+
+  it('当前位置未知时不进入 map 模式也不写日志', async () => {
+    const player = gameContext.getContext().player as any
+    const previousLocation = player.current_location
+    const previousTravel = player.travel
+    player.current_location = null
+    player.travel = null
+    const enterMode = vi.spyOn(gameContext, 'enterMode').mockResolvedValue()
+    narrativeLog.clear()
+    try {
+      const command = commandRegistry.getById('move')!
+      await command.handler!({} as any)
+      expect(enterMode).not.toHaveBeenCalled()
+      expect(narrativeLog.getEntries()).toHaveLength(0)
+    } finally {
+      player.current_location = previousLocation
+      player.travel = previousTravel
+    }
   })
 
   it('有布局时进入 map 模式而不是写文本条目', async () => {

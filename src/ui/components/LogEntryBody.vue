@@ -90,10 +90,10 @@ function onChoiceHover(index: number): void {
       </div>
     </template>
 
-    <!-- map：可交互时渲染地图，否则显示文本 -->
+    <!-- map：可交互时渲染嵌入地图，否则显示文本 -->
     <template v-else-if="entry.type === 'map'">
       <div v-if="mapInteractive" class="map-entry" @click.stop>
-        <MapView />
+        <MapView embedded @close="emit('consume')" />
       </div>
       <FormattedText v-else :text="entry.text" />
     </template>

@@ -1,7 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, reactive } from 'vue'
-import MapCanvas, { clientDeltaToNormalized, clientToViewBoxPoint } from './MapCanvas.vue'
+import MapCanvas, {
+  clientDeltaToNormalized,
+  clientToViewBoxPoint,
+  computeContentFitViewport,
+} from './MapCanvas.vue'
 import type {
   CompiledEdgeDto,
   CompiledNodeDto,
@@ -173,7 +177,17 @@ describe('MapCanvas', () => {
     const { host: container } = mountCanvas()
     const svg = container.querySelector<SVGSVGElement>('.map-canvas')
     expect(svg).not.toBeNull()
-    expect(svg!.getAttribute('viewBox')).toBe('0 0 1000 620')
+    const initialViewBox = svg!.getAttribute('viewBox')!.split(' ').map(Number)
+    for (const box of container.querySelectorAll('.node-box')) {
+      const bx = Number(box.getAttribute('x'))
+      const by = Number(box.getAttribute('y'))
+      const bw = Number(box.getAttribute('width'))
+      const bh = Number(box.getAttribute('height'))
+      expect(bx).toBeGreaterThanOrEqual(initialViewBox[0]!)
+      expect(by).toBeGreaterThanOrEqual(initialViewBox[1]!)
+      expect(bx + bw).toBeLessThanOrEqual(initialViewBox[0]! + initialViewBox[2]!)
+      expect(by + bh).toBeLessThanOrEqual(initialViewBox[1]! + initialViewBox[3]!)
+    }
     const text = svg!.textContent ?? ''
     expect(text).toContain('城内')
     expect(text).toContain('江南')
@@ -317,7 +331,7 @@ describe('MapCanvas', () => {
   it('keeps tiny card titles and font sizes inside the card bounds', () => {
     const workspace = makeWorkspace()
     const world = buildGraphView(workspace, null)
-    const tinyHeights = [3, 6, 9, 12, 15]
+    const tinyHeights = [4, 6, 9, 12, 15]
     const positions = Object.fromEntries(
       world.nodes.map((node, index) => [
         node.id,
@@ -354,6 +368,31 @@ describe('MapCanvas', () => {
         expect(y).toBeGreaterThanOrEqual(boxY)
         expect(y).toBeLessThanOrEqual(boxY + boxH)
       }
+    }
+  })
+
+  it('omits text labels on sub-pixel-height cards while keeping tooltips', () => {
+    const workspace = makeWorkspace()
+    const world = buildGraphView(workspace, null)
+    const subHeights = [0.5, 1, 2, 3.5]
+    const positions = Object.fromEntries(
+      world.nodes.map((node, index) => [
+        node.id,
+        {
+          x: 0.05 + index * 0.2,
+          y: 0.2,
+          w: 0.15,
+          h: subHeights[index % subHeights.length]! / 620,
+        },
+      ]),
+    )
+    const { host: container } = mountCanvas({ view: world, positions })
+    const cards = Array.from(container.querySelectorAll<SVGGElement>('.node-group'))
+    expect(cards.length).toBeGreaterThan(0)
+    for (const card of cards) {
+      expect(card.querySelector('.node-title')).toBeNull()
+      expect(card.querySelector('.node-meta')).toBeNull()
+      expect(card.querySelector('title')?.textContent?.length).toBeGreaterThan(0)
     }
   })
 
@@ -437,13 +476,55 @@ describe('MapCanvas', () => {
     expect(svg.getAttribute('viewBox')).not.toBe(zoomed)
     click(fit)
     await nextTick()
-    expect(svg.getAttribute('viewBox')).toBe('0 0 1000 620')
+    const fitted = svg.getAttribute('viewBox')!
+    expect(fitted.split(' ').map(Number)).toHaveLength(4)
     click(zoomIn)
     await nextTick()
-    expect(svg.getAttribute('viewBox')).not.toBe('0 0 1000 620')
+    expect(svg.getAttribute('viewBox')).not.toBe(fitted)
     setScope(props, workspace, 'r2')
     await nextTick()
+    expect(svg.getAttribute('viewBox')).not.toBe(fitted)
+    const reset = container.querySelector<HTMLButtonElement>('button[aria-label="重置缩放"]')!
+    click(reset)
+    await nextTick()
     expect(svg.getAttribute('viewBox')).toBe('0 0 1000 620')
+  })
+
+  it('fits the viewport to node bounds and real container aspect without letterboxing', async () => {
+    const { host: container } = mountCanvas({
+      positions: {
+        r1: { x: 0.1, y: 0.4, w: 0.15, h: 0.1 },
+        r2: { x: 0.7, y: 0.45, w: 0.15, h: 0.1 },
+      },
+    })
+    const svg = container.querySelector<SVGSVGElement>('.map-canvas')!
+    svg.getBoundingClientRect = () =>
+      ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        right: 1000,
+        bottom: 1000,
+        width: 1000,
+        height: 1000,
+        toJSON: () => ({}),
+      }) as DOMRect
+
+    const fit = container.querySelector<HTMLButtonElement>('button[aria-label="适应视图"]')!
+    click(fit)
+    await nextTick()
+
+    const [vx, vy, vw, vh] = svg.getAttribute('viewBox')!.split(' ').map(Number)
+    expect(vw! / vh!).toBeCloseTo(1, 2)
+    expect(vx!).toBeLessThan(100)
+    expect(vx! + vw!).toBeGreaterThan(850)
+    expect(vy!).toBeLessThan(0.4 * 620)
+    expect(vy! + vh!).toBeGreaterThan(0.55 * 620)
+
+    const note = container.querySelector<SVGGElement>('.aggregate-note')
+    expect(note).not.toBeNull()
+    expect(note!.getAttribute('transform')).toBe(`translate(${vx! + 14} ${vy! + 82})`)
   })
 
   it('emits move-node with normalized deltas when dragging with canDrag enabled', async () => {
@@ -466,6 +547,8 @@ describe('MapCanvas', () => {
         height: 620,
         toJSON: () => ({}),
       }) as DOMRect
+    container.querySelector<HTMLButtonElement>('button[aria-label="重置缩放"]')!.click()
+    await nextTick()
     const node = container.querySelector('[data-node-id="p1"]')!
     firePointer(node, 'pointerdown', 200, 124)
     firePointer(svg, 'pointermove', 300, 186)
@@ -633,6 +716,8 @@ describe('MapCanvas', () => {
         height: 800,
         toJSON: () => ({}),
       }) as DOMRect
+    container.querySelector<HTMLButtonElement>('button[aria-label="重置缩放"]')!.click()
+    await nextTick()
     const node = container.querySelector('[data-node-id="p1"]')!
     firePointer(node, 'pointerdown', 100, 100)
     firePointer(svg, 'pointermove', 180, 149.6)
@@ -666,6 +751,8 @@ describe('MapCanvas', () => {
         height: 620,
         toJSON: () => ({}),
       }) as DOMRect
+    container.querySelector<HTMLButtonElement>('button[aria-label="重置缩放"]')!.click()
+    await nextTick()
 
     firePointer(svg, 'pointerdown', 200, 200)
     window.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, cancelable: true, clientX: 260, clientY: 230 }))
@@ -697,6 +784,37 @@ describe('MapCanvas', () => {
     await nextTick()
     expect(moveNode).toHaveBeenCalled()
     expect(svg.getAttribute('viewBox')).toBe('0 0 1000 620')
+  })
+})
+
+describe('computeContentFitViewport', () => {
+  it('returns the default viewport when there are no nodes', () => {
+    expect(computeContentFitViewport([], 1000, 1000)).toEqual({ x: 0, y: 0, w: 1000, h: 620 })
+  })
+
+  it('matches container aspect, centers on content and keeps padding', () => {
+    const rects = [
+      { x: 100, y: 200, w: 140, h: 62 },
+      { x: 760, y: 280, w: 140, h: 62 },
+    ]
+    const box = computeContentFitViewport(rects, 1000, 1000)
+    expect(box.w / box.h).toBeCloseTo(1, 3)
+    expect(box.x).toBeLessThanOrEqual(100 - 20)
+    expect(box.x + box.w).toBeGreaterThanOrEqual(900 + 20)
+    expect(box.y).toBeLessThanOrEqual(200 - 20)
+    expect(box.y + box.h).toBeGreaterThanOrEqual(342 + 20)
+    expect(box.x + box.w / 2).toBeCloseTo(500, 0)
+    expect(box.y + box.h / 2).toBeCloseTo((200 + 342) / 2, 0)
+  })
+
+  it('avoids extreme zoom on tiny graphs and falls back to base aspect without DOM size', () => {
+    const tiny = computeContentFitViewport(
+      [{ x: 420, y: 280, w: 160, h: 62 }],
+      0,
+      0,
+    )
+    expect(tiny.w).toBeGreaterThanOrEqual(300)
+    expect(tiny.w / tiny.h).toBeCloseTo(1000 / 620, 2)
   })
 })
 

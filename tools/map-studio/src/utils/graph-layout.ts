@@ -47,7 +47,6 @@ const STEP_FACTOR = 0.4
 const MAX_STEP = 0.02
 const EPSILON = 1e-6
 const LARGE_GRAPH_THRESHOLD = 90
-const LARGE_GRID_FACTOR = 1.4
 const FALLBACK_SHRINK_FACTOR = 0.82
 const MAX_FALLBACK_ATTEMPTS = 160
 const MIN_FALLBACK_BOX_SIZE = 1e-5
@@ -112,14 +111,14 @@ function fitAxis(
 }
 
 function gridMetrics(nodeCount: number): GridMetrics {
+  // Column count favors readable card widths (7 columns for dense scopes); skipping the
+  // expensive force settle for large N is handled separately via LARGE_GRAPH_THRESHOLD.
   const cols =
-    nodeCount > LARGE_GRAPH_THRESHOLD
-      ? Math.max(1, Math.ceil(Math.sqrt(nodeCount * LARGE_GRID_FACTOR)))
-      : nodeCount > 48
-        ? 7
-        : nodeCount > 20
-          ? 5
-          : Math.max(1, Math.ceil(Math.sqrt(nodeCount * 1.35)))
+    nodeCount > 48
+      ? 7
+      : nodeCount > 20
+        ? 5
+        : Math.max(1, Math.ceil(Math.sqrt(nodeCount * 1.35)))
   const rows = Math.max(1, Math.ceil(nodeCount / cols))
   const xAxis = fitAxis(cols, MAX_BOX_W, GRID_H_GAP, MAX_X - MIN_X)
   const yAxis = fitAxis(rows, MAX_BOX_H, GRID_V_GAP, MAX_Y - MIN_Y)
@@ -171,22 +170,22 @@ function initialPositions(
   if (pending.length === 0) return boxes
 
   const { cols, rows, w, h, hGap, vGap } = gridMetrics(nodes.length)
-  const totalW = cols * w + (cols - 1) * hGap
-  const totalH = rows * h + (rows - 1) * vGap
-  const originX = MIN_X + Math.max(0, (MAX_X - MIN_X - totalW) / 2)
-  const originY = MIN_Y + Math.max(0, (MAX_Y - MIN_Y - totalH) / 2)
+  // Spread grid cells across the full usable canvas and center each card in its cell
+  // so small scopes do not collapse into a narrow horizontal band.
+  const pitchX = (MAX_X - MIN_X) / cols
+  const pitchY = (MAX_Y - MIN_Y) / rows
   const random = mulberry32(PRNG_SEED)
   // Large graphs skip the force settle and use a direct non-overlapping grid.
   const large = nodes.length > LARGE_GRAPH_THRESHOLD
-  const jitterX = large ? 0 : hGap * JITTER_FRACTION
-  const jitterY = large ? 0 : vGap * JITTER_FRACTION
+  const jitterX = large ? 0 : Math.min(hGap, Math.max(0, pitchX - w)) * JITTER_FRACTION
+  const jitterY = large ? 0 : Math.min(vGap, Math.max(0, pitchY - h)) * JITTER_FRACTION
 
   for (let index = 0; index < pending.length; index += 1) {
     const id = pending[index]!.id
     const col = index % cols
     const row = Math.floor(index / cols)
-    const cellX = originX + col * (w + hGap)
-    const cellY = originY + row * (h + vGap)
+    const cellX = MIN_X + col * pitchX + (pitchX - w) / 2
+    const cellY = MIN_Y + row * pitchY + (pitchY - h) / 2
     const x = clamp(
       cellX + (random() * 2 - 1) * jitterX,
       MIN_X,
@@ -308,82 +307,98 @@ function settle(
   }
 }
 
-function fallbackLatticePositions(
+const FALLBACK_CLEARANCE = 0.0005
+
+function boxIsFree(candidate: LayoutBox, blockers: readonly LayoutBox[]): boolean {
+  for (const blocker of blockers) {
+    if (boxesOverlap(candidate, blocker)) return false
+  }
+  return true
+}
+
+/**
+ * Attempts a bottom-left-stable shelf/candidate placement for all movable nodes at (w, h).
+ * Any overlap-free placement can be slid left/down until it rests against a canvas wall or
+ * another box's edge, so candidate coordinates derived from blocker edges are complete.
+ * Does not mutate `boxes` unless every movable node is placed.
+ */
+function tryPlaceMovablesAtSize(
+  movable: readonly GraphLayoutNode[],
   anchorBoxes: readonly LayoutBox[],
   w: number,
   h: number,
-  needed: number,
-): LayoutBox[] | null {
-  if (needed === 0) return []
-  const gap = SEPARATION_GAP
-  const spanX = MAX_X - MIN_X
-  const spanY = MAX_Y - MIN_Y
-  const cols = Math.max(1, Math.floor((spanX + gap) / (w + gap)))
-  const rows = Math.max(1, Math.floor((spanY + gap) / (h + gap)))
-  if (cols * rows < needed) return null
+): Map<string, LayoutBox> | null {
   const placed: LayoutBox[] = []
-  for (let row = 0; row < rows; row += 1) {
-    for (let col = 0; col < cols; col += 1) {
-      const candidate: LayoutBox = {
-        x: MIN_X + col * (w + gap),
-        y: MIN_Y + row * (h + gap),
-        w,
-        h,
-      }
-      if (candidate.x + w > MAX_X + OVERLAP_TOLERANCE) continue
-      if (candidate.y + h > MAX_Y + OVERLAP_TOLERANCE) continue
-      const blocked = anchorBoxes.some((anchor) =>
-        boxesOverlap(candidate, {
-          x: anchor.x - gap,
-          y: anchor.y - gap,
-          w: anchor.w + gap * 2,
-          h: anchor.h + gap * 2,
-        }),
-      )
-      if (blocked) continue
-      placed.push(candidate)
-      if (placed.length === needed) return placed
+  const result = new Map<string, LayoutBox>()
+  const maxRight = MAX_X - w
+  const maxBottom = MAX_Y - h
+  if (maxRight < MIN_X || maxBottom < MIN_Y) return null
+
+  for (const node of movable) {
+    const blockers = placed.length === 0 ? anchorBoxes : [...anchorBoxes, ...placed]
+    const xs = new Set<number>([MIN_X, maxRight])
+    const ys = new Set<number>([MIN_Y, maxBottom])
+    for (const b of blockers) {
+      const candidatesX = [b.x + b.w + FALLBACK_CLEARANCE, b.x - w - FALLBACK_CLEARANCE]
+      const candidatesY = [b.y + b.h + FALLBACK_CLEARANCE, b.y - h - FALLBACK_CLEARANCE]
+      for (const x of candidatesX) if (x >= MIN_X && x <= maxRight) xs.add(x)
+      for (const y of candidatesY) if (y >= MIN_Y && y <= maxBottom) ys.add(y)
     }
+    const sortedXs = [...xs].sort((a, b) => a - b)
+    const sortedYs = [...ys].sort((a, b) => a - b)
+    let found: LayoutBox | null = null
+    search: for (const y of sortedYs) {
+      for (const x of sortedXs) {
+        const candidate: LayoutBox = { x, y, w, h }
+        if (boxIsFree(candidate, blockers)) {
+          found = candidate
+          break search
+        }
+      }
+    }
+    if (!found) return null
+    placed.push(found)
+    result.set(node.id, found)
   }
-  return null
+  return result
 }
 
-function placeUnpinnedFallback(
+/**
+ * Re-places unpinned nodes around fixed anchors when separation stalls.
+ * Returns true only when every unpinned node was placed with zero overlap; never mutates
+ * boxes on failure and warns loudly rather than failing silently.
+ */
+export function placeUnpinnedFallback(
   nodes: readonly GraphLayoutNode[],
   anchors: ReadonlyMap<string, LayoutBox>,
   boxes: Map<string, LayoutBox>,
-): void {
-  const movable = nodes.filter((node) => !anchors.has(node.id))
-  if (movable.length === 0) return
+): boolean {
+  const movable = nodes
+    .filter((node) => !anchors.has(node.id))
+    .sort((a, b) => compareIds(a.id, b.id))
+  if (movable.length === 0) return true
   const reference = boxes.get(movable[0]!.id)
-  if (!reference) return
   const anchorBoxes = nodes
     .filter((node) => anchors.has(node.id))
     .map((node) => boxes.get(node.id))
     .filter((box): box is LayoutBox => box !== undefined)
-  const targetW = Math.max(MIN_FALLBACK_BOX_SIZE, reference.w)
-  const targetH = Math.max(MIN_FALLBACK_BOX_SIZE, reference.h)
-  let w = targetW
-  let h = targetH
+  let w = Math.max(MIN_FALLBACK_BOX_SIZE, reference?.w ?? 0.12)
+  let h = Math.max(MIN_FALLBACK_BOX_SIZE, reference?.h ?? 0.06)
 
   for (let attempt = 0; attempt < MAX_FALLBACK_ATTEMPTS; attempt += 1) {
-    const positions = fallbackLatticePositions(anchorBoxes, w, h, movable.length)
-    if (positions) {
-      for (let index = 0; index < movable.length; index += 1) {
-        const box = boxes.get(movable[index]!.id)
-        const position = positions[index]!
-        if (!box) continue
-        box.x = position.x
-        box.y = position.y
-        box.w = position.w
-        box.h = position.h
-      }
-      return
+    const placement = tryPlaceMovablesAtSize(movable, anchorBoxes, w, h)
+    if (placement) {
+      for (const [id, box] of placement) boxes.set(id, box)
+      return true
     }
     if (w <= MIN_FALLBACK_BOX_SIZE && h <= MIN_FALLBACK_BOX_SIZE) break
     w = Math.max(MIN_FALLBACK_BOX_SIZE, w * FALLBACK_SHRINK_FACTOR)
     h = Math.max(MIN_FALLBACK_BOX_SIZE, h * FALLBACK_SHRINK_FACTOR)
   }
+  console.warn(
+    '[map-studio] 无法在不重叠的前提下放置未固定节点：已保存锚点覆盖了全部可用画布区域，请移动或删除部分锚点。',
+  )
+  return false
 }
 
 function separateBoxes(
@@ -475,7 +490,7 @@ function separateBoxes(
   if (!hasUnpinnedOverlap) return
 
   // Relaxation can stall when movable boxes are pushed against canvas clamp boundaries.
-  // Re-place every unpinned node on a collision-free lattice that avoids fixed anchors.
+  // Re-place every unpinned node on collision-free candidate slots that avoid fixed anchors.
   placeUnpinnedFallback(nodes, anchors, boxes)
 }
 

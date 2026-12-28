@@ -682,8 +682,6 @@ describe('Map Studio store/App integration', () => {
     const { host: container, store, fake } = await mountIntegration()
     store.setScope('r1')
     await flushUi()
-    const before = store.layoutPositions.p1
-    expect(before).toBeDefined()
     const svg = container.querySelector<SVGSVGElement>('.map-canvas')!
     svg.getBoundingClientRect = () =>
       ({
@@ -697,6 +695,10 @@ describe('Map Studio store/App integration', () => {
         height: 620,
         toJSON: () => ({}),
       }) as DOMRect
+    container.querySelector<HTMLButtonElement>('button[aria-label="重置缩放"]')!.click()
+    await flushUi()
+    const before = store.layoutPositions.p1
+    expect(before).toBeDefined()
     const node = container.querySelector('.map-canvas [data-node-id="p1"]')!
     firePointer(node, 'pointerdown', 200, 124)
     firePointer(svg, 'pointermove', 300, 186)

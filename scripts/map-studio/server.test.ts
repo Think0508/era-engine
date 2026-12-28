@@ -157,7 +157,7 @@ async function startConsecutiveBlockers(): Promise<number> {
   for (let attempt = 0; attempt < 100; attempt += 1) {
     const first = await listenBlocker(0)
     const base = (first.address() as AddressInfo).port
-    if (base >= 65535) {
+    if (base > 65533) {
       await closeBlocker(first)
       continue
     }
@@ -311,7 +311,10 @@ describe('startStudioServer', () => {
       vite: fake.module,
     })
     try {
-      expect(handle.port).toBe(basePort + 2)
+      // Another OS process may legitimately claim basePort + 2 between blocker setup and
+      // listen(); the retry contract is to skip every occupied port in the blocked run.
+      expect(handle.port).toBeGreaterThan(basePort + 1)
+      expect(handle.port).toBeLessThanOrEqual(65535)
       expect(handle.url).toBe(`http://127.0.0.1:${handle.port}`)
       const html = await request(handle.port, '/')
       expect(html.status).toBe(200)

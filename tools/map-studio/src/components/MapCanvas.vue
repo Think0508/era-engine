@@ -13,8 +13,64 @@ export interface ViewBoxLike {
   h: number
 }
 
-const FALLBACK_CANVAS_WIDTH = 1000
-const FALLBACK_CANVAS_HEIGHT = 620
+const VIEW_W = 1000
+const VIEW_H = 620
+const FALLBACK_CANVAS_WIDTH = VIEW_W
+const FALLBACK_CANVAS_HEIGHT = VIEW_H
+const FIT_PADDING = 36
+const MIN_FIT_WIDTH = 320
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
+/**
+ * Computes a viewBox that frames all node rects inside the actual container aspect ratio
+ * so `preserveAspectRatio="xMidYMid meet"` never letterboxes with empty top/bottom bands.
+ */
+export function computeContentFitViewport(
+  rects: readonly ViewBoxLike[],
+  containerWidth: number,
+  containerHeight: number,
+): ViewBoxLike {
+  if (rects.length === 0) return { x: 0, y: 0, w: VIEW_W, h: VIEW_H }
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  for (const rect of rects) {
+    minX = Math.min(minX, rect.x)
+    minY = Math.min(minY, rect.y)
+    maxX = Math.max(maxX, rect.x + rect.w)
+    maxY = Math.max(maxY, rect.y + rect.h)
+  }
+  const contentW = maxX - minX + FIT_PADDING * 2
+  const contentH = maxY - minY + FIT_PADDING * 2
+  const aspect =
+    containerWidth > 0 && containerHeight > 0
+      ? containerWidth / containerHeight
+      : VIEW_W / VIEW_H
+  let w = contentW
+  let h = contentH
+  if (w / h < aspect) w = h * aspect
+  else h = w / aspect
+  if (w > VIEW_W) {
+    w = VIEW_W
+    h = w / aspect
+  }
+  if (w < MIN_FIT_WIDTH) {
+    w = MIN_FIT_WIDTH
+    h = w / aspect
+  }
+  const cx = (minX + maxX) / 2
+  const cy = (minY + maxY) / 2
+  return {
+    x: round2(cx - w / 2),
+    y: round2(cy - h / 2),
+    w: round2(w),
+    h: round2(h),
+  }
+}
 
 function effectiveSvgScale(
   rect: ClientRectLike,
@@ -65,7 +121,7 @@ export function clientToViewBoxPoint(
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { CompiledNodeDto, ModWorkspaceDto } from '../../shared/contracts'
 import type { Selection } from '../types'
 import type { GraphEdgeView, GraphNodeView, GraphView, RouteHighlight } from '../utils/graph-view'
@@ -85,9 +141,6 @@ interface CanvasRect {
   cx: number
   cy: number
 }
-
-const VIEW_W = 1000
-const VIEW_H = 620
 
 const props = withDefaults(
   defineProps<{
@@ -158,7 +211,9 @@ function zoomOut(): void {
 }
 
 function fitView(): void {
-  resetViewport()
+  const rects = renderNodes.value.map((item) => item.rect)
+  const domRect = svgRef.value?.getBoundingClientRect()
+  viewport.value = computeContentFitViewport(rects, domRect?.width ?? 0, domRect?.height ?? 0)
 }
 
 const zoomPercent = computed(() => Math.round((VIEW_W / viewport.value.w) * 100))
@@ -177,7 +232,11 @@ function onWheel(event: WheelEvent): void {
 
 watch(scopeKey, () => {
   aggregateMessage.value = null
-  resetViewport()
+  fitView()
+})
+
+onMounted(() => {
+  fitView()
 })
 
 const compiledNodeById = computed(() => {
@@ -358,14 +417,14 @@ const renderNodes = computed<RenderNode[]>(() => {
     }
     if (node.isExternal && compact) metaLine = null
 
+    // Below 4 canvas units a box cannot contain readable text with its ascent inside;
+    // omit labels (full name remains in <title>) instead of overflowing sub-pixel boxes.
+    const canRenderTitle = rect.h >= 4
     const desiredTitleFontSize = Math.min(13, Math.max(6, rect.h * 0.48))
-    // Below the normal minimum font size a title can only fit if it shrinks further;
-    // keep the 0.75em ascent inside the card instead of overflowing tiny boxes.
-    const fittingTitleFontSize = (rect.h - 1) / 0.75
-    const titleFontSize =
-      fittingTitleFontSize > 0
-        ? Math.min(desiredTitleFontSize, fittingTitleFontSize)
-        : desiredTitleFontSize
+    const fittingTitleFontSize = Math.max(1, (rect.h - 1) / 0.75)
+    const titleFontSize = canRenderTitle
+      ? Math.min(desiredTitleFontSize, fittingTitleFontSize)
+      : 0
     const idealTitleOffset = compact
       ? Math.min(18, Math.max(titleFontSize * 0.9, rect.h * 0.42))
       : node.isAggregate
@@ -787,8 +846,14 @@ onBeforeUnmount(() => {
         </g>
       </g>
 
-      <g v-if="hasAggregateEdges" class="aggregate-note" aria-hidden="true">
-        <text x="16" y="24" class="aggregate-note-text">聚合视图，非可直接编辑的边</text>
+      <g
+        v-if="hasAggregateEdges"
+        class="aggregate-note"
+        aria-hidden="true"
+        :transform="`translate(${viewport.x + 14} ${viewport.y + 82})`"
+      >
+        <rect class="aggregate-note-bg" x="-8" y="-15" width="174" height="23" rx="5" />
+        <text x="0" y="1" class="aggregate-note-text">聚合视图，非可直接编辑的边</text>
       </g>
 
       <g
@@ -833,6 +898,7 @@ onBeforeUnmount(() => {
         />
         <g class="node-labels">
           <text
+            v-if="item.titleFontSize > 0"
             class="node-name node-title"
             :x="item.rect.x + 12"
             :y="item.titleY"
@@ -1055,6 +1121,16 @@ onBeforeUnmount(() => {
   font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 600;
+}
+
+.aggregate-note {
+  pointer-events: none;
+}
+
+.aggregate-note-bg {
+  fill: var(--color-node-bg);
+  stroke: var(--color-node-border);
+  opacity: 0.94;
 }
 
 .aggregate-note-text {

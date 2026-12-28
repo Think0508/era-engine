@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { ApiClientError, createStudioApi } from './api'
 import type { StudioApiClient } from './api'
@@ -26,7 +26,11 @@ import type { GraphView, RouteHighlight } from './utils/graph-view'
 import { routeHighlight as makeRouteHighlight } from './utils/graph-view'
 import { computeDeterministicLayout } from './utils/graph-layout'
 import type { LayoutBox } from './utils/graph-layout'
-import { buildLayoutUpdateOperation, layoutTargetFileForScope } from './utils/layout-file'
+import {
+  buildLayoutUpdateOperation,
+  layoutTargetFileForScope,
+  layoutsForScope,
+} from './utils/layout-file'
 
 export const MAX_OPERATION_STEPS = 50
 
@@ -137,24 +141,59 @@ export const useStudioStore = defineStore('map-studio', () => {
   const loadRequestId = ref(0)
   const previewPendingCount = ref(0)
   const previewPending = computed(() => previewPendingCount.value > 0)
+  const backgroundUrl = shallowRef<string | null>(null)
+  const backgroundBlobs = new Map<string, Blob>()
+  let backgroundSeq = 0
+  let backgroundActiveKey: string | null = null
+  let backgroundActiveUrl: string | null = null
 
   const baseLayout = computed<Record<string, LayoutBox>>(() => {
     const ws = workspace.value
     if (!ws) return {}
     const view = graphView.value
-    const nodeIds = new Set(view.nodes.map((node) => node.id))
-    return computeDeterministicLayout({
-      nodes: view.nodes.map((node) => ({ id: node.id, kind: node.kind, parent: node.parent })),
-      edges: ws.compiled.edges
-        .filter((edge) => nodeIds.has(edge.from) && nodeIds.has(edge.to))
-        .map((edge) => ({ from: edge.from, to: edge.to })),
-      existing: ws.layouts,
+    const layoutIdByCanvasId = new Map<string, string>()
+    for (const node of view.nodes) layoutIdByCanvasId.set(node.id, node.layoutPlaceId)
+    const layoutEdges: { from: string; to: string }[] = []
+    for (const edge of view.edges) {
+      const from = layoutIdByCanvasId.get(edge.from)
+      const to = layoutIdByCanvasId.get(edge.to)
+      if (!from || !to || from === to) continue
+      layoutEdges.push({ from, to })
+    }
+    const computedBoxes = computeDeterministicLayout({
+      nodes: view.nodes.map((node) => ({
+        id: node.layoutPlaceId,
+        kind: node.kind,
+        parent: node.parent,
+      })),
+      edges: layoutEdges,
+      existing: layoutsForScope(ws, scopeId.value),
     })
+    const positions: Record<string, LayoutBox> = {}
+    for (const node of view.nodes) {
+      const box = computedBoxes[node.layoutPlaceId]
+      if (box) positions[node.id] = { ...box }
+    }
+    return positions
   })
 
+  function layoutBaseBoxByPlace(
+    view: GraphView,
+    base: Record<string, LayoutBox>,
+  ): Map<string, LayoutBox> {
+    const byPlace = new Map<string, LayoutBox>()
+    for (const node of view.nodes) {
+      const box = base[node.id]
+      if (box) byPlace.set(node.layoutPlaceId, box)
+    }
+    return byPlace
+  }
+
   const layoutOverrides = computed<Record<string, LayoutBox>>(() => {
+    const view = graphView.value
     const custom: Record<string, LayoutBox> = {}
     const base = baseLayout.value
+    const baseByPlace = layoutBaseBoxByPlace(view, base)
     for (const operation of operations.value) {
       if (operation.op !== 'update_layout') continue
       const layout = operation.layout
@@ -165,9 +204,10 @@ export const useStudioStore = defineStore('map-studio', () => {
       }
       if (layout.nodes) {
         for (const node of layout.nodes) {
+          const baseBox = baseByPlace.get(node.place)
           const current =
             custom[node.place] ??
-            (base[node.place] ? { ...base[node.place]! } : { x: 0, y: 0, w: 0.18, h: 0.08 })
+            (baseBox ? { ...baseBox } : { x: 0.08, y: 0.08, w: 0.18, h: 0.08 })
           const next = { ...current }
           if (typeof node.x === 'number') next.x = node.x
           if (typeof node.y === 'number') next.y = node.y
@@ -177,7 +217,12 @@ export const useStudioStore = defineStore('map-studio', () => {
         }
       }
     }
-    return custom
+    const overrides: Record<string, LayoutBox> = {}
+    for (const node of view.nodes) {
+      const box = custom[node.layoutPlaceId]
+      if (box) overrides[node.id] = { ...box }
+    }
+    return overrides
   })
 
   const canUndo = computed(() => operations.value.length > 0)
@@ -238,6 +283,128 @@ export const useStudioStore = defineStore('map-studio', () => {
   function configureApi(client: StudioApiClient): void {
     api.value = client
   }
+
+  function revokeBackgroundUrl(url: string | null): void {
+    if (!url) return
+    try {
+      if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(url)
+      }
+    } catch {
+      // Blob URL cleanup is best-effort only.
+    }
+  }
+
+  function createBackgroundObjectUrl(blob: Blob): string | null {
+    try {
+      if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+        return URL.createObjectURL(blob)
+      }
+    } catch {
+      return null
+    }
+    return null
+  }
+
+  function clearBackgroundDisplay(): void {
+    const active = backgroundActiveUrl ?? backgroundUrl.value
+    backgroundActiveKey = null
+    backgroundActiveUrl = null
+    backgroundUrl.value = null
+    revokeBackgroundUrl(active)
+  }
+
+  function syncBackground(): void {
+    const seq = ++backgroundSeq
+    const ws = workspace.value
+    if (scopeId.value !== null || ws === null) {
+      clearBackgroundDisplay()
+      return
+    }
+    const layout = layoutsForScope(ws, null).find(
+      (item) => typeof item.background === 'string' && item.background.trim() !== '',
+    )
+    const client = api.value as unknown as { getLayoutBackground?: unknown }
+    const loader =
+      typeof client?.getLayoutBackground === 'function'
+        ? (client.getLayoutBackground as (modName: string, layoutId: string) => Promise<Blob | null>)
+        : null
+    if (!layout || !loader) {
+      clearBackgroundDisplay()
+      return
+    }
+    const cacheKey = `${ws.modName}:${layout.id}:${ws.version}`
+    for (const key of [...backgroundBlobs.keys()]) {
+      if (!key.startsWith(`${ws.modName}:`) || !key.endsWith(`:${ws.version}`)) {
+        backgroundBlobs.delete(key)
+      }
+    }
+    if (
+      backgroundActiveKey === cacheKey &&
+      backgroundActiveUrl !== null &&
+      backgroundUrl.value !== null
+    ) {
+      return
+    }
+    const cachedBlob = backgroundBlobs.get(cacheKey)
+    if (cachedBlob) {
+      const nextUrl = createBackgroundObjectUrl(cachedBlob)
+      const previousUrl = backgroundActiveUrl
+      backgroundActiveKey = nextUrl !== null ? cacheKey : null
+      backgroundActiveUrl = nextUrl
+      backgroundUrl.value = nextUrl
+      if (previousUrl && previousUrl !== nextUrl) revokeBackgroundUrl(previousUrl)
+      return
+    }
+    clearBackgroundDisplay()
+    let request: Promise<Blob | null>
+    try {
+      request = Promise.resolve(loader.call(client, ws.modName, layout.id))
+    } catch {
+      return
+    }
+    request
+      .then((blob) => {
+        if (blob === null || blob === undefined) {
+          if (seq === backgroundSeq) clearBackgroundDisplay()
+          return
+        }
+        const nextUrl = createBackgroundObjectUrl(blob)
+        if (seq !== backgroundSeq) {
+          revokeBackgroundUrl(nextUrl)
+          return
+        }
+        backgroundBlobs.set(cacheKey, blob)
+        while (backgroundBlobs.size > 8) {
+          const oldest = backgroundBlobs.keys().next().value
+          if (oldest === undefined) break
+          backgroundBlobs.delete(oldest)
+        }
+        const previousUrl = backgroundActiveUrl
+        backgroundActiveKey = cacheKey
+        backgroundActiveUrl = nextUrl
+        backgroundUrl.value = nextUrl
+        if (previousUrl && previousUrl !== nextUrl) revokeBackgroundUrl(previousUrl)
+      })
+      .catch(() => {
+        if (seq !== backgroundSeq) return
+        clearBackgroundDisplay()
+      })
+  }
+
+  watch(
+    [scopeId, workspace, api],
+    () => {
+      syncBackground()
+    },
+    { immediate: true, flush: 'sync' },
+  )
+
+  onScopeDispose(() => {
+    backgroundSeq += 1
+    clearBackgroundDisplay()
+    backgroundBlobs.clear()
+  })
 
   function pruneStaleState(ws: ModWorkspaceDto): void {
     if (selection.value && !selectionExists(selection.value, ws)) {
@@ -731,6 +898,7 @@ export const useStudioStore = defineStore('map-studio', () => {
     previewPendingCount,
     previewPending,
     layoutOverrides,
+    backgroundUrl,
     activeRouteEdgeId,
     canUndo,
     canRedo,

@@ -4,6 +4,7 @@ import {
   toRepoPath,
 } from '../../shared/contracts'
 import type {
+  LayoutDto,
   LayoutPatch,
   ModWorkspaceDto,
   Operation,
@@ -70,6 +71,16 @@ export function layoutTargetFileForScope(
   const candidate = `maps/layout/${desiredId}.toml`
   if (isValidNewMapFilePath(candidate, 'layout')) return candidate
   return 'maps/layout/world.toml'
+}
+
+export function layoutsForScope(
+  workspace: ModWorkspaceDto,
+  scopeId: string | null,
+): LayoutDto[] {
+  const targetFile = layoutTargetFileForScope(workspace, scopeId)
+  return workspace.layouts.filter(
+    (layout) => layoutLogicalPath(workspace, layout.file) === targetFile,
+  )
 }
 
 function cloneLayoutPatch(patch: LayoutPatch): LayoutPatch {

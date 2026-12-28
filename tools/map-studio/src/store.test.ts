@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { ApiClientError } from './api'
 import type { StudioApiClient } from './api'
@@ -137,12 +137,12 @@ function deferred<T>() {
   return { promise, resolve, reject }
 }
 
-async function createLoadedStore(workspace = makeWorkspace()) {
-  const { store, fake } = createStore()
+async function createLoadedStore(workspace = makeWorkspace(), fake = makeFakeApi()) {
+  const { store } = createStore(fake)
   fake.bootstrap.mockResolvedValue({
     ok: true,
-    activeMod: 'demo',
-    mods: [{ modName: 'demo', displayLabel: 'Demo', metaId: 'demo', metaIdValid: true, startingLocation: null, hasMaps: true }],
+    activeMod: workspace.modName,
+    mods: [{ modName: workspace.modName, displayLabel: 'Demo', metaId: workspace.modName, metaIdValid: true, startingLocation: null, hasMaps: true }],
     session: { apiVersion: 1, port: 1, boundHost: '127.0.0.1' },
   })
   fake.getWorkspace.mockResolvedValue({ ok: true, workspace })
@@ -208,6 +208,101 @@ function createStore(fake = makeFakeApi()) {
   const store = useStudioStore()
   store.configureApi(fake as unknown as StudioApiClient)
   return { store, fake }
+}
+
+const restoreObjectUrlMocks: Array<() => void> = []
+
+afterEach(() => {
+  while (restoreObjectUrlMocks.length > 0) restoreObjectUrlMocks.pop()!()
+})
+
+function installObjectUrlMock() {
+  const originalCreate = URL.createObjectURL
+  const originalRevoke = URL.revokeObjectURL
+  let counter = 0
+  const create = vi.fn(() => `blob:test-${++counter}`)
+  const revoke = vi.fn()
+  URL.createObjectURL = create as unknown as typeof URL.createObjectURL
+  URL.revokeObjectURL = revoke as unknown as typeof URL.revokeObjectURL
+  restoreObjectUrlMocks.push(() => {
+    if (originalCreate === undefined) {
+      delete (URL as unknown as { createObjectURL?: unknown }).createObjectURL
+    } else {
+      URL.createObjectURL = originalCreate
+    }
+    if (originalRevoke === undefined) {
+      delete (URL as unknown as { revokeObjectURL?: unknown }).revokeObjectURL
+    } else {
+      URL.revokeObjectURL = originalRevoke
+    }
+  })
+  return { create, revoke }
+}
+
+function makeRegionWorkspace(
+  layouts: ModWorkspaceDto['layouts'] = [],
+  overrides: Partial<ModWorkspaceDto> = {},
+): ModWorkspaceDto {
+  const compiledNodes = [
+    { kind: 'region' as const, id: 'r', name: '区域', type: 'area', tags: [], parent: null, defaultEntry: 'b' },
+    { kind: 'place' as const, id: 'b', name: '入口', type: 'inn', tags: [], parent: 'r' },
+    { kind: 'place' as const, id: 'c', name: '内部', type: 'room', tags: [], parent: 'r' },
+    { kind: 'place' as const, id: 'a', name: '野外', type: 'road', tags: [], parent: null },
+  ]
+  const compiledEdges = [
+    {
+      id: 'edge_a_b:forward',
+      from: 'a',
+      to: 'b',
+      timeCost: 9,
+      sourceFile: 'mods/demo/maps/edges/e.toml',
+      declarationId: 'edge_a_b',
+      direction: 'forward' as const,
+    },
+    {
+      id: 'edge_a_b:reverse',
+      from: 'b',
+      to: 'a',
+      timeCost: 9,
+      sourceFile: 'mods/demo/maps/edges/e.toml',
+      declarationId: 'edge_a_b',
+      direction: 'reverse' as const,
+    },
+  ]
+  return makeWorkspace('demo', {
+    layouts,
+    compiled: { nodes: compiledNodes, edges: compiledEdges, layouts },
+    ...overrides,
+  })
+}
+
+function worldLayout(overrides: Partial<ModWorkspaceDto['layouts'][number]> = {}) {
+  return {
+    id: 'world',
+    file: 'mods/demo/maps/layout/world.toml',
+    background: 'assets/map/world-bg.webp',
+    zoomLevels: 1,
+    nodes: [{ place: 'b', x: 0.7, y: 0.4, w: 0.098, h: 0.05 }],
+    links: [],
+    ...overrides,
+  }
+}
+
+async function flushMicrotasks(): Promise<void> {
+  await Promise.resolve()
+  await Promise.resolve()
+  await Promise.resolve()
+}
+
+type FakeApiWithBackground = ReturnType<typeof makeFakeApi> & {
+  getLayoutBackground: ReturnType<typeof vi.fn>
+}
+
+function makeBackgroundFakeApi(): FakeApiWithBackground {
+  return {
+    ...makeFakeApi(),
+    getLayoutBackground: vi.fn(),
+  }
 }
 
 describe('useStudioStore', () => {
@@ -335,8 +430,8 @@ describe('useStudioStore', () => {
     const workspace = makeWorkspace('demo', {
       layouts: [
         {
-          id: 'l1',
-          file: 'mods/demo/maps/layout/l1.toml',
+          id: 'world',
+          file: 'mods/demo/maps/layout/world.toml',
           zoomLevels: 2,
           nodes: [{ place: 'a', x: 0.25, y: 0.5, w: 0.15, h: 0.1 }],
           links: [],
@@ -925,5 +1020,173 @@ describe('useStudioStore', () => {
     fake.apply.mockResolvedValueOnce(applyResponse(makeWorkspace()))
     expect(await store.applyPreview()).not.toBeNull()
     expect(store.operations).toEqual([placeA, placeB])
+  })
+
+  it('maps world.toml anchors keyed by region defaultEntry onto the region card without leaking into inner scope', async () => {
+    const workspace = makeRegionWorkspace([worldLayout()])
+    const { store } = await createLoadedStore(workspace)
+    const positions = store.layoutPositions
+    expect(positions.r).toEqual({ x: 0.7, y: 0.4, w: 0.098, h: 0.05 })
+    expect(positions.b).toBeUndefined()
+    expect(positions.r?.x).toBeCloseTo(0.7)
+
+    store.setScope('r')
+    expect(store.layoutPositions.b).toBeDefined()
+    expect(store.layoutPositions.b).not.toEqual({ x: 0.7, y: 0.4, w: 0.098, h: 0.05 })
+    expect(store.layoutPositions.r).toBeUndefined()
+  })
+
+  it('recordLayoutMove with a region layoutPlaceId updates the card preview and writes world.toml, undo restores', async () => {
+    const workspace = makeRegionWorkspace([worldLayout()])
+    const { store } = await createLoadedStore(workspace)
+    const before = store.layoutPositions.r!
+    expect(before).toEqual({ x: 0.7, y: 0.4, w: 0.098, h: 0.05 })
+
+    store.recordLayoutMove('b', { x: 0.12, y: 0.23, w: 0.098, h: 0.05 }, null)
+    const operation = store.operations[store.operations.length - 1]!
+    expect(operation).toMatchObject({
+      op: 'update_layout',
+      targetFile: 'maps/layout/world.toml',
+      layout: { nodes: [{ place: 'b', x: 0.12, y: 0.23, w: 0.098, h: 0.05 }] },
+    })
+    expect(store.layoutPositions.r).toEqual({ x: 0.12, y: 0.23, w: 0.098, h: 0.05 })
+
+    store.undo()
+    expect(store.layoutPositions.r).toEqual(before)
+    store.redo()
+    expect(store.layoutPositions.r).toEqual({ x: 0.12, y: 0.23, w: 0.098, h: 0.05 })
+  })
+
+  it('handles partial layout overrides and removeNodePlaces for a region layoutPlaceId', async () => {
+    const workspace = makeRegionWorkspace([worldLayout()])
+    const { store } = await createLoadedStore(workspace)
+    const baseBox = store.layoutPositions.r!
+    const targetFile = 'maps/layout/world.toml'
+
+    store.addOperation({
+      op: 'update_layout',
+      targetFile,
+      layout: { nodes: [{ place: 'b', x: 0.33 }] },
+    })
+    expect(store.layoutOverrides.r).toEqual({
+      x: 0.33,
+      y: baseBox.y,
+      w: baseBox.w,
+      h: baseBox.h,
+    })
+    expect(store.layoutOverrides.b).toBeUndefined()
+    expect(store.layoutPositions.r).toEqual(store.layoutOverrides.r)
+
+    store.addOperation({
+      op: 'update_layout',
+      targetFile,
+      layout: { removeNodePlaces: ['b'] },
+    })
+    expect(store.layoutOverrides.r).toBeUndefined()
+    expect(store.layoutPositions.r).toEqual(baseBox)
+
+    store.addOperation({
+      op: 'update_layout',
+      targetFile,
+      layout: {
+        removeNodePlaces: ['b'],
+        nodes: [{ place: 'b', y: 0.5 }],
+      },
+    })
+    expect(store.layoutOverrides.r).toEqual({
+      x: baseBox.x,
+      y: 0.5,
+      w: baseBox.w,
+      h: baseBox.h,
+    })
+  })
+
+  it('fills backgroundUrl for the world layout background and clears it outside world scope', async () => {
+    const { create, revoke } = installObjectUrlMock()
+    const fake = makeBackgroundFakeApi()
+    const blob = new Blob(['world-bg'], { type: 'image/webp' })
+    fake.getLayoutBackground.mockResolvedValue(blob)
+    const workspace = makeRegionWorkspace([worldLayout()])
+    const { store } = await createLoadedStore(workspace, fake)
+    await flushMicrotasks()
+
+    expect(fake.getLayoutBackground).toHaveBeenCalledWith('demo', 'world')
+    expect(store.backgroundUrl).toBe('blob:test-1')
+    expect(create).toHaveBeenCalledWith(blob)
+
+    store.setScope('r')
+    expect(store.backgroundUrl).toBeNull()
+    expect(revoke).toHaveBeenCalledWith('blob:test-1')
+
+    store.setScope(null)
+    await flushMicrotasks()
+    expect(store.backgroundUrl).not.toBeNull()
+    expect(fake.getLayoutBackground).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps backgroundUrl null when the world layout has no background or the api lacks getLayoutBackground', async () => {
+    const { create } = installObjectUrlMock()
+    const fake = makeBackgroundFakeApi()
+    const workspace = makeRegionWorkspace([worldLayout({ background: '' })])
+    const { store } = await createLoadedStore(workspace, fake)
+    await flushMicrotasks()
+    expect(store.backgroundUrl).toBeNull()
+    expect(fake.getLayoutBackground).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalled()
+
+    const noMethodFake = makeFakeApi()
+    const withBackground = makeRegionWorkspace([worldLayout()])
+    const second = await createLoadedStore(withBackground, noMethodFake)
+    await flushMicrotasks()
+    expect(second.store.backgroundUrl).toBeNull()
+  })
+
+  it('revokes stale background responses when a newer request supersedes them', async () => {
+    const { revoke } = installObjectUrlMock()
+    const fake = makeBackgroundFakeApi()
+    const slowA = deferred<Blob | null>()
+    const fastB = deferred<Blob | null>()
+    fake.getLayoutBackground
+      .mockReturnValueOnce(slowA.promise)
+      .mockReturnValueOnce(fastB.promise)
+    const workspaceV1 = makeRegionWorkspace([worldLayout()], { version: 'v1' })
+    const workspaceV2 = makeRegionWorkspace(
+      [worldLayout({ background: 'assets/map/world-bg-v2.webp' })],
+      { version: 'v2' },
+    )
+    const { store } = await createLoadedStore(workspaceV1, fake)
+    await flushMicrotasks()
+    expect(fake.getLayoutBackground).toHaveBeenCalledTimes(1)
+
+    fake.getWorkspace.mockResolvedValueOnce({ ok: true, workspace: workspaceV2 })
+    await store.reloadWorkspace()
+    expect(fake.getLayoutBackground).toHaveBeenCalledTimes(2)
+    expect(fake.getLayoutBackground).toHaveBeenLastCalledWith('demo', 'world')
+
+    fastB.resolve(new Blob(['B']))
+    await flushMicrotasks()
+    expect(store.backgroundUrl).toBe('blob:test-1')
+
+    slowA.resolve(new Blob(['A']))
+    await flushMicrotasks()
+    expect(store.backgroundUrl).toBe('blob:test-1')
+    expect(revoke).toHaveBeenCalledWith('blob:test-2')
+  })
+
+  it('falls back silently to null when getLayoutBackground rejects', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const { revoke } = installObjectUrlMock()
+      const fake = makeBackgroundFakeApi()
+      fake.getLayoutBackground.mockRejectedValueOnce(new Error('boom'))
+      const workspace = makeRegionWorkspace([worldLayout()])
+      const { store } = await createLoadedStore(workspace, fake)
+      await flushMicrotasks()
+      expect(store.backgroundUrl).toBeNull()
+      expect(revoke).not.toHaveBeenCalled()
+      expect(consoleSpy).not.toHaveBeenCalled()
+    } finally {
+      consoleSpy.mockRestore()
+    }
   })
 })

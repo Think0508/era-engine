@@ -19,6 +19,7 @@ export interface GraphNodeView {
   isLocked: boolean
   isAggregate: boolean
   internalPlaceCount?: number
+  layoutPlaceId: string
 }
 
 export interface GraphEdgeView {
@@ -29,7 +30,7 @@ export interface GraphEdgeView {
   timeCost: number
   condition: string | null
   blockedMessage: string | null
-  kind: 'real' | 'aggregate'
+  kind: 'real' | 'shortcut'
   aggregateCount: number
   editable: boolean
   edgeGroup: 'curated' | 'edge' | 'other'
@@ -121,6 +122,7 @@ function worldView(
         isEntry: false,
         isLocked: hasCondition(node.accessCondition),
         isAggregate: false,
+        layoutPlaceId: node.id,
       })
     } else if (node.kind === 'region') {
       nodes.push({
@@ -135,6 +137,7 @@ function worldView(
         isLocked: hasCondition(node.accessCondition),
         isAggregate: true,
         internalPlaceCount: countPlacesUnder(node.id, nodesById),
+        layoutPlaceId: node.defaultEntry ?? node.id,
       })
     }
   }
@@ -143,51 +146,57 @@ function worldView(
     return compareIds(a.id, b.id)
   })
 
-  interface AggregateAccumulator {
-    from: string
-    to: string
-    aggregateCount: number
-    timeCost: number
+  const worldCardIds = new Set(nodes.map((node) => node.id))
+  const entryPlaceIds = new Set(nodes.map((node) => node.layoutPlaceId))
+  interface EdgeCandidate {
+    edge: CompiledEdgeDto
+    fromCard: string
+    toCard: string
   }
-  const aggregates = new Map<string, AggregateAccumulator>()
+  const groups = new Map<string, EdgeCandidate[]>()
   for (const edge of compiledEdges) {
-    const fromBucket = topBucketId(edge.from, nodesById)
-    const toBucket = topBucketId(edge.to, nodesById)
-    if (fromBucket === null || toBucket === null || fromBucket === toBucket) continue
-    const min = compareIds(fromBucket, toBucket) <= 0 ? fromBucket : toBucket
-    const max = min === fromBucket ? toBucket : fromBucket
-    const key = `${min}\u0000${max}`
-    const existing = aggregates.get(key)
-    if (existing) {
-      existing.aggregateCount += 1
-      existing.timeCost += edge.timeCost
-    } else {
-      aggregates.set(key, {
-        from: min,
-        to: max,
-        aggregateCount: 1,
-        timeCost: edge.timeCost,
-      })
+    const fromCard = topBucketId(edge.from, nodesById)
+    const toCard = topBucketId(edge.to, nodesById)
+    if (fromCard === null || toCard === null || fromCard === toCard) continue
+    if (!worldCardIds.has(fromCard) || !worldCardIds.has(toCard)) continue
+    let group = groups.get(edge.declarationId)
+    if (!group) {
+      group = []
+      groups.set(edge.declarationId, group)
     }
+    group.push({ edge, fromCard, toCard })
   }
-  const edges: GraphEdgeView[] = [...aggregates.values()]
-    .map((aggregate) => {
-      const id = `aggregate:${aggregate.from}->${aggregate.to}`
-      return {
-        id,
-        baseId: id,
-        from: aggregate.from,
-        to: aggregate.to,
-        timeCost: aggregate.timeCost,
-        condition: null,
-        blockedMessage: null,
-        kind: 'aggregate' as const,
-        aggregateCount: aggregate.aggregateCount,
-        editable: false,
-        edgeGroup: edgeGroupOf(id),
-      }
+  const edges: GraphEdgeView[] = []
+  for (const [declarationId, group] of groups) {
+    const first = group[0]!
+    const cardA = compareIds(first.fromCard, first.toCard) <= 0 ? first.fromCard : first.toCard
+    const cardB = cardA === first.fromCard ? first.toCard : first.fromCard
+    const oriented = group.filter(
+      (candidate) => candidate.fromCard === cardA && candidate.toCard === cardB,
+    )
+    const pool = oriented.length > 0 ? oriented : group
+    const chosen = [...pool].sort((a, b) => {
+      const aRank = a.edge.direction === 'forward' ? 0 : 1
+      const bRank = b.edge.direction === 'forward' ? 0 : 1
+      if (aRank !== bRank) return aRank - bRank
+      return compareIds(a.edge.id, b.edge.id)
+    })[0]!.edge
+    const isTrunk = entryPlaceIds.has(chosen.from) && entryPlaceIds.has(chosen.to)
+    edges.push({
+      id: chosen.id,
+      baseId: declarationId,
+      from: cardA,
+      to: cardB,
+      timeCost: chosen.timeCost,
+      condition: chosen.condition ?? null,
+      blockedMessage: chosen.blockedMessage ?? null,
+      kind: isTrunk ? 'real' : 'shortcut',
+      aggregateCount: 1,
+      editable: true,
+      edgeGroup: edgeGroupOf(declarationId),
     })
-    .sort((a, b) => compareIds(a.id, b.id))
+  }
+  edges.sort((a, b) => compareIds(a.id, b.id))
 
   return {
     scope: { kind: 'world' },
@@ -285,6 +294,7 @@ function nodeScopeView(
       isEntry: entryPlaceIds.has(node.id),
       isLocked: hasCondition(node.accessCondition),
       isAggregate: false,
+      layoutPlaceId: node.id,
     })
   }
   nodes.sort((a, b) => {

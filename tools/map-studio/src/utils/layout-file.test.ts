@@ -6,6 +6,7 @@ import {
   buildLayoutUpdateOperation,
   layoutIdForScope,
   layoutTargetFileForScope,
+  layoutsForScope,
 } from './layout-file'
 
 function makeWorkspace(overrides: Partial<ModWorkspaceDto> = {}): ModWorkspaceDto {
@@ -167,5 +168,31 @@ describe('layout-file', () => {
       [zoomOp],
     )
     expect(explicitOverride.layout.zoom_levels).toBe(2)
+  })
+
+  it('layoutsForScope only returns layouts whose file is the scope target file', () => {
+    const worldLayout = layout({
+      id: 'world',
+      file: 'mods/demo/maps/layout/world.toml',
+      background: 'assets/map/world-bg.webp',
+    })
+    const townLayout = layout({
+      id: 'town_area',
+      file: 'mods/demo/maps/layout/town_area.toml',
+      nodes: [{ place: 'town_square', x: 0.1, y: 0.2, w: 0.2, h: 0.1 }],
+    })
+    const unrelatedLayout = layout({
+      id: 'other_area',
+      file: 'mods/demo/maps/layout/other_area.toml',
+    })
+    const workspace = makeWorkspace({
+      layouts: [unrelatedLayout, townLayout, worldLayout],
+    })
+    expect(layoutsForScope(workspace, null)).toEqual([worldLayout])
+    expect(layoutsForScope(workspace, 'town_square')).toEqual([townLayout])
+    expect(layoutsForScope(workspace, 'town_square').some((item) => item.id === 'world')).toBe(
+      false,
+    )
+    expect(layoutsForScope(workspace, 'placeholder')).toEqual([])
   })
 })

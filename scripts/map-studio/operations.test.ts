@@ -363,7 +363,35 @@ describe('applyOperations', () => {
     }
   })
 
-  it('move last entry deletes source file and requires confirmation', () => {
+  it('move only entry deletes source file and requires confirmation', () => {
+    const model = demoModel()
+    model.files[0] = rec('maps/places/single.toml', {
+      kind: 'places',
+      entries: [
+        { id: 'only', name: '唯一', type: 'room', tags: [], parent: null, access_condition: null },
+      ],
+    })
+    const result = applyOperations(model, [
+      {
+        op: 'move_item',
+        kind: 'place',
+        declarationId: 'only',
+        sourceFile: 'maps/places/single.toml',
+        targetFile: 'maps/places/new.toml',
+      },
+    ])
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.impact.requiresConfirmation).toBe(true)
+      expect(result.changedFiles).toEqual(['maps/places/new.toml', 'maps/places/single.toml'])
+      expect(result.model.files.find((f) => f.path === 'maps/places/single.toml')).toMatchObject({
+        doc: null,
+        status: 'deleted',
+      })
+    }
+  })
+
+  it('moving one of several entries preserves siblings and does not require confirmation', () => {
     const result = applyOperations(demoModel(), [
       {
         op: 'move_item',
@@ -375,8 +403,17 @@ describe('applyOperations', () => {
     ])
     expect(result.ok).toBe(true)
     if (result.ok) {
-      expect(result.impact.requiresConfirmation).toBe(true)
-      expect(result.changedFiles).toContain('maps/places/a.toml')
+      expect(result.impact.requiresConfirmation).toBe(false)
+      expect(result.changedFiles).toEqual(['maps/places/a.toml', 'maps/places/new.toml'])
+      const source = result.model.files.find((f) => f.path === 'maps/places/a.toml')
+      expect(source).toMatchObject({
+        status: 'modified',
+        doc: { kind: 'places', entries: [{ id: 'a' }] },
+      })
+      expect(result.model.files.find((f) => f.path === 'maps/places/new.toml')).toMatchObject({
+        status: 'added',
+        doc: { kind: 'places', entries: [{ id: 'a_child', parent: 'a' }] },
+      })
     }
   })
 })
@@ -651,6 +688,21 @@ describe('applyOperations extensions', () => {
       },
     ])
     expect(move.ok).toBe(false)
+  })
+
+  it('rejects a locked unparsed edge file before inspecting its doc', () => {
+    const model = demoModel()
+    model.files[2] = { ...rec('maps/edges/e.toml', null, '只读'), kind: 'edges' }
+    const result = applyOperations(model, [
+      { op: 'delete_edge_declaration', sourceFile: 'maps/edges/e.toml', baseId: 'a_c' },
+    ])
+    expect(result.ok).toBe(false)
+    if (!result.ok)
+      expect(result.issues[0]).toMatchObject({
+        operationIndex: 0,
+        path: 'sourceFile',
+        reason: '文件已锁定：只读',
+      })
   })
 
   it('moves edge declarations, rejects same path, duplicates and region edge endpoints', () => {

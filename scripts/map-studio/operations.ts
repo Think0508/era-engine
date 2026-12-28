@@ -69,7 +69,6 @@ interface DeleteNodeEvent {
 
 interface MoveRecord {
   sourceFile: string
-  wasLast: boolean
 }
 
 interface ApplyTracker {
@@ -153,9 +152,9 @@ function entriesForDocKind(file: FileRecord, docKind: EntryDocKind): AnyEntry[] 
   return null
 }
 
-function filterEntriesInPlace(
-  entries: AnyEntry[],
-  predicate: (entry: AnyEntry) => boolean,
+function filterEntriesInPlace<T extends AnyEntry>(
+  entries: T[],
+  predicate: (entry: T) => boolean,
 ): boolean {
   const before = entries.length
   const kept = entries.filter(predicate)
@@ -165,7 +164,25 @@ function filterEntriesInPlace(
   return true
 }
 
+function filterNodeDocEntriesInPlace(
+  doc: MapFileDoc | null,
+  predicate: (entry: PlaceEntry | RegionEntry) => boolean,
+): boolean {
+  if (!doc) return false
+  if (doc.kind === 'places') {
+    return filterEntriesInPlace(doc.entries, (entry) => predicate(entry))
+  }
+  if (doc.kind === 'regions') {
+    return filterEntriesInPlace(doc.entries, (entry) => predicate(entry))
+  }
+  return false
+}
+
 function assertUnlocked(file: FileRecord, path: string, operationIndex: number): void {
+  // Locked files are never edited or simulated here. Unparsed locked layout or
+  // region files (doc: null) stay untouched; candidate validation surfaces
+  // their compile errors via diagnostics and blocks apply instead of this
+  // layer fabricating editable cleanup or weakening validation.
   if (file.lockedReason != null) {
     fail(operationIndex, path, `文件已锁定：${file.lockedReason}`)
   }
@@ -583,9 +600,10 @@ function applyDeleteNode(
       tracker.nodeImpacts.push({ id: ref.entry.id, kind: ref.kind, action: 'cascade-delete' })
     }
     for (const file of model.files) {
-      const doc = file.doc
-      if (!doc || (doc.kind !== 'places' && doc.kind !== 'regions')) continue
-      const changed = filterEntriesInPlace(doc.entries, (entry) => !subtreeIds.has(entry.id))
+      const changed = filterNodeDocEntriesInPlace(
+        file.doc,
+        (entry) => !subtreeIds.has(entry.id),
+      )
       if (changed) touched.add(file.path)
     }
   } else {
@@ -597,11 +615,11 @@ function applyDeleteNode(
     for (const ref of directChildRefs) touched.add(ref.file.path)
     const targetFile = findFile(model, target.file.path)
     if (targetFile) {
-      const doc = targetFile.doc
-      if (doc && (doc.kind === 'places' || doc.kind === 'regions')) {
-        filterEntriesInPlace(doc.entries, (entry) => entry.id !== operation.nodeId)
-        touched.add(targetFile.path)
-      }
+      const changed = filterNodeDocEntriesInPlace(
+        targetFile.doc,
+        (entry) => entry.id !== operation.nodeId,
+      )
+      if (changed) touched.add(targetFile.path)
     }
   }
   if (operation.allowEdgeCascade && affectedEdgeRefs.length > 0) {
@@ -642,11 +660,11 @@ function applyDeleteEdgeDeclaration(
   if (!file || file.kind !== 'edges') {
     fail(operationIndex, 'sourceFile', `未找到边文件：${operation.sourceFile}`)
   }
+  assertUnlocked(file, 'sourceFile', operationIndex)
   const doc = file.doc
   if (!doc || doc.kind !== 'edges') {
     fail(operationIndex, 'sourceFile', `未找到边文件：${operation.sourceFile}`)
   }
-  assertUnlocked(file, 'sourceFile', operationIndex)
   const index = doc.entries.findIndex((entry) => entry.id === operation.baseId)
   if (index < 0) fail(operationIndex, 'baseId', `未找到边声明：${operation.baseId}`)
   const entry = doc.entries[index]
@@ -744,14 +762,13 @@ function applyMoveItem(
     }
     model.files.push(target)
   }
-  const wasLast = sourceIndex === sourceEntries.length - 1
   const [moved] = sourceEntries.splice(sourceIndex, 1)
   const targetEntries = entriesForDocKind(target, docKind)
   if (!targetEntries) fail(operationIndex, 'targetFile', '目标文件类别不匹配')
   targetEntries.push(moved)
   touched.add(source.path)
   touched.add(target.path)
-  tracker.moves.push({ sourceFile: operation.sourceFile, wasLast })
+  tracker.moves.push({ sourceFile: operation.sourceFile })
 }
 
 function validatePoints(
@@ -1354,15 +1371,10 @@ function buildImpact(
     return compareStrings(JSON.stringify(a), JSON.stringify(b))
   })
 
-  // A move that removes the final declaration in its source file is
-  // confirmation-worthy even when earlier declarations remain; deleting the
-  // emptied source file itself is covered by isFileDeletedFinal.
   const requiresConfirmation =
     tracker.hasDeleteNode ||
     tracker.hasDeleteEdge ||
-    tracker.moves.some(
-      (move) => move.wasLast || isFileDeletedFinal(finalModel, move.sourceFile),
-    )
+    tracker.moves.some((move) => isFileDeletedFinal(finalModel, move.sourceFile))
 
   return {
     nodes,

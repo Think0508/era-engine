@@ -21,6 +21,7 @@
     "gen:map-docs": "node scripts/gen-map-docs.mjs",
     "check:map-docs": "node scripts/gen-map-docs.mjs --check",
     "map:route": "node scripts/map-route.mjs",
+    "benchmark:map": "node scripts/benchmark-map-navigation.mjs",
     "scan:attrs": "node scripts/scan-attr-refs.cjs",
     "scan:erark": "node scripts/scan-erark-defs.cjs",
     "check:boundaries": "node scripts/check-boundaries.cjs",

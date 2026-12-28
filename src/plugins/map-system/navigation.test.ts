@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { compileMap } from './compile'
 import { MapCatalog } from './catalog'
 import { NavigationGraph } from './graph'
-import { validateNavigationCondition } from './conditions'
-import { planRoute, type NavigationRuntime } from './navigation'
+import { createNavigationConditionContext, validateNavigationCondition } from './conditions'
+import { planRoute, type NavigationRuntime, type RoutePlan } from './navigation'
 import { gameTimeToTotalMinutes } from '../../core/game-context'
 import { conditionEngine } from '../../core/condition-engine'
 import type { CompiledMap, PlaceDef } from './model'
@@ -301,13 +301,268 @@ describe('planRoute', () => {
     }
     const plan = planRoute(map, { actorId: 'traveler', from: 's', target: 't', atMinutes: 0 }, rt)
     // 路径 s->b 先以 rank [b, e-sb] 展开 b；随后 s->a->z->b 以等成本、更优 rank [a, ...] 再次展开 b，
-    // 同一条 e-bt 被检查两次，但障碍只能记录一项。
-    expect(evaluations).toBe(2)
+    // 同一条 e-bt 在同一查询内复用条件结果，但障碍只能记录一项。
+    expect(evaluations).toBe(1)
     expect(plan).toEqual({
       ok: false,
       reason: 'no_route',
       destination: 't',
       obstacles: [{ edgeId: 'e-bt', destination: 't', condition: 'traveler.talents.fly == 1' }],
+    })
+  })
+
+  it('同一地点因等成本更优 rank 二次展开时，目的地 access_condition 只求值一次', () => {
+    const map = compiled({
+      ...places(''),
+      '/mods/demo/maps/places/s.toml': '[[places]]\nid = "s"\nname = "起"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/z.toml': '[[places]]\nid = "z"\nname = "转"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/t.toml': [
+        '[[places]]',
+        'id = "t"',
+        'name = "终"',
+        'type = "room"',
+        'tags = []',
+        'access_condition = "traveler.talents.fly == 1"',
+      ].join('\n'),
+      '/mods/demo/maps/edges/e.toml': [
+        '[[edges]]',
+        'id = "e-sb"',
+        'from = "s"',
+        'to = "b"',
+        'time_cost = 2',
+        '',
+        '[[edges]]',
+        'id = "e-sa"',
+        'from = "s"',
+        'to = "a"',
+        'time_cost = 2',
+        '',
+        '[[edges]]',
+        'id = "e-az"',
+        'from = "a"',
+        'to = "z"',
+        'time_cost = 0',
+        '',
+        '[[edges]]',
+        'id = "e-zb"',
+        'from = "z"',
+        'to = "b"',
+        'time_cost = 0',
+        '',
+        '[[edges]]',
+        'id = "e-bt"',
+        'from = "b"',
+        'to = "t"',
+        'time_cost = 1',
+      ].join('\n'),
+    })
+    const baseRt = runtime({ id: 'traveler', talents: { fly: 0 }, base: {} }, { id: 'player', base: {} })
+    let evaluations = 0
+    const rt: NavigationRuntime = {
+      ...baseRt,
+      evaluateCondition: (expr, ctx) => {
+        evaluations++
+        return baseRt.evaluateCondition(expr, ctx)
+      },
+    }
+    const plan = planRoute(map, { actorId: 'traveler', from: 's', target: 't', atMinutes: 0 }, rt)
+    expect(evaluations).toBe(1)
+    expect(plan).toEqual({
+      ok: false,
+      reason: 'no_route',
+      destination: 't',
+      obstacles: [{ edgeId: 'e-bt', destination: 't', condition: 'traveler.talents.fly == 1' }],
+    })
+  })
+
+  it('成功路线在目标成本确定后停止扩展更高成本节点，不触碰无关阻碍边', () => {
+    const map = compiled({
+      ...places(''),
+      '/mods/demo/maps/places/s.toml': '[[places]]\nid = "s"\nname = "起"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/t.toml': '[[places]]\nid = "t"\nname = "终"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/d.toml': '[[places]]\nid = "d"\nname = "远"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/x.toml': '[[places]]\nid = "x"\nname = "外"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/edges/e.toml': [
+        '[[edges]]',
+        'id = "e-st"',
+        'from = "s"',
+        'to = "t"',
+        'time_cost = 1',
+        '',
+        '[[edges]]',
+        'id = "e-sd"',
+        'from = "s"',
+        'to = "d"',
+        'time_cost = 5',
+        '',
+        '[[edges]]',
+        'id = "e-dx"',
+        'from = "d"',
+        'to = "x"',
+        'time_cost = 1',
+        'condition = "traveler.talents.key == 1"',
+      ].join('\n'),
+    })
+    const baseRt = runtime({ id: 'traveler', talents: { key: 0 }, base: {} }, { id: 'player', base: {} })
+    let evaluations = 0
+    const rt: NavigationRuntime = {
+      ...baseRt,
+      evaluateCondition: (expr, ctx) => {
+        evaluations++
+        return baseRt.evaluateCondition(expr, ctx)
+      },
+    }
+    const plan = planRoute(map, { actorId: 'traveler', from: 's', target: 't', atMinutes: 0 }, rt)
+    expect(plan).toEqual({
+      ok: true,
+      destination: 't',
+      legs: [{ edgeId: 'e-st', from: 's', to: 't', timeCost: 1 }],
+      totalMinutes: 1,
+    })
+    expect(evaluations).toBe(0)
+  })
+
+  it('目标成本等于队列最小成本时继续处理，找到经由后续节点的等成本更优 rank 路线', () => {
+    const map = compiled({
+      ...places(''),
+      '/mods/demo/maps/places/s.toml': '[[places]]\nid = "s"\nname = "起"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/a.toml': '[[places]]\nid = "a"\nname = "甲"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/z.toml': '[[places]]\nid = "z"\nname = "转"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/t.toml': '[[places]]\nid = "t"\nname = "终"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/edges/e.toml': [
+        '[[edges]]',
+        'id = "e-st"',
+        'from = "s"',
+        'to = "t"',
+        'time_cost = 2',
+        '',
+        '[[edges]]',
+        'id = "e-sa"',
+        'from = "s"',
+        'to = "a"',
+        'time_cost = 2',
+        '',
+        '[[edges]]',
+        'id = "e-az"',
+        'from = "a"',
+        'to = "z"',
+        'time_cost = 0',
+        '',
+        '[[edges]]',
+        'id = "e-zt"',
+        'from = "z"',
+        'to = "t"',
+        'time_cost = 0',
+      ].join('\n'),
+    })
+    const rt = runtime(null, { id: 'player', base: {} })
+    const plan = planRoute(map, { actorId: 'traveler', from: 's', target: 't', atMinutes: 0 }, rt)
+    expect(plan).toEqual({
+      ok: true,
+      destination: 't',
+      legs: [
+        { edgeId: 'e-sa', from: 's', to: 'a', timeCost: 2 },
+        { edgeId: 'e-az', from: 'a', to: 'z', timeCost: 0 },
+        { edgeId: 'e-zt', from: 'z', to: 't', timeCost: 0 },
+      ],
+      totalMinutes: 2,
+    })
+  })
+
+  it('零成本目标在队列仍含零成本节点时不提前截断，选择经由后续零成本节点更优 rank 路线', () => {
+    const map = compiled({
+      ...places(''),
+      '/mods/demo/maps/places/s.toml': '[[places]]\nid = "s"\nname = "起"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/a.toml': '[[places]]\nid = "a"\nname = "甲"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/z.toml': '[[places]]\nid = "z"\nname = "转"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/t.toml': '[[places]]\nid = "t"\nname = "终"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/edges/e.toml': [
+        '[[edges]]',
+        'id = "e-st"',
+        'from = "s"',
+        'to = "t"',
+        'time_cost = 0',
+        '',
+        '[[edges]]',
+        'id = "e-sa"',
+        'from = "s"',
+        'to = "a"',
+        'time_cost = 0',
+        '',
+        '[[edges]]',
+        'id = "e-az"',
+        'from = "a"',
+        'to = "z"',
+        'time_cost = 0',
+        '',
+        '[[edges]]',
+        'id = "e-zt"',
+        'from = "z"',
+        'to = "t"',
+        'time_cost = 0',
+      ].join('\n'),
+    })
+    const rt = runtime(null, { id: 'player', base: {} })
+    const plan = planRoute(map, { actorId: 'traveler', from: 's', target: 't', atMinutes: 0 }, rt)
+    expect(plan).toEqual({
+      ok: true,
+      destination: 't',
+      legs: [
+        { edgeId: 'e-sa', from: 's', to: 'a', timeCost: 0 },
+        { edgeId: 'e-az', from: 'a', to: 'z', timeCost: 0 },
+        { edgeId: 'e-zt', from: 'z', to: 't', timeCost: 0 },
+      ],
+      totalMinutes: 0,
+    })
+  })
+
+  it('无路线时仍穷尽全部可达节点并返回高成本边界上的完整阻碍集合', () => {
+    const map = compiled({
+      ...places(''),
+      '/mods/demo/maps/places/s.toml': '[[places]]\nid = "s"\nname = "起"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/a.toml': '[[places]]\nid = "a"\nname = "甲"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/b.toml': '[[places]]\nid = "b"\nname = "乙"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/x.toml': '[[places]]\nid = "x"\nname = "外"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/y.toml': '[[places]]\nid = "y"\nname = "远外"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/places/t.toml': '[[places]]\nid = "t"\nname = "终"\ntype = "room"\ntags = []\n',
+      '/mods/demo/maps/edges/e.toml': [
+        '[[edges]]',
+        'id = "e-sa"',
+        'from = "s"',
+        'to = "a"',
+        'time_cost = 1',
+        '',
+        '[[edges]]',
+        'id = "e-ax"',
+        'from = "a"',
+        'to = "x"',
+        'time_cost = 1',
+        'condition = "traveler.talents.key == 1"',
+        '',
+        '[[edges]]',
+        'id = "e-sb"',
+        'from = "s"',
+        'to = "b"',
+        'time_cost = 100',
+        '',
+        '[[edges]]',
+        'id = "e-by"',
+        'from = "b"',
+        'to = "y"',
+        'time_cost = 1',
+        'condition = "traveler.talents.key == 2"',
+      ].join('\n'),
+    })
+    const rt = runtime({ id: 'traveler', talents: { key: 0 }, base: {} }, { id: 'player', base: {} })
+    const plan = planRoute(map, { actorId: 'traveler', from: 's', target: 't', atMinutes: 0 }, rt)
+    expect(plan).toEqual({
+      ok: false,
+      reason: 'no_route',
+      destination: 't',
+      obstacles: [
+        { edgeId: 'e-ax', destination: 'x', condition: 'traveler.talents.key == 1' },
+        { edgeId: 'e-by', destination: 'y', condition: 'traveler.talents.key == 2' },
+      ],
     })
   })
 
@@ -388,6 +643,141 @@ function bellmanFord(
   return dist.get(target) ?? null
 }
 
+interface ReferenceEntry {
+  nodeId: string
+  cost: number
+  rank: readonly string[]
+}
+
+function referenceCompareStrings(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
+function referenceCompareRanks(a: readonly string[], b: readonly string[]): number {
+  const shared = Math.min(a.length, b.length)
+  for (let i = 0; i < shared; i++) {
+    const cmp = referenceCompareStrings(a[i], b[i])
+    if (cmp !== 0) return cmp
+  }
+  return a.length - b.length
+}
+
+function referenceCompareEntries(a: ReferenceEntry, b: ReferenceEntry): number {
+  if (a.cost !== b.cost) return a.cost - b.cost
+  const byNode = referenceCompareStrings(a.nodeId, b.nodeId)
+  if (byNode !== 0) return byNode
+  return referenceCompareRanks(a.rank, b.rank)
+}
+
+/** 独立的穷尽式参考实现：不早停、不缓存，直接复刻原始语义。 */
+function referencePlanRoute(map: CompiledMap, query: { actorId: string; from: string; target: string; atMinutes: number }, runtime: NavigationRuntime): RoutePlan {
+  const targetPlace = map.catalog.resolvePlace(query.target)
+  if (!targetPlace) return { ok: false, reason: 'invalid_target' }
+  const from = query.from
+  const destination = targetPlace.id
+  if (from === destination) return { ok: true, destination, legs: [], totalMinutes: 0 }
+  const base = runtime.getBaseContext()
+  const traveler = runtime.getTraveler(query.actorId)
+  const dist = new Map<string, number>()
+  const bestRank = new Map<string, readonly string[]>()
+  const prev = new Map<string, { node: string; edgeId: string }>()
+  const expanded = new Set<string>()
+  const obstacles = new Map<string, { edgeId: string; destination: string; condition: string; message?: string }>()
+  const queue: ReferenceEntry[] = []
+  dist.set(from, 0)
+  bestRank.set(from, [])
+  queue.push({ nodeId: from, cost: 0, rank: [] })
+  while (queue.length > 0) {
+    let bestIndex = 0
+    for (let i = 1; i < queue.length; i++) {
+      if (referenceCompareEntries(queue[i], queue[bestIndex]) < 0) bestIndex = i
+    }
+    const entry = queue.splice(bestIndex, 1)[0]
+    const currentDist = dist.get(entry.nodeId)
+    const currentRank = bestRank.get(entry.nodeId)
+    if (currentDist === undefined || currentRank === undefined) continue
+    if (entry.cost !== currentDist || referenceCompareRanks(entry.rank, currentRank) !== 0) continue
+    const signature = `${entry.nodeId}\u0000${entry.cost}\u0000${entry.rank.join('\u0000')}`
+    if (expanded.has(signature)) continue
+    expanded.add(signature)
+    for (const edge of map.graph.outgoing(entry.nodeId)) {
+      const originPlace = map.catalog.getPlace(edge.from)
+      const destinationPlace = map.catalog.getPlace(edge.to)
+      if (!originPlace || !destinationPlace) continue
+      let failedCondition: string | undefined
+      let conditionContext: ReturnType<typeof createNavigationConditionContext> | undefined
+      const getContext = () => {
+        if (!conditionContext) {
+          conditionContext = createNavigationConditionContext({
+            base,
+            traveler,
+            origin: originPlace,
+            destination: destinationPlace,
+            atMinutes: query.atMinutes,
+          })
+        }
+        return conditionContext
+      }
+      if (edge.condition !== undefined && !runtime.evaluateCondition(edge.condition, getContext())) {
+        failedCondition = edge.condition
+      }
+      if (failedCondition === undefined && destinationPlace.accessCondition !== undefined) {
+        if (!runtime.evaluateCondition(destinationPlace.accessCondition, getContext())) {
+          failedCondition = destinationPlace.accessCondition
+        }
+      }
+      if (failedCondition !== undefined) {
+        const key = `${edge.id}\u0000${failedCondition}`
+        if (!obstacles.has(key)) {
+          const obstacle: { edgeId: string; destination: string; condition: string; message?: string } = {
+            edgeId: edge.id,
+            destination: edge.to,
+            condition: failedCondition,
+          }
+          if (edge.blockedMessage !== undefined) obstacle.message = edge.blockedMessage
+          obstacles.set(key, obstacle)
+        }
+        continue
+      }
+      const candidateCost = entry.cost + edge.timeCost
+      const candidateRank = [...entry.rank, edge.to, edge.id]
+      const existingCost = dist.get(edge.to)
+      let better = false
+      if (existingCost === undefined || candidateCost < existingCost) better = true
+      else if (candidateCost === existingCost) {
+        const existingRank = bestRank.get(edge.to)
+        if (!existingRank || referenceCompareRanks(candidateRank, existingRank) < 0) better = true
+      }
+      if (!better) continue
+      dist.set(edge.to, candidateCost)
+      bestRank.set(edge.to, candidateRank)
+      prev.set(edge.to, { node: entry.nodeId, edgeId: edge.id })
+      queue.push({ nodeId: edge.to, cost: candidateCost, rank: candidateRank })
+    }
+  }
+  const totalMinutes = dist.get(destination)
+  if (totalMinutes === undefined) {
+    const sortedObstacles = [...obstacles.values()].sort((a, b) => {
+      const byEdge = referenceCompareStrings(a.edgeId, b.edgeId)
+      if (byEdge !== 0) return byEdge
+      return referenceCompareStrings(a.condition, b.condition)
+    })
+    const failure: RoutePlan = { ok: false, reason: 'no_route', destination }
+    if (sortedObstacles.length > 0) failure.obstacles = sortedObstacles
+    return failure
+  }
+  const reversed: { edgeId: string; from: string; to: string; timeCost: number }[] = []
+  let cursor = destination
+  while (cursor !== from) {
+    const link = prev.get(cursor)!
+    const edge = map.graph.getEdge(link.edgeId)!
+    reversed.push({ edgeId: edge.id, from: edge.from, to: edge.to, timeCost: edge.timeCost })
+    cursor = link.node
+  }
+  reversed.reverse()
+  return { ok: true, destination, legs: reversed, totalMinutes }
+}
+
 describe('planRoute 差分与确定性', () => {
   it('10,000 次固定随机查询与 Bellman-Ford 最优成本一致且结果可重复', () => {
     const nodeCount = 32
@@ -455,6 +845,74 @@ describe('planRoute 差分与确定性', () => {
       }
       expect(cursor).toBe(target)
       expect(total).toBe(plan.totalMinutes)
+    }
+  })
+
+  it('随机图差分：早停结果与穷尽参考实现逐字段一致（含零成本环、条件、tie）', () => {
+    const nodeCount = 36
+    const nodeIds = Array.from({ length: nodeCount }, (_, i) => `n${i}`)
+    const rand = createLcg(0xe4a7c0de)
+    const files: Record<string, string> = {}
+    for (let i = 0; i < nodeCount; i++) {
+      const id = nodeIds[i]
+      const tags = i === 10 ? 'tags = ["blocked"]' : 'tags = []'
+      const access =
+        i === 7
+          ? 'access_condition = "traveler.talents.key == 1 && origin.id != \\"n5\\""\n'
+          : i === 11
+            ? 'access_condition = "traveler.talents.key >= 2"\n'
+            : i === 17
+              ? 'access_condition = "destination.tags.blocked != true"\n'
+              : ''
+      files[`/mods/demo/maps/places/${id}.toml`] =
+        `[[places]]\nid = "${id}"\nname = "${id}"\ntype = "room"\n${tags}\n${access}`
+    }
+    const conditionPool = [
+      'traveler.talents.key == 1',
+      'traveler.talents.key >= 2',
+      'origin.id == "n3"',
+      'destination.tags.blocked != true',
+      'game.time.minute < 30',
+      'traveler.talents.key == 1 && origin.id != "n9"',
+    ]
+    const edgeLines: string[] = []
+    let edgeIndex = 0
+    const pushEdge = (from: string, to: string, timeCost: number, condition?: string, blockedMessage?: string) => {
+      if (edgeIndex > 0) edgeLines.push('')
+      edgeLines.push(
+        '[[edges]]',
+        `id = "e-${String(edgeIndex).padStart(3, '0')}"`,
+        `from = "${from}"`,
+        `to = "${to}"`,
+        `time_cost = ${timeCost}`,
+      )
+      if (condition !== undefined) edgeLines.push(`condition = "${condition}"`)
+      if (blockedMessage !== undefined) edgeLines.push(`blocked_message = "${blockedMessage}"`)
+      edgeIndex++
+    }
+    for (let i = 0; i < nodeCount - 1; i++) {
+      pushEdge(nodeIds[i], nodeIds[i + 1], rand() % 5)
+    }
+    while (edgeIndex < 150) {
+      const fromIdx = rand() % nodeCount
+      let toIdx = rand() % nodeCount
+      if (toIdx === fromIdx) toIdx = (toIdx + 1) % nodeCount
+      const condition = rand() % 5 === 0 ? conditionPool[rand() % conditionPool.length] : undefined
+      const blockedMessage = condition !== undefined && rand() % 3 === 0 ? `阻塞-${edgeIndex}` : undefined
+      pushEdge(nodeIds[fromIdx], nodeIds[toIdx], rand() % 5, condition, blockedMessage)
+    }
+    files['/mods/demo/maps/edges/random.toml'] = edgeLines.join('\n')
+    const map = compiled(files)
+    const rt = runtime({ id: 'traveler', talents: { key: 1 }, base: {} }, { id: 'player', base: {} })
+
+    for (let q = 0; q < 240; q++) {
+      const from = nodeIds[rand() % nodeCount]
+      const target = nodeIds[rand() % nodeCount]
+      const query = { actorId: 'traveler', from, target, atMinutes: rand() % 120 }
+      const plan = planRoute(map, query, rt)
+      const expected = referencePlanRoute(map, query, rt)
+      expect(plan, `q=${q} ${from}->${target}`).toEqual(expected)
+      expect(planRoute(map, query, rt)).toEqual(plan)
     }
   })
 })

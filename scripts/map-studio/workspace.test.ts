@@ -156,6 +156,27 @@ describe('workspace loading', () => {
     expect(manifest.directories.find((d) => d.dir === 'mods/demo/maps/places')?.names).toContain('link.toml')
   })
 
+  it('records a meta diagnostic and skips content for a symlinked definitions directory', async () => {
+    const root = await makeRoot()
+    const outside = await mkdtemp(path.join(tmpdir(), 'map-studio-defs-outside-'))
+    await writeFile(path.join(outside, 'ai-work.toml'), '[work_types.external]\nname = "外"\nplace = "outside_place"\n')
+    try {
+      await symlink(
+        outside,
+        path.join(root, 'mods/demo/definitions'),
+        process.platform === 'win32' ? 'junction' : 'dir',
+      )
+    } catch {
+      return
+    }
+    const loaded = await loadModWorkspace(root, 'demo')
+    expect(loaded.placeReferences.workTypes).toEqual([])
+    expect(loaded.placeReferences.entertainmentTypes).toEqual([])
+    expect(loaded.workspace.diagnostics.some(
+      (d) => d.category === 'meta' && d.file === 'mods/demo/definitions',
+    )).toBe(true)
+  })
+
   it('loads a temp copy of real 武侠 maps with 0 errors and 0 warnings', async () => {
     const root = await mkdtemp(path.join(tmpdir(), 'map-studio-wuxia-'))
     await cp('mods/武侠', path.join(root, 'mods/武侠'), { recursive: true })
@@ -170,5 +191,12 @@ describe('workspace loading', () => {
     const loaded = await loadModWorkspace(root, '武侠')
     expect(loaded.workspace.diagnostics.filter((d) => d.severity === 'error')).toEqual([])
     expect(loaded.workspace.diagnostics.filter((d) => d.severity === 'warning')).toEqual([])
+    const tiezhang = loaded.files['maps/edges/tiezhang.toml']
+    expect(tiezhang).toBeDefined()
+    expect(tiezhang.status).toBe('clean')
+    expect(tiezhang.lockedReason).toBeNull()
+    expect(tiezhang.doc).toEqual({ kind: 'edges', entries: [] })
+    const originalBytes = await readFile(path.join(root, 'mods/武侠/maps/edges/tiezhang.toml'))
+    expect(Buffer.from(tiezhang.originalText, 'utf8').equals(originalBytes)).toBe(true)
   })
 })

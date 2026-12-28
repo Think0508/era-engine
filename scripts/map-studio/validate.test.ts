@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, writeFile, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -147,6 +147,42 @@ describe('workspace place references', () => {
     expect(placeDiags.find((d) => d.path === 'character.c1.behavior.home_locations.missing_home')?.file).toBe('mods/demo/characters/roster.toml')
     expect(placeDiags.find((d) => d.path === 'work_types.gate.place')?.file).toBe('mods/demo/definitions/ai-work.toml')
     expect(placeDiags.find((d) => d.path === 'entertainment_types.drink.place')?.file).toBe('mods/demo/definitions/ai-entertainment.toml')
+  })
+
+  it('does not read through symlinked definitions or nested character directories', async () => {
+    const root = await mkdtemp(path.join(tmpdir(), 'map-studio-symlinkrefs-'))
+    await mkdir(path.join(root, 'mods/demo/characters/named'), { recursive: true })
+    await writeFile(path.join(root, 'mods/demo/meta.toml'), '[meta]\nid = "demo"\nname = "演示"\nversion = "1"\n')
+    const outsideDefinitions = await mkdtemp(path.join(tmpdir(), 'map-studio-defs-outside-'))
+    await writeFile(
+      path.join(outsideDefinitions, 'ai-work.toml'),
+      '[work_types.external]\nname = "外"\nplace = "outside_place"\n',
+    )
+    await writeFile(
+      path.join(outsideDefinitions, 'ai-entertainment.toml'),
+      '[entertainment_types.external_ent]\nname = "外娱"\nplace = "outside_ent_place"\n',
+    )
+    const outsideCharacters = await mkdtemp(path.join(tmpdir(), 'map-studio-chars-outside-'))
+    await writeFile(
+      path.join(outsideCharacters, 'base.toml'),
+      'id = "external_char"\nbehavior = { home_locations = { outside_home = 1.0 } }\n',
+    )
+    const dirType = process.platform === 'win32' ? 'junction' : 'dir'
+    try {
+      await symlink(outsideDefinitions, path.join(root, 'mods/demo/definitions'), dirType)
+      await symlink(outsideCharacters, path.join(root, 'mods/demo/characters/named/linked'), dirType)
+    } catch {
+      // OS privileges may disallow symlink/junction creation; skip gracefully.
+      return
+    }
+    const collected = collectWorkspacePlaceReferences(root, 'demo')
+    expect(collected.references.workTypes).toEqual([])
+    expect(collected.references.entertainmentTypes).toEqual([])
+    expect(collected.references.characters).toEqual([])
+    expect(JSON.stringify(collected.references)).not.toContain('outside_place')
+    expect(JSON.stringify(collected.references)).not.toContain('outside_ent_place')
+    expect(JSON.stringify(collected.references)).not.toContain('external_char')
+    expect(collected.references.startingLocation).toBeNull()
   })
 
   it('turns meta/character/AI parse failures into diagnostics instead of throwing', async () => {

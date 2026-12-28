@@ -117,7 +117,6 @@ describe('strict document parsing and canonical map serialization', () => {
   })
 
   it('locks malformed, empty and structurally invalid documents', () => {
-    expect(parseStrictMapFile('places', '').ok).toBe(false)
     expect(parseStrictMapFile('places', '[[places]\nid = "a"').ok).toBe(false)
     expect(parseStrictMapFile('places', 'places = []\n').ok).toBe(false)
     expect(parseStrictMapFile('places', 'title = "x"\n').ok).toBe(false)
@@ -129,6 +128,76 @@ describe('strict document parsing and canonical map serialization', () => {
     expect(parseStrictMapFile('places', '[[places]]\nid = "  "\nname = "甲"\ntype = "room"\n').ok).toBe(false)
     expect(parseStrictMapFile('layout', '[layout]\nzoom_levels = 1\n').ok).toBe(true)
     expect(parseStrictMapFile('layout', '[[layout.links]]\nedge = "e"\n').ok).toBe(false)
+  })
+
+  it('treats a missing root array as an empty document but keeps explicit [] and missing [layout] locked', () => {
+    expect(parseStrictMapFile('places', '')).toEqual({ ok: true, doc: { kind: 'places', entries: [] } })
+    expect(parseStrictMapFile('regions', '# comment-only file\n')).toEqual({
+      ok: true,
+      doc: { kind: 'regions', entries: [] },
+    })
+    expect(parseStrictMapFile('edges', '# comment-only file\r\n')).toEqual({
+      ok: true,
+      doc: { kind: 'edges', entries: [] },
+    })
+    expect(parseStrictMapFile('places', 'places = []\n').ok).toBe(false)
+    expect(parseStrictMapFile('regions', 'regions = []\n').ok).toBe(false)
+    expect(parseStrictMapFile('edges', 'edges = []\n').ok).toBe(false)
+    expect(parseStrictMapFile('layout', '').ok).toBe(false)
+    expect(parseStrictMapFile('layout', '# comment-only file\n').ok).toBe(false)
+    expect(parseStrictMapFile('places', 'unknown_key = 1\n').ok).toBe(false)
+  })
+
+  it('locks non-integer zoom values on both nodes and links', () => {
+    expect(parseStrictMapFile('layout', [
+      '[layout]',
+      'zoom_levels = 3',
+      '[[layout.nodes]]',
+      'place = "a"',
+      'x = 0',
+      'y = 0',
+      'w = 1',
+      'h = 1',
+      'zoom = [1.5, 2.5]',
+    ].join('\n')).ok).toBe(false)
+    expect(parseStrictMapFile('layout', [
+      '[layout]',
+      'zoom_levels = 3',
+      '[[layout.links]]',
+      'edge = "e"',
+      'points = [ { x = 0.1, y = 0.2 }, { x = 0.3, y = 0.4 } ]',
+      'zoom = [1.5, 2.5]',
+    ].join('\n')).ok).toBe(false)
+  })
+
+  it('defensively rejects non-integer zoom when serializing layout documents', () => {
+    expect(() => serializeLayoutDoc({
+      kind: 'layout',
+      layout: {
+        background: null,
+        zoom_levels: 3,
+        nodes: [{ place: 'a', x: 0, y: 0, w: 1, h: 1, zoom: [1.5, 2.5] }],
+        links: [],
+      },
+    })).toThrow(RangeError)
+    expect(() => serializeLayoutDoc({
+      kind: 'layout',
+      layout: {
+        background: null,
+        zoom_levels: 3,
+        nodes: [],
+        links: [{ edge: 'e', points: [{ x: 0.1, y: 0.2 }, { x: 0.3, y: 0.4 }], zoom: [1.5, 2.5] }],
+      },
+    })).toThrow(RangeError)
+    expect(() => serializeMapDoc({
+      kind: 'layout',
+      layout: {
+        background: null,
+        zoom_levels: 3,
+        nodes: [{ place: 'a', x: 0, y: 0, w: 1, h: 1, zoom: [1, 2.5] }],
+        links: [],
+      },
+    })).toThrow(RangeError)
   })
 
   it('parses layout documents and locks invalid points and zoom ranges', () => {
@@ -329,6 +398,65 @@ describe('buildCandidateTomlMap', () => {
     expect(result.textByLogicalPath['maps/places/empty.toml']).toBeUndefined()
   })
 
+  it('preserves an empty no-root-array edges file verbatim and serializes after adding an entry', () => {
+    const original = '# comment-only legacy edge file\r\n'
+    const preserved = buildCandidateTomlMap({
+      modName: 'demo',
+      files: [record({
+        path: 'maps/edges/legacy.toml',
+        kind: 'edges',
+        originalText: original,
+        doc: { kind: 'edges', entries: [] },
+        status: 'clean',
+      })],
+      baseRawTomlMap: { '/mods/demo/maps/edges/legacy.toml': original },
+    })
+    expect(preserved.ok).toBe(true)
+    expect(preserved.rawTomlMap['/mods/demo/maps/edges/legacy.toml']).toBe(original)
+    expect(preserved.textByLogicalPath['maps/edges/legacy.toml']).toBe(original)
+    expect(parseStrictMapFile('edges', preserved.rawTomlMap['/mods/demo/maps/edges/legacy.toml'])).toEqual({
+      ok: true,
+      doc: { kind: 'edges', entries: [] },
+    })
+
+    const added: EdgesDoc = {
+      kind: 'edges',
+      entries: [{
+        id: 'e',
+        from: 'a',
+        to: 'b',
+        time_cost: 0,
+        bidirectional: false,
+        condition: null,
+        blocked_message: null,
+      }],
+    }
+    const modified = buildCandidateTomlMap({
+      modName: 'demo',
+      files: [record({
+        path: 'maps/edges/legacy.toml',
+        kind: 'edges',
+        originalText: original,
+        doc: added,
+        status: 'modified',
+      })],
+      baseRawTomlMap: { '/mods/demo/maps/edges/legacy.toml': original },
+    })
+    expect(modified.ok).toBe(true)
+    const text = modified.rawTomlMap['/mods/demo/maps/edges/legacy.toml']
+    expect(text).toContain('[[edges]]')
+    expect(text).toContain('id = "e"')
+    expect(parseToml(text)).toEqual({
+      edges: [{
+        id: 'e',
+        from: 'a',
+        to: 'b',
+        time_cost: 0,
+      }],
+    })
+    expect(parseStrictMapFile('edges', text)).toEqual({ ok: true, doc: added })
+  })
+
   it('round-trips every real 武侠 map TOML canonically and idempotently', () => {
     const mapsRoot = path.join(process.cwd(), 'mods/武侠/maps')
     const kinds = ['places', 'regions', 'edges', 'layout'] as const
@@ -345,8 +473,12 @@ describe('buildCandidateTomlMap', () => {
         const text = readFileSync(path.join(categoryRoot, name), 'utf8')
         const parsed = parseStrictMapFile(kind, text)
         if (!parsed.ok) {
-          // Comment-only / array-less legacy files are intentionally locked and preserved verbatim.
+          // Layout without [layout] remains locked and preserved verbatim.
           expect(parsed.lockedReason.trim().length).toBeGreaterThan(0)
+          continue
+        }
+        if (parsed.doc.kind !== 'layout' && parsed.doc.entries.length === 0) {
+          expect(() => serializeMapDoc(parsed.doc)).toThrow(new RegExp(`empty ${parsed.doc.kind} array`, 'i'))
           continue
         }
         const serialized = serializeMapDoc(parsed.doc)

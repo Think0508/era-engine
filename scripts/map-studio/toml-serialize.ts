@@ -45,6 +45,13 @@ function tomlString(value: string): string {
   return stringifyToml.value(value)
 }
 
+function tomlZoom(zoom: readonly [number, number], label: string): string {
+  if (!Number.isInteger(zoom[0]) || !Number.isInteger(zoom[1])) {
+    throw new RangeError(`${label} 必须是整数数组`)
+  }
+  return `[${safeNumber(zoom[0])}, ${safeNumber(zoom[1])}]`
+}
+
 export function serializeLayoutDoc(doc: LayoutDoc): string {
   const layout = doc.layout
   if (!Number.isInteger(layout.zoom_levels) || layout.zoom_levels <= 0) {
@@ -57,7 +64,7 @@ export function serializeLayoutDoc(doc: LayoutDoc): string {
     lines.push('[[layout.nodes]]')
     lines.push(`place = ${tomlString(node.place)}`)
     lines.push(`x = ${safeNumber(node.x)}`, `y = ${safeNumber(node.y)}`, `w = ${safeNumber(node.w)}`, `h = ${safeNumber(node.h)}`)
-    if (node.zoom) lines.push(`zoom = [${safeNumber(node.zoom[0])}, ${safeNumber(node.zoom[1])}]`)
+    if (node.zoom) lines.push(`zoom = ${tomlZoom(node.zoom, 'layout.nodes.zoom')}`)
     lines.push('')
   }
   for (const link of layout.links) {
@@ -66,7 +73,7 @@ export function serializeLayoutDoc(doc: LayoutDoc): string {
     lines.push(`edge = ${tomlString(link.edge)}`)
     // Same syntax as stringify.value(points), but each coordinate goes through safeNumber.
     lines.push(`points = [ ${link.points.map((p) => `{ x = ${safeNumber(p.x)}, y = ${safeNumber(p.y)} }`).join(', ')} ]`)
-    if (link.zoom) lines.push(`zoom = [${safeNumber(link.zoom[0])}, ${safeNumber(link.zoom[1])}]`)
+    if (link.zoom) lines.push(`zoom = ${tomlZoom(link.zoom, 'layout.links.zoom')}`)
     lines.push('')
   }
   return `${lines.join('\n').trimEnd()}\n`
@@ -217,10 +224,12 @@ function readZoom(
     || value.length !== 2
     || typeof value[0] !== 'number'
     || !Number.isFinite(value[0])
+    || !Number.isInteger(value[0])
     || typeof value[1] !== 'number'
     || !Number.isFinite(value[1])
+    || !Number.isInteger(value[1])
   ) {
-    lock(`zoom 必须是 [min, max] 两个有限数字（位于 ${location}）`)
+    lock(`zoom 必须是 [min, max] 两个整数（位于 ${location}）`)
   }
   const min = value[0]
   const max = value[1]
@@ -233,7 +242,7 @@ function readZoom(
 function parsePlacesDoc(parsed: Record<string, unknown>): PlacesDoc {
   checkAllowedKeys(parsed, new Set(['places']), 'places 顶层')
   const raw = parsed.places
-  if (raw === undefined) lock('缺少 places 数组')
+  if (raw === undefined) return { kind: 'places', entries: [] }
   if (!Array.isArray(raw)) lock('places 必须是 [[places]] 表数组')
   if (raw.length === 0) lock('places 数组不能为空；删除最后条目时应删除文件')
   const entries = raw.map((item, index) => {
@@ -255,7 +264,7 @@ function parsePlacesDoc(parsed: Record<string, unknown>): PlacesDoc {
 function parseRegionsDoc(parsed: Record<string, unknown>): RegionsDoc {
   checkAllowedKeys(parsed, new Set(['regions']), 'regions 顶层')
   const raw = parsed.regions
-  if (raw === undefined) lock('缺少 regions 数组')
+  if (raw === undefined) return { kind: 'regions', entries: [] }
   if (!Array.isArray(raw)) lock('regions 必须是 [[regions]] 表数组')
   if (raw.length === 0) lock('regions 数组不能为空；删除最后条目时应删除文件')
   const entries = raw.map((item, index) => {
@@ -277,7 +286,7 @@ function parseRegionsDoc(parsed: Record<string, unknown>): RegionsDoc {
 function parseEdgesDoc(parsed: Record<string, unknown>): EdgesDoc {
   checkAllowedKeys(parsed, new Set(['edges']), 'edges 顶层')
   const raw = parsed.edges
-  if (raw === undefined) lock('缺少 edges 数组')
+  if (raw === undefined) return { kind: 'edges', entries: [] }
   if (!Array.isArray(raw)) lock('edges 必须是 [[edges]] 表数组')
   if (raw.length === 0) lock('edges 数组不能为空；删除最后条目时应删除文件')
   const entries = raw.map((item, index) => {

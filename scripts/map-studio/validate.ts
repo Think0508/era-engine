@@ -56,27 +56,49 @@ function repoToAbs(rootDir: string, repoPath: string): string {
   return path.join(rootDir, ...repoPath.split('/'))
 }
 
-function readRegularText(rootDir: string, repoPath: string): { exists: boolean; text: string | null } {
-  const abs = repoToAbs(rootDir, repoPath)
-  let stat
+function lstatOrNull(absPath: string): ReturnType<typeof lstatSync> | null {
   try {
-    stat = lstatSync(abs)
+    return lstatSync(absPath)
   } catch {
-    return { exists: false, text: null }
+    return null
   }
-  if (!stat.isFile() || stat.isSymbolicLink()) return { exists: true, text: null }
-  return { exists: true, text: readFileSync(abs, 'utf8') }
+}
+
+/** lstat every path segment from rootDir so symlinked ancestors and files are never followed. */
+function safeLstat(
+  rootDir: string,
+  repoPath: string,
+): { stat: ReturnType<typeof lstatSync> | null; symlinkAt: string | null } {
+  const segments = repoPath.split('/').filter((segment) => segment !== '')
+  let currentAbs = rootDir
+  let currentRepo = ''
+  for (let index = 0; index < segments.length; index += 1) {
+    const segment = segments[index]
+    currentRepo = currentRepo === '' ? segment : `${currentRepo}/${segment}`
+    const nextAbs = path.join(currentAbs, segment)
+    const stat = lstatOrNull(nextAbs)
+    if (!stat) return { stat: null, symlinkAt: null }
+    if (stat.isSymbolicLink()) return { stat: null, symlinkAt: currentRepo }
+    currentAbs = nextAbs
+    if (index === segments.length - 1) return { stat, symlinkAt: null }
+  }
+  return { stat: null, symlinkAt: null }
+}
+
+function readRegularText(rootDir: string, repoPath: string): { exists: boolean; text: string | null } {
+  const resolved = safeLstat(rootDir, repoPath)
+  if (resolved.symlinkAt) return { exists: true, text: null }
+  const stat = resolved.stat
+  if (!stat || !stat.isFile()) return { exists: stat !== null, text: null }
+  return { exists: true, text: readFileSync(repoToAbs(rootDir, repoPath), 'utf8') }
 }
 
 function listTomlFiles(rootDir: string, repoDir: string): string[] {
+  const resolved = safeLstat(rootDir, repoDir)
+  if (resolved.symlinkAt) return []
+  const rootStat = resolved.stat
+  if (!rootStat || !rootStat.isDirectory()) return []
   const absRoot = repoToAbs(rootDir, repoDir)
-  let rootStat
-  try {
-    rootStat = lstatSync(absRoot)
-  } catch {
-    return []
-  }
-  if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) return []
   const files: string[] = []
   const walk = (absDir: string, relDir: string): void => {
     let entries
@@ -88,12 +110,8 @@ function listTomlFiles(rootDir: string, repoDir: string): string[] {
     entries.sort((a, b) => compareStrings(a.name, b.name))
     for (const entry of entries) {
       const absChild = path.join(absDir, entry.name)
-      let stat
-      try {
-        stat = lstatSync(absChild)
-      } catch {
-        continue
-      }
+      const stat = lstatOrNull(absChild)
+      if (!stat) continue
       if (stat.isSymbolicLink()) continue
       const relChild = relDir === '' ? entry.name : `${relDir}/${entry.name}`
       if (stat.isDirectory()) walk(absChild, relChild)

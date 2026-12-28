@@ -6,7 +6,17 @@ import prettier from 'eslint-config-prettier'
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'node_modules/**', 'docs/**', 'mods/**', 'coverage/**'],
+    ignores: [
+      'dist/**',
+      'node_modules/**',
+      'docs/**',
+      'mods/**',
+      'coverage/**',
+      'tools/map-studio/dist/**',
+      'tools/map-studio/.vite/**',
+      'tools/map-studio/node_modules/**',
+      'tools/map-studio/coverage/**',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -34,6 +44,18 @@ export default tseslint.config(
       'no-empty': ['error', { allowEmptyCatch: true }],
       // App.vue 等既有单词组件名
       'vue/multi-word-component-names': 'off',
+    },
+  },
+  {
+    files: ['tools/map-studio/**/*.{ts,vue}'],
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.node },
+    },
+  },
+  {
+    files: ['scripts/map-studio/**/*.{ts,mjs}', 'scripts/map-studio.mjs'],
+    languageOptions: {
+      globals: { ...globals.node },
     },
   },
   prettier,

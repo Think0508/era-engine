@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "../../node_modules/.tmp/tsconfig.map-studio-client.tsbuildinfo",
+    "composite": false,
+    "declaration": false,
+    "noEmit": true,
+    "types": ["vite/client"],
+    "paths": {}
+  },
+  "include": ["src/**/*.ts", "src/**/*.vue", "shared/**/*.ts", "src/**/*.test.ts"]
+}

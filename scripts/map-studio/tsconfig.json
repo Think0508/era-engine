@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.node.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "../../node_modules/.tmp/tsconfig.map-studio-server.tsbuildinfo",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "moduleDetection": "force",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "types": ["node"],
+    "lib": ["ES2023"],
+    "skipLibCheck": true,
+    "paths": {}
+  },
+  "include": [
+    "./**/*.ts",
+    "../map-docs/route-diagnostic.ts",
+    "../map-docs/load-maps.ts",
+    "../../tools/map-studio/shared/contracts.ts"
+  ]
+}

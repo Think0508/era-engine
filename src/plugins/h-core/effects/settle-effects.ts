@@ -23,7 +23,7 @@ import { calcFavorability } from '../settle/favorability'
 import { calcTrust } from '../settle/trust'
 import { calcJudge, mergeJudgeResult, type JudgeResult } from '../settle/judge'
 import { calcHpMpChange, type HpMpInput } from '../settle/hp-mp'
-import { settleOneState, getPartAbility, getFeelExtraAdjust, getFallLevel } from '../settle/state-settle'
+import { settleOneState, getPartAbility, getFeelExtraAdjust, getFallLevel, countCoLocatedOthers } from '../settle/state-settle'
 import { getTalentStateAdjust } from '../settle/talent-adjust'
 import { runPainByLubrication, runPainByPart, runFeelBySex, runPainToH, getGroupSexActive } from '../settle/pain-adjust'
 import { addEja } from '../settle/eja'
@@ -299,7 +299,7 @@ export function registerSettleEffects(): void {
           const lustFallAdj = getFallLevel(target) * 0.05
           let lustExtraAdj = hypnosisAdj + lustTalentAdj + lustFallAdj
           if (isGroupSex && target?.h_state?.is_h) {
-            const others = Math.max(0, entitySystem.getAll('character').filter((c: any) => c.id !== target.id && c.current_location === target.current_location).length - 1)
+            const others = countCoLocatedOthers(target)
             lustExtraAdj += Math.min(10, others) * 0.05
           }
           const rawLust = base * Math.max(0, feelAdj + lustExtraAdj) * adjust

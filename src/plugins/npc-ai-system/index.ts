@@ -24,7 +24,7 @@ import { registerAiPremises } from './premise/ai'
 import { runSettlePass, resetPendingQueue } from './settle-pass'
 import { handleNpcSpawns } from './spawns'
 import { initBehaviorBlock, nowMinutes } from './behavior-block'
-import { cancelActiveTravelForOverride, commitBehaviorBlock } from './behavior-commit'
+import { cancelActiveTravelForOverride, commitBehaviorBlock, completeDeferredTravel } from './behavior-commit'
 import { registerBehaviorHandler, getBehaviorHandler, type HandlerContext } from './behavior-handlers'
 import { registerPreCheck } from './pre-check'
 import { getBehaviorSpec, narrateBehaviorStart } from './narrative'
@@ -140,8 +140,8 @@ export function onEnable(ctx: PluginContext): void {
         return false
       }
       const now = nowMinutes()
-      // 注释：出发地必须在取消旅行之前捕获（覆盖正在旅行的角色时，取消会先回到起点）
-      const fromLocation = typeof char.current_location === 'string' ? char.current_location : null
+      // 注释：出发地必须在取消旅行之前捕获（旅行中 current_location=null，取 travel.origin）
+      const fromLocation = char.travel?.origin ?? (typeof char.current_location === 'string' ? char.current_location : null)
       await cancelActiveTravelForOverride(char, 'behavior_override')
       // 注释：强制设定 = 从现在开始（覆盖旧行为，不接续旧块的时间线）
       const ctx: HandlerContext = {
@@ -156,14 +156,15 @@ export function onEnable(ctx: PluginContext): void {
         // 注释：行为变更对外宣告（与结算通道一致——npc:behavior_started + 同地叙事）
         await eventBus.emit('npc:behavior_started', {
           character: charId,
-          behavior_id: committed.id,
-          type: committed.type,
-          duration: committed.duration,
-          target: committed.target,
+          behavior_id: committed.block.id,
+          type: committed.block.type,
+          duration: committed.block.duration,
+          target: committed.block.target,
           ...(typeof fromLocation === 'string' ? { fromLocation } : {}),
         })
-        narrateBehaviorStart(char, committed, fromLocation)
+        narrateBehaviorStart(char, committed.block, fromLocation)
         eventBus.emit('character:changed', { id: charId })
+        if (committed.deferredTravel) await completeDeferredTravel(char, now)
         return true
       } catch (e) {
         errorReporter.report({

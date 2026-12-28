@@ -139,6 +139,7 @@ export function resetCharacterEntity(char: any, baseKeys: Record<string, number>
   char.body_items = undefined
   char.h_state = undefined
   char.action_info = {}
+  char.travel = null
   char.current_location = 'town_square'
 }
 

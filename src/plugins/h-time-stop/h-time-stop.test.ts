@@ -5,7 +5,7 @@
 import { conditionEngine } from '../../core/condition-engine'
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import { modLoader } from '../../core/mod-loader'
-import { gameContext } from '../../core/game-context'
+import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
 import { entitySystem } from '../../core/entity-system'
 import { apiSystem } from '../../core/api'
 import { commandRegistry } from '../../core/command-registry'
@@ -406,6 +406,83 @@ describe('h-time-stop 资源统一（TSP → 精力）', () => {
     player().base['疲劳度'] = 50
     await commandExecutor.execute('wait', execCtx())
     expect(player().base['疲劳度']).toBe(55)
+  })
+
+  it('时停期间 NPC 旅行不抵达；结束后按原剩余时长平移 ETA，多个旅行各自准确到达一次', async () => {
+    const startAt = gameTimeToTotalMinutes(gameContext.getContext().time)
+    const p = player()
+    p.current_location = 'town_square'
+    p.travel = null
+    p.base['精力'] = 1000
+    p.base['精力上限'] = 1000
+    p.h_state = undefined
+    const npc1 = entitySystem.get('character', 'npc_1') as any
+    npc1.current_location = 'town_square'
+    npc1.travel = null
+    entitySystem.register('character', 'npc_2', {
+      id: 'npc_2', name: '测试NPC2', base: {}, current_location: 'town_square', travel: null,
+    })
+    const npc2 = entitySystem.get('character', 'npc_2') as any
+    const arrivals: any[] = []
+    const handler = (payload: any) => {
+      if (payload?.actorId === 'npc_1' || payload?.actorId === 'npc_2') arrivals.push(payload)
+    }
+    eventBus.on('map:arrived', handler)
+    try {
+      const s1 = await apiSystem.call('map', 'startTravel', {
+        actorId: 'npc_1', target: 'tavern', atMinutes: startAt, reason: 'npc_ai',
+      })
+      const s2 = await apiSystem.call('map', 'startTravel', {
+        actorId: 'npc_2', target: 'prison_cell_1', atMinutes: startAt, reason: 'npc_ai',
+      })
+      expect(s1.ok).toBe(true)
+      expect(s2.ok).toBe(true)
+      await apiSystem.call('effect-system', 'execute', [
+        { type: 'time_stop_on', params: { quiet: true } },
+      ], { sourceId: 'player', _targetIds: ['player'] })
+      expect(await apiSystem.call('h-time-stop', 'isActive')).toBe(true)
+
+      await commandExecutor.execute('wait', execCtx())
+      await commandExecutor.execute('wait', execCtx())
+      expect(npc1.travel).not.toBeNull()
+      expect(npc2.travel).not.toBeNull()
+      expect(npc1.current_location).toBeNull()
+      expect(arrivals).toHaveLength(0)
+
+      await commandExecutor.execute('time_stop_off', execCtx())
+      expect(await apiSystem.call('h-time-stop', 'isActive')).toBe(false)
+      const endAt = gameTimeToTotalMinutes(gameContext.getContext().time)
+      expect(arrivals).toHaveLength(0)
+      expect(npc1.travel?.arriveAt).toBe(endAt + 5)
+      expect(npc2.travel?.arriveAt).toBe(endAt + 35)
+
+      await gameContext.advanceTime(4)
+      expect(arrivals).toHaveLength(0)
+      expect(npc1.travel).not.toBeNull()
+      await gameContext.advanceTime(1)
+      expect(arrivals.filter(a => a.actorId === 'npc_1')).toHaveLength(1)
+      expect(arrivals[0]).toMatchObject({ actorId: 'npc_1', to: 'tavern', occurredAt: endAt + 5 })
+      expect(npc1.current_location).toBe('tavern')
+      expect(npc2.travel).not.toBeNull()
+      await gameContext.advanceTime(30)
+      expect(arrivals.filter(a => a.actorId === 'npc_2')).toHaveLength(1)
+      expect(npc2.current_location).toBe('prison_cell_1')
+    } finally {
+      eventBus.off('map:arrived', handler)
+      const now = gameTimeToTotalMinutes(gameContext.getContext().time)
+      if (npc1.travel) {
+        await apiSystem.call('map', 'cancelTravel', { actorId: 'npc_1', atMinutes: now, reason: 'test_cleanup' })
+      }
+      if (npc2.travel) {
+        await apiSystem.call('map', 'cancelTravel', { actorId: 'npc_2', atMinutes: now, reason: 'test_cleanup' })
+      }
+      await apiSystem.call('map', 'teleport', { actorId: 'npc_1', target: 'town_square', atMinutes: now, reason: 'test_cleanup' })
+      entitySystem.unregister('character', 'npc_2')
+      await apiSystem.call('effect-system', 'execute', [
+        { type: 'time_stop_off', params: { quiet: true } },
+      ], { sourceId: 'player', _targetIds: ['player'] })
+      await apiSystem.call('map', 'teleport', { actorId: 'player', target: 'town_square', atMinutes: now, reason: 'test_cleanup' })
+    }
   })
 })
 

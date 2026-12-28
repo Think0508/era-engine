@@ -4,7 +4,10 @@ import { eventBus } from '../../core/event-bus'
 import { entitySystem } from '../../core/entity-system'
 import { errorReporter } from '../../core/error-reporter'
 import { gameTimeToTotalMinutes } from '../../core/game-context'
+import { getDefinition, putDefinition } from '../../core/definition-registry'
 import { restoreFromSave, type SaveData } from '../../core/save-system'
+import { compileMap } from './compile'
+import type { CompiledMap } from './model'
 
 const at = (hour: number, minute = 0): number => gameTimeToTotalMinutes({ year: 1, month: 1, day: 1, hour, minute })
 const captured: any[] = []
@@ -86,6 +89,27 @@ describe('map travel recovery', () => {
     // 家地点也失效时兜底到模组起始地点
     expect((entitySystem.get('character', 'npc_start_fallback') as any).current_location).toBe('town_square')
     expect(captured).toHaveLength(0)
+  })
+
+  it('家地点同权重按码点而非 localeCompare 决定恢复目标', async () => {
+    const original = getDefinition<CompiledMap>('map_world')!
+    putDefinition('map_world', compileMap({
+      '/mods/demo/maps/places/p.toml': [
+        '[[places]]', 'id = "a"', 'name = "甲"', 'type = "room"', '',
+        '[[places]]', 'id = "Z"', 'name = "乙"', 'type = "room"', '',
+        '[[places]]', 'id = "town_square"', 'name = "广场"', 'type = "town"',
+      ].join('\n'),
+    }, 'demo', { validateCondition: () => ({ ok: true }) }).map)
+    try {
+      const tied = {
+        id: 'npc_tie', name: '同权', base: {}, current_location: 'removed_place',
+        behavior: { home_locations: { a: 1, Z: 1 } },
+      }
+      await restoreFromSave(saveWith([{ id: 'player' }, tied], 10))
+      expect((entitySystem.get('character', 'npc_tie') as any).current_location).toBe('Z')
+    } finally {
+      putDefinition('map_world', original)
+    }
   })
 
   it('旧档未完成 move_path 一次性取消在记录起点，不猜新边并清空旧字段', async () => {

@@ -17,6 +17,7 @@ export interface DefinitionLoader {
 // 测试/热重载在 loadMod 之后必须再调用 modLoader.applyDefinitionLoaders()。
 const loaders = new Map<string, DefinitionLoader>()
 const definitions = new Map<string, unknown>()
+const definitionFailures = new Map<string, unknown>()
 const postValidators = new Map<string, PostDefinitionValidator>()
 
 /** 定义加载后的跨类型校验（如物品 × 秘籍、物品 × 属性修正）。每个 owner 一条。 */
@@ -38,11 +39,17 @@ export function registerDefinitionLoader(loader: DefinitionLoader): void {
 
 export function clearDefinitionData(): void {
   definitions.clear()
+  definitionFailures.clear()
 }
 
 /** 当前 mod 的已解析定义（只读）。 */
 export function getDefinition<T>(type: string): T | undefined {
   return definitions.get(type) as T | undefined
+}
+
+/** 本轮定义加载中该类型是否已尝试并失败（供同 owner 的后续 loader 避免重复报同一错误）。 */
+export function hasDefinitionLoadFailure(type: string): boolean {
+  return definitionFailures.has(type)
 }
 
 /** 写入/替换一个定义值（loader 与测试注入共用；热重载也走这里）。 */
@@ -79,10 +86,12 @@ export function runPostDefinitionValidators(mod: LoadedMod, modName: string): vo
 /** 在插件 onLoad 全部完成后运行注册的 loader。单个失败不阻断其他类型。 */
 export function runDefinitionLoaders(rawTomlMap: RawTomlMap, mod: LoadedMod, modName: string): void {
   definitions.clear()
+  definitionFailures.clear()
   for (const loader of loaders.values()) {
     try {
       definitions.set(loader.type, loader.load(rawTomlMap, mod, modName))
     } catch (err) {
+      definitionFailures.set(loader.type, err)
       errorReporter.report({
         source: 'definition-registry',
         severity: 'error',

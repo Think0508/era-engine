@@ -41,6 +41,17 @@ export function getPartAbility(part: string): string | undefined {
   return resolveBodyPart(part)?.sensitivity
 }
 
+// 群交同地点其他人数：current_location=null（旅行/离线/未落位）不能互相当作同地点。
+// 保留原语义：同地点角色数排除自己后再减 1（主对象之外的其他参与者数）。
+export function countCoLocatedOthers(ch: any): number {
+  const loc = ch?.current_location
+  if (typeof loc !== 'string' || loc.length === 0) return 0
+  const count = entitySystem.getAll('character')
+    .filter((c: any) => c.id !== ch.id && typeof c.current_location === 'string' && c.current_location === loc)
+    .length
+  return Math.max(0, count - 1)
+}
+
 // 快感状态附加修正（erArk chara_feel_state_adjust，common_default.py:300-347）
 // 眼罩 +0.2（body_item slot 6）/ 无意识时无觉刻印 +(adj-1)×2 / 群交 +0.02×其他人数(cap 10)
 // V/W：怀孕 inflation +1 / 灌肠 enema_capacity×0.2
@@ -54,7 +65,7 @@ export function getFeelExtraAdjust(ch: any, state: string, tbl: number[], isGrou
     extra += ((tbl[Math.min(markLv, 10)] ?? 4.0) - 1) * 2
   }
   if (isGroupSex && ch?.h_state?.is_h) {
-    const others = Math.max(0, entitySystem.getAll('character').filter((c: any) => c.id !== ch.id && c.current_location === ch.current_location).length - 1)
+    const others = countCoLocatedOthers(ch)
     extra += Math.min(10, others) * 0.02
   }
   if (state === ATTR.VAGINA || state === ATTR.WOMB) {
@@ -233,7 +244,7 @@ export function settleOneState(
   if (isFeelState) {
     extraAdj += getFeelExtraAdjust(ch, state, tbl, isGroupSex)
   } else if (isGroupSex && ch?.h_state?.is_h) {
-    const others = Math.max(0, entitySystem.getAll('character').filter((c: any) => c.id !== ch.id && c.current_location === ch.current_location).length - 1)
+    const others = countCoLocatedOthers(ch)
     extraAdj += Math.min(10, others) * 0.05
   }
   // 攻略进度素质（erArk :455-477）——正面 +fall×0.05 / 负面 -fall×0.2（难度/信物 TODO）

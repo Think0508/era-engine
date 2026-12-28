@@ -5,6 +5,7 @@ import type { CharacterEntity } from '../../core/types'
 import { entitySystem } from '../../core/entity-system'
 import { eventBus } from '../../core/event-bus'
 import { errorReporter } from '../../core/error-reporter'
+import { modLoader } from '../../core/mod-loader'
 import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
 import { getMapWorld } from './load'
 import { createNavigationRuntime, planRoute } from './navigation'
@@ -33,6 +34,8 @@ let outbox: OutboxItem[] = []
 let draining = false
 const activeSettles = new Set<string>()
 const nextTravelOrdinal = new Map<string, number>()
+let travelPaused = false
+let travelPausedAt = 0
 
 function compareIds(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0
@@ -115,6 +118,43 @@ export function resetTravelRuntime(): void {
   draining = false
   activeSettles.clear()
   nextTravelOrdinal.clear()
+  travelPaused = false
+  travelPausedAt = 0
+}
+
+function resolveAtMinutes(atMinutes: number | undefined, label: string): number {
+  const at = atMinutes ?? gameTimeToTotalMinutes(gameContext.getContext().time)
+  if (!Number.isInteger(at) || at < 0) {
+    throw new RangeError(`${label}: atMinutes 必须是非负整数，收到 ${String(atMinutes)}`)
+  }
+  return at
+}
+
+/** 暂停旅行时钟（时停协调）：期间不结算抵达；恢复时按时钟差平移在途 ETA。 */
+export function pauseTravel(atMinutes?: number): void {
+  const at = resolveAtMinutes(atMinutes, 'pauseTravel')
+  if (travelPaused) return
+  travelPaused = true
+  travelPausedAt = at
+}
+
+/** 恢复旅行时钟：按暂停以来游戏时钟净变化平移所有在途旅行，保持各自剩余时长。 */
+export function resumeTravel(atMinutes?: number): void {
+  const at = resolveAtMinutes(atMinutes, 'resumeTravel')
+  if (!travelPaused) return
+  const delta = at - travelPausedAt
+  travelPaused = false
+  travelPausedAt = 0
+  if (delta === 0) return
+  for (const char of entitySystem.getAll<CharacterEntity>('character')) {
+    const travel = char?.travel
+    if (!travel) continue
+    const duration = travel.arriveAt - travel.startedAt
+    const shiftedStart = travel.startedAt + delta
+    const nextStart = shiftedStart < 0 ? 0 : shiftedStart
+    travel.startedAt = nextStart
+    travel.arriveAt = nextStart + duration
+  }
 }
 
 /** save recovery 专用的内部提交入口：只写位置两字段，不触碰 outbox / 事件。 */
@@ -126,7 +166,7 @@ export function restorePresenceState(
 }
 
 export async function startTravel(request: TravelRequest): Promise<StartTravelResult> {
-  const { actorId, target, atMinutes, reason } = request
+  const { actorId, target, atMinutes, reason, deferCompletion } = request
   const char = entitySystem.get<CharacterEntity>('character', actorId)
   if (!char) return { ok: false, reason: 'actor_not_found' }
   if (char.sp_flag?.offline === true) return { ok: false, reason: 'offline' }
@@ -172,11 +212,12 @@ export async function startTravel(request: TravelRequest): Promise<StartTravelRe
     occurredAt: atMinutes,
   }
   commitTravel(char, travel, payload)
+  if (deferCompletion) return { ok: true, travel: snapshot, arrived: false }
   await dispatchOutbox()
 
   const settleAt = Math.max(atMinutes, gameTimeToTotalMinutes(gameContext.getContext().time))
-  const arrived = travel.arriveAt <= settleAt
-  if (arrived) await settleTravel(settleAt)
+  const arrived = !travelPaused && travel.arriveAt <= settleAt
+  if (arrived) await settleActorTravel(actorId, settleAt)
   return { ok: true, travel: snapshot, arrived }
 }
 
@@ -239,56 +280,90 @@ export async function cancelTravel(request: CancelTravelRequest): Promise<Cancel
   return { ok: true, from: origin, to: origin }
 }
 
-export async function settleTravel(atMinutes?: number): Promise<void> {
-  const at = atMinutes ?? gameTimeToTotalMinutes(gameContext.getContext().time)
-  if (!Number.isInteger(at) || at < 0) {
-    throw new RangeError(`settleTravel: atMinutes 必须是非负整数，收到 ${String(atMinutes)}`)
+function resolveMissingDestinationFallback(char: CharacterEntity, origin: string): string | null {
+  const world = getMapWorld()
+  if (!world) return null
+  if (world.catalog.getPlace(origin)) return origin
+  const home = (char as any)?.behavior?.home_locations as Record<string, number> | undefined
+  if (home && typeof home === 'object') {
+    const candidates = Object.entries(home)
+      .filter(([id]) => !!world.catalog.getPlace(id))
+      .sort((a, b) => (Number(b[1]) - Number(a[1])) || compareIds(a[0], b[0]))
+    if (candidates.length > 0) return candidates[0][0]
   }
-  const due = entitySystem.getAll<CharacterEntity>('character')
-    .filter((c) => c?.travel && typeof c.travel.arriveAt === 'number' && c.travel.arriveAt <= at)
-    .sort((a, b) => (a.travel!.arriveAt - b.travel!.arriveAt) || compareIds(a.id, b.id))
-  if (due.length === 0) return
+  const starting = modLoader.getMod()?.startingLocation
+  return typeof starting === 'string' && world.catalog.getPlace(starting) ? starting : null
+}
 
-  let changed = false
-  for (const char of due) {
-    if (activeSettles.has(char.id)) continue
-    activeSettles.add(char.id)
-    try {
-      const snap = char.travel as TravelState
-      if (!getMapWorld()?.catalog.getPlace(snap.destination)) {
-        errorReporter.report({
-          source: 'map-system',
-          severity: 'error',
-          message: `角色 '${char.id}' 的旅行终点 '${snap.destination}' 在当前地图中不存在，已返回起点`,
-          suggestion: '检查 map_world 是否移除了该地点；重新读档会执行同样的安全恢复',
-        })
+function completeActorTravel(char: CharacterEntity, at: number): boolean {
+  if (!char?.travel || char.travel.arriveAt > at) return false
+  if (activeSettles.has(char.id)) return false
+  activeSettles.add(char.id)
+  try {
+    const snap = char.travel as TravelState
+    const world = getMapWorld()
+    if (!world?.catalog.getPlace(snap.destination)) {
+      const fallback = resolveMissingDestinationFallback(char, snap.origin)
+      const originValid = !!world?.catalog.getPlace(snap.origin)
+      errorReporter.report({
+        source: 'map-system',
+        severity: 'error',
+        message: `角色 '${char.id}' 的旅行终点 '${snap.destination}' 在当前地图中不存在，`
+          + (fallback ? `已恢复到 '${fallback}'` : '位置已清空（未落位）')
+          + (originValid ? '' : `；原起点 '${snap.origin}' 也已失效`),
+        suggestion: '检查 map_world 是否移除了该地点；重新读档会执行同样的安全恢复',
+      })
+      if (fallback) {
         const payload: MapMoveEvent = {
           actorId: char.id,
           from: snap.origin,
-          to: snap.origin,
+          to: fallback,
           method: 'cancel',
           reason: 'destination_missing',
           occurredAt: at,
         }
-        commitCancel(char, snap.origin, payload)
+        commitCancel(char, fallback, payload)
       } else {
-        const payload: MapMoveEvent = {
-          actorId: char.id,
-          from: snap.origin,
-          to: snap.destination,
-          method: 'travel',
-          reason: 'eta',
-          route: [...snap.route],
-          occurredAt: snap.arriveAt,
-        }
-        commitArrival(char, snap.destination, payload)
+        commitPresence(char, null, null)
+        enqueueOutbox('character:changed', { id: char.id })
       }
-      changed = true
-    } finally {
-      activeSettles.delete(char.id)
+    } else {
+      const payload: MapMoveEvent = {
+        actorId: char.id,
+        from: snap.origin,
+        to: snap.destination,
+        method: 'travel',
+        reason: 'eta',
+        route: [...snap.route],
+        occurredAt: snap.arriveAt,
+      }
+      commitArrival(char, snap.destination, payload)
     }
+    return true
+  } finally {
+    activeSettles.delete(char.id)
   }
-  if (changed) await dispatchOutbox()
+}
+
+/** 只结算单个角色的到期旅行并派发已入队事件（actor-specific，不扫描全员）。 */
+export async function settleActorTravel(actorId: string, atMinutes?: number): Promise<void> {
+  const at = resolveAtMinutes(atMinutes, 'settleActorTravel')
+  if (!travelPaused) {
+    const char = entitySystem.get<CharacterEntity>('character', actorId)
+    if (char) completeActorTravel(char, at)
+  }
+  await dispatchOutbox()
+}
+
+export async function settleTravel(atMinutes?: number): Promise<void> {
+  const at = resolveAtMinutes(atMinutes, 'settleTravel')
+  if (!travelPaused) {
+    const due = entitySystem.getAll<CharacterEntity>('character')
+      .filter((c) => c?.travel && typeof c.travel.arriveAt === 'number' && c.travel.arriveAt <= at)
+      .sort((a, b) => (a.travel!.arriveAt - b.travel!.arriveAt) || compareIds(a.id, b.id))
+    for (const char of due) completeActorTravel(char, at)
+  }
+  await dispatchOutbox()
 }
 
 export function placeActor(request: PlaceActorRequest): PlaceActorResult {
@@ -326,7 +401,9 @@ export function getPresence(actorId: string): MapPresence {
   if (char.sp_flag?.offline === true) return { status: 'offline', location: null, travel: null }
   if (char.travel) return { status: 'traveling', location: null, travel: cloneTravel(char.travel) }
   if (typeof char.current_location === 'string' && char.current_location.length > 0) {
-    return { status: 'present', location: char.current_location, travel: null }
+    if (getMapWorld()?.catalog.getPlace(char.current_location)) {
+      return { status: 'present', location: char.current_location, travel: null }
+    }
   }
   return { status: 'unplaced', location: null, travel: null }
 }

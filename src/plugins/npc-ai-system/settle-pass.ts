@@ -23,7 +23,7 @@ import { searchTarget } from './target-search'
 import { getBehaviorHandler, type HandlerContext } from './behavior-handlers'
 import { tryScheduleBehavior } from './schedule'
 import { getBehaviorSpec, narrateBehaviorStart } from './narrative'
-import { commitBehaviorBlock } from './behavior-commit'
+import { commitBehaviorBlock, completeDeferredTravel } from './behavior-commit'
 import type { BehaviorBlock } from './types'
 
 // 注释：连锁上限（超长窗口 + 短行为链的防御性封顶——正常长窗口（如睡 12h）也会
@@ -145,7 +145,7 @@ async function settleCompletion(char: any, block: BehaviorBlock): Promise<void> 
 
 // 注释：决策下一个行为——返回是否设定了新行为（false = 异常，等待下一 pass）
 async function decideNext(char: any, now: number, oldEnd: number): Promise<boolean> {
-  const fromLocation = typeof char.current_location === 'string' ? char.current_location : null
+  const fromLocation = char.travel?.origin ?? (typeof char.current_location === 'string' ? char.current_location : null)
   // 1. 前置门控（tired 标记 / 监禁 / 跟随接管）
   if (runPreChecks(char.id, char, now)) {
     // 注释：门控接管——行为 start 对齐旧行为结束（erArk start_time = end_time；
@@ -161,7 +161,8 @@ async function decideNext(char: any, now: number, oldEnd: number): Promise<boole
   const scheduled = await tryScheduleBehavior(char.id, char, now, oldEnd)
   if (scheduled) {
     const committed = await commitBehaviorBlock(char, scheduled)
-    await announceBehavior(char, committed, fromLocation)
+    await announceBehavior(char, committed.block, fromLocation)
+    if (committed.deferredTravel) await completeDeferredTravel(char, now)
     return true
   }
   // 3. 目标搜索（前提权重 + 分层）
@@ -208,7 +209,8 @@ async function decideNext(char: any, now: number, oldEnd: number): Promise<boole
   try {
     const block = await handler(ctx)
     const committed = await commitBehaviorBlock(char, block)
-    await announceBehavior(char, committed, fromLocation)
+    await announceBehavior(char, committed.block, fromLocation)
+    if (committed.deferredTravel) await completeDeferredTravel(char, now)
     return true
   } catch (e) {
     errorReporter.report({

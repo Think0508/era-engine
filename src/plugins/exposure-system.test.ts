@@ -317,7 +317,10 @@ describe('h-exposure 露出系统集成', () => {
         errorReporter.clear()
         checkIndoorTagCoverage()
         const errs = errorReporter.getErrors()
-        expect(errs.some((e: any) => e.source === 'h-exposure' && e.severity === 'warning' && e.message.includes('has_indoor'))).toBe(true)
+        const warning = errs.find((e: any) => e.source === 'h-exposure' && e.severity === 'warning' && e.message.includes('has_indoor'))
+        expect(warning).toBeDefined()
+        expect(String(warning?.suggestion)).toContain('maps/places/')
+        expect(String(warning?.suggestion)).not.toContain('maps/locations/')
       } finally {
         tavern.tags = saved
       }

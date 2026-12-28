@@ -460,6 +460,120 @@ describe('abstract travel', () => {
     expect(fresh[0].tags).not.toContain('mutated')
   })
 
+  it('暂停旅行时钟：暂停期间不结算不抵达，恢复时按当前时钟差平移 ETA 保持剩余时长', async () => {
+    const at = nowMinutes()
+    const arrivals: any[] = []
+    listen('map:arrived', (p) => { if (p.actorId === PLAYER) arrivals.push(p) })
+    await apiSystem.call('map', 'startTravel', {
+      actorId: PLAYER, target: 'tavern', atMinutes: at, reason: 'player_move',
+    })
+    expect(await apiSystem.call('map', 'getTravel', PLAYER)).toMatchObject({
+      startedAt: at, arriveAt: at + 5,
+    })
+    apiSystem.callSync('map', 'pauseTravel', at)
+    gameContext.setTime({ minute: 20, hour: 8, day: 1, month: 1, year: 1 })
+    await apiSystem.call('map', 'settleTravel', at + 20)
+    expect(arrivals).toHaveLength(0)
+    expect(player().travel).not.toBeNull()
+    expect(player().current_location).toBeNull()
+
+    apiSystem.callSync('map', 'resumeTravel', at + 20)
+    expect(await apiSystem.call('map', 'getTravel', PLAYER)).toMatchObject({
+      startedAt: at + 20, arriveAt: at + 25,
+    })
+    await apiSystem.call('map', 'settleTravel', at + 24)
+    expect(arrivals).toHaveLength(0)
+    expect(player().travel).not.toBeNull()
+    await apiSystem.call('map', 'settleTravel', at + 25)
+    expect(arrivals).toHaveLength(1)
+    expect(arrivals[0]).toMatchObject({ actorId: PLAYER, to: 'tavern', occurredAt: at + 25 })
+  })
+
+  it('追溯到达只结算该角色，不扫描/结算其他已到期旅行', async () => {
+    const at = nowMinutes()
+    const girl = entitySystem.get('character', GIRL) as any
+    girl.current_location = null
+    girl.travel = {
+      id: 'other_due', origin: 'town_square', destination: 'tavern',
+      route: ['town_square_tavern:forward'], startedAt: at - 20, arriveAt: at - 15,
+    }
+    try {
+      const started = await apiSystem.call('map', 'startTravel', {
+        actorId: PLAYER, target: 'tavern', atMinutes: at - 10, reason: 'backfill',
+      })
+      expect(started).toMatchObject({ ok: true, arrived: true })
+      expect(player().current_location).toBe('tavern')
+      expect(girl.travel).not.toBeNull()
+      expect(girl.current_location).toBeNull()
+      await apiSystem.call('map', 'settleTravel', at)
+      expect(girl.current_location).toBe('tavern')
+    } finally {
+      if (girl.travel) {
+        await apiSystem.call('map', 'cancelTravel', {
+          actorId: GIRL, atMinutes: nowMinutes(), reason: 'test_cleanup',
+        })
+      }
+    }
+  })
+
+  it('结算终点缺失且起点也失效：选择合法家地点恢复，无恢复点时清空位置并报告，不写回非法起点', async () => {
+    const original = getDefinition<CompiledMap>('map_world')!
+    const at = nowMinutes()
+    const reduced = compileMap({
+      '/mods/reduced/maps/places/p.toml': '[[places]]\nid = "fallback_home"\nname = "家"\ntype = "room"\n',
+    }, 'reduced').map
+    const previousBehavior = player().behavior
+    putDefinition('map_world', reduced)
+    try {
+      player().current_location = null
+      player().behavior = { ...(previousBehavior ?? {}), home_locations: { fallback_home: 1, removed_home: 5 } }
+      player().travel = {
+        id: 'broken-dest', origin: 'removed_origin', destination: 'removed_dest',
+        route: ['removed_edge'], startedAt: at, arriveAt: at + 1,
+      }
+      const arrivals: any[] = []
+      listen('map:arrived', (p) => { if (p.actorId === PLAYER) arrivals.push(p) })
+      await apiSystem.call('map', 'settleTravel', at + 1)
+      expect(player().current_location).toBe('fallback_home')
+      expect(player().travel).toBeNull()
+      expect(arrivals[0]).toMatchObject({
+        actorId: PLAYER, from: 'removed_origin', to: 'fallback_home',
+        method: 'cancel', reason: 'destination_missing',
+      })
+
+      player().current_location = null
+      player().behavior = { ...(previousBehavior ?? {}), home_locations: { removed_home: 5 } }
+      player().travel = {
+        id: 'broken-both', origin: 'removed_origin_2', destination: 'removed_dest_2',
+        route: ['removed_edge'], startedAt: at + 2, arriveAt: at + 3,
+      }
+      await apiSystem.call('map', 'settleTravel', at + 3)
+      expect(player().current_location).toBeNull()
+      expect(player().travel).toBeNull()
+      expect(errorReporter.getErrors().some(e =>
+        e.source === 'map-system' && String(e.message).includes('removed_dest_2') && String(e.message).includes('removed_origin_2'),
+      )).toBe(true)
+    } finally {
+      putDefinition('map_world', original)
+      player().behavior = previousBehavior
+      player().travel = null
+      player().current_location = 'town_square'
+    }
+  })
+
+  it('getPresence 对目录中不存在的位置返回 unplaced 而非 present', async () => {
+    const previous = player().current_location
+    player().travel = null
+    player().current_location = 'deleted_place'
+    try {
+      expect(await apiSystem.call('map', 'getPresence', PLAYER)).toEqual({
+        status: 'unplaced', location: null, travel: null,
+      })
+    } finally {
+      player().current_location = previous
+    }
+  })
+
   it('getLayoutForPlace 取按 id 排序的首个包含该地点的布局，转换节点与有效连线', async () => {
     const original = getDefinition<CompiledMap>('map_world')!
     const base = compileMap({

@@ -450,6 +450,40 @@ describe('compileMap', () => {
     expect(result.map.graph.getEdge('dup-cost')?.timeCost).toBe(2)
   })
 
+  it('双向边同时占用基础 id 与展开 id，任意声明顺序都冲突', () => {
+    const places = [
+      '[[places]]', 'id = "a"', 'name = "甲"', 'type = "room"', '',
+      '[[places]]', 'id = "b"', 'name = "乙"', 'type = "room"',
+    ].join('\n')
+    const compileEdges = (edges: string) => compileMap({
+      '/mods/demo/maps/places/base.toml': places,
+      '/mods/demo/maps/edges/e.toml': edges,
+    }, 'demo', { validateCondition: () => ({ ok: true }) })
+
+    const bidirThenBase = compileEdges([
+      '[[edges]]', 'id = "x"', 'from = "a"', 'to = "b"', 'time_cost = 1', 'bidirectional = true', '',
+      '[[edges]]', 'id = "x"', 'from = "b"', 'to = "a"', 'time_cost = 1',
+    ].join('\n'))
+    const errors1 = errorsOf(bidirThenBase.diagnostics)
+    expect(errors1.some(d => d.path === 'edges[1].id' && d.message.includes('冲突') && d.message.includes('x'))).toBe(true)
+    expect(bidirThenBase.map.graph.edges().map(e => e.id)).toEqual(['x:forward', 'x:reverse'])
+
+    const baseThenBidir = compileEdges([
+      '[[edges]]', 'id = "x"', 'from = "a"', 'to = "b"', 'time_cost = 1', '',
+      '[[edges]]', 'id = "x"', 'from = "b"', 'to = "a"', 'time_cost = 1', 'bidirectional = true',
+    ].join('\n'))
+    const errors2 = errorsOf(baseThenBidir.diagnostics)
+    expect(errors2.some(d => d.path === 'edges[1].id' && d.message.includes('冲突') && d.message.includes('x'))).toBe(true)
+    expect(baseThenBidir.map.graph.edges().map(e => e.id)).toEqual(['x'])
+
+    const forwardThenBidir = compileEdges([
+      '[[edges]]', 'id = "x:forward"', 'from = "a"', 'to = "b"', 'time_cost = 1', '',
+      '[[edges]]', 'id = "x"', 'from = "b"', 'to = "a"', 'time_cost = 1', 'bidirectional = true',
+    ].join('\n'))
+    expect(errorsOf(forwardThenBidir.diagnostics).some(d => d.path === 'edges[1].id' && d.message.includes('冲突'))).toBe(true)
+    expect(forwardThenBidir.map.graph.edges().map(e => e.id)).toEqual(['x:forward'])
+  })
+
   it('旧地图路径产生迁移错误且不加载', () => {
     const result = compileMap({
       '/mods/demo/maps/locations/map.toml': '[[locations]]\nid = "a"\nname = "甲"\n',

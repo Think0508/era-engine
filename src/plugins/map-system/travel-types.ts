@@ -37,6 +37,8 @@ export interface TravelRequest {
   target: string
   atMinutes: number
   reason: string
+  /** true = 只提交出发态并入队事件，由调用方随后用 settleActorTravel 完成/派发。 */
+  deferCompletion?: boolean
 }
 
 export type TravelFailureReason =

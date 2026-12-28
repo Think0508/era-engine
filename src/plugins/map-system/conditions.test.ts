@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest'
-import { validateNavigationCondition } from './conditions'
+import { afterEach, describe, expect, it } from 'vitest'
+import { conditionRegistry } from '../../core/condition-registry'
+import { validateNavigationCondition, validateNavigationConditionSyntax } from './conditions'
+
+afterEach(() => conditionRegistry.clear())
 
 describe('validateNavigationCondition', () => {
   it('接受 traveler/origin/destination/game.time 五字段与 player 字段', () => {
@@ -19,5 +22,22 @@ describe('validateNavigationCondition', () => {
     const check = validateNavigationCondition('traveler.talents.fly >=')
     expect(check.ok).toBe(false)
     expect(check.error).toBeTruthy()
+  })
+
+  it('语法/作用域校验保留尚未注册的插件字段并在完整校验时报告未知', () => {
+    expect(validateNavigationConditionSyntax('location.id == "inn"').ok).toBe(false)
+    const syntax = validateNavigationConditionSyntax('traveler.imprisonment != true && player.factions.gumu != false')
+    expect(syntax.ok).toBe(true)
+    expect(syntax.unknown).toEqual([])
+
+    const fullBefore = validateNavigationCondition('traveler.imprisonment != true && player.factions.gumu != false')
+    expect(fullBefore.ok).toBe(false)
+    expect(fullBefore.unknown).toEqual(['traveler.imprisonment'])
+
+    conditionRegistry.registerFromPlugin('confinement-system', {
+      'character.{id}.imprisonment': { type: 'boolean', description: '监禁' },
+    })
+    expect(validateNavigationCondition('traveler.imprisonment != true && player.factions.gumu != false'))
+      .toEqual({ ok: true, unknown: [], premises: [] })
   })
 })

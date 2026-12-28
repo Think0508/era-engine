@@ -13,7 +13,7 @@ import { eventBus } from '../../core/event-bus'
 import { onLoad as effectOnLoad, onEnable as effectOnEnable } from '../effect-system/index'
 import { onLoad as hCoreOnLoad, onEnable as hCoreOnEnable } from './index'
 import { calcJudge } from './settle/judge'
-import { getFeelExtraAdjust } from './settle/state-settle'
+import { getFeelExtraAdjust, countCoLocatedOthers, settleOneState } from './settle/state-settle'
 import {
   addFavoriteScore, favoritePositionIds, favoritePartKeys, isFavoritePosition, isFavoritePart,
   resolvePartKey, actionPartKeyFromHState, getFavoriteConfig,
@@ -194,5 +194,35 @@ describe('favorite（喜欢的体位/部位）', () => {
 
   it('显示名 fallback：未知部位显示 部位{id}', () => {
     expect(getPartDisplayName('99')).toBe('部位99')
+  })
+
+  it('群交同地点计数：current_location=null 的角色不计入他人在场数', () => {
+    const ch = npc('npc_fav')
+    ch.current_location = null
+    ch.h_state = { is_h: true }
+    ch.favorite = { positions: {}, parts: {} }
+    ch.abilities = {}
+    const extraIds = ['null_other_1', 'null_other_2', 'null_other_3']
+    for (const id of extraIds) {
+      entitySystem.register('character', id, { id, name: id, base: {}, current_location: null })
+    }
+    try {
+      expect(countCoLocatedOthers(ch)).toBe(0)
+      const tbl = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+      expect(getFeelExtraAdjust(ch, '阴道', tbl, true)).toBe(0)
+
+      const withGroup: any = { ...ch, base: { 好意: 0 } }
+      const withoutGroup: any = { ...ch, base: { 好意: 0 } }
+      const noopCtx = { sourceId: 'other', settlement: { applyChange: () => {} } }
+      settleOneState(noopCtx, withGroup, ch.id, '好意', 10, 0, 0, null, true, 1, false, false)
+      settleOneState(noopCtx, withoutGroup, ch.id, '好意', 10, 0, 0, null, false, 1, false, false)
+      expect(withGroup.base['好意']).toBe(withoutGroup.base['好意'])
+    } finally {
+      for (const id of extraIds) {
+        if (entitySystem.get('character', id)) entitySystem.unregister('character', id)
+      }
+      ch.current_location = 'elsewhere'
+      ch.h_state = undefined
+    }
   })
 })

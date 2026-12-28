@@ -34,25 +34,42 @@ function isPlaceField(rest: string): boolean {
   return tag.length > 0 && !tag.includes('.')
 }
 
-function validateFieldForNavigation(field: string): boolean {
+function isNavigationFieldShapeValid(field: string): boolean {
   if (field.startsWith('traveler.')) {
     const rest = field.slice('traveler.'.length)
-    if (rest.length === 0) return false
+    return rest.length > 0 && rest.split('.').every(segment => segment.length > 0)
+  }
+  if (field.startsWith('origin.')) {
+    return isPlaceField(field.slice('origin.'.length))
+  }
+  if (field.startsWith('destination.')) {
+    return isPlaceField(field.slice('destination.'.length))
+  }
+  if (field.startsWith('game.time.')) {
+    return TIME_FIELDS.has(field.slice('game.time.'.length))
+  }
+  if (field.startsWith('player.')) {
+    const rest = field.slice('player.'.length)
+    return rest.length > 0 && rest.split('.').every(segment => segment.length > 0)
+  }
+  return false
+}
+
+function validateFieldForNavigation(field: string): boolean {
+  if (!isNavigationFieldShapeValid(field)) return false
+  if (field.startsWith('traveler.')) {
+    const rest = field.slice('traveler.'.length)
     return conditionRegistry.validateField(`character.__traveler__.${rest}`)
   }
   if (field.startsWith('origin.')) {
     const rest = field.slice('origin.'.length)
-    if (!isPlaceField(rest)) return false
     return conditionRegistry.validateField(`location.${rest}`)
   }
   if (field.startsWith('destination.')) {
     const rest = field.slice('destination.'.length)
-    if (!isPlaceField(rest)) return false
     return conditionRegistry.validateField(`location.${rest}`)
   }
   if (field.startsWith('game.time.')) {
-    const rest = field.slice('game.time.'.length)
-    if (!TIME_FIELDS.has(rest)) return false
     return conditionRegistry.validateField(field)
   }
   if (field.startsWith('player.')) {
@@ -61,20 +78,50 @@ function validateFieldForNavigation(field: string): boolean {
   return false
 }
 
-export function validateNavigationCondition(expression: string): NavigationConditionCheck {
+interface InspectedNavigationCondition {
+  ok: boolean
+  error?: string
+  fields: string[]
+  premises: string[]
+}
+
+function inspectNavigationCondition(expression: string): InspectedNavigationCondition {
   const inspected = inspectCondition(expression, { scopes: NAVIGATION_SCOPES })
   if (!inspected.ok) {
     return {
       ok: false,
-      unknown: [],
-      premises: [],
       error: inspected.error ?? `条件表达式不合法：${expression}`,
+      fields: [],
+      premises: [],
     }
   }
-  const unknown: string[] = []
-  for (const field of inspected.fields) {
-    if (!validateFieldForNavigation(field)) unknown.push(field)
+  return { ok: true, fields: inspected.fields, premises: inspected.premises }
+}
+
+/** 编译期校验：只检查语法、作用域与字段形状，不依赖尚未注册的插件条件字段。 */
+export function validateNavigationConditionSyntax(expression: string): NavigationConditionCheck {
+  const inspected = inspectNavigationCondition(expression)
+  if (!inspected.ok) {
+    return { ok: false, unknown: [], premises: [], error: inspected.error }
   }
+  const invalid = inspected.fields.filter(field => !isNavigationFieldShapeValid(field))
+  if (invalid.length > 0) {
+    return {
+      ok: false,
+      unknown: invalid,
+      premises: inspected.premises,
+      error: `条件字段不在允许的导航域或形状非法：${invalid.join('、')}`,
+    }
+  }
+  return { ok: true, unknown: [], premises: inspected.premises }
+}
+
+export function validateNavigationCondition(expression: string): NavigationConditionCheck {
+  const inspected = inspectNavigationCondition(expression)
+  if (!inspected.ok) {
+    return { ok: false, unknown: [], premises: [], error: inspected.error }
+  }
+  const unknown = inspected.fields.filter(field => !validateFieldForNavigation(field))
   return {
     ok: unknown.length === 0,
     unknown,

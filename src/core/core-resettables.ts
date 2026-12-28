@@ -54,7 +54,6 @@ export function registerCoreResettables(): void {
   registerResettable({ id: 'save-providers', scopes: ['test', 'mod-switch'], reset: () => clearGameStateProviders() })
   registerResettable({ id: 'save-restore-hooks', scopes: ['test', 'mod-switch'], reset: () => clearRestoreHooks() })
   registerResettable({ id: 'world-reset-hooks', scopes: ['test', 'mod-switch'], reset: () => clearWorldResetHooks() })
-  registerResettable({ id: 'world-reset-hooks', scopes: ['test', 'mod-switch'], reset: () => clearWorldResetHooks() })
   registerResettable({ id: 'spawn-pending', scopes: ['test', 'mod-switch'], reset: () => resetPendingSpawns() })
   registerResettable({ id: 'random-event', scopes: ['test', 'mod-switch'], reset: () => randomEventEngine.clear() })
   registerResettable({ id: 'narrative-log', scopes: ['test'], reset: () => narrativeLog.clear() })

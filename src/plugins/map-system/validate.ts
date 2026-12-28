@@ -4,6 +4,7 @@
 import { inspectCondition } from '../../core/condition-engine'
 import { getDefinition } from '../../core/definition-registry'
 import type { LoadedMod } from '../../core/mod-types'
+import { validateNavigationCondition } from './conditions'
 import type { CompiledMap, MapDiagnostic } from './model'
 
 export function validateMapPremises(map: CompiledMap, registeredPremiseIds: ReadonlySet<string>): MapDiagnostic[] {
@@ -26,6 +27,40 @@ export function validateMapPremises(map: CompiledMap, registeredPremiseIds: Read
   }
   for (const edge of map.graph.edges()) {
     check(edge.condition, edge.file, `edges.${edge.id}.condition`)
+  }
+  return issues
+}
+
+/** 定义后完整条件校验：字段注册表与前提均此时（game:plugins_loaded）已就绪。 */
+export function validateMapConditions(map: CompiledMap, registeredPremiseIds: ReadonlySet<string>): MapDiagnostic[] {
+  const issues = validateMapPremises(map, registeredPremiseIds)
+  const checkFields = (expression: string | undefined, file: string, path: string): void => {
+    if (!expression) return
+    const check = validateNavigationCondition(expression)
+    if (check.ok) return
+    if (check.error) {
+      issues.push({
+        severity: 'error',
+        file,
+        path,
+        message: check.error,
+        suggestion: '修正条件表达式语法或改用 traveler/origin/destination/game.time/player 域',
+      })
+      return
+    }
+    issues.push({
+      severity: 'error',
+      file,
+      path,
+      message: `条件引用了未注册字段：${check.unknown.join('、')}`,
+      suggestion: '检查字段路径拼写；插件条件字段需对应插件已启用并注册',
+    })
+  }
+  for (const place of map.catalog.placeMap.values()) {
+    checkFields(place.accessCondition, place.file, `places.${place.id}.access_condition`)
+  }
+  for (const edge of map.graph.edges()) {
+    checkFields(edge.condition, edge.file, `edges.${edge.id}.condition`)
   }
   return issues
 }

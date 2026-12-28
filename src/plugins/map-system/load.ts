@@ -1,12 +1,12 @@
 // move.toml 与 map_world 定义加载（owner: map-system）。
 // 2026-12-10 从 core/mod-parse/world-config.ts 迁出：core 只提供 definition-registry 与加载阶段。
 // loadMapWorld 是纯定义 loader：只解析/校验并返回 CompiledMap，不修改 mod。
-import { getDefinition } from '../../core/definition-registry'
+import { getDefinition, hasDefinitionLoadFailure } from '../../core/definition-registry'
 import { errorReporter } from '../../core/error-reporter'
 import { createLoadMerged } from '../../core/mod-parse/shared'
 import type { LoadedMod, RawTomlMap } from '../../core/mod-types'
 import { compileMap } from './compile'
-import { validateNavigationCondition } from './conditions'
+import { validateNavigationConditionSyntax } from './conditions'
 import type { CompiledMap } from './model'
 import { DEFAULT_MOVE_CONFIG } from './types'
 import type { MoveConfig } from './types'
@@ -42,11 +42,13 @@ export function getMoveConfig(): MoveConfig {
 }
 
 export function loadMapWorld(rawTomlMap: RawTomlMap, _mod: LoadedMod, modName: string): CompiledMap {
-  const moveConfig = loadMoveConfig(rawTomlMap, modName)
+  const loadedMoveConfig = getDefinition<MoveConfig>('move_config')
+  const moveConfig = loadedMoveConfig
+    ?? (hasDefinitionLoadFailure('move_config') ? { ...DEFAULT_MOVE_CONFIG } : loadMoveConfig(rawTomlMap, modName))
   const result = compileMap(rawTomlMap, modName, {
     defaultEdgeTimeCost: moveConfig.edge_default_time_cost,
     validateCondition: (expression) => {
-      const check = validateNavigationCondition(expression)
+      const check = validateNavigationConditionSyntax(expression)
       return {
         ok: check.ok,
         message: check.ok ? undefined : (check.error ?? `未知条件字段：${check.unknown.join('、')}`),

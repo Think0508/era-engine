@@ -455,6 +455,17 @@ describe('resolvePathValue', () => {
     expect(conditionEngine.evaluate('traveler.factions.gumu != false', scoped)).toBe(false)
   })
 
+  it('玩家门派字段：成员 rank 字符串满足 != false，非成员/缺失/空值不满足', () => {
+    const member: GameContext = { ...ctx, player: { ...(ctx.player as any), factions: { gumu: '弟子' } } }
+    expect(conditionEngine.evaluate('player.factions.gumu != false', member)).toBe(true)
+    const missing: GameContext = { ...ctx, player: { ...(ctx.player as any), factions: {} } }
+    expect(conditionEngine.evaluate('player.factions.gumu != false', missing)).toBe(false)
+    const explicitFalse: GameContext = { ...ctx, player: { ...(ctx.player as any), factions: { gumu: false } } }
+    expect(conditionEngine.evaluate('player.factions.gumu != false', explicitFalse)).toBe(false)
+    const noFactions: GameContext = { ...ctx, player: { id: 'player' } }
+    expect(conditionEngine.evaluate('player.factions.gumu != false', noFactions)).toBe(false)
+  })
+
   it('非 factions 路径缺失字段仍默认返回数值 0', () => {
     const scoped: GameContext = { ...ctx, scopes: { traveler: { id: 'plain', talents: {} } } }
     expect(resolvePathValue('player.nonexistent', ctx)).toBe(0)

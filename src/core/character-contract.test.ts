@@ -347,13 +347,19 @@ describe('character-contract（测试基座一致性）', () => {
   })
 
   it('resetCharacterEntity 全字段重置——跨测试污染防线', () => {
-    const char: any = { id: 'npc_1' }
+    const char: any = {
+      id: 'npc_1',
+      current_location: null,
+      travel: { id: 't', origin: 'a', destination: 'b', route: ['e'], startedAt: 0, arriveAt: 1 },
+    }
     resetCharacterEntity(char, DEFAULT_NPC_BASE)
     expect(char.base['好感度']).toBe(0)
     expect(char.base['射精欲上限']).toBe(1000)
     expect(char.sp_flag).toEqual({})
     expect(char.h_state).toBeUndefined()
     expect(char.action_info).toEqual({})
+    expect(char.current_location).toBe('town_square')
+    expect(char.travel).toBeNull()
     // 重置后可立即写入契约键（setEntityAttr 只写已有键）
     expect(Object.keys(char.base).length).toBeGreaterThanOrEqual(30)
   })

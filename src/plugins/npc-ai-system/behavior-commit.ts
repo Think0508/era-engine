@@ -21,25 +21,45 @@ export async function cancelActiveTravelForOverride(char: any, reason = 'behavio
   }
 }
 
-export async function commitBehaviorBlock(char: any, block: BehaviorBlock): Promise<BehaviorBlock> {
+export interface CommitBehaviorResult {
+  block: BehaviorBlock
+  deferredTravel: boolean
+}
+
+export async function completeDeferredTravel(char: any, atMinutes: number): Promise<void> {
+  if (!char?.id || !apiSystem.has('map', 'settleActorTravel')) return
+  try {
+    await apiSystem.call('map', 'settleActorTravel', char.id, atMinutes)
+  } catch (err) {
+    errorReporter.report({
+      source: 'npc-ai-system',
+      severity: 'warning',
+      message: `NPC '${char.id}' 旅行提交后派发失败：${err instanceof Error ? err.message : String(err)}`,
+      suggestion: '检查 map-system 的 settleActorTravel 与角色旅行状态',
+    })
+  }
+}
+
+export async function commitBehaviorBlock(char: any, block: BehaviorBlock): Promise<CommitBehaviorResult> {
   if (block.type !== 'move') {
     setBehaviorBlock(char, block)
-    return block
+    return { block, deferredTravel: false }
   }
   const target = block.move_final_target ?? block.target
   if (!target || !char.current_location) {
     const wait = waitFallback(block.start_time, target)
     setBehaviorBlock(char, wait)
-    return wait
+    return { block: wait, deferredTravel: false }
   }
+  // 行为提交与对外宣告先于地图事件派发/即时到达结算；路线仍只规划一次。
   const started = await apiSystem.call('map', 'startTravel', {
-    actorId: char.id, target, atMinutes: block.start_time, reason: 'npc_ai',
+    actorId: char.id, target, atMinutes: block.start_time, reason: 'npc_ai', deferCompletion: true,
   })
   if (!started?.ok) {
     reportUnreachable(char.id, target, started?.reason ?? 'start_failed')
     const wait = waitFallback(block.start_time, target)
     setBehaviorBlock(char, wait)
-    return wait
+    return { block: wait, deferredTravel: false }
   }
   if (started.travel === null) {
     // 目标经 region 解析后等于当前所在地等零移动：不是缺路，不报不可达
@@ -52,7 +72,7 @@ export async function commitBehaviorBlock(char: any, block: BehaviorBlock): Prom
       ...(block.params ? { params: { ...block.params } } : {}),
     }
     setBehaviorBlock(char, stay)
-    return stay
+    return { block: stay, deferredTravel: false }
   }
   const next: BehaviorBlock = {
     ...block,
@@ -61,7 +81,7 @@ export async function commitBehaviorBlock(char: any, block: BehaviorBlock): Prom
     move_final_target: started.travel.destination,
   }
   setBehaviorBlock(char, next)
-  return next
+  return { block: next, deferredTravel: true }
 }
 
 function waitFallback(startTime: number, target?: string): BehaviorBlock {

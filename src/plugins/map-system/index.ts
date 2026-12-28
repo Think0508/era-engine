@@ -26,7 +26,7 @@ import {
 } from './load'
 import { registerMapLocationResolver, syncLocationEntities } from './projection'
 import { resetTravelRuntime, settleTravel } from './travel'
-import { validateMapPlaceReferences, validateMapPremises } from './validate'
+import { validateMapConditions, validateMapPlaceReferences } from './validate'
 
 // 注释：game:plugins_loaded 监听器只注册一次；onEnable 在启用/重载切换时会重复执行。
 let mapPluginsLoadedListener = false
@@ -89,7 +89,7 @@ export function onEnable(ctx: PluginContext): void {
     ctx.events.on('game:plugins_loaded', () => {
       const map = getMapWorld()
       if (!map) return
-      const issues = validateMapPremises(map, new Set(conditionEngine.getRegisteredPremiseIds()))
+      const issues = validateMapConditions(map, new Set(conditionEngine.getRegisteredPremiseIds()))
       for (const d of issues) {
         errorReporter.report({
           source: 'map-system',
@@ -144,6 +144,9 @@ export function onEnable(ctx: PluginContext): void {
     teleport: mapApi.teleport,
     cancelTravel: mapApi.cancelTravel,
     settleTravel: mapApi.settleTravel,
+    settleActorTravel: mapApi.settleActorTravel,
+    pauseTravel: mapApi.pauseTravel,
+    resumeTravel: mapApi.resumeTravel,
     getTravel: mapApi.getTravel,
     getPresence: mapApi.getPresence,
     placeActor: mapApi.placeActor,

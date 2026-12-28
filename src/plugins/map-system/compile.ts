@@ -965,7 +965,7 @@ export function compileMap(
       const declaredIds = rawId === null
         ? []
         : raw.bidirectional === true
-          ? [`${rawId}:forward`, `${rawId}:reverse`]
+          ? [rawId, `${rawId}:forward`, `${rawId}:reverse`]
           : [rawId]
       let idConflict = false
       for (const declaredId of declaredIds) {

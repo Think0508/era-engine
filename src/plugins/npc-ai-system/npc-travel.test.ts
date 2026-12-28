@@ -1,10 +1,11 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { bootTestPlugins } from '../../utils/test-helpers'
 import { apiSystem } from '../../core/api'
 import { eventBus } from '../../core/event-bus'
 import { entitySystem } from '../../core/entity-system'
 import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
 import { errorReporter } from '../../core/error-reporter'
+import { narrativeLog } from '../../core/narrative-log'
 
 const GUARD = 'guard'
 const handlers: { event: string; fn: (p: any) => void }[] = []
@@ -25,7 +26,10 @@ beforeEach(async () => {
   errorReporter.clear()
 })
 
-afterEach(() => { for (const { event, fn } of handlers.splice(0)) eventBus.off(event as any, fn as any) })
+afterEach(() => {
+  for (const { event, fn } of handlers.splice(0)) eventBus.off(event as any, fn as any)
+  vi.restoreAllMocks()
+})
 
 describe('npc travel', () => {
   it('move 行为出发进入旅行，ETA 前不占地，到达时由 map:arrived 广播且只发一次', async () => {
@@ -85,5 +89,57 @@ describe('npc travel', () => {
     expect(guard().travel).toBeNull()
     expect(guard().current_location).toBe('town_square')
     expect(guard().ai_behavior.type).toBe('wait')
+  })
+
+  it('睡眠/补算移动：先宣告行为（fromLocation=出发地）再发 departed/arrived，到达后继续连锁决策', async () => {
+    const timeline: { type: string; payload?: any }[] = []
+    listen('npc:behavior_started', (p) => {
+      if (p.character === GUARD) timeline.push({ type: 'behavior', payload: p })
+    })
+    listen('map:departed', (p) => { if (p.actorId === GUARD && p.method === 'travel') timeline.push({ type: 'departed', payload: p }) })
+    listen('map:arrived', (p) => { if (p.actorId === GUARD && p.method === 'travel') timeline.push({ type: 'arrived', payload: p }) })
+    const base = now()
+    await apiSystem.call('map', 'teleport', { actorId: GUARD, target: 'tavern', atMinutes: base, reason: 'test_place' })
+    // 8:00 时卡在早已过期的睡眠块里（结束于 7:30）→ 补算决策 move 回 town_square
+    guard().ai_behavior = { id: 'sleep', type: 'sleep', start_time: base - 60, duration: 30 }
+    await gameContext.advanceTime(1)
+    const moveIdx = timeline.findIndex(e => e.type === 'behavior' && e.payload?.type === 'move')
+    const departedIdx = timeline.findIndex(e => e.type === 'departed')
+    const arrivedIdx = timeline.findIndex(e => e.type === 'arrived')
+    expect(moveIdx).toBeGreaterThanOrEqual(0)
+    expect(departedIdx).toBeGreaterThan(moveIdx)
+    expect(arrivedIdx).toBeGreaterThan(departedIdx)
+    expect(timeline[moveIdx].payload).toMatchObject({
+      type: 'move', fromLocation: 'tavern', target: 'town_square',
+    })
+    expect(timeline[departedIdx].payload).toMatchObject({
+      from: 'tavern', to: 'town_square', method: 'travel', reason: 'npc_ai', occurredAt: base - 30,
+    })
+    expect(timeline[arrivedIdx].payload).toMatchObject({
+      from: 'tavern', to: 'town_square', method: 'travel', reason: 'eta', occurredAt: base - 25,
+    })
+    expect(guard().current_location).toBe('town_square')
+    expect(guard().travel).toBeNull()
+    expect(guard().ai_behavior.type).toBe('work')
+  })
+
+  it('强制覆盖旅行中角色：fromLocation=travel.origin，叙事与随机事件同地点，取消到达先于新行为', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const player = entitySystem.get('character', 'player') as any
+    player.current_location = 'town_square'
+    await apiSystem.call('map', 'startTravel', { actorId: GUARD, target: 'tavern', atMinutes: now(), reason: 'npc_ai' })
+    expect(guard().travel?.origin).toBe('town_square')
+    const timeline: string[] = []
+    listen('map:arrived', (p) => { if (p.actorId === GUARD) timeline.push(`arrived:${p.method}`) })
+    listen('npc:behavior_started', (p) => {
+      if (p.character === GUARD) timeline.push(`behavior:${p.type}:${p.fromLocation}`)
+    })
+    narrativeLog.clear()
+    await apiSystem.call('npc-ai', 'setBehavior', GUARD, 'rest', {})
+    expect(timeline).toEqual(['arrived:cancel', 'behavior:rest:town_square'])
+    expect(narrativeLog.getEntries().some(e => String(e.text).includes(`${guard().name}找了个地方休息`))).toBe(true)
+    expect(narrativeLog.getEntries().some(e => String(e.text).includes('靠在墙边休息'))).toBe(true)
+    expect(guard().current_location).toBe('town_square')
+    expect(guard().travel).toBeNull()
   })
 })

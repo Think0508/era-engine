@@ -140,6 +140,13 @@ describe('condition-registry', () => {
     expect(conditionRegistry.validateExpression('location.tags.has_bedroom != true').ok).toBe(true)
   })
 
+  it('validateExpression——player.factions.{faction} 与 character.{id}.factions.{faction} 结构字段', () => {
+    expect(conditionRegistry.validateField('player.factions.gumu')).toBe(true)
+    expect(conditionRegistry.validateField('character.linghuchong.factions.gumu')).toBe(true)
+    expect(conditionRegistry.validateExpression('player.factions.gumu != false').ok).toBe(true)
+    expect(conditionRegistry.validateExpression('selected.factions.gumu != false').ok).toBe(true)
+  })
+
   it('validateExpression——count() 参数路径参与字段校验', () => {
     conditionRegistry.registerFromAttributes({
       气血: { type: 'number', default: 100 }

@@ -38,7 +38,7 @@ function bestHomePlace(char: CharacterEntity, world: CompiledMap): string | null
   if (!home || typeof home !== 'object') return null
   const sorted = Object.entries(home)
     .filter(([id]) => !!world.catalog.getPlace(id))
-    .sort((a, b) => (Number(b[1]) - Number(a[1])) || a[0].localeCompare(b[0]))
+    .sort((a, b) => (Number(b[1]) - Number(a[1])) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
   return sorted[0]?.[0] ?? null
 }
 

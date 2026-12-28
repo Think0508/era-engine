@@ -28,7 +28,7 @@
    - 定义 loader 按注册顺序执行（`move_config`、`map_world`）。
    - post-definition validator 执行 `validateMapPlaceReferences` 检查起始/家/工作/娱乐地点引用（不再修改或投影 `mod`）。
 3. `map-system.onEnable`：注册地点 resolver，调用 `syncLocationEntities(getMapWorld()?.catalog)` 初始化地点实体池，注册 `map` API 与 `move` 指令；restore hook 在存读档时再次同步目录与恢复角色位置。
-4. `game:plugins_loaded` 时运行 `validateMapPremises` 检查未注册前提。
+4. `game:plugins_loaded` 时运行 `validateMapConditions` 检查未注册条件字段与前提（此时所有插件的 `condition_fields`/前提已注册）。
 5. 世界重建（`modLoader.resetWorld()`）先重建角色，再运行 `world-hooks` 注册的 hook（`map-system` 重新投影地点实体）；`core-resettables` 负责清理 world reset hooks。
 
 ### 旧路径（已移除）
@@ -222,11 +222,11 @@ edge_default_time_cost = 10
 | `game.time.*` | 查询时刻，恰好五字段：`minute` / `hour` / `day` / `month` / `year` |
 | `player.*` | 始终只表示玩家（与 `traveler` 分离；玩家/NPC 共用条件语义） |
 
-- 条件中**不允许** `location.*`（导航上下文 `location` 为 null）、`character.*` 等其他根域；`validateNavigationCondition(expr)` 只接受上述根域与字段，未知字段/非法语法返回 `{ ok: false, error / unknown }`。
+- 条件中**不允许** `location.*`（导航上下文 `location` 为 null）、`character.*` 等其他根域；`validateNavigationCondition(expr)` 只接受上述根域与已注册字段，未知字段/非法语法返回 `{ ok: false, error / unknown }`；编译期改用 `validateNavigationConditionSyntax(expr)`，只校验语法、根域与形状，未注册的插件字段留给加载后校验。
 - 势力路径 `*.factions.<slug>`（如 `traveler.factions.gumu`）有专门求值语义：路径缺失或中间段不是对象时返回 `undefined`（而非普通未知路径的默认数值 `0`）；终端值只保留 `false` 与非空排名字符串，其余值（缺失、空串/纯空白、`0`、`true`、对象等）一律归一为 `undefined`。因此 `traveler.factions.<slug> != false` 仅由非空排名字符串满足；缺失、空串、`0`、`false` 均拒绝（`undefined` 在布尔比较中按 false 处理）。
 - 每次边尝试使用 `traveler = runtime.getTraveler(actorId)`、`origin = edge.from` place、`destination = edge.to` place、`time = totalMinutesToGameTime(atMinutes)` 构造上下文；`player` 为当前玩家快照。
 - 通用核心机制 `GameContext.scopes` 提供插件命名根域快照（解析 `<scope>.<field>`）；**内置根优先于同名 scope**（`player` / `location` / `game` / `character` / `selected` / `target` 等不会被 scope 覆盖）。地图只通过该机制注入 `traveler` / `origin` / `destination`，不把地图语义写进 core。
-- 条件校验分两阶段：编译期 `validateNavigationCondition` 检查语法、根域与字段（place 的 `access_condition` 非法会使该节点被排除并连带排除其后代；边的 `condition` 非法使该边不进入图）；`game:plugins_loaded` 时 `validateMapPremises` 检查 `place.access_condition` 与 `edge.condition` 引用的前提是否已注册，未注册报 error（含文件与路径 `places.<id>.access_condition` / `edges.<id>.condition`）。
+- 条件校验分两阶段：编译期 `validateNavigationConditionSyntax` 检查语法、根域与字段形状（place 的 `access_condition` 语法/根域/形状非法会使该节点被排除并连带排除其后代；边的 `condition` 同理使该边不进入图；尚未注册的插件条件字段不在此阶段排除）；`game:plugins_loaded` 时 `validateMapConditions` 检查 `place.access_condition` 与 `edge.condition` 引用的字段和前提是否已注册，未注册报 error（含文件与路径 `places.<id>.access_condition` / `edges.<id>.condition`）。`player.factions.{faction}` 与 `character.{id}.factions.{faction}` 为内置结构字段，`traveler.factions.<slug>` 经 `character.__traveler__` 映射校验。
 
 ```toml
 condition = "traveler.talents.key == 1 && origin.id == 'town_square' && destination.tags.public == true && game.time.hour >= 20 && player.talents.fly == 1"
@@ -270,7 +270,7 @@ condition = "traveler.talents.key == 1 && origin.id == 'town_square' && destinat
 - **`bidirectional` 为非 boolean（字符串/数字等）**：报 error，但代码只把 `bidirectional === true` 当双向；该边仍按**单向边**（按 `from → to`、`id` 不展开）保留进入图。
 - **`region.default_entry` 指向非法目标**（非空字符串但指向不存在/被排除节点、region，或未通过 `parent` 链归属该 region 的 place）：报 error，但 **region 仍保留在目录中**（`getRegion` 可取，`getNode` 可取）；`resolvePlace(regionId)` 返回 `null`，规划以该 region 为目标返回 `invalid_target`。若 `default_entry` 缺失/为空/非字符串，则该 region 声明本身被跳过（不入目录）。
 - **未知顶层键 / 未知字段 / `tags` 非数组或含非字符串元素**：只报 error，不移除节点或边；已解析的有效字段照常生效（`tags` 非数组按 `[]` 处理，数组中的非字符串元素被忽略并报错，节点保留）。旧字段 `exits` / `edges` / `connections` / `neighbors` 也属于未知字段，仅报错并给迁移建议。
-- **边 ID 占位**：边声明在字段解析后、最终决定是否入图前登记其声明 ID（含双向展开 ID）；即使该边随后因成本/`condition`/`blocked_message` 类型/端点/必填字段错误被跳过，只要 `id` 有效，其声明 ID 仍占位，后续同 ID 声明会报冲突并跳过。
+- **边 ID 占位**：边声明在字段解析后、最终决定是否入图前登记其声明 ID（双向边同时占位基础 `id` 与展开的 `:forward` / `:reverse`）；即使该边随后因成本/`condition`/`blocked_message` 类型/端点/必填字段错误被跳过，只要 `id` 有效，其声明 ID 仍占位，后续同 ID 声明会报冲突并跳过。
 - **布局**：布局文件内出现任一 error 时整个布局不进入 `layouts`；布局文件名（ID）重复时后扫描文件报错并跳过，先扫描文件照常解析。
 - **孤立地点**只有 warning，不阻止加载。
 
@@ -287,17 +287,17 @@ condition = "traveler.talents.key == 1 && origin.id == 'town_square' && destinat
 | 节点 ID 重复（place 与 region 共用全局 ID） | error | 每个重复声明都报错并列出其他位置；仅保留首条声明，其余重复声明跳过（首条仍按其他校验决定去留） |
 | `parent` 引用不存在 | error | 该节点排除；`parent` 链经过它的后代各自报“经过已排除祖先”并排除 |
 | `parent` 链成环 | error | 环上节点及依赖该链的后代排除，诊断含环链 |
-| `place.access_condition` 非法（空/非字符串/条件语法或字段非法） | error | 该 place 排除并连带排除其后代 |
+| `place.access_condition` 非法（空/非字符串/条件语法、根域或字段形状非法） | error | 该 place 排除并连带排除其后代；未注册的插件字段不在此排除，由加载后校验报告 |
 | `region.default_entry` 引用非法 | error | region 保留在目录；`resolvePlace(regionId)` 返回 `null`（见上文说明；`default_entry` 缺失/空则 region 声明跳过） |
 | 边 `from`/`to` 字段缺失/空/非字符串 | error | 该边声明跳过（不入图；`id` 有效时声明 ID 仍占位） |
 | 边 `from`/`to` 引用非法 | error | 指向 region、不存在或被排除节点；该边跳过（不入图） |
 | 边 `time_cost` 非法 | error | 该边声明跳过（不入图；`id` 有效时声明 ID 仍占位） |
 | 边 `id` 缺失/空/非字符串 | error | 该边声明跳过（不入图） |
 | 边 `bidirectional` 非 boolean | error | 仅报错；该边按单向边保留进入图 |
-| 边 `condition` 类型非法（非字符串/空串）或条件校验失败 | error | 该边跳过（不入图；`id` 有效时声明 ID 仍占位） |
+| 边 `condition` 类型非法（非字符串/空串）或语法/根域/字段形状校验失败 | error | 该边跳过（不入图；`id` 有效时声明 ID 仍占位）；未注册的插件字段由加载后校验报告 |
 | 边 `blocked_message` 类型非法（非字符串/空串） | error | 该边声明跳过（不入图；`id` 有效时声明 ID 仍占位） |
-| 边 ID 冲突 | error | 全局唯一并按双向展开后的 `:forward` / `:reverse` 判重；冲突声明跳过（先声明者按自身校验决定是否保留） |
-| 条件引用的前提未注册 | error | `game:plugins_loaded` 后由 `validateMapPremises` 报 `places.<id>.access_condition` / `edges.<id>.condition`；只上报，不改变已编译目录/图 |
+| 边 ID 冲突 | error | 全局唯一：双向边同时占用基础 `id` 与展开后的 `:forward` / `:reverse`，任一关系冲突都报错；冲突声明跳过（先声明者按自身校验决定是否保留） |
+| 条件引用的字段或前提未注册 | error | `game:plugins_loaded` 后由 `validateMapConditions` 报 `places.<id>.access_condition` / `edges.<id>.condition`；只上报，不改变已编译目录/图 |
 | 布局顶层未知键、未知字段、缺少 `[layout]`、`layout` 非表 | error | 该布局文件不进入 `layouts` |
 | 布局字段类型/引用非法（`background`、`zoom_levels`、节点 `place`/坐标/`zoom`、连线 `edge`/`points`/`zoom`，或节点 `place` 指向 region） | error | 该布局不进入 `layouts`；必须是有效 place、有效边 ID、`points` ≥ 2 个 `{x,y}` 有限数字、`zoom` 满足 `1 <= min <= max <= zoom_levels` |
 | 布局文件 ID（文件名）重复 | error | 后扫描到的文件报重复并跳过；先扫描到的文件照常解析（自身错误另按布局规则处理） |
@@ -328,12 +328,14 @@ condition = "traveler.talents.key == 1 && origin.id == 'town_square' && destinat
 
 | 方法 | 参数 | 返回 | 说明 |
 |------|------|------|------|
-| `startTravel` | `{ actorId, target, atMinutes, reason }` | `Promise<StartTravelResult>` | 校验合法 place/region 目标、经 `planRoute` 固化 `edgeId[]` 路线并进入旅行；`target` 为 region 解析到 `default_entry`；`atMinutes` 非负整数、`reason` 非空；ETA 已到立即结算；起点=终点返回 `travel: null, arrived: true` |
+| `startTravel` | `{ actorId, target, atMinutes, reason, deferCompletion? }` | `Promise<StartTravelResult>` | 校验合法 place/region 目标、经 `planRoute` 固化 `edgeId[]` 路线并进入旅行；`target` 为 region 解析到 `default_entry`；`atMinutes` 非负整数、`reason` 非空；ETA 已到立即按 actor 结算；`deferCompletion: true` 时只提交出发态并入队事件，由调用方随后 `settleActorTravel` 完成/派发；起点=终点返回 `travel: null, arrived: true` |
 | `teleport` | `{ actorId, target, atMinutes, reason }` | `Promise<TeleportResult>` | 只接受合法 place（拒绝 region），必须非空 `reason`；绕过通行条件；清空进行中旅行并直接到达；同地点返回 `changed: false` 不发事件 |
 | `cancelTravel` | `{ actorId, atMinutes, reason }` | `Promise<CancelTravelResult>` | 取消进行中旅行，回到 `origin`，发 `map:arrived`（`method: 'cancel'`，保留调用方 reason） |
-| `settleTravel` | `atMinutes?: number` | `Promise<void>` | 幂等结算所有 `arriveAt <= atMinutes` 的旅行（缺省当前游戏时间）；按 `(arriveAt, id)` 排序 |
+| `settleTravel` | `atMinutes?: number` | `Promise<void>` | 幂等结算所有 `arriveAt <= atMinutes` 的旅行（缺省当前游戏时间）；按 `(arriveAt, id)` 排序；终点/起点缺失时按合法起点→家→模组起始地点恢复或清空并报告 |
+| `settleActorTravel` | `actorId, atMinutes?: number` | `Promise<void>` | actor-specific 幂等完成并派发事件（不扫描全员；用于立即到达与延迟提交收尾） |
+| `pauseTravel` / `resumeTravel` | `atMinutes?: number` | `void` | 同步暂停/恢复旅行时钟（时停协调，同步 API）：暂停期间不结算抵达；恢复时按当前时钟差平移所有在途 `startedAt`/`arriveAt`，保持各自剩余时长 |
 | `getTravel` | `actorId` | `TravelState \| null` | 返回旅行记录深拷贝（含 route 副本） |
-| `getPresence` | `actorId` | `MapPresence` | `offline` / `traveling` / `present` / `unplaced` 结构化在场状态 |
+| `getPresence` | `actorId` | `MapPresence` | `offline` / `traveling` / `present` / `unplaced` 结构化在场状态；目录中不存在的位置返回 `unplaced` |
 | `placeActor` | `{ actorId, target, reason }` | `PlaceActorResult` | 非旅行状态下直接放置到合法 place（不走事件、不花时间）；供初始化/生成/恢复使用 |
 | `leaveWorld` | `{ actorId, reason }` | `LeaveWorldResult` | 清空位置与旅行（离线/离开世界）；返回 `hadPlace` |
 | `movePlayer` | `{ target, reason? }` | `Promise<PlayerMoveResult>` | 玩家相邻移动收口：`EXECUTING` 生命周期、单段 `planRoute`、`h-time-stop.moveStart`（时停走 `teleport(reason:'time_stop')`）、普通旅行推进耗时并结算到达；非相邻返回 `not_adjacent` |
@@ -361,6 +363,7 @@ interface TravelState {
 - `map:departed`：只在进入抽象旅行时发出（`method: 'travel'`，带 `route`，`occurredAt = startedAt`）。
 - `map:arrived`：旅行完成（`method: 'travel'`、`reason: 'eta'`、`occurredAt = arriveAt`，带 `route`）；取消（`method: 'cancel'`、`from === origin === to`、`reason` 为调用方原因）；传送（`method: 'teleport'`、`reason` 为调用方语义原因）。
 - 事件经 `map-system` 内部 outbox 串行 drain；handler 内重入调用 `startTravel` / `teleport` / `cancelTravel` 只入队，不递归发同种事件，不触发 same-tick 警告。
+- 时停协调：`h-time-stop` 在冻结期调用 `pauseTravel`，恢复时调用 `resumeTravel`；冻结期间不产生 `map:arrived`，恢复后按原剩余时长继续。NPC 行为补算移动可延迟地图事件派发到行为宣告之后（先 `npc:behavior_started`，再 `map:departed` / `map:arrived`）。
 
 ### 7.5 消费者过滤表
 

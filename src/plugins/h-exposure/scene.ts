@@ -77,7 +77,7 @@ export function checkIndoorTagCoverage(): void {
       source: 'h-exposure',
       severity: 'warning',
       message: '本模组没有任何带 has_indoor 标签的地点——露出模式 1（室内露出）不可达，2 人场景恒为模式 2（室外露出）',
-      suggestion: '室内地点（建筑内部等）在 maps/locations/*.toml 打 tags = ["has_indoor"]；不想要室内区分可忽略此警告',
+      suggestion: '室内地点（建筑内部等）在 maps/places/*.toml 打 tags = ["has_indoor"]；不想要室内区分可忽略此警告',
     })
   }
 }

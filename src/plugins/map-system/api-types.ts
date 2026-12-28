@@ -92,6 +92,9 @@ export interface MapApi {
   teleport(request: TeleportRequest): Promise<TeleportResult>
   cancelTravel(request: CancelTravelRequest): Promise<CancelTravelResult>
   settleTravel(atMinutes?: number): Promise<void>
+  settleActorTravel(actorId: string, atMinutes?: number): Promise<void>
+  pauseTravel(atMinutes?: number): void
+  resumeTravel(atMinutes?: number): void
   getTravel(actorId: string): TravelState | null
   getPresence(actorId: string): MapPresence
   placeActor(request: PlaceActorRequest): PlaceActorResult

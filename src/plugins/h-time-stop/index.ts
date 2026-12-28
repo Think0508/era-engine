@@ -20,7 +20,7 @@ import type { PluginContext, GameContext } from '../../core/types'
 import type { EngineApi } from '../../core/engine-api-types'
 import { effectTypeRegistry } from '../../core/effect-type-registry'
 import { entitySystem } from '../../core/entity-system'
-import { gameContext } from '../../core/game-context'
+import { gameContext, gameTimeToTotalMinutes } from '../../core/game-context'
 import { narrativeLog } from '../../core/narrative-log'
 import { commandRegistry } from '../../core/command-registry'
 import { apiSystem } from '../../core/api'
@@ -122,6 +122,24 @@ function recalcUnnormalAfterRestore(ch: any, unconsciousH: number): void {
   // 2/4-7 不触碰（醉酒/催眠系统管理）
 }
 
+// 注释：地图旅行时钟协调（跨插件只走 map 公共 API）——时停开始暂停旅行结算，
+// 结束时按当前时钟差恢复并平移在途 ETA，保证冻结期间不抵达且剩余时长不丢。
+function syncMapTravelClock(paused: boolean): void {
+  const method = paused ? 'pauseTravel' : 'resumeTravel'
+  if (!apiSystem.has('map', method)) return
+  try {
+    const at = gameTimeToTotalMinutes(gameContext.getContext().time)
+    apiSystem.callSync('map', method, at)
+  } catch (err) {
+    errorReporter.report({
+      source: 'h-time-stop',
+      severity: 'warning',
+      message: `时停地图旅行时钟同步失败：${err instanceof Error ? err.message : String(err)}`,
+      suggestion: '检查 map-system 是否已注册 pauseTravel/resumeTravel API',
+    })
+  }
+}
+
 // 注释：关闭时停完整链（1244清搬运→1246清自由→536恢复H目标→1242恢复标记→527绝顶解放）——
 // 效果注册与精力归零强制中断共用（erArk realtime_settle.py:513-517 强制中断走完整 TIME_STOP_OFF 链）
 async function doTimeStopOff(quiet = false): Promise<void> {
@@ -199,6 +217,7 @@ async function doTimeStopOff(quiet = false): Promise<void> {
       }
     }
   }
+  syncMapTravelClock(false)
   if (!quiet) narrativeLog.write('时间重新流动', 'system', 'h-time-stop')
 }
 
@@ -250,6 +269,7 @@ export function onLoad(_ctx: PluginContext): void {
     }
     timeStopActive = true
     frozenTime = { ...gameContext.getContext().time }
+    syncMapTravelClock(true)
     prevUnconscious = new Map()
     for (const ch of entitySystem.getAll('character')) {
       const c = ch as any
@@ -684,6 +704,7 @@ export async function onEnable(ctx: PluginContext): Promise<void> {
       frozenTime = data?.frozenTime ? { ...data.frozenTime } : null
       prevUnconscious = new Map(Object.entries(data?.prevUnconscious ?? {}))
       timeStopDuration = Number(data?.timeStopDuration ?? 0)
+      syncMapTravelClock(timeStopActive)
     },
   })
 }

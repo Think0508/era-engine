@@ -1,0 +1,6 @@
+[[regions]]
+id = "hengshan_south_region"
+name = "衡山派"
+type = "sect"
+tags = ["sect", "hengshan_south"]
+default_entry = "hengshan_south_gate"

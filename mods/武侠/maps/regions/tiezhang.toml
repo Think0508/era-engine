@@ -1,0 +1,6 @@
+[[regions]]
+id = "tiezhang_region"
+name = "铁掌帮"
+type = "sect"
+tags = ["sect", "tiezhang"]
+default_entry = "tiezhang_peak"

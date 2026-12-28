@@ -1,0 +1,62 @@
+[[places]]
+id = "emei_gate"
+name = "山门"
+type = "gate"
+parent = "emei_region"
+tags = ["sect_entrance", "emei"]
+
+[[places]]
+id = "emei_qingyinge"
+name = "清音阁"
+type = "pavilion"
+parent = "emei_region"
+tags = ["emei"]
+
+[[places]]
+id = "emei_xixiangchi"
+name = "洗象池"
+type = "pool"
+parent = "emei_region"
+tags = ["emei"]
+
+[[places]]
+id = "emei_jinding"
+name = "金顶"
+type = "peak"
+parent = "emei_region"
+tags = ["emei"]
+
+[[places]]
+id = "emei_jindingdadian"
+name = "金顶大殿"
+type = "temple_hall"
+parent = "emei_region"
+tags = ["emei"]
+
+[[places]]
+id = "emei_chanfang"
+name = "禅房"
+type = "meditation_room"
+parent = "emei_region"
+tags = ["emei"]
+
+[[places]]
+id = "emei_qinju"
+name = "寝居"
+type = "dormitory"
+parent = "emei_region"
+tags = ["emei"]
+
+[[places]]
+id = "emei_yunuchi"
+name = "玉女池"
+type = "bath"
+parent = "emei_region"
+tags = ["emei"]
+
+[[places]]
+id = "emei_chufang"
+name = "厨房"
+type = "kitchen"
+parent = "emei_region"
+tags = ["emei"]

@@ -1,0 +1,6 @@
+[[regions]]
+id = "mizong_region"
+name = "密宗"
+type = "sect"
+tags = ["sect", "mizong"]
+default_entry = "mizong_gate"

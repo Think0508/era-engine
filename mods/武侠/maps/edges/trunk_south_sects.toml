@@ -1,0 +1,188 @@
+[[edges]]
+id = "edge_chengdu_emei_gate"
+from = "chengdu"
+to = "emei_gate"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_chengdu_qingcheng_gate"
+from = "chengdu"
+to = "qingcheng_gate"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_kunlun_mountain_kunlun_pai_sansheng_ao"
+from = "kunlun_mountain"
+to = "kunlun_pai_sansheng_ao"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_changan_kongtong_tianti"
+from = "changan"
+to = "kongtong_tianti"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_hengyang_wudu_ridge"
+from = "hengyang"
+to = "wudu_ridge"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_qinghai_xingxiu_peak"
+from = "qinghai"
+to = "xingxiu_peak"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_chengdu_yaowang_garden"
+from = "chengdu"
+to = "yaowang_garden"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_hengyang_yaowang_garden"
+from = "hengyang"
+to = "yaowang_garden"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_hengshan_south_gate_hengyang"
+from = "hengshan_south_gate"
+to = "hengyang"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_mizong_gate_xizang"
+from = "mizong_gate"
+to = "xizang"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_daxueshan_xueshan_plaza"
+from = "daxueshan"
+to = "xueshan_plaza"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_hangzhou_taohua_island_beach"
+from = "hangzhou"
+to = "taohua_island_beach"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_hengyang_tiezhang_peak"
+from = "hengyang"
+to = "tiezhang_peak"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_fuzhou_taiwan_zheng"
+from = "fuzhou"
+to = "taiwan_zheng"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_dali_dali_duan"
+from = "dali"
+to = "dali_duan"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_dali_duan_tianlong_temple"
+from = "dali_duan"
+to = "tianlong_temple"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_dali_tianlong_temple"
+from = "dali"
+to = "tianlong_temple"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_dali_mu_prince_mansion"
+from = "dali"
+to = "mu_prince_mansion"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_dali_wanjie_valley"
+from = "dali"
+to = "wanjie_valley"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_shennong_gang_wuliang_mountain"
+from = "shennong_gang"
+to = "wuliang_mountain"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_qinghai_qinghai_black_sect"
+from = "qinghai"
+to = "qinghai_black_sect"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_kunlun_mountain_zhuwu_manor"
+from = "kunlun_mountain"
+to = "zhuwu_manor"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_guangming_peak_kunlun_mountain"
+from = "guangming_peak"
+to = "kunlun_mountain"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_dalun_temple_daxueshan"
+from = "dalun_temple"
+to = "daxueshan"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_jingang_sect_xiyu"
+from = "jingang_sect"
+to = "xiyu"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_baituo_manor_xiyu"
+from = "baituo_manor"
+to = "xiyu"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_huibu_tianshan"
+from = "huibu"
+to = "tianshan"
+time_cost = 120
+bidirectional = true

@@ -1,0 +1,27 @@
+[[places]]
+id = "xingxiu_shidi"
+name = "星宿海湿地"
+type = "wetland"
+parent = "xingxiu_region"
+tags = ["xingxiu"]
+
+[[places]]
+id = "xingxiu_peak"
+name = "星宿海畔"
+type = "site"
+parent = "xingxiu_region"
+tags = ["sect_entrance", "xingxiu"]
+
+[[places]]
+id = "xingxiu_shengu"
+name = "深谷"
+type = "valley"
+parent = "xingxiu_region"
+tags = ["xingxiu"]
+
+[[places]]
+id = "xingxiu_shenchudeshandong"
+name = "深处的山洞"
+type = "cave"
+parent = "xingxiu_region"
+tags = ["xingxiu"]

@@ -1,0 +1,27 @@
+[[places]]
+id = "qingcheng_gate"
+name = "山门"
+type = "gate"
+parent = "qingcheng_region"
+tags = ["sect_entrance", "qingcheng"]
+
+[[places]]
+id = "qingcheng_songfengguan"
+name = "松风观"
+type = "temple"
+parent = "qingcheng_region"
+tags = ["qingcheng"]
+
+[[places]]
+id = "qingcheng_laojunge"
+name = "老君阁"
+type = "temple_hall"
+parent = "qingcheng_region"
+tags = ["qingcheng"]
+
+[[places]]
+id = "qingcheng_tianshidong"
+name = "天师洞"
+type = "cave"
+parent = "qingcheng_region"
+tags = ["qingcheng"]

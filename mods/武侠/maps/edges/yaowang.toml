@@ -1,0 +1,20 @@
+[[edges]]
+id = "edge_yaowang_chenglingsuju_yaowang_garden"
+from = "yaowang_chenglingsuju"
+to = "yaowang_garden"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_yaowang_chenglingsuju_yaowang_yaotian"
+from = "yaowang_chenglingsuju"
+to = "yaowang_yaotian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_yaowang_tiezhudawu_yaowang_yaotian"
+from = "yaowang_tiezhudawu"
+to = "yaowang_yaotian"
+time_cost = 15
+bidirectional = true

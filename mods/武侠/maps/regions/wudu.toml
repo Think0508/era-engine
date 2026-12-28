@@ -1,0 +1,6 @@
+[[regions]]
+id = "wudu_region"
+name = "五毒教"
+type = "sect"
+tags = ["sect", "wudu"]
+default_entry = "wudu_ridge"

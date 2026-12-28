@@ -1,0 +1,6 @@
+[[regions]]
+id = "xingxiu_region"
+name = "星宿海"
+type = "sect"
+tags = ["sect", "xingxiu"]
+default_entry = "xingxiu_peak"

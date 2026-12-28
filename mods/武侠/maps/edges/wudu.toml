@@ -1,0 +1,41 @@
+[[edges]]
+id = "edge_wudu_ridge_wudu_yishiting"
+from = "wudu_ridge"
+to = "wudu_yishiting"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_wudu_lianyaofang_wudu_yishiting"
+from = "wudu_lianyaofang"
+to = "wudu_yishiting"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_wudu_lianyaofang_wudu_ridge"
+from = "wudu_lianyaofang"
+to = "wudu_ridge"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_wudu_lingsheduku_wudu_yishiting"
+from = "wudu_lingsheduku"
+to = "wudu_yishiting"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_wudu_lianyaofang_wudu_lingsheduku"
+from = "wudu_lianyaofang"
+to = "wudu_lingsheduku"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_wudu_dulongdong_wudu_lingsheduku"
+from = "wudu_dulongdong"
+to = "wudu_lingsheduku"
+time_cost = 15
+bidirectional = true

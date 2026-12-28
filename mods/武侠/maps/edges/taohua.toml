@@ -1,0 +1,41 @@
+[[edges]]
+id = "edge_taohua_island_beach_taohua_taolin"
+from = "taohua_island_beach"
+to = "taohua_taolin"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_taohua_shandong_taohua_taolin"
+from = "taohua_shandong"
+to = "taohua_taolin"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_taohua_jicuiting_taohua_taolin"
+from = "taohua_jicuiting"
+to = "taohua_taolin"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_taohua_jicuiting_taohua_tanzhifeng"
+from = "taohua_jicuiting"
+to = "taohua_tanzhifeng"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_taohua_maixiangzhong_taohua_tanzhifeng"
+from = "taohua_maixiangzhong"
+to = "taohua_tanzhifeng"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_taohua_jicuiting_taohua_maixiangzhong"
+from = "taohua_jicuiting"
+to = "taohua_maixiangzhong"
+time_cost = 15
+bidirectional = true

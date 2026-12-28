@@ -1,0 +1,55 @@
+[[places]]
+id = "xueshan_songlin"
+name = "松林"
+type = "forest"
+parent = "xueshan_region"
+tags = ["xueshan", "lingxiao"]
+
+[[places]]
+id = "xueshan_plaza"
+name = "广场"
+type = "plaza"
+parent = "xueshan_region"
+tags = ["sect_entrance", "xueshan", "lingxiao"]
+
+[[places]]
+id = "xueshan_yanwuchang"
+name = "演武场"
+type = "training"
+parent = "xueshan_region"
+tags = ["xueshan", "lingxiao"]
+
+[[places]]
+id = "xueshan_diziju"
+name = "弟子居"
+type = "dorm"
+parent = "xueshan_region"
+tags = ["xueshan", "lingxiao"]
+
+[[places]]
+id = "xueshan_baiaxiuju"
+name = "白阿绣居"
+type = "residence"
+parent = "xueshan_region"
+tags = ["xueshan", "lingxiao"]
+
+[[places]]
+id = "xueshan_baizizaiju"
+name = "白自在居"
+type = "residence"
+parent = "xueshan_region"
+tags = ["xueshan", "lingxiao"]
+
+[[places]]
+id = "xueshan_shishi"
+name = "石室"
+type = "chamber"
+parent = "xueshan_region"
+tags = ["xueshan", "lingxiao"]
+
+[[places]]
+id = "xueshan_shierlianhuanfeng"
+name = "十二连环峰"
+type = "peak"
+parent = "xueshan_region"
+tags = ["xueshan", "lingxiao"]

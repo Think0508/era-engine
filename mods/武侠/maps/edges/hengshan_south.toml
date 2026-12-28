@@ -1,0 +1,13 @@
+[[edges]]
+id = "edge_hengshan_south_gate_hengshan_south_zhurongfeng"
+from = "hengshan_south_gate"
+to = "hengshan_south_zhurongfeng"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_hengshan_south_huiyanfeng_hengshan_south_zhurongfeng"
+from = "hengshan_south_huiyanfeng"
+to = "hengshan_south_zhurongfeng"
+time_cost = 15
+bidirectional = true

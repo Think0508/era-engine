@@ -1,0 +1,41 @@
+[[edges]]
+id = "curated_tiezhang_hall_tiezhang_peak"
+from = "tiezhang_hall"
+to = "tiezhang_peak"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "curated_tiezhang_hall_tiezhang_residence"
+from = "tiezhang_hall"
+to = "tiezhang_residence"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "curated_tiezhang_hall_tiezhang_prison"
+from = "tiezhang_hall"
+to = "tiezhang_prison"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "curated_tiezhang_cave_tiezhang_peak"
+from = "tiezhang_cave"
+to = "tiezhang_peak"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "curated_mizong_gongdengyou_mizong_jingshi"
+from = "mizong_gongdengyou"
+to = "mizong_jingshi"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "curated_mizong_gongdengyou_mizong_sengshe"
+from = "mizong_gongdengyou"
+to = "mizong_sengshe"
+time_cost = 15
+bidirectional = true

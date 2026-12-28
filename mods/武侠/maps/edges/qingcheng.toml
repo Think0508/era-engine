@@ -1,0 +1,20 @@
+[[edges]]
+id = "edge_qingcheng_gate_qingcheng_songfengguan"
+from = "qingcheng_gate"
+to = "qingcheng_songfengguan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_qingcheng_laojunge_qingcheng_songfengguan"
+from = "qingcheng_laojunge"
+to = "qingcheng_songfengguan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_qingcheng_laojunge_qingcheng_tianshidong"
+from = "qingcheng_laojunge"
+to = "qingcheng_tianshidong"
+time_cost = 15
+bidirectional = true

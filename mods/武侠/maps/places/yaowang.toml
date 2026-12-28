@@ -1,0 +1,27 @@
+[[places]]
+id = "yaowang_garden"
+name = "花圃"
+type = "garden"
+parent = "yaowang_region"
+tags = ["sect_entrance", "yaowang"]
+
+[[places]]
+id = "yaowang_chenglingsuju"
+name = "程灵素居"
+type = "residence"
+parent = "yaowang_region"
+tags = ["yaowang"]
+
+[[places]]
+id = "yaowang_yaotian"
+name = "药田"
+type = "field"
+parent = "yaowang_region"
+tags = ["yaowang"]
+
+[[places]]
+id = "yaowang_tiezhudawu"
+name = "铁铸大屋"
+type = "building"
+parent = "yaowang_region"
+tags = ["yaowang"]

@@ -1,0 +1,48 @@
+[[edges]]
+id = "edge_xueshan_plaza_xueshan_shierlianhuanfeng"
+from = "xueshan_plaza"
+to = "xueshan_shierlianhuanfeng"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_xueshan_plaza_xueshan_songlin"
+from = "xueshan_plaza"
+to = "xueshan_songlin"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_xueshan_plaza_xueshan_yanwuchang"
+from = "xueshan_plaza"
+to = "xueshan_yanwuchang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_xueshan_diziju_xueshan_yanwuchang"
+from = "xueshan_diziju"
+to = "xueshan_yanwuchang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_xueshan_baiaxiuju_xueshan_yanwuchang"
+from = "xueshan_baiaxiuju"
+to = "xueshan_yanwuchang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_xueshan_baizizaiju_xueshan_yanwuchang"
+from = "xueshan_baizizaiju"
+to = "xueshan_yanwuchang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_xueshan_shishi_xueshan_yanwuchang"
+from = "xueshan_shishi"
+to = "xueshan_yanwuchang"
+time_cost = 15
+bidirectional = true

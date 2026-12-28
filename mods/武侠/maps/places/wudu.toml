@@ -1,0 +1,34 @@
+[[places]]
+id = "wudu_ridge"
+name = "五毒岭"
+type = "ridge"
+parent = "wudu_region"
+tags = ["sect_entrance", "wudu"]
+
+[[places]]
+id = "wudu_yishiting"
+name = "议事厅"
+type = "hall"
+parent = "wudu_region"
+tags = ["wudu"]
+
+[[places]]
+id = "wudu_lianyaofang"
+name = "炼药房"
+type = "room"
+parent = "wudu_region"
+tags = ["wudu"]
+
+[[places]]
+id = "wudu_lingsheduku"
+name = "灵蛇毒窟"
+type = "cave"
+parent = "wudu_region"
+tags = ["wudu"]
+
+[[places]]
+id = "wudu_dulongdong"
+name = "毒龙洞"
+type = "cave"
+parent = "wudu_region"
+tags = ["wudu"]

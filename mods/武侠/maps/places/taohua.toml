@@ -1,0 +1,41 @@
+[[places]]
+id = "taohua_tanzhifeng"
+name = "弹指峰"
+type = "peak"
+parent = "taohua_region"
+tags = ["taohua"]
+
+[[places]]
+id = "taohua_jicuiting"
+name = "积翠亭"
+type = "pavilion"
+parent = "taohua_region"
+tags = ["taohua"]
+
+[[places]]
+id = "taohua_maixiangzhong"
+name = "埋香冢"
+type = "tomb"
+parent = "taohua_region"
+tags = ["taohua"]
+
+[[places]]
+id = "taohua_shandong"
+name = "山洞"
+type = "cave"
+parent = "taohua_region"
+tags = ["taohua"]
+
+[[places]]
+id = "taohua_taolin"
+name = "桃林"
+type = "forest"
+parent = "taohua_region"
+tags = ["taohua"]
+
+[[places]]
+id = "taohua_island_beach"
+name = "海滩"
+type = "beach"
+parent = "taohua_region"
+tags = ["sect_entrance", "taohua"]

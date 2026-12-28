@@ -1,0 +1,6 @@
+[[regions]]
+id = "xueshan_region"
+name = "雪山派"
+type = "sect"
+tags = ["sect", "xueshan", "lingxiao"]
+default_entry = "xueshan_plaza"

@@ -1,0 +1,6 @@
+[[regions]]
+id = "kunlun_pai_region"
+name = "昆仑派"
+type = "sect"
+tags = ["sect", "kunlun_pai"]
+default_entry = "kunlun_pai_sansheng_ao"

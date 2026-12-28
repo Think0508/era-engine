@@ -1,0 +1,20 @@
+[[places]]
+id = "kunlun_pai_sansheng_ao"
+name = "三圣坳"
+type = "site"
+parent = "kunlun_pai_region"
+tags = ["sect_entrance", "kunlun_pai"]
+
+[[places]]
+id = "kunlun_pai_sanshengtang"
+name = "三圣堂"
+type = "hall"
+parent = "kunlun_pai_region"
+tags = ["kunlun_pai"]
+
+[[places]]
+id = "kunlun_pai_jushi"
+name = "居室"
+type = "residence"
+parent = "kunlun_pai_region"
+tags = ["kunlun_pai"]

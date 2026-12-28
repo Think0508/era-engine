@@ -1,0 +1,34 @@
+[[places]]
+id = "mizong_gate"
+name = "山门"
+type = "gate"
+parent = "mizong_region"
+tags = ["sect_entrance", "mizong"]
+
+[[places]]
+id = "mizong_dadian"
+name = "大殿"
+type = "hall"
+parent = "mizong_region"
+tags = ["mizong"]
+
+[[places]]
+id = "mizong_gongdengyou"
+name = "供灯油处"
+type = "room"
+parent = "mizong_region"
+tags = ["mizong"]
+
+[[places]]
+id = "mizong_jingshi"
+name = "静室"
+type = "room"
+parent = "mizong_region"
+tags = ["mizong"]
+
+[[places]]
+id = "mizong_sengshe"
+name = "僧舍"
+type = "room"
+parent = "mizong_region"
+tags = ["mizong"]

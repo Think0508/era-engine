@@ -1,0 +1,13 @@
+[[edges]]
+id = "edge_kunlun_pai_sansheng_ao_kunlun_pai_sanshengtang"
+from = "kunlun_pai_sansheng_ao"
+to = "kunlun_pai_sanshengtang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_kunlun_pai_jushi_kunlun_pai_sanshengtang"
+from = "kunlun_pai_jushi"
+to = "kunlun_pai_sanshengtang"
+time_cost = 15
+bidirectional = true

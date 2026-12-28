@@ -1,0 +1,6 @@
+[[regions]]
+id = "emei_region"
+name = "峨嵋派"
+type = "sect"
+tags = ["sect", "emei"]
+default_entry = "emei_gate"

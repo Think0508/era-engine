@@ -1,0 +1,34 @@
+[[places]]
+id = "tiezhang_peak"
+name = "铁掌峰"
+type = "peak"
+parent = "tiezhang_region"
+tags = ["sect_entrance", "tiezhang"]
+
+[[places]]
+id = "tiezhang_hall"
+name = "铁掌帮大堂"
+type = "hall"
+parent = "tiezhang_region"
+tags = ["tiezhang", "hall"]
+
+[[places]]
+id = "tiezhang_residence"
+name = "居所"
+type = "residence"
+parent = "tiezhang_region"
+tags = ["tiezhang", "residence"]
+
+[[places]]
+id = "tiezhang_prison"
+name = "囚牢"
+type = "prison"
+parent = "tiezhang_region"
+tags = ["tiezhang", "prison"]
+
+[[places]]
+id = "tiezhang_cave"
+name = "山洞"
+type = "cave"
+parent = "tiezhang_region"
+tags = ["tiezhang", "cave"]

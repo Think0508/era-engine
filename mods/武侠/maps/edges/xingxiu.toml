@@ -1,0 +1,20 @@
+[[edges]]
+id = "edge_xingxiu_peak_xingxiu_shidi"
+from = "xingxiu_peak"
+to = "xingxiu_shidi"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_xingxiu_peak_xingxiu_shengu"
+from = "xingxiu_peak"
+to = "xingxiu_shengu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_xingxiu_shenchudeshandong_xingxiu_shengu"
+from = "xingxiu_shenchudeshandong"
+to = "xingxiu_shengu"
+time_cost = 15
+bidirectional = true

@@ -1,0 +1,13 @@
+[[edges]]
+id = "edge_kongtong_leishengfeng_kongtong_tianti"
+from = "kongtong_leishengfeng"
+to = "kongtong_tianti"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_kongtong_leishengfeng_kongtong_yaowangdong"
+from = "kongtong_leishengfeng"
+to = "kongtong_yaowangdong"
+time_cost = 15
+bidirectional = true

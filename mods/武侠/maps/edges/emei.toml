@@ -1,0 +1,83 @@
+[[edges]]
+id = "edge_emei_gate_emei_qingyinge"
+from = "emei_gate"
+to = "emei_qingyinge"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_emei_jinding_emei_qingyinge"
+from = "emei_jinding"
+to = "emei_qingyinge"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_emei_qingyinge_emei_xixiangchi"
+from = "emei_qingyinge"
+to = "emei_xixiangchi"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_emei_jinding_emei_jindingdadian"
+from = "emei_jinding"
+to = "emei_jindingdadian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_emei_qinju_emei_yunuchi"
+from = "emei_qinju"
+to = "emei_yunuchi"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_emei_jindingdadian_emei_yunuchi"
+from = "emei_jindingdadian"
+to = "emei_yunuchi"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_emei_jindingdadian_emei_qinju"
+from = "emei_jindingdadian"
+to = "emei_qinju"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_emei_chanfang_emei_jindingdadian"
+from = "emei_chanfang"
+to = "emei_jindingdadian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_emei_qinju_emei_xixiangchi"
+from = "emei_qinju"
+to = "emei_xixiangchi"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_emei_jindingdadian_emei_xixiangchi"
+from = "emei_jindingdadian"
+to = "emei_xixiangchi"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_emei_chufang_emei_qinju"
+from = "emei_chufang"
+to = "emei_qinju"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_emei_chufang_emei_jinding"
+from = "emei_chufang"
+to = "emei_jinding"
+time_cost = 15
+bidirectional = true

@@ -1,0 +1,6 @@
+[[regions]]
+id = "yaowang_region"
+name = "药王庄"
+type = "sect"
+tags = ["sect", "yaowang"]
+default_entry = "yaowang_garden"

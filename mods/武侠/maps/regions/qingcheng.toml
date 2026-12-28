@@ -1,0 +1,6 @@
+[[regions]]
+id = "qingcheng_region"
+name = "青城派"
+type = "sect"
+tags = ["sect", "qingcheng"]
+default_entry = "qingcheng_gate"

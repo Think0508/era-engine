@@ -1,0 +1,20 @@
+[[places]]
+id = "hengshan_south_gate"
+name = "山门"
+type = "gate"
+parent = "hengshan_south_region"
+tags = ["sect_entrance", "hengshan_south"]
+
+[[places]]
+id = "hengshan_south_zhurongfeng"
+name = "祝融峰"
+type = "peak"
+parent = "hengshan_south_region"
+tags = ["hengshan_south"]
+
+[[places]]
+id = "hengshan_south_huiyanfeng"
+name = "回雁峰"
+type = "peak"
+parent = "hengshan_south_region"
+tags = ["hengshan_south"]

@@ -1,0 +1,20 @@
+[[places]]
+id = "kongtong_tianti"
+name = "天梯石阶"
+type = "trail"
+parent = "kongtong_region"
+tags = ["sect_entrance", "kongtong"]
+
+[[places]]
+id = "kongtong_leishengfeng"
+name = "雷声峰"
+type = "peak"
+parent = "kongtong_region"
+tags = ["kongtong"]
+
+[[places]]
+id = "kongtong_yaowangdong"
+name = "药王洞"
+type = "cave"
+parent = "kongtong_region"
+tags = ["kongtong"]

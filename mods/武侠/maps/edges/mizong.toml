@@ -1,0 +1,13 @@
+[[edges]]
+id = "edge_mizong_dadian_mizong_gate"
+from = "mizong_dadian"
+to = "mizong_gate"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_mizong_dadian_mizong_gongdengyou"
+from = "mizong_dadian"
+to = "mizong_gongdengyou"
+time_cost = 15
+bidirectional = true

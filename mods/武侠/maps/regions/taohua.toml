@@ -1,0 +1,6 @@
+[[regions]]
+id = "taohua_region"
+name = "桃花岛"
+type = "sect"
+tags = ["sect", "taohua"]
+default_entry = "taohua_island_beach"

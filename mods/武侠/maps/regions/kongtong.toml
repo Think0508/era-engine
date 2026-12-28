@@ -1,0 +1,6 @@
+[[regions]]
+id = "kongtong_region"
+name = "崆峒派"
+type = "sect"
+tags = ["sect", "kongtong"]
+default_entry = "kongtong_tianti"

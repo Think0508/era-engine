@@ -554,6 +554,54 @@ describe('PlaceForm', () => {
     await nextTick()
     expect(target.value).toBe('maps/places/custom.toml')
   })
+
+  it('normalizes create-mode target files by adding category path and .toml extension', async () => {
+    const applyOperations = vi.fn()
+    const { host } = mountComponent(
+      PlaceForm,
+      { workspace: makeWorkspace(), selection: null, mode: 'create' },
+      { onApplyOperations: applyOperations },
+    )
+    setInput(getField<HTMLInputElement>(host, 'id'), 'custom_room')
+    setInput(getField<HTMLInputElement>(host, 'name'), 'Custom Room')
+    setInput(getField<HTMLInputElement>(host, 'type'), 'room')
+    setInput(getField<HTMLInputElement>(host, 'targetFile'), 'custom_room')
+    getButton(host, 'submit').click()
+    await nextTick()
+    expect(applyOperations).toHaveBeenCalledWith([
+      {
+        op: 'upsert_place',
+        targetFile: 'maps/places/custom_room.toml',
+        place: {
+          id: 'custom_room',
+          name: 'Custom Room',
+          type: 'room',
+          tags: [],
+          parent: null,
+          access_condition: null,
+        },
+      },
+    ])
+
+    applyOperations.mockClear()
+    setInput(getField<HTMLInputElement>(host, 'targetFile'), 'maps/places/custom_room_two')
+    getButton(host, 'submit').click()
+    await nextTick()
+    expect(applyOperations).toHaveBeenCalledWith([
+      {
+        op: 'upsert_place',
+        targetFile: 'maps/places/custom_room_two.toml',
+        place: {
+          id: 'custom_room',
+          name: 'Custom Room',
+          type: 'room',
+          tags: [],
+          parent: null,
+          access_condition: null,
+        },
+      },
+    ])
+  })
 })
 
 describe('RegionForm', () => {
@@ -595,6 +643,35 @@ describe('RegionForm', () => {
           name: '新区域',
           type: null,
           tags: ['x', 'y'],
+          parent: null,
+          default_entry: 'a',
+        },
+      },
+    ])
+  })
+
+  it('normalizes create-mode target files by adding category path and .toml extension', async () => {
+    const applyOperations = vi.fn()
+    const { host } = mountComponent(
+      RegionForm,
+      { workspace: makeWorkspace(), selection: null, mode: 'create' },
+      { onApplyOperations: applyOperations },
+    )
+    setInput(getField<HTMLInputElement>(host, 'id'), 'custom_region')
+    setInput(getField<HTMLInputElement>(host, 'name'), 'Custom Region')
+    setSelect(getField<HTMLSelectElement>(host, 'defaultEntry'), 'a')
+    setInput(getField<HTMLInputElement>(host, 'targetFile'), 'custom_region')
+    getButton(host, 'submit').click()
+    await nextTick()
+    expect(applyOperations).toHaveBeenCalledWith([
+      {
+        op: 'upsert_region',
+        targetFile: 'maps/regions/custom_region.toml',
+        region: {
+          id: 'custom_region',
+          name: 'Custom Region',
+          type: null,
+          tags: [],
           parent: null,
           default_entry: 'a',
         },
@@ -681,6 +758,9 @@ describe('EdgeForm', () => {
     expect(fromValues).toContain('b')
     expect(fromValues).not.toContain('r1')
     expect(host.textContent).toContain('区域')
+    expect(
+      getField<HTMLInputElement>(host, 'blockedMessage').hasAttribute('maxlength'),
+    ).toBe(false)
 
     setInput(getField<HTMLInputElement>(host, 'id'), 'c_d')
     setSelect(fromSelect, 'a')
@@ -711,6 +791,36 @@ describe('EdgeForm', () => {
           bidirectional: true,
           condition: 'traveler.factions.gumu != false',
           blocked_message: '无法通行',
+        },
+      },
+    ])
+  })
+
+  it('normalizes create-mode edge target files by adding category path and .toml extension', async () => {
+    const applyOperations = vi.fn()
+    const { host } = mountComponent(
+      EdgeForm,
+      { workspace: makeWorkspace(), selection: null, mode: 'create' },
+      { onApplyOperations: applyOperations },
+    )
+    setInput(getField<HTMLInputElement>(host, 'id'), 'e_x')
+    setSelect(getField<HTMLSelectElement>(host, 'from'), 'a')
+    setSelect(getField<HTMLSelectElement>(host, 'to'), 'b')
+    setInput(getField<HTMLInputElement>(host, 'targetFile'), 'custom_edge')
+    getButton(host, 'submit').click()
+    await nextTick()
+    expect(applyOperations).toHaveBeenCalledWith([
+      {
+        op: 'upsert_edge_declaration',
+        targetFile: 'maps/edges/custom_edge.toml',
+        edge: {
+          id: 'e_x',
+          from: 'a',
+          to: 'b',
+          time_cost: null,
+          bidirectional: false,
+          condition: null,
+          blocked_message: null,
         },
       },
     ])
@@ -1199,6 +1309,171 @@ describe('SavePreviewModal', () => {
     expect(
       document.body.querySelector<HTMLButtonElement>('[data-action="confirm-impact"]')?.disabled,
     ).toBe(true)
+  })
+
+  it('detects inline TOML comments but ignores # inside quoted strings', async () => {
+    const baseFile = makeReadyPreview().files[0]!
+    const mountWithOldText = async (oldText: string) => {
+      cleanup()
+      mountComponent(SavePreviewModal, {
+        open: true,
+        preview: makeReadyPreview({
+          files: [{ ...baseFile, oldText, canonicalized: true }],
+        }),
+        busy: false,
+        error: null,
+        conflictFiles: [],
+        impactContext: 'save',
+      })
+      await nextTick()
+    }
+    await mountWithOldText('id = "a"\nurl = "https://example.com/#frag"\ntitle = "A # B"\n')
+    expect(document.body.querySelector('.canonical-comment-warning')).toBeNull()
+    await mountWithOldText('id = "a" # 行内注释\n')
+    const warning = document.body.querySelector('.canonical-comment-warning')
+    expect(warning).not.toBeNull()
+    expect(warning?.textContent).toContain('注释')
+  })
+
+  it('treats removed lines beginning with --- text as deletions instead of file headers', async () => {
+    const baseFile = makeReadyPreview().files[0]!
+    const preview = makeReadyPreview({
+      files: [
+        {
+          ...baseFile,
+          unifiedDiff:
+            '--- a/mods/demo/maps/places/a.toml\n+++ b/mods/demo/maps/places/a.toml\n@@ -1,2 +1,1 @@\n name = "Old"\n--- text\n+name = "New"\n',
+        },
+      ],
+    })
+    mountComponent(SavePreviewModal, {
+      open: true,
+      preview,
+      busy: false,
+      error: null,
+      conflictFiles: [],
+      impactContext: 'save',
+    })
+    await nextTick()
+    const delLines = Array.from(document.body.querySelectorAll<HTMLElement>('.diff-line.is-del'))
+    expect(delLines.some((line) => (line.textContent ?? '').includes('-- text'))).toBe(true)
+    const metaLines = Array.from(
+      document.body.querySelectorAll<HTMLElement>('.diff-line.is-meta'),
+    )
+    expect(metaLines.some((line) => (line.textContent ?? '').includes('--- text'))).toBe(false)
+    const addLines = Array.from(document.body.querySelectorAll<HTMLElement>('.diff-line.is-add'))
+    expect(addLines.some((line) => (line.textContent ?? '').includes('++ b/'))).toBe(false)
+  })
+
+  it('disables confirm-impact when suggested cleanup includes delete_edge_declaration', async () => {
+    const preview: PreviewResponse = {
+      ok: true,
+      status: 'impact_required',
+      impact: makeImpact({
+        nodes: [{ id: 'a', kind: 'place', action: 'delete' }],
+        requiresConfirmation: true,
+        suggestedCleanupOperations: [
+          {
+            op: 'delete_edge_declaration',
+            sourceFile: 'maps/edges/e.toml',
+            baseId: 'a_b',
+          },
+        ],
+      }),
+      diagnostics: [],
+      previewId: null,
+    }
+    mountComponent(SavePreviewModal, {
+      open: true,
+      preview,
+      busy: false,
+      error: null,
+      conflictFiles: [],
+      impactContext: 'save',
+    })
+    await nextTick()
+    expect(
+      document.body.querySelector<HTMLButtonElement>('[data-action="confirm-impact"]')?.disabled,
+    ).toBe(true)
+  })
+
+  it('disables accept-impact in save context with zero selected cleanup but keeps delete context enabled', async () => {
+    const acceptImpact = vi.fn()
+    const previewSave: PreviewResponse = {
+      ok: true,
+      status: 'impact_required',
+      impact: makeImpact({
+        nodes: [{ id: 'a', kind: 'place', action: 'delete' }],
+        requiresConfirmation: true,
+        suggestedCleanupOperations: [
+          {
+            op: 'update_layout',
+            targetFile: 'maps/layout/main.toml',
+            layout: { removeNodePlaces: ['a'] },
+          },
+        ],
+      }),
+      diagnostics: [],
+      previewId: null,
+    }
+    mountComponent(
+      SavePreviewModal,
+      {
+        open: true,
+        preview: previewSave,
+        busy: false,
+        error: null,
+        conflictFiles: [],
+        impactContext: 'save',
+      },
+      { onAcceptImpact: acceptImpact },
+    )
+    await nextTick()
+    const checkbox = document.body.querySelector<HTMLInputElement>(
+      '.cleanup-item input[type="checkbox"]',
+    )
+    expect(checkbox).not.toBeNull()
+    setCheckbox(checkbox!, false)
+    await nextTick()
+    const saveAccept = document.body.querySelector<HTMLButtonElement>(
+      '[data-action="accept-impact"]',
+    )
+    expect(saveAccept?.disabled).toBe(true)
+    saveAccept?.click()
+    expect(acceptImpact).not.toHaveBeenCalled()
+
+    cleanup()
+    const previewDelete: PreviewResponse = {
+      ok: true,
+      status: 'impact_required',
+      impact: makeImpact({
+        nodes: [{ id: 'a', kind: 'place', action: 'delete' }],
+        requiresConfirmation: true,
+        suggestedCleanupOperations: [],
+      }),
+      diagnostics: [],
+      previewId: null,
+    }
+    mountComponent(
+      SavePreviewModal,
+      {
+        open: true,
+        preview: previewDelete,
+        busy: false,
+        error: null,
+        conflictFiles: [],
+        impactContext: 'delete',
+      },
+      { onAcceptImpact: acceptImpact },
+    )
+    await nextTick()
+    const deleteAccept = document.body.querySelector<HTMLButtonElement>(
+      '[data-action="accept-impact"]',
+    )
+    expect(deleteAccept?.disabled).toBe(false)
+    expect(deleteAccept?.textContent).toContain('确认删除并加入操作栈')
+    deleteAccept?.click()
+    expect(acceptImpact).toHaveBeenLastCalledWith([])
   })
 })
 

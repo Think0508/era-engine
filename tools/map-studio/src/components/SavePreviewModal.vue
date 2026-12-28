@@ -80,10 +80,73 @@ const errorSuggestions = computed(() => props.error?.suggestions ?? [])
 const hasCanonicalized = computed(
   () => readyPreview.value?.files.some((file) => file.canonicalized) === true,
 )
+function lineHasTomlComment(line: string): boolean {
+  let quote: '"' | "'" | '"""' | "'''" | null = null
+  let escaped = false
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i]
+    if (quote === '"""' || quote === "'''") {
+      const token = quote
+      if (token === '"""' && ch === '\\') {
+        i += 1
+        continue
+      }
+      if (line.startsWith(token, i)) {
+        quote = null
+        i += token.length - 1
+      }
+      continue
+    }
+    if (quote === '"') {
+      if (escaped) {
+        escaped = false
+        continue
+      }
+      if (ch === '\\') {
+        escaped = true
+        continue
+      }
+      if (ch === '"') quote = null
+      continue
+    }
+    if (quote === "'") {
+      if (ch === "'") quote = null
+      continue
+    }
+    if (ch === '"') {
+      if (line.startsWith('"""', i)) {
+        quote = '"""'
+        i += 2
+      } else {
+        quote = '"'
+      }
+      continue
+    }
+    if (ch === "'") {
+      if (line.startsWith("'''", i)) {
+        quote = "'''"
+        i += 2
+      } else {
+        quote = "'"
+      }
+      continue
+    }
+    if (ch === '#') {
+      const before = line.slice(0, i)
+      if (before.trim() === '' || /\s$/.test(before)) return true
+    }
+  }
+  return false
+}
+
+function textHasTomlComments(text: string): boolean {
+  return text.split(/\r?\n/).some((line) => lineHasTomlComment(line))
+}
+
 const canonicalCommentsExist = computed(
   () =>
     readyPreview.value?.files.some(
-      (file) => file.canonicalized && /(^|\r?\n)\s*#/.test(file.oldText ?? ''),
+      (file) => file.canonicalized && textHasTomlComments(file.oldText ?? ''),
     ) === true,
 )
 
@@ -108,18 +171,23 @@ function parseUnifiedDiff(diff: string): DiffRow[] {
   if (lines.length > 0 && lines[lines.length - 1] === '') lines.pop()
   let oldNo = 0
   let newNo = 0
+  let seenHunk = false
   for (const rawLine of lines) {
     const raw = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine
     const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(raw)
     if (hunk) {
+      seenHunk = true
       oldNo = Number(hunk[1])
       newNo = Number(hunk[2])
       rows.push({ kind: 'hunk', oldLine: null, newLine: null, marker: '', code: raw })
       continue
     }
+    const isHeaderPrefix = raw.startsWith('--- ') || raw.startsWith('+++ ')
+    const isFileHeaderLine =
+      isHeaderPrefix &&
+      (!seenHunk || /^(--- (a\/|\/dev\/null)|\+\+\+ (b\/|\/dev\/null))/.test(raw))
     if (
-      raw.startsWith('--- ') ||
-      raw.startsWith('+++ ') ||
+      isFileHeaderLine ||
       raw.startsWith('diff --git') ||
       raw.startsWith('index ') ||
       raw.startsWith('\\ No newline')
@@ -315,7 +383,10 @@ const hasBlockingItems = computed(() => {
   return (
     impact.placeReferences.some((reference) => reference.resolution === 'blocking') ||
     impact.layoutReferences.some((reference) => reference.resolution === 'blocking') ||
-    impact.defaultEntries.some((entry) => entry.resolution === 'blocking')
+    impact.defaultEntries.some((entry) => entry.resolution === 'blocking') ||
+    impact.suggestedCleanupOperations.some(
+      (operation) => operation.op === 'delete_edge_declaration',
+    )
   )
 })
 const confirmImpactDisabled = computed(
@@ -340,6 +411,12 @@ const cleanupOperations = computed<Operation[]>(
 
 const acceptImpactLabel = computed(() =>
   props.impactContext === 'delete' ? '确认删除并加入操作栈' : '加入所选清理操作到操作栈',
+)
+
+const acceptImpactDisabled = computed(
+  () =>
+    props.busy ||
+    (props.impactContext === 'save' && selectedCleanupIndices.value.length === 0),
 )
 
 function describeOperation(operation: Operation): string {
@@ -395,7 +472,7 @@ function onCleanupChange(index: number, event: Event): void {
 }
 
 function onAcceptImpact(): void {
-  if (props.busy) return
+  if (acceptImpactDisabled.value) return
   const selected = cleanupOperations.value.filter((_, index) =>
     selectedCleanupIndices.value.includes(index),
   )
@@ -960,7 +1037,12 @@ onBeforeUnmount(() => {
             type="button"
             class="btn btn-primary"
             data-action="accept-impact"
-            :disabled="busy"
+            :disabled="acceptImpactDisabled"
+            :title="
+              impactContext === 'save' && selectedCleanupIndices.length === 0
+                ? '请至少勾选一项清理操作'
+                : undefined
+            "
             @click="onAcceptImpact"
           >
             {{ acceptImpactLabel }}

@@ -178,6 +178,17 @@ function resetFromProps(): void {
   snapshot.value = currentSnapshot()
 }
 
+function normalizeCreateTarget(value: string): string {
+  const trimmed = value.trim()
+  if (trimmed === '') return ''
+  if (trimmed.includes('/')) {
+    return trimmed.endsWith('.toml') ? trimmed : `${trimmed}.toml`
+  }
+  return trimmed.endsWith('.toml')
+    ? `maps/edges/${trimmed}`
+    : `maps/edges/${trimmed}.toml`
+}
+
 watch(
   () => [
     props.selection?.id,
@@ -249,7 +260,7 @@ function validate(): Record<string, string> {
     }
   }
   if (props.mode === 'create') {
-    const logical = targetFile.value.trim()
+    const logical = normalizeCreateTarget(targetFile.value)
     if (logical === '') {
       next.targetFile = '请填写写入文件路径。'
     } else if (!isValidNewMapFilePath(logical, 'edges')) {
@@ -266,7 +277,8 @@ function onSubmit(): void {
   errors.value = nextErrors
   if (Object.keys(nextErrors).length > 0) return
   const logicalTarget =
-    props.mode === 'edit' ? editLogicalPath.value : targetFile.value.trim()
+    props.mode === 'edit' ? editLogicalPath.value : normalizeCreateTarget(targetFile.value)
+  if (props.mode === 'create') targetFile.value = logicalTarget
   const timeCost = timePreset.value === 'custom' ? parsedTimeCost.value : timePreset.value === '' ? null : Number(timePreset.value)
   emit('apply-operations', [
     {
@@ -492,7 +504,6 @@ function onDelete(): void {
           class="input"
           data-field="blockedMessage"
           type="text"
-          maxlength="80"
           placeholder="例如：守卫拦住了去路。"
           :disabled="isLocked"
           aria-describedby="edge-blocked-message-help"

@@ -18,6 +18,7 @@ import {
   registerAiPackRoute,
 } from './ai-pack'
 import type { AiPackContext } from './ai-pack'
+import { loadModWorkspace } from './workspace'
 
 async function makeRoot(): Promise<string> {
   const root = await mkdtemp(path.join(tmpdir(), 'map-studio-ai-pack-'))
@@ -134,10 +135,12 @@ describe('AI task pack', () => {
     expect(markdown).toContain('## 用户原话')
     expect(markdown).toContain('把广场和客栈连起来')
     expect(markdown).toContain('## 范围与上下文')
-    expect(markdown).toContain('## 原始文件原文（可能含注释/旧格式）')
-    expect(markdown).toContain('### mods/demo/maps/places/town.toml（原始文件原文，可能含注释/旧格式）')
-    expect(markdown).toContain('### mods/demo/maps/regions/regions.toml（原始文件原文，可能含注释/旧格式）')
-    expect(markdown).toContain('### mods/demo/maps/edges/town_edges.toml（原始文件原文，可能含注释/旧格式）')
+    expect(markdown).toContain('上下文大小提示：已按条目精确截取大文件内容以节省 token（选中 4 个节点、2 条边声明）')
+    expect(markdown).toContain('## 原始文件原文（小文件全文）与相关条目原文片段')
+    expect(markdown).toContain('原始文件原文（小文件全文）')
+    expect(markdown).toContain('### mods/demo/maps/places/town.toml（原始文件原文，小文件全文）')
+    expect(markdown).toContain('### mods/demo/maps/regions/regions.toml（原始文件原文，小文件全文）')
+    expect(markdown).toContain('### mods/demo/maps/edges/town_edges.toml（原始文件原文，小文件全文）')
     expect(markdown).toContain('# 广场与客栈：保留中文注释')
     expect(markdown).toContain('# 通道注释：默认耗时与双向简写')
     expect(markdown).not.toContain('locked_place')
@@ -206,6 +209,196 @@ describe('AI task pack', () => {
     )
     expect(withDiagnostics.markdown).toContain('校验诊断数量：')
     expect(withDiagnostics.markdown.length).toBeGreaterThan(without.markdown.length)
+  })
+
+  it('extracts only selected raw edge blocks from large edge files and saves tokens', async () => {
+    const root = await makeRoot()
+    const trunkRel = 'mods/demo/maps/edges/huge_trunk.toml'
+    const trunkLines: string[] = [
+      '# 大型边文件：包含大量无关条目',
+      '',
+      '# 选中边 A 的注释',
+      '[[edges]]',
+      'id = "edge_a"',
+      'from = "square"',
+      'to = "inn"',
+      'time_cost = 3',
+      '',
+      '# 选中边 B 的注释',
+      '[[edges]]',
+      'id = "edge_b"',
+      'from = "square"',
+      'to = "alley"',
+      'time_cost = 4',
+      '',
+    ]
+    trunkLines.push(
+      '# 无关边 edge_ab 注释（不得与 edge_a 混淆）',
+      '[[edges]]',
+      'id = "edge_ab"',
+      'from = "far_a"',
+      'to = "far_b"',
+      'blocked_message = "edge_ab_marker"',
+      '',
+    )
+    const padding = 'x'.repeat(450)
+    for (let i = 1; i <= 49; i += 1) {
+      const suffix = String(i).padStart(2, '0')
+      trunkLines.push(
+        `# 无关边注释 ${suffix}`,
+        '[[edges]]',
+        `id = "edge_unrelated_${suffix}"`,
+        `from = "far_a_${suffix}"`,
+        `to = "far_b_${suffix}"`,
+        `blocked_message = "unrelated_marker_${suffix}_${padding}"`,
+        '',
+      )
+    }
+    const trunkText = trunkLines.join('\n')
+    expect(trunkText.length).toBeGreaterThan(12_000)
+    await writeFile(path.join(root, trunkRel), trunkText)
+
+    const pack = await buildAiPack(
+      {
+        modName: 'demo',
+        userText: '只处理广场相关的两条新边',
+        selection: {
+          selectedNodeIds: ['square'],
+          includeRelatedEdges: true,
+          includeDiagnostics: false,
+        },
+      },
+      { rootDir: root },
+    )
+    const markdown = pack.markdown
+
+    // Only the two selected edge blocks (plus their preceding comments) are excerpted.
+    expect(markdown).toContain('相关条目原文片段')
+    expect(markdown).toContain('文件较大，仅摘录所选条目原文以节省上下文')
+    expect(markdown).toContain('### mods/demo/maps/edges/huge_trunk.toml（相关条目原文片段）')
+    expect(markdown).toContain('# 选中边 A 的注释')
+    expect(markdown).toContain('id = "edge_a"')
+    expect(markdown).toContain('# 选中边 B 的注释')
+    expect(markdown).toContain('id = "edge_b"')
+    expect(markdown).toContain('from = "square"')
+    expect(markdown).not.toContain('无关边注释')
+    expect(markdown).not.toContain('无关边 edge_ab 注释（不得与 edge_a 混淆）')
+    expect(markdown).not.toContain('id = "edge_ab"')
+    expect(markdown).not.toContain('edge_ab_marker')
+    expect(markdown).not.toContain('edge_unrelated_')
+    expect(markdown).not.toContain('unrelated_marker_')
+
+    // Compare against the old pack that embedded the entire large file verbatim.
+    const bigHeading = '### mods/demo/maps/edges/huge_trunk.toml（相关条目原文片段）'
+    const bigStart = markdown.indexOf(bigHeading)
+    expect(bigStart).toBeGreaterThan(-1)
+    const bigEnd = markdown.indexOf('\n## 规范结构化摘要', bigStart)
+    const bigSectionLength = markdown.slice(bigStart, bigEnd).length
+    const oldBigSection = `### mods/demo/maps/edges/huge_trunk.toml（原始文件原文，可能含注释/旧格式）\n\n\`\`\`toml\n${trunkText}\n\`\`\`\n\n`
+    const fullFilePackLength = markdown.length - bigSectionLength + oldBigSection.length
+    const ratio = markdown.length / fullFilePackLength
+    console.log(
+      `[ai-pack] large-edge pack=${markdown.length} chars, full-file-pack=${fullFilePackLength} chars, saving=${fullFilePackLength - markdown.length} chars, ratio=${ratio.toFixed(3)}`,
+    )
+    expect(ratio).toBeLessThan(0.45)
+  })
+
+  it('produces a compact pack for luoyang in the real mods/武侠 workspace', async () => {
+    const repoRoot = process.cwd()
+    const loaded = await loadModWorkspace(repoRoot, '武侠')
+    const luoyang = loaded.workspace.places.find((place) => place.id === 'luoyang')
+    expect(luoyang).toBeDefined()
+    const declarations = loaded.workspace.edgeDeclarations.filter(
+      (declaration) => declaration.from === 'luoyang' || declaration.to === 'luoyang',
+    )
+    expect(declarations.length).toBeGreaterThan(0)
+    const involvedFiles = new Set<string>([
+      luoyang!.sourceFile,
+      ...declarations.map((declaration) => declaration.sourceFile),
+    ])
+    const involvedOriginalChars = loaded.workspace.mapFiles
+      .filter((file) => involvedFiles.has(file.file))
+      .reduce((sum, file) => sum + file.originalText.length, 0)
+
+    const pack = await buildAiPack(
+      {
+        modName: '武侠',
+        userText: '给洛阳补一条出城通道',
+        selection: {
+          selectedNodeIds: ['luoyang'],
+          includeRelatedEdges: true,
+          includeDiagnostics: false,
+        },
+      },
+      { rootDir: repoRoot },
+    )
+    const markdown = pack.markdown
+    expect(markdown).toContain('上下文大小提示：已按条目精确截取大文件内容以节省 token')
+    expect(markdown).toContain('相关条目原文片段')
+    expect(markdown).toContain('文件较大，仅摘录所选条目原文以节省上下文')
+    expect(markdown).not.toContain('edge_chengdu_xiangyang')
+
+    const rawStart = markdown.indexOf('## 原始文件原文')
+    expect(rawStart).toBeGreaterThan(-1)
+    const rawEnd = markdown.indexOf('## 规范结构化摘要', rawStart)
+    expect(rawEnd).toBeGreaterThan(rawStart)
+    const rawSection = markdown.slice(rawStart, rawEnd)
+    const rawSectionChars = rawSection.length
+    let emittedRawContentChars = 0
+    for (const match of rawSection.matchAll(/^(`{3,})toml\n([\s\S]*?)\n\1$/gm)) {
+      emittedRawContentChars += match[2].length
+    }
+    // Report character counts for the task record.
+    console.log(
+      `[ai-pack] luoyang pack=${markdown.length} chars, raw-section=${rawSectionChars} chars, emitted-raw-content=${emittedRawContentChars} chars, involved-originals=${involvedOriginalChars} chars, emitted-ratio=${(emittedRawContentChars / involvedOriginalChars).toFixed(3)}`,
+    )
+    expect(emittedRawContentChars).toBeLessThan(involvedOriginalChars * 0.5)
+  })
+
+  it('emits a canonical fallback snippet when a large file selected block is not matched', async () => {
+    const root = await makeRoot()
+    const edgesRel = 'mods/demo/maps/edges/fallback_edges.toml'
+    const lines: string[] = [
+      '[[edges]] # 旧写法：头部带注释，无法作为精确原文块摘录',
+      'id = "fallback_edge"',
+      'from = "square"',
+      'to = "inn"',
+      'time_cost = 7',
+      '',
+    ]
+    const padding = 'y'.repeat(220)
+    for (let i = 1; i <= 20; i += 1) {
+      const suffix = String(i).padStart(2, '0')
+      lines.push(
+        '[[edges]]',
+        `id = "fallback_unrelated_${suffix}"`,
+        `from = "far_a_${suffix}"`,
+        `to = "far_b_${suffix}"`,
+        `blocked_message = "${padding}_${suffix}"`,
+        '',
+      )
+    }
+    const fallbackText = lines.join('\n')
+    expect(fallbackText.length).toBeGreaterThan(4000)
+    await writeFile(path.join(root, edgesRel), fallbackText)
+
+    const pack = await buildAiPack(
+      {
+        modName: 'demo',
+        userText: '使用回退片段',
+        selection: {
+          selectedNodeIds: ['square'],
+          includeRelatedEdges: true,
+          includeDiagnostics: false,
+        },
+      },
+      { rootDir: root },
+    )
+    expect(pack.includedEdgeIds).toContain('fallback_edge')
+    expect(pack.markdown).toContain('规范回退片段')
+    expect(pack.markdown).toContain('id = "fallback_edge"')
+    expect(pack.markdown).toContain('time_cost = 7')
+    expect(pack.markdown).not.toContain('fallback_unrelated_01')
   })
 
   it('exports a complete operation JSON schema with additionalProperties false', () => {

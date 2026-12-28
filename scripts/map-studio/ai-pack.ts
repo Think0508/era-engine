@@ -1,18 +1,23 @@
-// AI task pack builder for Map Studio: deterministic markdown containing raw map file
-// originals, canonical structured summaries, neighbor graph, schema and strict rules.
+// AI task pack builder for Map Studio: deterministic markdown containing size-aware raw map
+// file excerpts, canonical structured summaries, neighbor graph, schema and strict rules.
+import { parse as parseToml } from '@iarna/toml'
 import { apiError, toJsonValue } from '../../tools/map-studio/shared/contracts'
 import type {
   AiPackResponse,
   ApiErrorCode,
   CompiledEdgeDto,
+  EdgeDeclarationEntry,
   EdgeDeclarationRecordDto,
   JsonValue,
   MapFileDto,
+  PlaceEntry,
   PlaceRecordDto,
+  RegionEntry,
   RegionRecordDto,
   StudioRouteDeps,
   StudioRouteRegistrar,
 } from '../../tools/map-studio/shared/contracts'
+import { serializeMapDoc } from './toml-serialize'
 import { discoverMods, loadModWorkspace } from './workspace'
 
 export class AiServiceError extends Error {
@@ -33,6 +38,9 @@ export interface AiPackContext {
 }
 
 export const SUGGESTED_FILENAME = 'map-studio-task.md'
+const FULL_RAW_FILE_LIMIT = 4000
+const NEIGHBOR_LIST_LIMIT = 40
+const TOML_BLOCK_HEADER = /^\s*\[\[(places|regions|edges)\]\]\s*$/
 
 const NODE_SCHEMA: Record<string, JsonValue> = {
   type: 'object',
@@ -499,23 +507,231 @@ function renderContext(
   return lines
 }
 
+type TomlBlockKind = 'places' | 'regions' | 'edges'
+
+interface RawTomlBlock {
+  kind: TomlBlockKind
+  id: string | null
+  text: string
+}
+
+interface FileSelectionSets {
+  placeIds: Set<string>
+  regionIds: Set<string>
+  edgeIds: Set<string>
+}
+
+function splitRawBlocks(sourceText: string): RawTomlBlock[] {
+  const lines = sourceText.split('\n')
+  const headers: { index: number; kind: TomlBlockKind }[] = []
+  for (let index = 0; index < lines.length; index += 1) {
+    const match = TOML_BLOCK_HEADER.exec(lines[index].replace(/\r$/, ''))
+    if (match) headers.push({ index, kind: match[1] as TomlBlockKind })
+  }
+  if (headers.length === 0) return []
+  const starts = headers.map((header) => {
+    let start = header.index
+    let cursor = header.index - 1
+    while (cursor >= 0) {
+      const candidate = lines[cursor].replace(/\r$/, '')
+      if (/^\s*#/.test(candidate)) {
+        start = cursor
+        cursor -= 1
+        continue
+      }
+      break
+    }
+    return start
+  })
+  const blocks: RawTomlBlock[] = []
+  for (let index = 0; index < headers.length; index += 1) {
+    const start = starts[index]
+    const end = index + 1 < headers.length ? starts[index + 1] : lines.length
+    const text = lines.slice(start, end).join('\n').replace(/\s+$/, '')
+    if (text.trim() === '') continue
+    blocks.push({ kind: headers[index].kind, id: extractBlockId(text, headers[index].kind), text })
+  }
+  return blocks
+}
+
+function extractBlockId(blockText: string, kind: TomlBlockKind): string | null {
+  try {
+    const parsed: unknown = parseToml(blockText)
+    if (isPlainRecord(parsed)) {
+      const entries = parsed[kind]
+      if (Array.isArray(entries) && entries.length > 0) {
+        const first: unknown = entries[0]
+        if (isPlainRecord(first) && typeof first.id === 'string') return first.id
+      }
+    }
+  } catch {
+    // Fall through to exact line parsing for legacy/non-standard TOML blocks.
+  }
+  for (const rawLine of blockText.split('\n')) {
+    const line = rawLine.replace(/\r$/, '')
+    const doubleQuoted = /^\s*id\s*=\s*("(?:[^"\\]|\\.)*")\s*(?:#.*)?$/.exec(line)
+    if (doubleQuoted) {
+      try {
+        const value: unknown = JSON.parse(doubleQuoted[1])
+        if (typeof value === 'string') return value
+      } catch {
+        // Keep scanning for a single-quoted id line.
+      }
+    }
+    const singleQuoted = /^\s*id\s*=\s*'([^']*)'\s*(?:#.*)?$/.exec(line)
+    if (singleQuoted) return singleQuoted[1]
+  }
+  return null
+}
+
+function renderTomlFence(content: string): string[] {
+  const normalized = content.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+  const body = normalized.endsWith('\n') ? normalized.slice(0, -1) : normalized
+  let longestBacktickRun = 0
+  for (const match of body.matchAll(/`+/g)) {
+    longestBacktickRun = Math.max(longestBacktickRun, match[0].length)
+  }
+  const fence = '`'.repeat(Math.max(3, longestBacktickRun + 1))
+  return [`${fence}toml`, body, fence]
+}
+
+function canonicalPlaceSnippet(node: NodeRecord): string {
+  const entry: PlaceEntry = {
+    id: node.id,
+    name: node.name,
+    type: node.type ?? '',
+    tags: [...node.tags],
+    parent: node.parent,
+    access_condition: node.accessCondition,
+  }
+  return serializeMapDoc({ kind: 'places', entries: [entry] }).trimEnd()
+}
+
+function canonicalRegionSnippet(node: NodeRecord): string {
+  const entry: RegionEntry = {
+    id: node.id,
+    name: node.name,
+    type: node.type,
+    tags: [...node.tags],
+    parent: node.parent,
+    default_entry: node.defaultEntry ?? '',
+  }
+  return serializeMapDoc({ kind: 'regions', entries: [entry] }).trimEnd()
+}
+
+function canonicalEdgeSnippet(declaration: EdgeDeclarationRecordDto): string {
+  const entry: EdgeDeclarationEntry = {
+    id: declaration.id,
+    from: declaration.from,
+    to: declaration.to,
+    time_cost: declaration.time_cost,
+    bidirectional: declaration.bidirectional,
+    condition: declaration.condition,
+    blocked_message: declaration.blocked_message,
+  }
+  return serializeMapDoc({ kind: 'edges', entries: [entry] }).trimEnd()
+}
+
+function fileSelectionSets(
+  includedNodes: readonly NodeRecord[],
+  declarations: readonly EdgeDeclarationRecordDto[],
+): Map<string, FileSelectionSets> {
+  const byFile = new Map<string, FileSelectionSets>()
+  const getEntry = (file: string): FileSelectionSets => {
+    let entry = byFile.get(file)
+    if (!entry) {
+      entry = { placeIds: new Set<string>(), regionIds: new Set<string>(), edgeIds: new Set<string>() }
+      byFile.set(file, entry)
+    }
+    return entry
+  }
+  for (const node of includedNodes) {
+    const entry = getEntry(node.sourceFile)
+    if (node.kind === 'place') entry.placeIds.add(node.id)
+    else entry.regionIds.add(node.id)
+  }
+  for (const declaration of declarations) {
+    getEntry(declaration.sourceFile).edgeIds.add(declaration.id)
+  }
+  return byFile
+}
+
 function renderRawFiles(
   files: readonly MapFileDto[],
+  includedNodes: readonly NodeRecord[],
+  declarations: readonly EdgeDeclarationRecordDto[],
 ): string[] {
-  const lines: string[] = ['## 原始文件原文（可能含注释/旧格式）', '']
+  const lines: string[] = ['## 原始文件原文（小文件全文）与相关条目原文片段', '']
   if (files.length === 0) {
     lines.push('（无相关地图文件）')
     return lines
   }
+  const selectionsByFile = fileSelectionSets(includedNodes, declarations)
   for (const file of files) {
     const locked = file.locked
       ? `【已锁定${file.lockedReason ? `：${file.lockedReason}` : ''}】`
       : ''
-    lines.push(`### ${file.file}（原始文件原文，可能含注释/旧格式）${locked}`)
+    if (file.originalText.length <= FULL_RAW_FILE_LIMIT) {
+      lines.push(`### ${file.file}（原始文件原文，小文件全文）${locked}`)
+      lines.push('')
+      lines.push(...renderTomlFence(file.originalText))
+      lines.push('')
+      continue
+    }
+
+    lines.push(`### ${file.file}（相关条目原文片段）${locked}`)
     lines.push('')
-    lines.push(
-      `\`\`\`toml\n${file.originalText}${file.originalText.endsWith('\n') ? '' : '\n'}\`\`\``,
-    )
+    lines.push('> 文件较大，仅摘录所选条目原文以节省上下文')
+    lines.push('')
+
+    const selection = selectionsByFile.get(file.file) ?? {
+      placeIds: new Set<string>(),
+      regionIds: new Set<string>(),
+      edgeIds: new Set<string>(),
+    }
+    const matched = {
+      places: new Set<string>(),
+      regions: new Set<string>(),
+      edges: new Set<string>(),
+    }
+    const excerpts: string[] = []
+    for (const block of splitRawBlocks(file.originalText)) {
+      if (block.id === null) continue
+      const target =
+        block.kind === 'places'
+          ? selection.placeIds
+          : block.kind === 'regions'
+            ? selection.regionIds
+            : selection.edgeIds
+      if (!target.has(block.id)) continue
+      matched[block.kind].add(block.id)
+      excerpts.push(block.text)
+    }
+
+    const fallbacks: string[] = []
+    for (const node of includedNodes) {
+      if (node.sourceFile !== file.file) continue
+      const kindKey = node.kind === 'place' ? 'places' : 'regions'
+      if (matched[kindKey].has(node.id)) continue
+      fallbacks.push(node.kind === 'place' ? canonicalPlaceSnippet(node) : canonicalRegionSnippet(node))
+    }
+    for (const declaration of declarations) {
+      if (declaration.sourceFile !== file.file) continue
+      if (matched.edges.has(declaration.id)) continue
+      fallbacks.push(canonicalEdgeSnippet(declaration))
+    }
+
+    const sections = [...excerpts]
+    if (fallbacks.length > 0) {
+      sections.push('# 规范回退片段：以下选中条目未匹配到原文块，由当前规范条目生成')
+      sections.push(...fallbacks)
+    }
+    if (sections.length === 0) {
+      lines.push('（未找到所选条目的原文块）')
+      lines.push('')
+      continue
+    }
+    lines.push(...renderTomlFence(sections.join('\n\n')))
     lines.push('')
   }
   return lines
@@ -571,6 +787,34 @@ function edgeDetails(edge: CompiledEdgeDto): string {
   return `timeCost=${edge.timeCost}，declarationId=${edge.declarationId}，direction=${edge.direction}，condition=${edge.condition ?? '无'}，blockedMessage=${edge.blockedMessage ?? '无'}`
 }
 
+function dedupeEdgesById(edges: readonly CompiledEdgeDto[]): CompiledEdgeDto[] {
+  const seen = new Set<string>()
+  const result: CompiledEdgeDto[] = []
+  for (const edge of edges) {
+    if (seen.has(edge.id)) continue
+    seen.add(edge.id)
+    result.push(edge)
+  }
+  return result
+}
+
+function appendNeighborLines(
+  lines: string[],
+  edges: readonly CompiledEdgeDto[],
+  format: (edge: CompiledEdgeDto) => string,
+): void {
+  if (edges.length === 0) {
+    lines.push('  - 无')
+    return
+  }
+  for (const edge of edges.slice(0, NEIGHBOR_LIST_LIMIT)) {
+    lines.push(`  - ${format(edge)}`)
+  }
+  if (edges.length > NEIGHBOR_LIST_LIMIT) {
+    lines.push(`  - …其余 ${edges.length - NEIGHBOR_LIST_LIMIT} 条见规范摘要`)
+  }
+}
+
 function renderNeighbors(
   nodes: readonly NodeRecord[],
   declarations: readonly EdgeDeclarationRecordDto[],
@@ -589,18 +833,12 @@ function renderNeighbors(
     if (node.kind === 'region') lines.push(`- region default_entry：${node.defaultEntry ?? '无'}`)
     if (node.kind === 'place') lines.push(`- place access_condition：${node.accessCondition ?? '无'}`)
     lines.push(`- 来源文件：${node.sourceFile}`)
-    const outgoing = compiledEdges.filter((edge) => edge.from === node.id)
-    const incoming = compiledEdges.filter((edge) => edge.to === node.id)
+    const outgoing = dedupeEdgesById(compiledEdges.filter((edge) => edge.from === node.id))
+    const incoming = dedupeEdgesById(compiledEdges.filter((edge) => edge.to === node.id))
     lines.push('- 出边（compiled）：')
-    if (outgoing.length === 0) lines.push('  - 无')
-    for (const edge of outgoing) {
-      lines.push(`  - ${edge.id} → ${edge.to}（${edgeDetails(edge)}）`)
-    }
+    appendNeighborLines(lines, outgoing, (edge) => `${edge.id} → ${edge.to}（${edgeDetails(edge)}）`)
     lines.push('- 入边（compiled）：')
-    if (incoming.length === 0) lines.push('  - 无')
-    for (const edge of incoming) {
-      lines.push(`  - ${edge.id} ← ${edge.from}（${edgeDetails(edge)}）`)
-    }
+    appendNeighborLines(lines, incoming, (edge) => `${edge.id} ← ${edge.from}（${edgeDetails(edge)}）`)
     lines.push('')
   }
   lines.push('### 包含的边声明（compiled 展开方向）')
@@ -612,9 +850,9 @@ function renderNeighbors(
       lines.push(`#### ${declaration.id}`)
       lines.push('')
       const expanded = new Set(declaration.expandedEdgeIds)
-      const related = compiledEdges
-        .filter((edge) => edge.declarationId === declaration.id || expanded.has(edge.id))
-        .sort((a, b) => compareStrings(a.id, b.id))
+      const related = dedupeEdgesById(
+        compiledEdges.filter((edge) => edge.declarationId === declaration.id || expanded.has(edge.id)),
+      ).sort((a, b) => compareStrings(a.id, b.id))
       if (related.length === 0) {
         lines.push('- 无已编译方向')
       } else {
@@ -642,7 +880,7 @@ function renderRules(): string[] {
     '6. **time_cost**：必须是非负整数或省略/null，允许 0；省略时使用默认有效耗时。',
     '7. **条件字段域**：`condition` / `access_condition` 是合法字符串，可使用 `traveler.id`、`traveler.factions.<slug>`（值必须是非空字符串或 `!= false`）、`player.*`、`origin.*`、`destination.*`、`game.time.*`。合法条件字符串不是确认/权限标记。',
     '8. **锁定文件**：锁定（locked）文件不可更改；不要对锁定文件提出任何操作。',
-    '9. **注释与格式**：重写文件时注释与格式可能被规范化为标准 TOML（canonicalized），原始文件原文仅用于理解上下文。',
+    '9. **摘要权威性与原文参考**：规范结构化摘要与邻接摘要为权威依据（精确且完整）；重写文件后注释与格式可能被规范化为标准 TOML（canonicalized）。原始文件原文（小文件全文）与相关条目原文片段仅用于参考上下文，不得据此修改或复制规范摘要未包含的其他条目。',
     '10. **upsert 完整替换语义**：`upsert_place` / `upsert_region` / `upsert_edge_declaration` 是完整替换语义；省略的可选字段或 `null` 会清空既有值。',
     '11. **禁止确认字段**：禁止 `confirmImpact`；禁止任何 cascade / confirmation / permission 类确认字段（如 `confirm`、`confirmation`、`cascadeChildren`、`allowEdgeCascade`、`permission`、`permissions`、`force`）。',
     '12. **禁止删除节点**：禁止 `delete_node`；AI 只能提出 `upsert_place`、`upsert_region`、`upsert_edge_declaration`、`delete_edge_declaration`、`move_item`、`update_layout`。',
@@ -774,6 +1012,9 @@ export async function buildAiPack(
   lines.push('')
   lines.push(`- 目标模组：${workspace.modName}`)
   lines.push(`- 显示名称：${workspace.displayLabel}`)
+  lines.push(
+    `- 上下文大小提示：已按条目精确截取大文件内容以节省 token（选中 ${includedNodeIds.length} 个节点、${declarations.length} 条边声明）`,
+  )
   lines.push('')
   lines.push('## 用户原话')
   lines.push('')
@@ -789,7 +1030,7 @@ export async function buildAiPack(
     ),
   )
   lines.push('')
-  lines.push(...renderRawFiles(rawFiles))
+  lines.push(...renderRawFiles(rawFiles, includedNodes, declarations))
   lines.push(...renderStructuredSummary(includedNodes, declarations, loaded.defaultEdgeTimeCost, mapFilesByRepo))
   lines.push(...renderNeighbors(includedNodes, declarations, workspace.compiled.edges))
   lines.push(...renderRules())

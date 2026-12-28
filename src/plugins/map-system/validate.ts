@@ -65,17 +65,20 @@ export function validateMapConditions(map: CompiledMap, registeredPremiseIds: Re
   return issues
 }
 
-export function validateMapPlaceReferences(mod: LoadedMod, modName: string): MapDiagnostic[] {
-  const map = getDefinition<CompiledMap>('map_world')
-  if (!map || map.catalog.placeMap.size === 0) return []
-  const placeMap = map.catalog.placeMap
+export interface PlaceReferenceData {
+  modName: string
+  placeIds: ReadonlySet<string>
+  startingLocation: string | null | undefined
+  characters: ReadonlyArray<{ file: string; id: string; homeLocations: Record<string, unknown> | null }>
+  workTypes: ReadonlyArray<{ file: string; id: string; place?: string }>
+  entertainmentTypes: ReadonlyArray<{ file: string; id: string; place?: string }>
+}
+
+/** 纯地点引用校验：运行时包装器与 Map Studio 无头校验共用同一套规则。 */
+export function validateMapPlaceReferenceData(data: PlaceReferenceData): MapDiagnostic[] {
+  if (data.placeIds.size === 0) return []
   const issues: MapDiagnostic[] = []
-  const reportMissing = (
-    file: string,
-    path: string,
-    placeId: string,
-    context: string,
-  ): void => {
+  const report = (file: string, path: string, placeId: string, context: string): void => {
     issues.push({
       severity: 'error',
       file,
@@ -84,56 +87,83 @@ export function validateMapPlaceReferences(mod: LoadedMod, modName: string): Map
       suggestion: `将引用改为 maps/places/*.toml 中已声明的 place id，或在 maps/places/ 中补充该地点`,
     })
   }
-
-  if (mod.startingLocation !== undefined && !placeMap.has(mod.startingLocation)) {
-    reportMissing(
-      `/mods/${modName}/meta.toml`,
-      'meta.starting_location',
-      mod.startingLocation,
-      'starting_location',
-    )
+  if (data.startingLocation !== undefined && data.startingLocation !== null && !data.placeIds.has(data.startingLocation)) {
+    report(`/mods/${data.modName}/meta.toml`, 'meta.starting_location', data.startingLocation, 'starting_location')
   }
-
-  const characters = mod.entities.get('character')
-  if (characters) {
-    for (const [charId, raw] of characters) {
-      const homes = (raw as any)?.behavior?.home_locations
-      if (!homes || typeof homes !== 'object') continue
-      for (const placeId of Object.keys(homes)) {
-        if (placeMap.has(placeId)) continue
-        reportMissing(
-          `/mods/${modName}/characters/`,
-          `character.${charId}.behavior.home_locations.${placeId}`,
+  for (const character of data.characters) {
+    for (const placeId of Object.keys(character.homeLocations ?? {})) {
+      if (!data.placeIds.has(placeId)) {
+        report(
+          character.file,
+          `character.${character.id}.behavior.home_locations.${placeId}`,
           placeId,
-          `角色 '${charId}' 的 home_locations`,
+          `角色 '${character.id}' 的 home_locations`,
         )
       }
     }
   }
-
-  const workTypes = getDefinition<Record<string, { place?: string }>>('ai_work_type') ?? {}
-  for (const [workId, def] of Object.entries(workTypes)) {
-    const placeId = def?.place
-    if (typeof placeId !== 'string' || placeId === '' || placeMap.has(placeId)) continue
-    reportMissing(
-      `/mods/${modName}/definitions/ai-work.toml`,
-      `work_types.${workId}.place`,
-      placeId,
-      `work_type '${workId}'`,
-    )
+  for (const work of data.workTypes) {
+    if (typeof work.place === 'string' && work.place !== '' && !data.placeIds.has(work.place)) {
+      report(work.file, `work_types.${work.id}.place`, work.place, `work_type '${work.id}'`)
+    }
   }
-
-  const entertainmentTypes = getDefinition<Record<string, { place?: string }>>('ai_entertainment_type') ?? {}
-  for (const [entId, def] of Object.entries(entertainmentTypes)) {
-    const placeId = def?.place
-    if (typeof placeId !== 'string' || placeId === '' || placeMap.has(placeId)) continue
-    reportMissing(
-      `/mods/${modName}/definitions/ai-entertainment.toml`,
-      `entertainment_types.${entId}.place`,
-      placeId,
-      `entertainment_type '${entId}'`,
-    )
+  for (const ent of data.entertainmentTypes) {
+    if (typeof ent.place === 'string' && ent.place !== '' && !data.placeIds.has(ent.place)) {
+      report(ent.file, `entertainment_types.${ent.id}.place`, ent.place, `entertainment_type '${ent.id}'`)
+    }
   }
-
   return issues
+}
+
+function recordField(value: unknown, key: string): unknown {
+  if (typeof value !== 'object' || value === null) return undefined
+  return (value as Record<string, unknown>)[key]
+}
+
+export function validateMapPlaceReferences(mod: LoadedMod, modName: string): MapDiagnostic[] {
+  const map = getDefinition<CompiledMap>('map_world')
+  if (!map || map.catalog.placeMap.size === 0) return []
+
+  const characters: Array<PlaceReferenceData['characters'][number]> = []
+  const rawCharacters = mod.entities.get('character')
+  if (rawCharacters) {
+    for (const [charId, raw] of rawCharacters) {
+      const homes = recordField(recordField(raw, 'behavior'), 'home_locations')
+      if (!homes || typeof homes !== 'object') continue
+      characters.push({
+        file: `/mods/${modName}/characters/`,
+        id: charId,
+        homeLocations: homes as Record<string, unknown>,
+      })
+    }
+  }
+
+  const workTypes: Array<PlaceReferenceData['workTypes'][number]> = []
+  const workDefs = getDefinition<Record<string, { place?: string }>>('ai_work_type') ?? {}
+  for (const [workId, def] of Object.entries(workDefs)) {
+    workTypes.push({
+      file: `/mods/${modName}/definitions/ai-work.toml`,
+      id: workId,
+      ...(typeof def?.place === 'string' ? { place: def.place } : {}),
+    })
+  }
+
+  const entertainmentTypes: Array<PlaceReferenceData['entertainmentTypes'][number]> = []
+  const entertainmentDefs = getDefinition<Record<string, { place?: string }>>('ai_entertainment_type') ?? {}
+  for (const [entId, def] of Object.entries(entertainmentDefs)) {
+    entertainmentTypes.push({
+      file: `/mods/${modName}/definitions/ai-entertainment.toml`,
+      id: entId,
+      ...(typeof def?.place === 'string' ? { place: def.place } : {}),
+    })
+  }
+
+  return validateMapPlaceReferenceData({
+    modName,
+    placeIds: new Set(map.catalog.placeMap.keys()),
+    startingLocation: mod.startingLocation,
+    characters,
+    workTypes,
+    entertainmentTypes,
+  })
 }

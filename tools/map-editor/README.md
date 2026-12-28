@@ -45,7 +45,7 @@ npm run build   # vue-tsc 类型检查 + Vite 构建
   - “导出全部 Layout”会一次导出所有已配置背景图的视觉地图
 - **项目文件**：`.mapedit`（JSON，v3，保存画布 viewport、背景图与全部视觉地图上下文）
 
-编辑器在导入与导出前复用引擎正式的 `compileMap` 与导航条件校验器校验 schema、引用与条件表达式。
+编辑器在导入与导出前复用引擎正式的 `compileMap`、导航条件校验器与 `validateMapPremises` 校验 schema、引用、条件字段及前提引用；未知条件字段与未注册前提都会作为带文件、路径与修复建议的错误报告（包括不经过的边）。
 
 ## 已知范围
 

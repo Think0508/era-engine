@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { conditionEngine } from '../../src/core/condition-engine'
 import { runMapDocsCli } from './cli'
 import { collectModMaps } from './load-maps'
 
@@ -18,6 +19,7 @@ function write(root: string, relative: string, content: string): void {
 }
 
 afterEach(() => {
+  conditionEngine.clear()
   for (const dir of tempDirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
 })
 
@@ -222,5 +224,88 @@ describe('runMapDocsCli', () => {
     expect(stderr.join('\n')).toContain('edge_default_time_cost')
     expect(stderr.join('\n')).not.toContain('    at ')
     expect(fs.readFileSync(path.join(root, 'docs', 'generated', 'map', 'hierarchy.md'), 'utf8')).toContain('思过崖')
+  })
+
+  it('生成时拒绝未注册前提并报告文件、路径、原因与修复建议', () => {
+    const root = makeTempRoot()
+    seed(root)
+    write(root, 'mods/武侠测试/maps/edges/premise.toml', [
+      '[[edges]]',
+      'id = "side-premise"',
+      'from = "hall"',
+      'to = "cliff"',
+      'time_cost = 3',
+      'condition = "premise(MAP_DOCS_MISSING_PREMISE)"',
+    ].join('\n'))
+    const stderr: string[] = []
+    const code = runMapDocsCli([], {
+      rootDir: root,
+      stdout: () => {},
+      stderr: (line: string) => stderr.push(line),
+    })
+    expect(code).toBe(1)
+    const err = stderr.join('\n')
+    expect(err).toContain('/mods/武侠测试/maps/edges/premise.toml')
+    expect(err).toContain('edges.side-premise.condition')
+    expect(err).toContain('MAP_DOCS_MISSING_PREMISE')
+    expect(err).toContain('修复：')
+  })
+
+  it('--check 在存在未注册前提时返回 1 并输出前提诊断', () => {
+    const root = makeTempRoot()
+    seed(root)
+    write(root, 'mods/武侠测试/maps/edges/premise.toml', [
+      '[[edges]]',
+      'id = "side-premise"',
+      'from = "hall"',
+      'to = "cliff"',
+      'time_cost = 3',
+      'condition = "premise(MAP_DOCS_MISSING_PREMISE)"',
+    ].join('\n'))
+    expect(runMapDocsCli([], { rootDir: root, stdout: () => {}, stderr: () => {} })).toBe(1)
+    const stdout: string[] = []
+    const stderr: string[] = []
+    const code = runMapDocsCli(['--check'], {
+      rootDir: root,
+      stdout: (line: string) => stdout.push(line),
+      stderr: (line: string) => stderr.push(line),
+    })
+    expect(code).toBe(1)
+    const err = stderr.join('\n')
+    expect(err).toContain('/mods/武侠测试/maps/edges/premise.toml')
+    expect(err).toContain('edges.side-premise.condition')
+    expect(err).toContain('MAP_DOCS_MISSING_PREMISE')
+    expect(err).not.toContain('缺失或过期')
+    expect(stdout.join('\n')).not.toContain('校验通过')
+  })
+
+  it('已注册前提通过 gen 与 --check', () => {
+    const root = makeTempRoot()
+    seed(root)
+    write(root, 'mods/武侠测试/maps/edges/premise.toml', [
+      '[[edges]]',
+      'id = "side-premise"',
+      'from = "hall"',
+      'to = "cliff"',
+      'time_cost = 3',
+      'condition = "premise(MAP_DOCS_REGISTERED_PREMISE)"',
+    ].join('\n'))
+    conditionEngine.registerPremise('MAP_DOCS_REGISTERED_PREMISE', () => true)
+    const genErr: string[] = []
+    expect(runMapDocsCli([], {
+      rootDir: root,
+      stdout: () => {},
+      stderr: (line: string) => genErr.push(line),
+    })).toBe(0)
+    expect(genErr).toEqual([])
+    const checkOut: string[] = []
+    const checkErr: string[] = []
+    expect(runMapDocsCli(['--check'], {
+      rootDir: root,
+      stdout: (line: string) => checkOut.push(line),
+      stderr: (line: string) => checkErr.push(line),
+    })).toBe(0)
+    expect(checkErr).toEqual([])
+    expect(checkOut.join('\n')).toContain('校验通过')
   })
 })

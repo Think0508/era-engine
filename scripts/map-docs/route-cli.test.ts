@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { conditionEngine } from '../../src/core/condition-engine'
 import { runMapRouteCli } from './route-cli'
 
 const tempDirs: string[] = []
@@ -34,6 +35,7 @@ function run(root: string, argv: string[]): { code: number; out: string; err: st
 }
 
 afterEach(() => {
+  conditionEngine.clear()
   for (const dir of tempDirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
 })
 
@@ -205,5 +207,32 @@ describe('runMapRouteCli', () => {
     expect(compileError.err).toContain('/mods/武侠测试/maps/places/base.toml')
     expect(compileError.err).toContain('parent')
     expect(compileError.err).toContain('修复：')
+  })
+
+  it('未注册前提即使位于路线不经过的边也在路线计算前被拒绝；注册后可通过', () => {
+    const root = makeRoot()
+    write(root, 'mods/武侠测试/maps/places/side.toml', '[[places]]\nid = "c"\nname = "支路"\ntype = "room"\nparent = "town"\n')
+    write(root, 'mods/武侠测试/maps/edges/premise.toml', [
+      '[[edges]]',
+      'id = "a-c"',
+      'from = "a"',
+      'to = "c"',
+      'time_cost = 2',
+      'condition = "premise(ROUTE_MISSING_PREMISE)"',
+    ].join('\n'))
+    const argv = ['--mod', '武侠测试', '--from', 'a', '--to', 'b', '--traveler={"talents":{"fly":1}}']
+    const rejected = run(root, argv)
+    expect(rejected.code).toBe(1)
+    expect(rejected.out).toBe('')
+    expect(rejected.err).toContain('/mods/武侠测试/maps/edges/premise.toml')
+    expect(rejected.err).toContain('edges.a-c.condition')
+    expect(rejected.err).toContain('ROUTE_MISSING_PREMISE')
+    expect(rejected.err).toContain('修复：')
+
+    conditionEngine.registerPremise('ROUTE_MISSING_PREMISE', () => true)
+    const accepted = run(root, argv)
+    expect(accepted.code).toBe(0)
+    expect(accepted.err).toBe('')
+    expect(accepted.out).toContain('结果：可达；目的地 塔（b）；总耗时 7 分钟')
   })
 })

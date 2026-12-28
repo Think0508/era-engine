@@ -1,6 +1,8 @@
+import { conditionEngine } from '../../../../src/core/condition-engine'
 import { compileMap } from '../../../../src/plugins/map-system/compile'
 import { validateNavigationCondition } from '../../../../src/plugins/map-system/conditions'
 import type { MapDiagnostic } from '../../../../src/plugins/map-system/model'
+import { validateMapPremises } from '../../../../src/plugins/map-system/validate'
 import { exportToToml } from './tomlExport'
 import type { MapNode } from '../types/node'
 import type { MapEdge } from '../types/edge'
@@ -37,8 +39,10 @@ export async function validateMap(
       }
     },
   })
+  const premiseIssues = validateMapPremises(result.map, new Set(conditionEngine.getRegisteredPremiseIds()))
+  const diagnostics = [...result.diagnostics, ...premiseIssues]
   return {
-    errors: result.diagnostics.filter((d) => d.severity === 'error').map(formatDiagnostic),
-    warnings: result.diagnostics.filter((d) => d.severity === 'warning').map(formatDiagnostic),
+    errors: diagnostics.filter((d) => d.severity === 'error').map(formatDiagnostic),
+    warnings: diagnostics.filter((d) => d.severity === 'warning').map(formatDiagnostic),
   }
 }

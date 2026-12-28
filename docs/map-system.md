@@ -226,7 +226,7 @@ edge_default_time_cost = 10
 - 势力路径 `*.factions.<slug>`（如 `traveler.factions.gumu`）有专门求值语义：路径缺失或中间段不是对象时返回 `undefined`（而非普通未知路径的默认数值 `0`）；终端值只保留 `false` 与非空排名字符串，其余值（缺失、空串/纯空白、`0`、`true`、对象等）一律归一为 `undefined`。因此 `traveler.factions.<slug> != false` 仅由非空排名字符串满足；缺失、空串、`0`、`false` 均拒绝（`undefined` 在布尔比较中按 false 处理）。
 - 每次边尝试使用 `traveler = runtime.getTraveler(actorId)`、`origin = edge.from` place、`destination = edge.to` place、`time = totalMinutesToGameTime(atMinutes)` 构造上下文；`player` 为当前玩家快照。
 - 通用核心机制 `GameContext.scopes` 提供插件命名根域快照（解析 `<scope>.<field>`）；**内置根优先于同名 scope**（`player` / `location` / `game` / `character` / `selected` / `target` 等不会被 scope 覆盖）。地图只通过该机制注入 `traveler` / `origin` / `destination`，不把地图语义写进 core。
-- 条件校验分两阶段：编译期 `validateNavigationConditionSyntax` 检查语法、根域与字段形状（place 的 `access_condition` 语法/根域/形状非法会使该节点被排除并连带排除其后代；边的 `condition` 同理使该边不进入图；尚未注册的插件条件字段不在此阶段排除）；`game:plugins_loaded` 时 `validateMapConditions` 检查 `place.access_condition` 与 `edge.condition` 引用的字段和前提是否已注册，未注册报 error（含文件与路径 `places.<id>.access_condition` / `edges.<id>.condition`）。`player.factions.{faction}` 与 `character.{id}.factions.{faction}` 为内置结构字段，`traveler.factions.<slug>` 经 `character.__traveler__` 映射校验。
+- 条件校验分两阶段：编译期 `validateNavigationConditionSyntax` 检查语法、根域与字段形状（place 的 `access_condition` 语法/根域/形状非法会使该节点被排除并连带排除其后代；边的 `condition` 同理使该边不进入图；尚未注册的插件条件字段不在此阶段排除）；`game:plugins_loaded` 时 `validateMapConditions` 检查 `place.access_condition` 与 `edge.condition` 引用的字段和前提是否已注册，未注册报 error（含文件与路径 `places.<id>.access_condition` / `edges.<id>.condition`）。`player.factions.{faction}` 与 `character.{id}.factions.{faction}` 为内置结构字段，`traveler.factions.<slug>` 经 `character.__traveler__` 映射校验。地图作者工具（map-editor、`gen:map-docs` / `check:map-docs`、`map:route`）在各自最终校验阶段同样检查条件字段与前提引用（见 §8）。
 
 ```toml
 condition = "traveler.talents.key == 1 && origin.id == 'town_square' && destination.tags.public == true && game.time.hour >= 20 && player.talents.fly == 1"
@@ -419,13 +419,13 @@ interface TravelState {
 ### 8.3 地图编辑器
 
 - 独立包位于 `tools/map-editor/`，只读写 `maps/places/*.toml`、`maps/regions/*.toml`、`maps/edges/*.toml`、`maps/layout/*.toml`；导出路径固定为 `maps/places/exported.toml`、`maps/regions/exported.toml`、`maps/edges/exported.toml`、`maps/layout/<fileId>.toml`。
-- 校验直接调用正式 `compileMap`（`src/plugins/map-system/compile.ts`）与 `validateNavigationCondition`（`src/plugins/map-system/conditions.ts`），不复制第二套 schema/条件规则；旧版地点/图/JSON 布局路径不再导入（已移除）。
+- 校验直接调用正式 `compileMap`（`src/plugins/map-system/compile.ts`）、`validateNavigationCondition`（`src/plugins/map-system/conditions.ts`）与 `validateMapPremises`（`src/plugins/map-system/validate.ts`，以 `conditionEngine.getRegisteredPremiseIds()` 为已注册前提集合），不复制第二套 schema/条件/前提规则；未知条件字段与未注册前提都会报 error 并带文件、路径、原因与修复建议，且覆盖未经过的边；旧版地点/图/JSON 布局路径不再导入（已移除）。
 - 布局模型只含背景、缩放层级、节点（place/坐标/尺寸/zoom）与连线（edgeId/点集/zoom）；旧布局字段（点击区、子地图、`version`、`path`）已移除，布局仍只贡献视觉坐标，不贡献拓扑。
 - 验证命令：`npm --prefix tools/map-editor test` 与 `npm --prefix tools/map-editor run build`。
 
 ### 8.4 文档生成
 
-- `npm run gen:map-docs` 从各模组 TOML 生成 `docs/generated/map/world-overview.md`、`regions.md`、`hierarchy.md`、`route-diagnostics.md`；`npm run check:map-docs` 检查生成文件缺失/过期与编译 error（缺失、内容差异或存在 error 诊断返回退出码 1，容忍 checkout 的 CRLF 但拒绝内容差异）。
+- `npm run gen:map-docs` 从各模组 TOML 生成 `docs/generated/map/world-overview.md`、`regions.md`、`hierarchy.md`、`route-diagnostics.md`；`collectModMaps` 在编译诊断后追加正式 `validateMapPremises` 诊断，因此 `gen:map-docs` 与 `npm run check:map-docs` 都会拒绝未注册前提（含不经过的边）。`check:map-docs` 检查生成文件缺失/过期与 error（缺失、内容差异或存在 error 诊断返回退出码 1，容忍 checkout 的 CRLF 但拒绝内容差异）。
 - 生成物位于 `docs/generated/map/`，**生成，勿手改**；修改地图数据或文档生成逻辑后必须重新生成并校验再提交。生成遍历使用码点比较器、UTF-8 + LF、结尾单个换行、逻辑 `/` 路径，支持中文目录/ID/名称。
 
 ### 8.5 开发者路线诊断（`map:route`）
@@ -438,7 +438,7 @@ npm run map:route -- --mod <模组> --from <起点place> --to <目标place|regio
 - 选项同时支持 `--key value` 与 `--key=value`；`--actor` 默认 `player`，`--at` 默认累计 `480` 分钟（非负整数）；`--traveler` / `--player` 为 JSON 对象或 `null`，`--traveler` 缺省时使用 `id = actorId`、空 `base` / `talents` / `abilities`、`current_location = null` 的静态旅行者。`--mod` 缺省取按码点排序的首个有地图数据的模组。
 - 路线诊断通过正式编译产物 `CompiledMap` 与 `planRoute` / `conditionEngine.evaluate` 计算，不修改地图、导航或旅行状态，也不接入玩家 UI。
 - 成功输出起止与目标名称、actor/时刻、目的地、总耗时，以及每段的 `edgeId`、起止名称、耗时、完整 `condition` 与 `blocked_message`；失败输出 `reason`（`invalid_origin` / `invalid_target` / `no_route`）以及去重后的障碍边 `edgeId`、目标名称、完整失败条件与 `blocked_message` 提示。
-- 退出码：`0` 可达；`1` 模组地图不存在、存在编译 error 或路线失败（不可达）；`2` 参数缺失/未知/取值非法（含非法 `--at` 与非法 JSON）。编译 error 报告文件、TOML 路径、原因与修复建议。
+- 退出码：`0` 可达；`1` 模组地图不存在、存在编译/前提校验 error 或路线失败（不可达）；`2` 参数缺失/未知/取值非法（含非法 `--at` 与非法 JSON）。路线计算前先拒绝全部编译与未注册前提诊断（含路线不经过的边），报告文件、TOML 路径、原因与修复建议。
 - 仅供开发者排查，玩家可见界面不输出此诊断文本或条件表达式。
 
 ### 8.6 导航性能基准（`npm run benchmark:map`）
@@ -450,6 +450,6 @@ npm run map:route -- --mod <模组> --from <起点place> --to <目标place|regio
 
 `src/plugins/map-system/content-validation.test.ts`：
 
-- 用 `import.meta.glob('/mods/**/maps/**/*.toml')` 按 mod 分组，对每个 mod 调 `compileMap`（带 `validateNavigationCondition` 条件校验），断言 error 诊断为 0 且至少有一个 place。
+- 用 `import.meta.glob('/mods/**/maps/**/*.toml')` 按 mod 分组，对每个 mod 调 `compileMap`（带 `validateNavigationCondition` 条件校验），断言编译 error 诊断为 0，并调正式延迟校验 `validateMapConditions`（带 `conditionEngine.getRegisteredPremiseIds()`）断言无未注册条件字段/前提错误，且至少有一个 place；另有合成用例证明 `premise(MISSING)` 会被该门禁拒绝。
 - 额外锁定 `test-mod` 的六个地点、`town_area.default_entry = town_square` 与 `town_square_tavern:reverse`（`tavern → town_square`，`timeCost = 5`）。
 - 修改地图 schema、test-mod 地图数据或条件规则后必须运行该测试；若真实 mod 数据出现 error 应修复数据，不放宽断言。

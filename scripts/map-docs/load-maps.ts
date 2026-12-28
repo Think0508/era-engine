@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { conditionEngine } from '../../src/core/condition-engine'
 import type { RawTomlMap } from '../../src/core/mod-types'
 import { MapCatalog } from '../../src/plugins/map-system/catalog'
 import { compileMap } from '../../src/plugins/map-system/compile'
@@ -8,6 +9,7 @@ import { NavigationGraph } from '../../src/plugins/map-system/graph'
 import { loadMoveConfig } from '../../src/plugins/map-system/load'
 import type { CompileResult, MapDiagnostic } from '../../src/plugins/map-system/model'
 import { DEFAULT_MOVE_CONFIG } from '../../src/plugins/map-system/types'
+import { validateMapPremises } from '../../src/plugins/map-system/validate'
 
 export interface LoadedModMap {
   modName: string
@@ -101,12 +103,16 @@ export function collectModMaps(rootDir: string): LoadedModMap[] {
           }
         },
       })
+      const premiseDiagnostics = validateMapPremises(
+        compiled.map,
+        new Set(conditionEngine.getRegisteredPremiseIds()),
+      )
       result.push({
         modName,
         rawTomlMap,
         result: {
           map: compiled.map,
-          diagnostics: [...extraDiagnostics, ...compiled.diagnostics],
+          diagnostics: [...extraDiagnostics, ...compiled.diagnostics, ...premiseDiagnostics],
         },
       })
     } catch (error) {

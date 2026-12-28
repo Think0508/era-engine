@@ -32,7 +32,7 @@ npm run map:studio -- --port 5180 --root <仓库根目录>
 - 仅本地回环绑定；严格的 `Host` / `Origin` 允许列表；无 CORS；非 `GET`/`HEAD` 静态请求拒绝。
 - `/api/*` 必须携带正确令牌（常量时间比较）；POST 必须是 `application/json`，请求体流式读取并限制 5 MB。
 - 错误响应统一为 `{ ok: false, code, message, details?, suggestions? }`，不返回绝对路径、用户名、堆栈或原始请求体。
-- 静态文件请求按 Vite 白名单前缀（`/src/`、`/shared/`、`/@vite/`、`/@id/`、`/node_modules/.vite/`）与 `@fs` 根校验转发；直接访问 `/mods/**`、`/scripts/**`、`.git` 等路径一律拒绝。
+- 静态文件请求按 Vite 白名单前缀（`/src/`、`/shared/`、`/@vite/`、`/@id/`、`/node_modules/.vite/`）与 `@fs` 根校验转发：`/@fs/` 只允许工作台根目录 `tools/map-studio` 和 Vite 内置客户端运行时目录（由 `createRequire(import.meta.url).resolve('vite/package.json')` 定位到 `dist/client`，Vite dev server 自身客户端环境模块必需；不开放整个 `node_modules` 或仓库根）；`/@id/` 虚拟模块 URL 在拒绝控制字符、反斜杠、`.`/`..` 段、双斜杠与超长 URL 后交给 Vite resolver（允许插件虚拟 ID 中的 `:`）。直接访问 `/mods/**`、`/scripts/**`、`.git` 等路径一律拒绝。
 - 沙箱脚本与浏览器端不访问文件系统；所有写盘由 Node 服务在 `/apply` 中串行化执行（按模组互斥锁）。
 - 不提供任意文件 API、不调用外部 LLM、不需要 API key。
 

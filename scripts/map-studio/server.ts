@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto'
 import { readFile, realpath, stat } from 'node:fs/promises'
 import { createServer as createHttpServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import { createServer as createViteServer } from 'vite'
 import type { InlineConfig } from 'vite'
@@ -41,6 +42,11 @@ export interface StudioServerHandle {
   port: number
   token: string
   close(): Promise<void>
+}
+
+function resolveViteClientDir(): string {
+  const requireFromHere = createRequire(import.meta.url)
+  return path.join(path.dirname(requireFromHere.resolve('vite/package.json')), 'dist', 'client')
 }
 
 const defaultViteModule: StudioViteModule = {
@@ -84,6 +90,14 @@ function tokenPlugin(token: string): { name: string; transformIndexHtml(html: st
 function isWithinOrEqual(parent: string, child: string): boolean {
   const relative = path.relative(parent, child)
   return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative))
+}
+
+function hasControlCharacters(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index)
+    if (code <= 0x1f || code === 0x7f) return true
+  }
+  return false
 }
 
 function parsePathname(url: string | undefined): string | null {
@@ -172,6 +186,7 @@ async function closeHttpServer(server: Server): Promise<void> {
 export async function startStudioServer(options: StudioServerOptions): Promise<StudioServerHandle> {
   const rootDir = path.resolve(options.rootDir)
   const studioRoot = path.join(rootDir, 'tools', 'map-studio')
+  const viteClientDir = resolveViteClientDir()
   const token = randomBytes(32).toString('base64url')
   const clock = options.clock ?? Date.now
   const fs = options.fs
@@ -240,7 +255,15 @@ export async function startStudioServer(options: StudioServerOptions): Promise<S
         else res.end(html)
         return
       }
-      await handleStaticRequest(req, res, pathname, req.method, viteServer, studioRoot)
+      await handleStaticRequest(
+        req,
+        res,
+        pathname,
+        req.method,
+        viteServer,
+        studioRoot,
+        viteClientDir,
+      )
     } catch (error) {
       console.error(error)
       if (!res.headersSent) {
@@ -287,7 +310,15 @@ export async function startStudioServer(options: StudioServerOptions): Promise<S
       root: studioRoot,
       appType: 'custom',
       logLevel: 'silent',
-      server: { middlewareMode: true, hmr: false },
+      server: {
+        middlewareMode: true,
+        hmr: false,
+        // Allow exactly the Studio root and Vite's built-in client runtime directory
+        // (node_modules/vite/dist/client): the Vite dev server injects and serves that
+        // runtime through /@fs/ for its own client env/HMR modules. Never allow the
+        // repository root or all of node_modules.
+        fs: { allow: [studioRoot, viteClientDir], strict: true },
+      },
       plugins: [tokenPlugin(token)],
     })
     apiHandler = createStudioHttpHandler({
@@ -348,6 +379,8 @@ const ALLOWED_VITE_PREFIXES = [
   '/node_modules/.vite/',
 ]
 
+const MAX_VITE_VIRTUAL_ID_URL_LENGTH = 4096
+
 async function handleStaticRequest(
   req: IncomingMessage,
   res: ServerResponse,
@@ -355,14 +388,34 @@ async function handleStaticRequest(
   method: string,
   viteServer: StudioViteServer,
   studioRoot: string,
+  viteClientDir: string,
 ): Promise<void> {
   const decoded = encodeStaticPath(pathname)
   if (decoded === null) {
     sendPlainStatus(res, 400)
     return
   }
-  if (decoded.includes('\0') || decoded.includes('\\')) {
+  if (decoded.includes('\0') || decoded.includes('\\') || hasControlCharacters(decoded)) {
     sendPlainStatus(res, 403)
+    return
+  }
+  if (decoded.startsWith('/@id/')) {
+    // Vite virtual modules (e.g. plugin-vue's \0plugin-vue:export-helper) are
+    // served under /@id/ and may legitimately contain ':' in plugin virtual IDs.
+    // Validate the URL shape strictly and let Vite's own resolver middleware
+    // handle it; Windows ADS colon blocking only applies to filesystem candidates.
+    const rawUrl = req.url ?? decoded
+    const virtualSegments = decoded.slice('/@id/'.length).split('/')
+    if (
+      rawUrl.length > MAX_VITE_VIRTUAL_ID_URL_LENGTH ||
+      decoded.includes('\\') ||
+      hasControlCharacters(decoded) ||
+      virtualSegments.some((segment) => segment === '' || segment === '.' || segment === '..')
+    ) {
+      sendPlainStatus(res, 403)
+      return
+    }
+    await runViteMiddleware(req, res, method, viteServer)
     return
   }
   const rawSegments = decoded.slice(1).split('/')
@@ -392,9 +445,26 @@ async function handleStaticRequest(
     }
     let fsTarget = decoded.slice('/@fs/'.length)
     if (/^\/[A-Za-z]:/.test(fsTarget)) fsTarget = fsTarget.slice(1)
+    const withoutDrive = fsTarget.replace(/^[A-Za-z]:/, '')
+    if (withoutDrive.includes(':')) {
+      sendPlainStatus(res, 403)
+      return
+    }
     const targetAbs = path.resolve(fsTarget)
     const realTarget = await realpath(targetAbs).catch(() => null)
-    if (realTarget === null || !isWithinOrEqual(realStudioRoot, realTarget) || realTarget === realStudioRoot) {
+    const realViteClientRoot = await realpath(viteClientDir).catch(() => null)
+    // /@fs/ is limited to exactly two roots: the Studio root and Vite's built-in
+    // client runtime directory (node_modules/vite/dist/client), which the Vite dev
+    // server requires for its own client env/HMR modules served through /@fs/.
+    // The repo root, mods/, and all other node_modules packages stay forbidden.
+    const allowedFsRoots = [realStudioRoot, realViteClientRoot]
+    if (
+      realTarget === null ||
+      !allowedFsRoots.some(
+        (allowedRoot) =>
+          allowedRoot !== null && isWithinOrEqual(allowedRoot, realTarget) && realTarget !== allowedRoot,
+      )
+    ) {
       sendPlainStatus(res, 403)
       return
     }

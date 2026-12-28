@@ -4,6 +4,7 @@ import { createApp, h, nextTick, reactive, type Component } from 'vue'
 import PlaceForm from './PlaceForm.vue'
 import RegionForm from './RegionForm.vue'
 import EdgeForm from './EdgeForm.vue'
+import InspectorPanel from './InspectorPanel.vue'
 import SavePreviewModal from './SavePreviewModal.vue'
 import type {
   ApiErrorResponse,
@@ -1109,6 +1110,36 @@ describe('SavePreviewModal', () => {
     expect(close).toHaveBeenCalledTimes(1)
   })
 
+  it('does not close on Escape while previewLoading is true', async () => {
+    const close = vi.fn()
+    const { props } = mountComponent(
+      SavePreviewModal,
+      {
+        open: true,
+        preview: null,
+        busy: false,
+        previewLoading: true,
+        error: null,
+        conflictFiles: [],
+        impactContext: 'save',
+      },
+      { onClose: close },
+    )
+    await nextTick()
+    expect(document.body.querySelector<HTMLButtonElement>('[data-action="close"]')?.disabled).toBe(
+      true,
+    )
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+    expect(close).not.toHaveBeenCalled()
+
+    props.previewLoading = false
+    await nextTick()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+    expect(close).toHaveBeenCalledTimes(1)
+  })
+
   it('shows conflict banner with reload and close without ready apply', async () => {
     const reload = vi.fn()
     const close = vi.fn()
@@ -1474,6 +1505,59 @@ describe('SavePreviewModal', () => {
     expect(deleteAccept?.textContent).toContain('确认删除并加入操作栈')
     deleteAccept?.click()
     expect(acceptImpact).toHaveBeenLastCalledWith([])
+  })
+})
+
+describe('InspectorPanel suggested files', () => {
+  beforeEach(() => {
+    cleanup()
+  })
+  afterEach(() => {
+    cleanup()
+  })
+
+  function mountInspector(scopeId: string) {
+    return mountComponent(InspectorPanel, {
+      workspace: makeWorkspace(),
+      selection: null,
+      scopeId,
+      layoutPositions: {},
+      validationDiagnostics: [],
+    })
+  }
+
+  it('suggests a matching-category parent file when creating a region from a place scope', async () => {
+    const { host } = mountInspector('a')
+    host.querySelector<HTMLButtonElement>('button[aria-label="新建区域"]')!.click()
+    await nextTick()
+    const target = getField<HTMLInputElement>(host, 'targetFile').value
+    expect(target).toMatch(/^maps\/regions\/.+\.toml$/)
+    expect(target).not.toContain('maps/places/')
+  })
+
+  it('does not prefill a region file when creating a place from a region scope', async () => {
+    const { host } = mountInspector('r1')
+    host.querySelector<HTMLButtonElement>('button[aria-label="新建地点"]')!.click()
+    await nextTick()
+    const target = getField<HTMLInputElement>(host, 'targetFile').value
+    expect(target).toMatch(/^maps\/places\/.+\.toml$/)
+    expect(target).not.toContain('maps/regions/')
+  })
+
+  it('does not suggest a locked scope file and uses the edge category fallback for edges', async () => {
+    const locked = mountInspector('b')
+    locked.host.querySelector<HTMLButtonElement>('button[aria-label="新建地点"]')!.click()
+    await nextTick()
+    expect(getField<HTMLInputElement>(locked.host, 'targetFile').value).not.toBe(
+      'maps/places/locked.toml',
+    )
+    cleanup()
+
+    const edge = mountInspector('a')
+    edge.host.querySelector<HTMLButtonElement>('button[aria-label="新建通道"]')!.click()
+    await nextTick()
+    const target = getField<HTMLInputElement>(edge.host, 'targetFile').value
+    expect(target).toMatch(/^maps\/edges\/.+\.toml$/)
   })
 })
 

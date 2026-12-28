@@ -4,12 +4,16 @@ import type { LayoutDto, LayoutNodeDto, LayoutPatch, ModWorkspaceDto, Operation 
 import type { Selection } from '../types'
 import { buildLayoutUpdateOperation, layoutTargetFileForScope } from '../utils/layout-file'
 
-const props = defineProps<{
-  workspace: ModWorkspaceDto
-  scopeId: string | null
-  selection: Selection | null
-  layoutPositions: Record<string, { x: number; y: number; w: number; h: number }>
-}>()
+const props = withDefaults(
+  defineProps<{
+    workspace: ModWorkspaceDto
+    scopeId: string | null
+    selection: Selection | null
+    layoutPositions: Record<string, { x: number; y: number; w: number; h: number }>
+    pendingOperations?: Operation[]
+  }>(),
+  { pendingOperations: () => [] },
+)
 
 const emit = defineEmits<{
   'apply-operations': [operations: Operation[]]
@@ -117,7 +121,12 @@ watch(
 
 function emitPatch(patch: LayoutPatch, message: string): void {
   if (isLocked.value) return
-  const operation = buildLayoutUpdateOperation(props.workspace, props.scopeId, patch)
+  const operation = buildLayoutUpdateOperation(
+    props.workspace,
+    props.scopeId,
+    patch,
+    props.pendingOperations,
+  )
   emit('apply-operations', [operation])
   feedback.value = message
 }

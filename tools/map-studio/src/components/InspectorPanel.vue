@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { isValidNewMapFilePath } from '../../shared/contracts'
 import type { DiagnosticDto, ModWorkspaceDto, Operation } from '../../shared/contracts'
 import type { Selection } from '../types'
 import PlaceForm from './PlaceForm.vue'
@@ -7,13 +8,17 @@ import RegionForm from './RegionForm.vue'
 import EdgeForm from './EdgeForm.vue'
 import LayoutInspector from './LayoutInspector.vue'
 
-const props = defineProps<{
-  workspace: ModWorkspaceDto
-  selection: Selection | null
-  scopeId: string | null
-  layoutPositions: Record<string, { x: number; y: number; w: number; h: number }>
-  validationDiagnostics: DiagnosticDto[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    workspace: ModWorkspaceDto
+    selection: Selection | null
+    scopeId: string | null
+    layoutPositions: Record<string, { x: number; y: number; w: number; h: number }>
+    validationDiagnostics: DiagnosticDto[]
+    pendingOperations?: Operation[]
+  }>(),
+  { pendingOperations: () => [] },
+)
 
 const emit = defineEmits<{
   'apply-operations': [operations: Operation[]]
@@ -189,14 +194,40 @@ const lockedFileCount = computed(
   () => props.workspace.mapFiles.filter((file) => file.locked).length,
 )
 
-const suggestedFile = computed<string | undefined>(() => {
+const CATEGORY_FOR_KIND: Record<CreateMode, 'places' | 'regions' | 'edges'> = {
+  place: 'places',
+  region: 'regions',
+  edge: 'edges',
+}
+
+function scopeRecord(nodeId: string): { sourceFile: string; parent: string | null } | null {
+  const place = props.workspace.places.find((item) => item.id === nodeId)
+  if (place) return { sourceFile: place.sourceFile, parent: place.parent }
+  const region = props.workspace.regions.find((item) => item.id === nodeId)
+  if (region) return { sourceFile: region.sourceFile, parent: region.parent }
+  return null
+}
+
+function suggestedFileFor(kind: CreateMode): string | undefined {
   if (!props.scopeId) return undefined
-  const place = props.workspace.places.find((item) => item.id === props.scopeId)
-  if (place) return toLogicalPath(place.sourceFile) ?? undefined
-  const region = props.workspace.regions.find((item) => item.id === props.scopeId)
-  if (region) return toLogicalPath(region.sourceFile) ?? undefined
+  const category = CATEGORY_FOR_KIND[kind]
+  const visited = new Set<string>()
+  let currentId: string | null = props.scopeId
+  while (currentId !== null && !visited.has(currentId)) {
+    visited.add(currentId)
+    const record = scopeRecord(currentId)
+    if (!record) break
+    const logical = toLogicalPath(record.sourceFile)
+    if (logical !== null) {
+      const mapFile = findMapFile(logical)
+      const categoryMatches =
+        mapFile?.category === category || isValidNewMapFilePath(logical, category)
+      if (categoryMatches && mapFile?.locked !== true) return logical
+    }
+    currentId = record.parent
+  }
   return undefined
-})
+}
 
 const hasMoreDiagnostics = computed(() => {
   if (!props.selection) return false
@@ -313,7 +344,7 @@ function onLayoutApply(operations: Operation[]): void {
           :workspace="workspace"
           :selection="null"
           mode="create"
-          :suggested-file="suggestedFile"
+          :suggested-file="suggestedFileFor('place')"
           @apply-operations="onFormApply"
           @request-impact-preview="onRequestImpact"
           @close="onFormClose"
@@ -324,7 +355,7 @@ function onLayoutApply(operations: Operation[]): void {
           :workspace="workspace"
           :selection="null"
           mode="create"
-          :suggested-file="suggestedFile"
+          :suggested-file="suggestedFileFor('region')"
           @apply-operations="onFormApply"
           @request-impact-preview="onRequestImpact"
           @close="onFormClose"
@@ -335,6 +366,7 @@ function onLayoutApply(operations: Operation[]): void {
           :workspace="workspace"
           :selection="null"
           mode="create"
+          :suggested-file="suggestedFileFor('edge')"
           @apply-operations="onFormApply"
           @request-impact-preview="onRequestImpact"
           @close="onFormClose"
@@ -473,6 +505,7 @@ function onLayoutApply(operations: Operation[]): void {
         :scope-id="scopeId"
         :selection="createMode === null ? selection : null"
         :layout-positions="layoutPositions"
+        :pending-operations="pendingOperations"
         @apply-operations="onLayoutApply"
       />
     </div>

@@ -12,6 +12,7 @@ import { formatFileStatus, formatImpactAction } from '../utils/format'
 const props = defineProps<{
   open: boolean
   preview: PreviewResponse | null
+  previewLabel?: string | null
   busy: boolean
   previewLoading?: boolean
   error: ApiErrorResponse | null
@@ -41,6 +42,10 @@ const impactPreview = computed(() =>
   props.preview && props.preview.status === 'impact_required' ? props.preview : null,
 )
 const currentImpact = computed(() => readyPreview.value?.impact ?? impactPreview.value?.impact ?? null)
+const modalTitle = computed(() => {
+  const label = props.previewLabel ?? readyPreview.value?.label ?? null
+  return label ? `保存预览 · ${label}` : '保存预览'
+})
 
 const headerSubtitle = computed(() => {
   if (isConflict.value) return '磁盘上的文件已发生变化'
@@ -512,12 +517,12 @@ function onApply(): void {
 }
 
 function onReload(): void {
-  if (props.busy) return
+  if (props.busy || props.previewLoading) return
   emit('reload')
 }
 
 function requestClose(): void {
-  if (props.busy) return
+  if (props.busy || props.previewLoading) return
   emit('close')
 }
 
@@ -570,7 +575,7 @@ function getFocusableElements(): HTMLElement[] {
 function handleKeydown(event: KeyboardEvent): void {
   if (!props.open) return
   if (event.key === 'Escape') {
-    if (props.busy) return
+    if (props.busy || props.previewLoading) return
     event.preventDefault()
     requestClose()
     return
@@ -659,7 +664,7 @@ onBeforeUnmount(() => {
     >
       <header class="modal-head">
         <div class="title-block">
-          <h2 id="save-preview-title" class="modal-title">保存预览</h2>
+          <h2 id="save-preview-title" class="modal-title">{{ modalTitle }}</h2>
           <p class="modal-subtitle">{{ headerSubtitle }}</p>
         </div>
         <button
@@ -668,7 +673,7 @@ onBeforeUnmount(() => {
           data-action="close"
           aria-label="关闭"
           title="关闭 (Esc)"
-          :disabled="busy"
+          :disabled="busy || previewLoading"
           @click="requestClose"
         >
           ×
@@ -1003,7 +1008,7 @@ onBeforeUnmount(() => {
             type="button"
             class="btn btn-secondary"
             data-action="close"
-            :disabled="busy"
+            :disabled="busy || previewLoading"
             @click="requestClose"
           >
             关闭
@@ -1035,7 +1040,7 @@ onBeforeUnmount(() => {
             type="button"
             class="btn btn-secondary"
             data-action="close"
-            :disabled="busy"
+            :disabled="busy || previewLoading"
             @click="requestClose"
           >
             关闭
@@ -1075,6 +1080,16 @@ onBeforeUnmount(() => {
             @click="requestClose"
           >
             关闭
+          </button>
+          <button
+            v-if="error"
+            type="button"
+            class="btn btn-primary"
+            data-action="reload"
+            :disabled="busy || previewLoading"
+            @click="onReload"
+          >
+            重新加载并保留操作栈
           </button>
         </template>
       </footer>

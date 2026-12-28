@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { isValidNewMapFilePath } from '../../shared/contracts'
-import type { LayoutDto, ModWorkspaceDto } from '../../shared/contracts'
+import type { LayoutDto, ModWorkspaceDto, Operation } from '../../shared/contracts'
 import {
   buildLayoutUpdateOperation,
   layoutIdForScope,
@@ -131,5 +131,41 @@ describe('layout-file', () => {
     expect(clearOp.targetFile).toBe('maps/layout/world.toml')
     expect(clearOp.layout.nodes?.[0]?.zoom).toBeNull()
     expect(clearOp.layout.removeNodePlaces).toEqual(['p2'])
+  })
+
+  it('reuses pending update_layout zoom_levels when a new layout file gets a node patch', () => {
+    const workspace = makeWorkspace()
+    const scope = '洛陽城'
+    const zoomOp = buildLayoutUpdateOperation(workspace, scope, { zoom_levels: 4 })
+    expect(zoomOp.layout).toEqual({ zoom_levels: 4 })
+    expect(zoomOp.targetFile).toMatch(/^maps\/layout\//)
+
+    const otherTargetOp = buildLayoutUpdateOperation(workspace, '長安城', { zoom_levels: 7 })
+    expect(otherTargetOp.targetFile).not.toBe(zoomOp.targetFile)
+
+    const backgroundOnly: Operation = {
+      op: 'update_layout',
+      targetFile: zoomOp.targetFile,
+      layout: { background: 'bg.png' },
+    }
+    const positionOp = buildLayoutUpdateOperation(
+      workspace,
+      scope,
+      { nodes: [{ place: 'p1', x: 0.2, y: 0.3, w: 0.1, h: 0.1 }] },
+      [otherTargetOp, zoomOp, backgroundOnly],
+    )
+    expect(positionOp.targetFile).toBe(zoomOp.targetFile)
+    expect(positionOp.layout).toEqual({
+      zoom_levels: 4,
+      nodes: [{ place: 'p1', x: 0.2, y: 0.3, w: 0.1, h: 0.1 }],
+    })
+
+    const explicitOverride = buildLayoutUpdateOperation(
+      workspace,
+      scope,
+      { zoom_levels: 2, nodes: [{ place: 'p1', x: 0.2, y: 0.3, w: 0.1, h: 0.1 }] },
+      [zoomOp],
+    )
+    expect(explicitOverride.layout.zoom_levels).toBe(2)
   })
 })

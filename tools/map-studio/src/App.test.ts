@@ -10,6 +10,7 @@ import type {
   BootstrapResponse,
   ModWorkspaceDto,
   Operation,
+  PreviewResponse,
 } from './types'
 
 function makeWorkspace(): ModWorkspaceDto {
@@ -141,6 +142,24 @@ function operation(id: string): Operation {
     op: 'upsert_place',
     targetFile: 'maps/places/p1.toml',
     place: { id, name: id, type: 'inn', tags: [], parent: null, access_condition: null },
+  }
+}
+
+function impactPreview(): PreviewResponse {
+  return {
+    ok: true,
+    status: 'impact_required',
+    impact: {
+      nodes: [],
+      edges: [],
+      defaultEntries: [],
+      placeReferences: [],
+      layoutReferences: [],
+      requiresConfirmation: false,
+      suggestedCleanupOperations: [],
+    },
+    diagnostics: [],
+    previewId: null,
   }
 }
 
@@ -354,6 +373,150 @@ describe('App', () => {
     await flushUi()
     expect(container.textContent).toContain('选中 1 项')
     expect(container.textContent).toContain('未保存操作 1 项')
+  })
+
+  it('opens save preview with Ctrl+S and advertises the shortcut on the save button', async () => {
+    const { host: container, store, fakeApi } = await mountApp()
+    store.addOperation(operation('shortcut'))
+    await flushUi()
+    const saveButton = container.querySelector<HTMLButtonElement>('[data-action="open-preview"]')!
+    expect(saveButton.getAttribute('title')).toContain('Ctrl+S')
+    fakeApi.preview.mockResolvedValueOnce(impactPreview())
+    const event = new KeyboardEvent('keydown', {
+      key: 's',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    window.dispatchEvent(event)
+    await flushUi()
+    expect(event.defaultPrevented).toBe(true)
+    expect(fakeApi.preview).toHaveBeenCalledWith('demo', {
+      operations: [operation('shortcut')],
+    })
+    expect(container.querySelector('.preview-modal')).not.toBeNull()
+  })
+
+  it('suppresses global undo, redo and save shortcuts while preview is pending or a modal is open', async () => {
+    const { host: container, store, fakeApi } = await mountApp()
+    store.addOperation(operation('one'))
+    await flushUi()
+    let resolvePreview!: (value: PreviewResponse) => void
+    fakeApi.preview.mockReturnValueOnce(
+      new Promise<PreviewResponse>((resolve) => {
+        resolvePreview = resolve
+      }),
+    )
+    const savePending = new KeyboardEvent('keydown', {
+      key: 's',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    window.dispatchEvent(savePending)
+    await flushUi()
+    expect(fakeApi.preview).toHaveBeenCalledTimes(1)
+    expect(savePending.defaultPrevented).toBe(true)
+
+    const undoPending = new KeyboardEvent('keydown', {
+      key: 'z',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    window.dispatchEvent(undoPending)
+    await flushUi()
+    expect(store.operations).toHaveLength(1)
+    expect(undoPending.defaultPrevented).toBe(false)
+    const secondSave = new KeyboardEvent('keydown', {
+      key: 's',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    window.dispatchEvent(secondSave)
+    expect(fakeApi.preview).toHaveBeenCalledTimes(1)
+    expect(secondSave.defaultPrevented).toBe(false)
+
+    resolvePreview(impactPreview())
+    await flushUi()
+    expect(container.querySelector('.preview-modal')).not.toBeNull()
+
+    const undoModal = new KeyboardEvent('keydown', {
+      key: 'z',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    window.dispatchEvent(undoModal)
+    await flushUi()
+    expect(store.operations).toHaveLength(1)
+    expect(undoModal.defaultPrevented).toBe(false)
+    const redoModal = new KeyboardEvent('keydown', {
+      key: 'z',
+      ctrlKey: true,
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    window.dispatchEvent(redoModal)
+    expect(store.operations).toHaveLength(1)
+    expect(redoModal.defaultPrevented).toBe(false)
+    const saveModal = new KeyboardEvent('keydown', {
+      key: 's',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    window.dispatchEvent(saveModal)
+    expect(fakeApi.preview).toHaveBeenCalledTimes(1)
+    expect(saveModal.defaultPrevented).toBe(false)
+
+    container
+      .querySelector<HTMLButtonElement>('.preview-modal [data-action="close"]')!
+      .click()
+    await flushUi()
+    findButton(container, 'AI 助手').click()
+    await flushUi()
+    expect(container.querySelector('.ai-modal')).not.toBeNull()
+    const undoAi = new KeyboardEvent('keydown', {
+      key: 'z',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    window.dispatchEvent(undoAi)
+    await flushUi()
+    expect(store.operations).toHaveLength(1)
+    expect(undoAi.defaultPrevented).toBe(false)
+  })
+
+  it('leaves Ctrl+Z and Ctrl+S to editable inputs', async () => {
+    const { host: container, store, fakeApi } = await mountApp()
+    store.addOperation(operation('one'))
+    await flushUi()
+    const search = container.querySelector<HTMLInputElement>('.topbar input')!
+    const saveInInput = new KeyboardEvent('keydown', {
+      key: 's',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    search.dispatchEvent(saveInInput)
+    await flushUi()
+    expect(saveInInput.defaultPrevented).toBe(false)
+    expect(fakeApi.preview).not.toHaveBeenCalled()
+
+    const undoInInput = new KeyboardEvent('keydown', {
+      key: 'z',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    search.dispatchEvent(undoInInput)
+    await flushUi()
+    expect(undoInInput.defaultPrevented).toBe(false)
+    expect(store.operations).toHaveLength(1)
   })
 
   it('removes the window keyboard listener when unmounted', async () => {

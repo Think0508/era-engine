@@ -258,6 +258,16 @@ function makeFakeApi(workspace: ModWorkspaceDto) {
   }
 }
 
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason?: unknown) => void
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
 async function flushUi(rounds = 2): Promise<void> {
   for (let index = 0; index < rounds; index += 1) {
     await Promise.resolve()
@@ -425,7 +435,6 @@ describe('Map Studio store/App integration', () => {
 
     const nextWorkspace = makeWorkspace({ version: 'next-version' })
     fake.apply.mockResolvedValueOnce(applyResponse(nextWorkspace))
-    store.layoutOverrides = { p1: { x: 0.1, y: 0.1, w: 0.2, h: 0.1 } }
     click(findAction(modal, 'apply'))
     await flushUi()
     expect(fake.apply).toHaveBeenCalledWith('demo', { previewId: 'preview-apply' })
@@ -600,7 +609,6 @@ describe('Map Studio store/App integration', () => {
     expect(modal.textContent).toContain('mods/demo/meta.toml')
     expect(modal.textContent).toContain('重新加载并保留操作栈')
 
-    store.layoutOverrides = { p1: { x: 0.1, y: 0.1, w: 0.2, h: 0.1 } }
     const fresh = makeWorkspace({ version: 'reloaded-version' })
     fake.getWorkspace.mockResolvedValueOnce({ ok: true, workspace: fresh })
     click(findAction(modal, 'reload'))
@@ -654,13 +662,11 @@ describe('Map Studio store/App integration', () => {
     )
     click(findAction(container, 'open-preview'))
     await flushUi()
-    const errorModal = container.querySelector<HTMLElement>('.preview-modal')!
-    expect(errorModal).not.toBeNull()
-    expect(errorModal.textContent).toContain('操作校验失败')
-    expect(errorModal.textContent).toContain('请修正操作')
-    expect(errorModal.textContent).not.toContain('尚未生成预览')
-    click(findAction(errorModal, 'close'))
-    await flushUi()
+    expect(container.querySelector('.preview-modal')).toBeNull()
+    const banner = container.querySelector<HTMLElement>('.error-banner')
+    expect(banner).not.toBeNull()
+    expect(banner!.textContent).toContain('操作校验失败')
+    expect(banner!.textContent).toContain('请修正操作')
 
     fake.preview.mockRejectedValueOnce(new Error('network exploded'))
     const failed = await store.buildPreview(false)
@@ -1010,5 +1016,289 @@ describe('Map Studio store/App integration', () => {
       targetFile,
       layout: { nodes: [{ place: 'p1', zoom: null }] },
     })
+  })
+
+  it('does not open a save modal for a stale in-flight preview and keeps edits made meanwhile', async () => {
+    const { host: container, store, fake } = await mountIntegration()
+    store.addOperation(upsertPlaceOp('p1'))
+    await flushUi()
+    const slow = deferred<PreviewResponse>()
+    fake.preview.mockReturnValueOnce(slow.promise)
+    click(findAction(container, 'open-preview'))
+    await flushUi(1)
+    expect(container.querySelector('.preview-modal')).toBeNull()
+
+    const editB = upsertPlaceOp('p2', 'maps/places/p2.toml')
+    store.addOperation(editB)
+    await flushUi()
+    slow.resolve(readyPreview('stale-save', { operations: [upsertPlaceOp('p1')] }))
+    await flushUi()
+
+    expect(container.querySelector('.preview-modal')).toBeNull()
+    expect(store.preview).toBeNull()
+    expect(store.previewOperations).toEqual([])
+    expect(store.previewedOperationIndices).toEqual([])
+    expect(store.operations).toEqual([upsertPlaceOp('p1'), editB])
+    expect(container.querySelector('.topbar-pending')).toBeNull()
+  })
+
+  it('does not open a delete impact modal for a stale preview and clears pending after edits', async () => {
+    const { host: container, store, fake } = await mountIntegration()
+    const initial = upsertPlaceOp('initial')
+    store.addOperation(initial)
+    await flushUi()
+    const row = Array.from(container.querySelectorAll<HTMLElement>('.tree-row')).find((item) =>
+      (item.textContent ?? '').includes('Tavern'),
+    )!
+    click(row)
+    await flushUi()
+
+    const slow = deferred<PreviewResponse>()
+    fake.preview.mockReturnValueOnce(slow.promise)
+    const form = container.querySelector<HTMLElement>('.inspector .entity-form')!
+    click(findAction(form, 'delete'))
+    await flushUi(1)
+    expect(store.pendingImpactOperation).not.toBeNull()
+    expect(container.querySelector('.preview-modal')).toBeNull()
+
+    const next = upsertPlaceOp('next')
+    store.addOperation(next)
+    await flushUi()
+    expect(store.pendingImpactOperation).toBeNull()
+
+    slow.resolve(
+      impactRequired({
+        requiresConfirmation: true,
+        nodes: [{ id: 'p1', kind: 'place', action: 'delete' }],
+      }),
+    )
+    await flushUi()
+
+    expect(container.querySelector('.preview-modal')).toBeNull()
+    expect(store.pendingImpactOperation).toBeNull()
+    expect(store.preview).toBeNull()
+    expect(store.operations).toEqual([initial, next])
+    expect(store.operations.some((operation) => operation.op === 'delete_node')).toBe(false)
+  })
+
+  it('keeps the modal open while previewing after accepting cleanup so Escape cannot discard it', async () => {
+    const { host: container, store, fake } = await mountIntegration()
+    const cleanupOp: Operation = {
+      op: 'delete_edge_declaration',
+      sourceFile: 'maps/edges/e.toml',
+      baseId: 'e_decl',
+    }
+    store.addOperation(upsertPlaceOp('p1'))
+    await flushUi()
+    fake.preview.mockResolvedValueOnce(
+      impactRequired({
+        requiresConfirmation: true,
+        suggestedCleanupOperations: [cleanupOp],
+      }),
+    )
+    click(findAction(container, 'open-preview'))
+    await flushUi()
+    const modal = container.querySelector<HTMLElement>('.preview-modal')!
+    const slow = deferred<PreviewResponse>()
+    fake.preview.mockReturnValueOnce(slow.promise)
+    click(findAction(modal, 'accept-impact'))
+    await flushUi(1)
+    expect(container.querySelector('.preview-modal')).not.toBeNull()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushUi(1)
+    expect(container.querySelector('.preview-modal')).not.toBeNull()
+    slow.resolve(readyPreview('after-cleanup'))
+    await flushUi()
+    expect(container.querySelector('.preview-modal')).not.toBeNull()
+  })
+
+  it('visual-only save previews only update_layout operations and keeps place edits for normal save', async () => {
+    const { host: container, store, fake } = await mountIntegration()
+    const placeOp = upsertPlaceOp('p1')
+    const layoutOperation: Operation = {
+      op: 'update_layout',
+      targetFile: 'maps/layout/world.toml',
+      layout: {
+        zoom_levels: 1,
+        nodes: [{ place: 'p1', x: 0.2, y: 0.3, w: 0.2, h: 0.1 }],
+      },
+    }
+    store.addOperations([placeOp, layoutOperation])
+    await flushUi()
+
+    fake.preview.mockResolvedValueOnce(
+      readyPreview('visual-subset', {
+        label: '视觉位置',
+        operations: [layoutOperation],
+      }),
+    )
+    click(findAction(container, 'save-visual-positions'))
+    await flushUi()
+    expect(fake.preview).toHaveBeenCalledWith('demo', {
+      operations: [layoutOperation],
+      label: '视觉位置',
+    })
+    expect(store.previewedOperationIndices).toEqual([1])
+    const modal = container.querySelector<HTMLElement>('.preview-modal')!
+    expect(modal.textContent).toContain('视觉位置')
+
+    fake.apply.mockResolvedValueOnce(applyResponse(makeWorkspace({ version: 'after-visual' })))
+    click(findAction(modal, 'apply'))
+    await flushUi()
+    expect(container.querySelector('.preview-modal')).toBeNull()
+    expect(store.operations).toEqual([placeOp])
+    expect(store.layoutOverrides).toEqual({})
+
+    fake.preview.mockResolvedValueOnce(
+      readyPreview('place-normal', { operations: [placeOp] }),
+    )
+    click(findAction(container, 'open-preview'))
+    await flushUi()
+    expect(fake.preview).toHaveBeenLastCalledWith('demo', { operations: [placeOp] })
+    const normalModal = container.querySelector<HTMLElement>('.preview-modal')!
+    fake.apply.mockResolvedValueOnce(applyResponse(makeWorkspace({ version: 'after-place' })))
+    click(findAction(normalModal, 'apply'))
+    await flushUi()
+    expect(store.operations).toEqual([])
+  })
+
+  it('derives layout overrides from operations so undo restores canvas position and pending count', async () => {
+    const { host: container, store } = await mountIntegration()
+    store.setScope('r1')
+    await flushUi()
+    const before = store.layoutPositions.p1
+    expect(before).toBeDefined()
+    const svg = container.querySelector<SVGSVGElement>('.map-canvas')!
+    svg.getBoundingClientRect = () =>
+      ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        right: 1000,
+        bottom: 620,
+        width: 1000,
+        height: 620,
+        toJSON: () => ({}),
+      }) as DOMRect
+    const node = container.querySelector('.map-canvas [data-node-id="p1"]')!
+    firePointer(node, 'pointerdown', 200, 124)
+    firePointer(svg, 'pointermove', 300, 186)
+    firePointer(svg, 'pointerup', 300, 186)
+    await flushUi()
+    expect(store.operations).toHaveLength(1)
+    expect(store.layoutOverrides.p1).not.toEqual(before)
+    expect(store.layoutPositions.p1).not.toEqual(before)
+    expect(container.querySelector('.layout-pending')?.textContent).toContain('视觉位置待保存')
+
+    store.undo()
+    await flushUi()
+    expect(store.operations).toEqual([])
+    expect(store.redoOperations).toHaveLength(1)
+    expect(store.layoutOverrides).toEqual({})
+    expect(store.layoutPositions.p1).toEqual(before)
+    expect(container.querySelector('.layout-pending')).toBeNull()
+  })
+
+  it('updates canvas layout positions immediately from LayoutInspector numeric node edits', async () => {
+    const { host: container, store } = await mountIntegration()
+    const row = Array.from(container.querySelectorAll<HTMLElement>('.tree-row')).find((item) =>
+      (item.textContent ?? '').includes('Tavern'),
+    )!
+    click(row)
+    await flushUi()
+    store.setScope('r1')
+    await flushUi()
+    const inspector = container.querySelector<HTMLElement>('.layout-inspector')!
+    setValue(inspector.querySelector<HTMLInputElement>('#layout-node-x')!, '0.42')
+    click(findAction(inspector, 'apply-node'))
+    await flushUi()
+    expect(store.operations).toHaveLength(1)
+    expect(store.layoutOverrides.p1?.x).toBeCloseTo(0.42)
+    expect(store.layoutPositions.p1?.x).toBeCloseTo(0.42)
+    expect(container.querySelector('.layout-pending')?.textContent).toContain('视觉位置待保存')
+  })
+
+  it('keeps zoom_levels=4 on a new layout file when a later position update is added', async () => {
+    const { host: container, store, fake } = await mountIntegration()
+    const row = Array.from(container.querySelectorAll<HTMLElement>('.tree-row')).find((item) =>
+      (item.textContent ?? '').includes('Tavern'),
+    )!
+    click(row)
+    await flushUi()
+    store.setScope('r1')
+    await flushUi()
+    const inspector = container.querySelector<HTMLElement>('.layout-inspector')!
+    expect(inspector.textContent).toContain('新布局文件')
+    setValue(inspector.querySelector<HTMLInputElement>('#layout-zoom-levels')!, '4')
+    click(findAction(inspector, 'apply-zoom-levels'))
+    await flushUi()
+    const zoomOp = store.operations.at(-1)
+    expect(zoomOp?.op).toBe('update_layout')
+    if (!zoomOp || zoomOp.op !== 'update_layout') throw new Error('missing zoom op')
+    expect(zoomOp.layout).toEqual({ zoom_levels: 4 })
+
+    setValue(inspector.querySelector<HTMLInputElement>('#layout-node-x')!, '0.31')
+    click(findAction(inspector, 'apply-node'))
+    await flushUi()
+    const positionOp = store.operations.at(-1)
+    expect(positionOp?.op).toBe('update_layout')
+    if (!positionOp || positionOp.op !== 'update_layout') throw new Error('missing position op')
+    expect(positionOp.targetFile).toBe(zoomOp.targetFile)
+    expect(positionOp.layout.zoom_levels).toBe(4)
+    expect(positionOp.layout.nodes?.[0]?.x).toBeCloseTo(0.31)
+
+    fake.preview.mockResolvedValueOnce(
+      readyPreview('zoom-preview', { operations: store.operations }),
+    )
+    click(findAction(container, 'save-visual-positions'))
+    await flushUi()
+    expect(fake.preview).toHaveBeenCalledWith('demo', {
+      operations: store.operations,
+      label: '视觉位置',
+    })
+    expect(store.error).toBeNull()
+    expect(container.querySelector('.preview-modal')).not.toBeNull()
+  })
+
+  it('keeps the conflict modal open and shows the error when reload fails, then closes on retry', async () => {
+    const { host: container, store, fake } = await mountIntegration()
+    const op = upsertPlaceOp('p1')
+    store.addOperations([op])
+    await flushUi()
+    fake.preview.mockResolvedValueOnce(readyPreview('conflict-preview'))
+    click(findAction(container, 'open-preview'))
+    await flushUi()
+    fake.apply.mockRejectedValueOnce(
+      new ApiClientError(409, 'conflict', '输入文件已发生变化，请重新加载并预览', {
+        conflictFiles: ['mods/demo/meta.toml'],
+      }),
+    )
+    click(findAction(container.querySelector<HTMLElement>('.preview-modal')!, 'apply'))
+    await flushUi()
+
+    fake.getWorkspace.mockRejectedValueOnce(
+      new ApiClientError(500, 'internal_error', '重新加载失败'),
+    )
+    click(findAction(container.querySelector<HTMLElement>('.preview-modal')!, 'reload'))
+    await flushUi()
+    const modal = container.querySelector<HTMLElement>('.preview-modal')
+    expect(modal).not.toBeNull()
+    expect(modal!.textContent).toContain('重新加载失败')
+    expect(container.querySelector('.studio-toast')?.textContent ?? '').not.toContain('已重新加载')
+    expect(store.error).toMatchObject({ ok: false, message: '重新加载失败' })
+    expect(store.operations).toEqual([op])
+
+    const fresh = makeWorkspace({ version: 'reloaded-after-failure' })
+    fake.getWorkspace.mockResolvedValueOnce({ ok: true, workspace: fresh })
+    click(findAction(modal!, 'reload'))
+    await flushUi()
+    expect(container.querySelector('.preview-modal')).toBeNull()
+    expect(container.querySelector('.studio-toast')?.textContent).toBe(
+      '已重新加载，操作栈已保留，可再次预览',
+    )
+    expect(store.error).toBeNull()
+    expect(store.workspace?.version).toBe(fresh.version)
+    expect(store.operations).toEqual([op])
   })
 })

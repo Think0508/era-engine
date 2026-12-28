@@ -76,10 +76,28 @@ function cloneLayoutPatch(patch: LayoutPatch): LayoutPatch {
   return JSON.parse(JSON.stringify(patch)) as LayoutPatch
 }
 
+function latestPendingZoomLevels(
+  targetFile: string,
+  pendingOperations: readonly Operation[],
+): number | undefined {
+  for (let index = pendingOperations.length - 1; index >= 0; index -= 1) {
+    const operation = pendingOperations[index]!
+    if (
+      operation.op === 'update_layout' &&
+      operation.targetFile === targetFile &&
+      typeof operation.layout.zoom_levels === 'number'
+    ) {
+      return operation.layout.zoom_levels
+    }
+  }
+  return undefined
+}
+
 export function buildLayoutUpdateOperation(
   workspace: ModWorkspaceDto,
   scopeId: string | null,
   patch: LayoutPatch,
+  pendingOperations: readonly Operation[] = [],
 ): LayoutUpdateOperation {
   const targetFile = layoutTargetFileForScope(workspace, scopeId)
   const repoFile = toRepoPath(workspace.modName, targetFile)
@@ -96,7 +114,7 @@ export function buildLayoutUpdateOperation(
   )
   const layout = cloneLayoutPatch(patch)
   if (!hasExistingLayout && !hasMapFile && layout.zoom_levels === undefined) {
-    layout.zoom_levels = 1
+    layout.zoom_levels = latestPendingZoomLevels(targetFile, pendingOperations) ?? 1
   }
   return { op: 'update_layout', targetFile, layout }
 }

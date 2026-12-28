@@ -107,6 +107,49 @@ function op(id: string): Operation {
   }
 }
 
+function layoutOp(place: string, targetFile = 'maps/layout/world.toml'): Operation {
+  return {
+    op: 'update_layout',
+    targetFile,
+    layout: {
+      zoom_levels: 1,
+      nodes: [{ place, x: 0.1, y: 0.2, w: 0.2, h: 0.1 }],
+    },
+  }
+}
+
+function deleteOp(nodeId = 'a'): Operation {
+  return {
+    op: 'delete_node',
+    nodeId,
+    childDisposition: { kind: 'reparent', parentId: null },
+    allowEdgeCascade: false,
+  }
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason?: unknown) => void
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+async function createLoadedStore(workspace = makeWorkspace()) {
+  const { store, fake } = createStore()
+  fake.bootstrap.mockResolvedValue({
+    ok: true,
+    activeMod: 'demo',
+    mods: [{ modName: 'demo', displayLabel: 'Demo', metaId: 'demo', metaIdValid: true, startingLocation: null, hasMaps: true }],
+    session: { apiVersion: 1, port: 1, boundHost: '127.0.0.1' },
+  })
+  fake.getWorkspace.mockResolvedValue({ ok: true, workspace })
+  await store.bootstrapAndLoad()
+  return { store, fake, workspace }
+}
+
 function impactPreview(): PreviewResponse {
   return { ok: true, status: 'impact_required', impact: emptyImpact, diagnostics: [], previewId: null }
 }
@@ -354,6 +397,118 @@ describe('useStudioStore', () => {
     expect(failed).toBeNull()
     expect(store.error).toMatchObject({ ok: false, code: 'invalid_operations', message: '操作无效' })
     expect(store.preview).toBeNull()
+  })
+
+  it('discards stale preview success and error responses after stack mutations or newer requests', async () => {
+    const { store, fake } = await createLoadedStore()
+    const initialRevision = store.operationRevision
+    store.addOperation(op('A'))
+    expect(store.operationRevision).toBeGreaterThan(initialRevision)
+
+    const slow = deferred<PreviewResponse>()
+    fake.preview.mockReturnValueOnce(slow.promise)
+    const pending = store.buildPreview()
+    store.addOperation(op('B'))
+    slow.resolve(readyPreview('stale', [op('A')]))
+    expect(await pending).toBeNull()
+    expect(store.preview).toBeNull()
+    expect(store.previewOperations).toEqual([])
+    expect(store.previewOverrideOperations).toBeNull()
+    expect(store.previewedOperationIndices).toEqual([])
+    expect(store.pendingImpactOperation).toBeNull()
+    expect(store.operations).toEqual([op('A'), op('B')])
+
+    const slowError = deferred<PreviewResponse>()
+    fake.preview.mockReturnValueOnce(slowError.promise)
+    const pendingError = store.buildPreview()
+    const revisionBeforeUndo = store.operationRevision
+    store.undo()
+    expect(store.operationRevision).toBeGreaterThan(revisionBeforeUndo)
+    slowError.reject(new ApiClientError(422, 'invalid_operations', 'stale error'))
+    expect(await pendingError).toBeNull()
+    expect(store.error).toBeNull()
+    expect(store.preview).toBeNull()
+    expect(store.operations).toEqual([op('A')])
+    expect(store.redoOperations).toEqual([op('B')])
+
+    const first = deferred<PreviewResponse>()
+    const second = deferred<PreviewResponse>()
+    fake.preview.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    const firstRequest = store.buildPreview()
+    const secondRequest = store.buildPreview()
+    second.resolve(readyPreview('latest', [op('A')]))
+    expect(await secondRequest).not.toBeNull()
+    expect(store.preview?.previewId).toBe('latest')
+    first.resolve(readyPreview('older', [op('A')]))
+    expect(await firstRequest).toBeNull()
+    expect(store.preview?.previewId).toBe('latest')
+    expect(store.previewOperations).toEqual([op('A')])
+    expect(store.previewedOperationIndices).toEqual([0])
+  })
+
+  it('clears pending delete impact and ignores its late preview when the stack changes', async () => {
+    const { store, fake } = await createLoadedStore()
+    store.addOperation(op('existing'))
+    const slow = deferred<PreviewResponse>()
+    fake.preview.mockReturnValueOnce(slow.promise)
+    const request = store.queueDeleteImpact(deleteOp())
+    expect(store.pendingImpactOperation).toEqual(deleteOp())
+    store.undo()
+    expect(store.pendingImpactOperation).toBeNull()
+    slow.resolve(impactPreview())
+    expect(await request).toBeNull()
+    expect(store.pendingImpactOperation).toBeNull()
+    expect(store.preview).toBeNull()
+    expect(store.previewOperations).toEqual([])
+    expect(store.previewOverrideOperations).toBeNull()
+    expect(store.operations).toEqual([])
+  })
+
+  it('tracks previewed operation indices and removes only the submitted subset on apply', async () => {
+    const { store, fake } = await createLoadedStore()
+    const placeA = op('A')
+    const layoutOne = layoutOp('a')
+    const placeB = op('B')
+    const layoutTwo = layoutOp('b')
+    store.addOperations([placeA, layoutOne, placeB, layoutTwo])
+
+    fake.preview.mockResolvedValueOnce(readyPreview('visual', [layoutOne, layoutTwo]))
+    await store.buildPreview(false, '视觉位置', [layoutOne, layoutTwo])
+    expect(store.previewedOperationIndices).toEqual([1, 3])
+    fake.apply.mockResolvedValueOnce(applyResponse(makeWorkspace()))
+    expect(await store.applyPreview()).not.toBeNull()
+    expect(store.operations).toEqual([placeA, placeB])
+    expect(store.layoutOverrides).toEqual({})
+
+    fake.preview.mockResolvedValueOnce(readyPreview('full', store.operations))
+    await store.buildPreview()
+    expect(store.previewedOperationIndices).toEqual([0, 1])
+    fake.apply.mockResolvedValueOnce(applyResponse(makeWorkspace()))
+    expect(await store.applyPreview()).not.toBeNull()
+    expect(store.operations).toEqual([])
+  })
+
+  it('returns false from reloadAfterConflict when reload fails and true after it succeeds', async () => {
+    const { store, fake } = await createLoadedStore()
+    store.addOperation(op('A'))
+    fake.preview.mockResolvedValueOnce(readyPreview('conflict'))
+    await store.buildPreview()
+    fake.apply.mockRejectedValueOnce(new ApiClientError(409, 'conflict', '磁盘已变化'))
+    await store.applyPreview()
+    expect(store.operations).toEqual([op('A')])
+
+    fake.getWorkspace.mockRejectedValueOnce(new ApiClientError(500, 'internal_error', '重新加载失败'))
+    expect(await store.reloadAfterConflict()).toBe(false)
+    expect(store.error).toMatchObject({ ok: false, message: '重新加载失败' })
+    expect(store.operations).toEqual([op('A')])
+
+    fake.getWorkspace.mockResolvedValueOnce({
+      ok: true,
+      workspace: makeWorkspace('demo', { version: 'fresh' }),
+    })
+    expect(await store.reloadAfterConflict()).toBe(true)
+    expect(store.error).toBeNull()
+    expect(store.operations).toEqual([op('A')])
   })
 
   it('applyPreview only applies a ready preview, updates workspace and clears operations', async () => {

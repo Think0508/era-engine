@@ -17,6 +17,7 @@ const rightTab = ref<'inspector' | 'route'>('inspector')
 const aiOpen = ref(false)
 const previewOpen = ref(false)
 const previewContext = ref<'save' | 'delete'>('save')
+const previewLabel = ref<string | null>(null)
 const previewPending = ref(false)
 const modalPreviewLoading = ref(false)
 const toast = ref<string | null>(null)
@@ -162,7 +163,14 @@ function isEditableTarget(target: EventTarget | null): boolean {
 function handleKeydown(event: KeyboardEvent): void {
   if (!event.ctrlKey && !event.metaKey) return
   if (isEditableTarget(event.target)) return
+  if (previewPending.value || previewOpen.value || aiOpen.value) return
   const key = event.key.toLowerCase()
+  if (key === 's') {
+    if (!store.workspace || store.loading || store.applying) return
+    event.preventDefault()
+    void openSavePreview()
+    return
+  }
   if (key === 'z' && !event.shiftKey) {
     event.preventDefault()
     store.undo()
@@ -218,23 +226,37 @@ function openRoutePanel(): void {
 async function onRequestImpactPreview(operation: Operation): Promise<void> {
   if (!store.workspace) return
   toast.value = null
+  const startRevision = store.operationRevision
   previewPending.value = true
   try {
-    await store.queueDeleteImpact(operation)
+    const result = await store.queueDeleteImpact(operation)
+    if (
+      result === null ||
+      store.operationRevision !== startRevision ||
+      store.pendingImpactOperation === null
+    ) {
+      return
+    }
     previewContext.value = 'delete'
+    previewLabel.value = null
     previewOpen.value = true
   } finally {
     previewPending.value = false
   }
 }
 
-async function openSavePreview(label?: string): Promise<void> {
+async function openSavePreview(label?: string, visualOnly = false): Promise<void> {
   if (!store.workspace) return
   toast.value = null
+  const startRevision = store.operationRevision
   previewPending.value = true
   try {
-    await store.buildPreview(false, label)
+    const result = visualOnly
+      ? await store.buildVisualPreview(label)
+      : await store.buildPreview(false, label)
+    if (result === null || store.operationRevision !== startRevision) return
     previewContext.value = 'save'
+    previewLabel.value = label ?? null
     previewOpen.value = true
   } finally {
     previewPending.value = false
@@ -248,7 +270,7 @@ async function onMainPreview(): Promise<void> {
 
 async function onSaveVisualPositions(): Promise<void> {
   if (!canPreview.value) return
-  await openSavePreview('视觉位置')
+  await openSavePreview('视觉位置', true)
 }
 
 async function onConfirmImpact(): Promise<void> {
@@ -280,13 +302,16 @@ async function onApplyPreview(previewId: string): Promise<void> {
   const result = await store.applyPreview(previewId)
   if (result) {
     previewOpen.value = false
+    previewLabel.value = null
     toast.value = `已保存到磁盘：${result.files.length} 个文件（备份 ${result.backupId}）`
   }
 }
 
 async function onReloadConflict(): Promise<void> {
-  await store.reloadAfterConflict()
+  const reloaded = await store.reloadAfterConflict()
+  if (!reloaded) return
   previewOpen.value = false
+  previewLabel.value = null
   toast.value = '已重新加载，操作栈已保留，可再次预览'
 }
 
@@ -294,6 +319,7 @@ function closePreviewModal(): void {
   store.clearPreview()
   previewOpen.value = false
   previewContext.value = 'save'
+  previewLabel.value = null
 }
 
 function openAiModal(): void {
@@ -456,7 +482,7 @@ onBeforeUnmount(() => {
         type="button"
         class="btn btn-primary btn-sm"
         :disabled="!canPreview"
-        :title="store.operationCount === 0 ? '还没有未保存的修改' : '预览全部修改并确认写入'"
+        :title="store.operationCount === 0 ? '还没有未保存的修改 (Ctrl+S)' : '预览全部修改并确认写入 (Ctrl+S)'"
         data-action="open-preview"
         @click="onMainPreview"
       >
@@ -626,6 +652,7 @@ onBeforeUnmount(() => {
           :scope-id="store.scopeId"
           :layout-positions="store.layoutPositions"
           :validation-diagnostics="store.validationDiagnostics"
+          :pending-operations="store.operations"
           @apply-operations="onInspectorApply"
           @request-impact-preview="onRequestImpactPreview"
           @open-route="openRoutePanel"
@@ -668,6 +695,7 @@ onBeforeUnmount(() => {
       v-if="previewOpen && store.workspace"
       :open="previewOpen"
       :preview="store.preview"
+      :preview-label="previewLabel"
       :busy="store.applying"
       :preview-loading="modalPreviewLoading"
       :error="store.error"

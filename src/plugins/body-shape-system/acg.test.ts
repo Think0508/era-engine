@@ -110,7 +110,15 @@ describe('body-shape-system ACG 幻想女角色', () => {
 
   it('早熟：全身 +1.5 使 12 岁按 13.5；胸臀 +3 只影响胸/臀', async () => {
     makeChar('acg3', { base: { 性别: 2, 年龄: 12 } })
-    const g = await bodyShapeQuery.generateAcgInitials('acg3', { 人设: '固有随机' })
+    // fixture：ACG 有意的 3% 零罩杯点质量会让 胸臀偏移 乘 0 后前后相等；
+    // 重抽一个正罩杯基准（有界重试并断言），不弱化后续成长断言。
+    let g: any = null
+    for (let attempt = 0; attempt < 10; attempt++) {
+      g = await bodyShapeQuery.generateAcgInitials('acg3', { 人设: '固有随机' })
+      if (g && g.围度.罩杯差 > 0) break
+    }
+    expect(g).not.toBeNull()
+    expect(g.围度.罩杯差).toBeGreaterThan(0)
     await bodyShapeQuery.setGrowthTiming('acg3', { 发育偏移: 0, 胸臀偏移: 0 })
     expect(await bodyShapeQuery.getHeight('acg3')).toBeCloseTo(g.定型基准身高 * 0.92, 3)
     await bodyShapeQuery.setGrowthTiming('acg3', { 发育偏移: 1.5 })

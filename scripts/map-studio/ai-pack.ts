@@ -38,7 +38,7 @@ export interface AiPackContext {
 }
 
 export const SUGGESTED_FILENAME = 'map-studio-task.md'
-const FULL_RAW_FILE_LIMIT = 4000
+const FULL_RAW_FILE_LIMIT = 1000
 const NEIGHBOR_LIST_LIMIT = 40
 const TOML_BLOCK_HEADER = /^\s*\[\[(places|regions|edges)\]\]\s*$/
 
@@ -144,113 +144,97 @@ const LAYOUT_SCHEMA: Record<string, JsonValue> = {
   },
 }
 
-export const OPERATION_JSON_SCHEMA: Record<string, JsonValue> = {
+const AI_ALLOWED_OPERATIONS = [
+  'upsert_place',
+  'upsert_region',
+  'upsert_edge_declaration',
+  'delete_edge_declaration',
+  'move_item',
+  'update_layout',
+] as const
+
+const AI_OPERATION_VARIANTS: Record<
+  (typeof AI_ALLOWED_OPERATIONS)[number],
+  Record<string, JsonValue>
+> = {
+  upsert_place: {
+    title: 'upsert_place',
+    type: 'object',
+    additionalProperties: false,
+    required: ['op', 'targetFile', 'place'],
+    properties: {
+      op: { const: 'upsert_place' },
+      targetFile: { type: 'string', minLength: 1 },
+      place: NODE_SCHEMA,
+    },
+  },
+  upsert_region: {
+    title: 'upsert_region',
+    type: 'object',
+    additionalProperties: false,
+    required: ['op', 'targetFile', 'region'],
+    properties: {
+      op: { const: 'upsert_region' },
+      targetFile: { type: 'string', minLength: 1 },
+      region: REGION_SCHEMA,
+    },
+  },
+  upsert_edge_declaration: {
+    title: 'upsert_edge_declaration',
+    type: 'object',
+    additionalProperties: false,
+    required: ['op', 'targetFile', 'edge'],
+    properties: {
+      op: { const: 'upsert_edge_declaration' },
+      targetFile: { type: 'string', minLength: 1 },
+      edge: EDGE_SCHEMA,
+    },
+  },
+  delete_edge_declaration: {
+    title: 'delete_edge_declaration',
+    type: 'object',
+    additionalProperties: false,
+    required: ['op', 'sourceFile', 'baseId'],
+    properties: {
+      op: { const: 'delete_edge_declaration' },
+      sourceFile: { type: 'string', minLength: 1 },
+      baseId: { type: 'string', minLength: 1 },
+    },
+  },
+  move_item: {
+    title: 'move_item',
+    type: 'object',
+    additionalProperties: false,
+    required: ['op', 'kind', 'declarationId', 'sourceFile', 'targetFile'],
+    properties: {
+      op: { const: 'move_item' },
+      kind: { enum: ['place', 'region', 'edge_declaration'] },
+      declarationId: { type: 'string', minLength: 1 },
+      sourceFile: { type: 'string', minLength: 1 },
+      targetFile: { type: 'string', minLength: 1 },
+    },
+  },
+  update_layout: {
+    title: 'update_layout',
+    type: 'object',
+    additionalProperties: false,
+    required: ['op', 'targetFile', 'layout'],
+    properties: {
+      op: { const: 'update_layout' },
+      targetFile: { type: 'string', minLength: 1 },
+      layout: LAYOUT_SCHEMA,
+    },
+  },
+}
+
+export const AI_OPERATION_SCHEMA: Record<string, JsonValue> = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   title: 'Map Studio Operation',
-  description:
-    '地图操作联合类型。AI 只能提出 upsert_place、upsert_region、upsert_edge_declaration、delete_edge_declaration、move_item、update_layout；delete_node 以及任何 confirmImpact、级联、确认、权限字段均被禁止。',
-  anyOf: [
-    {
-      title: 'upsert_place',
-      type: 'object',
-      additionalProperties: false,
-      required: ['op', 'targetFile', 'place'],
-      properties: {
-        op: { const: 'upsert_place' },
-        targetFile: { type: 'string', minLength: 1 },
-        place: NODE_SCHEMA,
-      },
-    },
-    {
-      title: 'upsert_region',
-      type: 'object',
-      additionalProperties: false,
-      required: ['op', 'targetFile', 'region'],
-      properties: {
-        op: { const: 'upsert_region' },
-        targetFile: { type: 'string', minLength: 1 },
-        region: REGION_SCHEMA,
-      },
-    },
-    {
-      title: 'upsert_edge_declaration',
-      type: 'object',
-      additionalProperties: false,
-      required: ['op', 'targetFile', 'edge'],
-      properties: {
-        op: { const: 'upsert_edge_declaration' },
-        targetFile: { type: 'string', minLength: 1 },
-        edge: EDGE_SCHEMA,
-      },
-    },
-    {
-      title: 'delete_node',
-      description: 'AI 禁止使用：删除节点需要人类显式编辑。',
-      type: 'object',
-      additionalProperties: false,
-      required: ['op', 'nodeId', 'childDisposition', 'allowEdgeCascade'],
-      properties: {
-        op: { const: 'delete_node' },
-        nodeId: { type: 'string', minLength: 1 },
-        childDisposition: {
-          oneOf: [
-            {
-              type: 'object',
-              additionalProperties: false,
-              required: ['kind'],
-              properties: { kind: { const: 'cascade' } },
-            },
-            {
-              type: 'object',
-              additionalProperties: false,
-              required: ['kind', 'parentId'],
-              properties: {
-                kind: { const: 'reparent' },
-                parentId: { type: ['string', 'null'], minLength: 1 },
-              },
-            },
-          ],
-        },
-        allowEdgeCascade: { type: 'boolean' },
-      },
-    },
-    {
-      title: 'delete_edge_declaration',
-      type: 'object',
-      additionalProperties: false,
-      required: ['op', 'sourceFile', 'baseId'],
-      properties: {
-        op: { const: 'delete_edge_declaration' },
-        sourceFile: { type: 'string', minLength: 1 },
-        baseId: { type: 'string', minLength: 1 },
-      },
-    },
-    {
-      title: 'move_item',
-      type: 'object',
-      additionalProperties: false,
-      required: ['op', 'kind', 'declarationId', 'sourceFile', 'targetFile'],
-      properties: {
-        op: { const: 'move_item' },
-        kind: { enum: ['place', 'region', 'edge_declaration'] },
-        declarationId: { type: 'string', minLength: 1 },
-        sourceFile: { type: 'string', minLength: 1 },
-        targetFile: { type: 'string', minLength: 1 },
-      },
-    },
-    {
-      title: 'update_layout',
-      type: 'object',
-      additionalProperties: false,
-      required: ['op', 'targetFile', 'layout'],
-      properties: {
-        op: { const: 'update_layout' },
-        targetFile: { type: 'string', minLength: 1 },
-        layout: LAYOUT_SCHEMA,
-      },
-    },
-  ],
+  description: '地图操作联合类型（仅允许以下 AI 操作变体；禁止任何确认/级联/权限字段）。',
+  anyOf: AI_ALLOWED_OPERATIONS.map((operation) => AI_OPERATION_VARIANTS[operation]),
 }
+
+export const OPERATION_JSON_SCHEMA: Record<string, JsonValue> = AI_OPERATION_SCHEMA
 
 const EXAMPLE_OUTPUT: Record<string, JsonValue> = {
   summary: '在城镇新建广场并连接客栈',
@@ -472,6 +456,19 @@ function lockedCell(file: MapFileDto | undefined): string {
   if (!file?.locked) return '否'
   const reason = file.lockedReason ? `：${file.lockedReason}` : ''
   return `已锁定${reason}`
+}
+
+function sourceFileCell(file: string, dto: MapFileDto | undefined): string {
+  if (!dto?.locked) return cell(file)
+  const reason = dto.lockedReason ? `：${dto.lockedReason}` : ''
+  return cell(`${file}（已锁定${reason}）`)
+}
+
+function edgeConditionCell(condition: string | null, blockedMessage: string | null): string {
+  const parts: string[] = []
+  if (condition) parts.push(`条件：${condition}`)
+  if (blockedMessage) parts.push(`受阻提示：${blockedMessage}`)
+  return parts.length === 0 ? '-' : cell(parts.join('；'))
 }
 
 function renderContext(
@@ -764,18 +761,18 @@ function renderStructuredSummary(
   lines.push('')
   lines.push('### 边声明（按 base id 排序）')
   lines.push('')
-  lines.push(
-    '| base id | 展开 ID | from | to | 原始 time_cost | 有效耗时 | bidirectional | condition | blocked_message | 来源文件 | 锁定 |',
-  )
-  lines.push('|---|---|---|---|---|---|---|---|---|---|---|')
+  lines.push('| base id | 起终点 | 耗时(原始/有效) | 双向 | 条件/受阻 | 来源文件 |')
+  lines.push('|---|---|---|---|---|---|')
   if (declarations.length === 0) {
-    lines.push('| - | - | - | - | - | - | - | - | - | - | - |')
+    lines.push('| - | - | - | - | - | - |')
   } else {
     for (const declaration of declarations) {
       const rawCost = declaration.time_cost === null ? '默认' : String(declaration.time_cost)
       const effectiveCost = declaration.time_cost ?? defaultEdgeTimeCost
+      const cost =
+        rawCost === String(effectiveCost) ? rawCost : `${rawCost}/${effectiveCost}`
       lines.push(
-        `| ${cell(declaration.id)} | ${cell(declaration.expandedEdgeIds.join(', '))} | ${cell(declaration.from)} | ${cell(declaration.to)} | ${cell(rawCost)} | ${cell(effectiveCost)} | ${cell(declaration.bidirectional ? 'true' : 'false')} | ${cell(declaration.condition)} | ${cell(declaration.blocked_message)} | ${cell(declaration.sourceFile)} | ${lockedCell(mapFilesByRepo.get(declaration.sourceFile))} |`,
+        `| ${cell(declaration.id)} | ${cell(`${declaration.from} → ${declaration.to}`)} | ${cell(cost)} | ${cell(declaration.bidirectional ? 'true' : 'false')} | ${edgeConditionCell(declaration.condition, declaration.blocked_message)} | ${sourceFileCell(declaration.sourceFile, mapFilesByRepo.get(declaration.sourceFile))} |`,
       )
     }
   }
@@ -784,7 +781,10 @@ function renderStructuredSummary(
 }
 
 function edgeDetails(edge: CompiledEdgeDto): string {
-  return `timeCost=${edge.timeCost}，declarationId=${edge.declarationId}，direction=${edge.direction}，condition=${edge.condition ?? '无'}，blockedMessage=${edge.blockedMessage ?? '无'}`
+  let line = `${edge.id} ${edge.from} → ${edge.to} · ${edge.timeCost} 分钟`
+  if (edge.condition != null) line += ` · 条件 ${edge.condition}`
+  if (edge.blockedMessage != null) line += ` · 受阻提示 ${edge.blockedMessage}`
+  return line
 }
 
 function dedupeEdgesById(edges: readonly CompiledEdgeDto[]): CompiledEdgeDto[] {
@@ -836,17 +836,20 @@ function renderNeighbors(
     const outgoing = dedupeEdgesById(compiledEdges.filter((edge) => edge.from === node.id))
     const incoming = dedupeEdgesById(compiledEdges.filter((edge) => edge.to === node.id))
     lines.push('- 出边（compiled）：')
-    appendNeighborLines(lines, outgoing, (edge) => `${edge.id} → ${edge.to}（${edgeDetails(edge)}）`)
+    appendNeighborLines(lines, outgoing, (edge) => edgeDetails(edge))
     lines.push('- 入边（compiled）：')
-    appendNeighborLines(lines, incoming, (edge) => `${edge.id} ← ${edge.from}（${edgeDetails(edge)}）`)
+    appendNeighborLines(lines, incoming, (edge) => edgeDetails(edge))
     lines.push('')
   }
-  lines.push('### 包含的边声明（compiled 展开方向）')
-  lines.push('')
-  if (declarations.length === 0) {
-    lines.push('（无）')
-  } else {
-    for (const declaration of declarations) {
+  const includedNodeIds = new Set(nodes.map((node) => node.id))
+  const uncoveredDeclarations = declarations.filter(
+    (declaration) =>
+      !includedNodeIds.has(declaration.from) && !includedNodeIds.has(declaration.to),
+  )
+  if (uncoveredDeclarations.length > 0) {
+    lines.push('### 包含的边声明（compiled 展开方向）')
+    lines.push('')
+    for (const declaration of uncoveredDeclarations) {
       lines.push(`#### ${declaration.id}`)
       lines.push('')
       const expanded = new Set(declaration.expandedEdgeIds)
@@ -857,7 +860,7 @@ function renderNeighbors(
         lines.push('- 无已编译方向')
       } else {
         for (const edge of related) {
-          lines.push(`- ${edge.id}: ${edge.from} → ${edge.to}（${edgeDetails(edge)}）`)
+          lines.push(`- ${edgeDetails(edge)}`)
         }
       }
       lines.push('')
@@ -867,8 +870,7 @@ function renderNeighbors(
 }
 
 function renderRules(): string[] {
-  const schemaJson = JSON.stringify(OPERATION_JSON_SCHEMA, null, 2) ?? ''
-  const exampleJson = JSON.stringify(EXAMPLE_OUTPUT, null, 2) ?? ''
+  const schemaJson = JSON.stringify(OPERATION_JSON_SCHEMA) ?? ''
   return [
     '## 操作规则与 DTO',
     '',
@@ -891,12 +893,6 @@ function renderRules(): string[] {
     '',
     '```json',
     schemaJson,
-    '```',
-    '',
-    '### 示例对象',
-    '',
-    '```json',
-    exampleJson,
     '```',
     '',
   ]
@@ -923,7 +919,7 @@ function renderOutputFormat(): string[] {
     '只输出一个 JSON 对象，结构为 `{ "summary"?: string, "operations": Operation[] }`；`summary` 可选，必须为字符串，`operations` 为操作数组。',
     '',
     '```json',
-    JSON.stringify(EXAMPLE_OUTPUT, null, 2) ?? '',
+    JSON.stringify(EXAMPLE_OUTPUT) ?? '',
     '```',
     '',
   ]

@@ -11,6 +11,7 @@ import type {
   StudioRouteReply,
 } from '../../tools/map-studio/shared/contracts'
 import {
+  AI_OPERATION_SCHEMA,
   AiServiceError,
   OPERATION_JSON_SCHEMA,
   SUGGESTED_FILENAME,
@@ -18,7 +19,54 @@ import {
   registerAiPackRoute,
 } from './ai-pack'
 import type { AiPackContext } from './ai-pack'
+import { validateAndNormalizeOperations } from './operations'
 import { loadModWorkspace } from './workspace'
+
+const AI_ALLOWED_OPS = [
+  'upsert_place',
+  'upsert_region',
+  'upsert_edge_declaration',
+  'delete_edge_declaration',
+  'move_item',
+  'update_layout',
+] as const
+const AI_FORBIDDEN_KEYS = [
+  'confirmImpact',
+  'confirm',
+  'confirmed',
+  'confirmation',
+  'cascadeChildren',
+  'allowEdgeCascade',
+  'permission',
+  'permissions',
+  'canConfirm',
+  'allowCascade',
+  'force',
+] as const
+
+interface SchemaNode {
+  title?: string
+  type?: string | string[]
+  required?: string[]
+  additionalProperties?: boolean
+  properties?: Record<string, SchemaNode>
+  items?: SchemaNode
+  anyOf?: SchemaNode[]
+  minimum?: number
+  minItems?: number
+  maxItems?: number
+}
+
+function extractJsonBlocks(markdown: string): string[] {
+  return [...markdown.matchAll(/```json\r?\n([\s\S]*?)\r?\n```/g)].map((match) => match[1])
+}
+
+function collectObjectSchemas(node: SchemaNode, output: SchemaNode[]): void {
+  if (node.type === 'object') output.push(node)
+  for (const child of Object.values(node.properties ?? {})) collectObjectSchemas(child, output)
+  if (node.items) collectObjectSchemas(node.items, output)
+  for (const branch of node.anyOf ?? []) collectObjectSchemas(branch, output)
+}
 
 async function makeRoot(): Promise<string> {
   const root = await mkdtemp(path.join(tmpdir(), 'map-studio-ai-pack-'))
@@ -160,9 +208,154 @@ describe('AI task pack', () => {
     expect(markdown).toContain('## 输出格式')
     expect(markdown).toContain('"operations"')
     expect(markdown).toContain('```json')
+    expect(markdown).not.toContain('示例对象')
+    expect((markdown.match(/^```json$/gm) ?? []).length).toBe(2)
+
+    // Neighbor lines stay concise: no redundant fields or empty placeholders.
+    expect(markdown).toContain(
+      '- square_inn:forward square → inn · 10 分钟 · 条件 traveler.factions.gumu != false · 受阻提示 路被挡住',
+    )
+    expect(markdown).toContain('- town_outside square → outside · 5 分钟')
+    expect(markdown).not.toContain('timeCost=')
+    expect(markdown).not.toContain('declarationId=')
+    expect(markdown).not.toContain('condition=无')
+    expect(markdown).not.toContain('blockedMessage=无')
+    expect(markdown).not.toContain('direction=')
+    expect(markdown).not.toContain('| 展开 ID |')
+    expect(markdown).toContain('| base id | 起终点 | 耗时(原始/有效) | 双向 | 条件/受阻 | 来源文件 |')
+    expect(markdown).toContain(
+      '| square_inn | square → inn | 默认/10 | true | 条件：traveler.factions.gumu != false；受阻提示：路被挡住 | mods/demo/maps/edges/town_edges.toml |',
+    )
+    expect(markdown).toContain(
+      '| town_outside | square → outside | 5 | false | - | mods/demo/maps/edges/town_edges.toml |',
+    )
     expect(markdown).not.toContain(root)
     expect(markdown).not.toContain('D:\\')
     expect(markdown).not.toContain('/Users/')
+  })
+
+  it('emits exactly one AI-only JSON schema and one valid compact example', async () => {
+    const root = await makeRoot()
+    const pack = await buildAiPack(
+      {
+        modName: 'demo',
+        userText: '把广场和客栈连起来',
+        selection: {
+          scopeId: 'town',
+          includeRelatedEdges: true,
+          includeDiagnostics: false,
+        },
+      },
+      { rootDir: root },
+    )
+    const blocks = extractJsonBlocks(pack.markdown)
+    expect(blocks).toHaveLength(2)
+
+    const schema = JSON.parse(blocks[0]) as SchemaNode
+    const variants = schema.anyOf ?? []
+    expect(variants.map((variant) => variant.title).sort()).toEqual([...AI_ALLOWED_OPS].sort())
+    const schemaText = JSON.stringify(schema)
+    expect(schemaText).not.toContain('delete_node')
+    for (const forbidden of AI_FORBIDDEN_KEYS) {
+      expect(schemaText).not.toContain(forbidden)
+    }
+
+    const expectedTopLevel: Record<string, { properties: string[]; required: string[] }> = {
+      upsert_place: {
+        properties: ['op', 'targetFile', 'place'],
+        required: ['op', 'targetFile', 'place'],
+      },
+      upsert_region: {
+        properties: ['op', 'targetFile', 'region'],
+        required: ['op', 'targetFile', 'region'],
+      },
+      upsert_edge_declaration: {
+        properties: ['op', 'targetFile', 'edge'],
+        required: ['op', 'targetFile', 'edge'],
+      },
+      delete_edge_declaration: {
+        properties: ['op', 'sourceFile', 'baseId'],
+        required: ['op', 'sourceFile', 'baseId'],
+      },
+      move_item: {
+        properties: ['op', 'kind', 'declarationId', 'sourceFile', 'targetFile'],
+        required: ['op', 'kind', 'declarationId', 'sourceFile', 'targetFile'],
+      },
+      update_layout: {
+        properties: ['op', 'targetFile', 'layout'],
+        required: ['op', 'targetFile', 'layout'],
+      },
+    }
+    const byTitle = new Map(variants.map((variant) => [variant.title ?? '', variant]))
+    for (const op of AI_ALLOWED_OPS) {
+      const variant = byTitle.get(op)
+      expect(variant).toBeDefined()
+      expect(Object.keys(variant?.properties ?? {}).sort()).toEqual(
+        [...expectedTopLevel[op].properties].sort(),
+      )
+      expect([...(variant?.required ?? [])].sort()).toEqual(
+        [...expectedTopLevel[op].required].sort(),
+      )
+    }
+
+    const placeSchema = byTitle.get('upsert_place')?.properties?.place
+    expect(Object.keys(placeSchema?.properties ?? {}).sort()).toEqual(
+      ['access_condition', 'id', 'name', 'parent', 'tags', 'type'].sort(),
+    )
+    expect([...(placeSchema?.required ?? [])].sort()).toEqual(['id', 'name', 'type'])
+
+    const regionSchema = byTitle.get('upsert_region')?.properties?.region
+    expect(Object.keys(regionSchema?.properties ?? {}).sort()).toEqual(
+      ['default_entry', 'id', 'name', 'parent', 'tags', 'type'].sort(),
+    )
+    expect([...(regionSchema?.required ?? [])].sort()).toEqual([
+      'default_entry',
+      'id',
+      'name',
+    ])
+
+    const edgeSchema = byTitle.get('upsert_edge_declaration')?.properties?.edge
+    expect(Object.keys(edgeSchema?.properties ?? {}).sort()).toEqual(
+      ['bidirectional', 'blocked_message', 'condition', 'from', 'id', 'time_cost', 'to'].sort(),
+    )
+    expect([...(edgeSchema?.required ?? [])].sort()).toEqual(['from', 'id', 'to'])
+    expect(edgeSchema?.properties?.time_cost).toMatchObject({
+      type: ['integer', 'null'],
+      minimum: 0,
+    })
+
+    const layoutSchema = byTitle.get('update_layout')?.properties?.layout
+    expect(Object.keys(layoutSchema?.properties ?? {}).sort()).toEqual(
+      ['background', 'links', 'nodes', 'removeLinkEdges', 'removeNodePlaces', 'zoom_levels'].sort(),
+    )
+    expect(layoutSchema?.properties?.zoom_levels).toMatchObject({
+      type: 'integer',
+      minimum: 1,
+    })
+    expect(layoutSchema?.properties?.nodes?.items?.properties?.x).toMatchObject({ type: 'number' })
+    expect(layoutSchema?.properties?.links?.items?.properties?.points).toMatchObject({
+      minItems: 2,
+    })
+    expect(layoutSchema?.properties?.links?.items?.properties?.zoom).toMatchObject({
+      type: ['array', 'null'],
+      minItems: 2,
+      maxItems: 2,
+    })
+
+    const objectSchemas: SchemaNode[] = []
+    collectObjectSchemas(schema, objectSchemas)
+    expect(objectSchemas.length).toBeGreaterThan(0)
+    for (const objectSchema of objectSchemas) {
+      expect(objectSchema.additionalProperties).toBe(false)
+    }
+
+    const example = JSON.parse(blocks[1]) as { summary?: unknown; operations?: unknown }
+    expect(typeof example.summary).toBe('string')
+    const validation = validateAndNormalizeOperations(example.operations, { aiMode: true })
+    expect(validation).toMatchObject({ ok: true })
+    if (typeof example.summary === 'string') {
+      expect(pack.markdown.split(example.summary)).toHaveLength(2)
+    }
   })
 
   it('resolves selected base or expanded edge ids and ignores unknown ids', async () => {
@@ -353,6 +546,36 @@ describe('AI task pack', () => {
       `[ai-pack] luoyang pack=${markdown.length} chars, raw-section=${rawSectionChars} chars, emitted-raw-content=${emittedRawContentChars} chars, involved-originals=${involvedOriginalChars} chars, emitted-ratio=${(emittedRawContentChars / involvedOriginalChars).toFixed(3)}`,
     )
     expect(emittedRawContentChars).toBeLessThan(involvedOriginalChars * 0.5)
+    expect(markdown.length).toBeLessThanOrEqual(14_000)
+
+    const blocks = extractJsonBlocks(markdown)
+    expect(blocks).toHaveLength(2)
+    const parsedBlocks = blocks.map((block) => JSON.parse(block) as Record<string, unknown>)
+    expect(Array.isArray(parsedBlocks[0].anyOf)).toBe(true)
+    const exampleOperations = Array.isArray(parsedBlocks[1].operations)
+      ? parsedBlocks[1].operations
+      : null
+    expect(validateAndNormalizeOperations(exampleOperations, { aiMode: true })).toMatchObject({
+      ok: true,
+    })
+    for (const rule of [
+      'place 与 region 的区别',
+      'parent 不创建通路',
+      '边端点',
+      'bidirectional 简写',
+      'ID 规范',
+      'time_cost',
+      '条件字段域',
+      '锁定文件',
+      '摘要权威性与原文参考',
+      'upsert 完整替换语义',
+      '禁止确认字段',
+      '禁止删除节点',
+      '不要编造占位内容',
+      '返回格式',
+    ]) {
+      expect(markdown).toContain(rule)
+    }
   })
 
   it('emits a canonical fallback snippet when a large file selected block is not matched', async () => {
@@ -401,15 +624,13 @@ describe('AI task pack', () => {
     expect(pack.markdown).not.toContain('fallback_unrelated_01')
   })
 
-  it('exports a complete operation JSON schema with additionalProperties false', () => {
+  it('exports an AI-only operation JSON schema with additionalProperties false', () => {
+    expect(AI_OPERATION_SCHEMA).toBe(OPERATION_JSON_SCHEMA)
     const serialized = JSON.stringify(OPERATION_JSON_SCHEMA)
-    expect(serialized).toContain('upsert_place')
-    expect(serialized).toContain('upsert_region')
-    expect(serialized).toContain('upsert_edge_declaration')
-    expect(serialized).toContain('delete_edge_declaration')
-    expect(serialized).toContain('move_item')
-    expect(serialized).toContain('update_layout')
-    expect(serialized).toContain('delete_node')
+    for (const op of AI_ALLOWED_OPS) {
+      expect(serialized).toContain(op)
+    }
+    expect(serialized).not.toContain('delete_node')
     expect(serialized).toContain('"additionalProperties":false')
   })
 

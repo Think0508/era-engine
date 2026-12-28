@@ -1,0 +1,593 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { ApiClientError } from './api'
+import type { StudioApiClient } from './api'
+import { MAX_OPERATION_STEPS, useStudioStore } from './store'
+import type {
+  AiPackResponse,
+  AiParseResponse,
+  ApplyResponse,
+  BootstrapResponse,
+  ImpactReport,
+  ModWorkspaceDto,
+  Operation,
+  PreviewReadyResponse,
+  PreviewResponse,
+  RouteResponseDto,
+} from './types'
+
+function makeWorkspace(modName = 'demo', overrides: Partial<ModWorkspaceDto> = {}): ModWorkspaceDto {
+  return {
+    modName,
+    displayLabel: '示例模组',
+    metaId: modName,
+    metaIdValid: true,
+    startingLocation: 'a',
+    version: 'abcdef1234567890',
+    loadedAt: 1000,
+    mapFiles: [],
+    places: [
+      {
+        id: 'a',
+        name: '客栈',
+        type: 'inn',
+        tags: ['safe'],
+        parent: null,
+        access_condition: null,
+        sourceFile: `mods/${modName}/maps/places/a.toml`,
+        sourceIndex: 0,
+      },
+      {
+        id: 'b',
+        name: '药铺',
+        type: 'shop',
+        tags: [],
+        parent: null,
+        access_condition: null,
+        sourceFile: `mods/${modName}/maps/places/a.toml`,
+        sourceIndex: 1,
+      },
+    ],
+    regions: [],
+    edgeDeclarations: [
+      {
+        sourceFile: `mods/${modName}/maps/edges/e.toml`,
+        sourceIndex: 0,
+        id: 'e_decl',
+        from: 'a',
+        to: 'b',
+        time_cost: 15,
+        bidirectional: false,
+        condition: null,
+        blocked_message: null,
+        expandedEdgeIds: ['e_decl:forward'],
+      },
+    ],
+    layouts: [],
+    compiled: {
+      nodes: [
+        { kind: 'place', id: 'a', name: '客栈', type: 'inn', tags: ['safe'], parent: null },
+        { kind: 'place', id: 'b', name: '药铺', type: 'shop', tags: [], parent: null },
+      ],
+      edges: [
+        {
+          id: 'e_decl:forward',
+          from: 'a',
+          to: 'b',
+          timeCost: 15,
+          sourceFile: `mods/${modName}/maps/edges/e.toml`,
+          declarationId: 'e_decl',
+          direction: 'forward',
+        },
+      ],
+      layouts: [],
+    },
+    diagnostics: [],
+    manifest: { files: [], directories: [] },
+    ...overrides,
+  }
+}
+
+const emptyImpact: ImpactReport = {
+  nodes: [],
+  edges: [],
+  defaultEntries: [],
+  placeReferences: [],
+  layoutReferences: [],
+  requiresConfirmation: false,
+  suggestedCleanupOperations: [],
+}
+
+function op(id: string): Operation {
+  return {
+    op: 'upsert_place',
+    targetFile: 'maps/places/a.toml',
+    place: { id, name: id, type: 'inn', tags: [], parent: null, access_condition: null },
+  }
+}
+
+function impactPreview(): PreviewResponse {
+  return { ok: true, status: 'impact_required', impact: emptyImpact, diagnostics: [], previewId: null }
+}
+
+function readyPreview(previewId = 'preview-1', operations: Operation[] = []): PreviewReadyResponse {
+  return {
+    ok: true,
+    status: 'ready',
+    previewId,
+    expiresAt: 5000,
+    label: null,
+    operations,
+    summary: {
+      operationCount: operations.length,
+      addedFiles: 0,
+      modifiedFiles: 1,
+      deletedFiles: 0,
+      errorCount: 0,
+      warningCount: 0,
+    },
+    impact: emptyImpact,
+    files: [],
+    diagnostics: [],
+    manifest: { files: [], directories: [] },
+  }
+}
+
+function applyResponse(workspace: ModWorkspaceDto): ApplyResponse {
+  return {
+    ok: true,
+    modName: workspace.modName,
+    appliedAt: 987654,
+    files: [],
+    backupId: 'backup-1',
+    logId: 'log-1',
+    manifest: { files: [], directories: [] },
+    workspace,
+  }
+}
+
+function makeFakeApi() {
+  return {
+    bootstrap: vi.fn(),
+    getWorkspace: vi.fn(),
+    preview: vi.fn(),
+    apply: vi.fn(),
+    route: vi.fn(),
+    aiPack: vi.fn(),
+    aiParse: vi.fn(),
+  }
+}
+
+function createStore(fake = makeFakeApi()) {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const store = useStudioStore()
+  store.configureApi(fake as unknown as StudioApiClient)
+  return { store, fake }
+}
+
+describe('useStudioStore', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('bootstrapAndLoad picks the returned active mod or the first discovered mod and loads it', async () => {
+    const workspaceB = makeWorkspace('b')
+    const { store, fake } = createStore()
+    const mods = [
+      { modName: 'a', displayLabel: 'A', metaId: 'a', metaIdValid: true, startingLocation: null, hasMaps: true },
+      { modName: 'b', displayLabel: 'B', metaId: 'b', metaIdValid: true, startingLocation: null, hasMaps: true },
+    ]
+    const bootstrapResponse: BootstrapResponse = {
+      ok: true,
+      activeMod: 'b',
+      mods,
+      session: { apiVersion: 1, port: 1, boundHost: '127.0.0.1' },
+    }
+    fake.bootstrap.mockResolvedValue(bootstrapResponse)
+    fake.getWorkspace.mockResolvedValue({ ok: true, workspace: workspaceB })
+    await store.bootstrapAndLoad()
+    expect(store.activeMod).toBe('b')
+    expect(store.mods).toHaveLength(2)
+    expect(store.workspace).toEqual(workspaceB)
+    expect(fake.getWorkspace).toHaveBeenCalledWith('b')
+    expect(store.loading).toBe(false)
+    expect(store.error).toBeNull()
+  })
+
+  it('bootstrapAndLoad falls back to the first mod or null when there are no mods', async () => {
+    const { store, fake } = createStore()
+    fake.bootstrap.mockResolvedValueOnce({
+      ok: true,
+      activeMod: 'missing',
+      mods: [
+        { modName: 'first', displayLabel: 'First', metaId: 'first', metaIdValid: true, startingLocation: null, hasMaps: true },
+      ],
+      session: { apiVersion: 1, port: 1, boundHost: '127.0.0.1' },
+    })
+    fake.getWorkspace.mockResolvedValueOnce({ ok: true, workspace: makeWorkspace('first') })
+    await store.bootstrapAndLoad()
+    expect(store.activeMod).toBe('first')
+    expect(fake.getWorkspace).toHaveBeenCalledWith('first')
+
+    const second = createStore()
+    second.fake.bootstrap.mockResolvedValueOnce({
+      ok: true,
+      activeMod: null,
+      mods: [],
+      session: { apiVersion: 1, port: 1, boundHost: '127.0.0.1' },
+    })
+    await second.store.bootstrapAndLoad()
+    expect(second.store.activeMod).toBeNull()
+    expect(second.store.workspace).toBeNull()
+    expect(second.fake.getWorkspace).not.toHaveBeenCalled()
+  })
+
+  it('sets error on bootstrap failure and clears it on retry', async () => {
+    const { store, fake } = createStore()
+    fake.bootstrap.mockRejectedValueOnce(new ApiClientError(500, 'internal_error', '读取失败'))
+    await store.bootstrapAndLoad()
+    expect(store.error).toMatchObject({ ok: false, code: 'internal_error', message: '读取失败' })
+    expect(store.loading).toBe(false)
+    fake.bootstrap.mockResolvedValueOnce({
+      ok: true,
+      activeMod: null,
+      mods: [],
+      session: { apiVersion: 1, port: 1, boundHost: '127.0.0.1' },
+    })
+    await store.bootstrapAndLoad()
+    expect(store.error).toBeNull()
+  })
+
+  it('caps operations at 50, clears redo on new additions and supports undo/redo', async () => {
+    const { store } = createStore()
+    for (let index = 0; index < MAX_OPERATION_STEPS + 1; index += 1) {
+      store.addOperation(op(`p${index}`))
+    }
+    expect(store.operations).toHaveLength(MAX_OPERATION_STEPS)
+    expect(store.operations[0]).toEqual(op('p1'))
+    expect(store.operationCount).toBe(MAX_OPERATION_STEPS)
+    store.undo()
+    expect(store.operations).toHaveLength(MAX_OPERATION_STEPS - 1)
+    expect(store.redoOperations).toHaveLength(1)
+    expect(store.canRedo).toBe(true)
+    store.addOperation(op('new'))
+    expect(store.redoOperations).toHaveLength(0)
+    expect(store.canRedo).toBe(false)
+    expect(store.operations[store.operations.length - 1]).toEqual(op('new'))
+    store.redo()
+    expect(store.operations[store.operations.length - 1]).toEqual(op('new'))
+  })
+
+  it('supports addOperations cap and clears stale preview on mutations', async () => {
+    const { store, fake } = createStore()
+    fake.bootstrap.mockResolvedValue({
+      ok: true,
+      activeMod: 'demo',
+      mods: [{ modName: 'demo', displayLabel: 'Demo', metaId: 'demo', metaIdValid: true, startingLocation: null, hasMaps: true }],
+      session: { apiVersion: 1, port: 1, boundHost: '127.0.0.1' },
+    })
+    fake.getWorkspace.mockResolvedValue({ ok: true, workspace: makeWorkspace() })
+    await store.bootstrapAndLoad()
+    fake.preview.mockResolvedValueOnce(readyPreview('p1', [op('a')]))
+    store.addOperation(op('a'))
+    await store.buildPreview()
+    expect(store.preview).not.toBeNull()
+    store.addOperations([op('b'), op('c')])
+    expect(store.operations.map((item) => item.op === 'upsert_place' && item.place.id)).toEqual(['a', 'b', 'c'])
+    expect(store.preview).toBeNull()
+    expect(store.previewOperations).toEqual([])
+    store.undo()
+    expect(store.operations).toHaveLength(2)
+    expect(store.redoOperations).toHaveLength(1)
+
+    const many = Array.from({ length: 60 }, (_, index) => op(`m${index}`))
+    store.addOperations(many)
+    expect(store.operations).toHaveLength(MAX_OPERATION_STEPS)
+    expect(store.operations[0]).toEqual(op('m10'))
+  })
+
+  it('builds base deterministic layout positions from the graph view and existing layouts', async () => {
+    const workspace = makeWorkspace('demo', {
+      layouts: [
+        {
+          id: 'l1',
+          file: 'mods/demo/maps/layout/l1.toml',
+          zoomLevels: 2,
+          nodes: [{ place: 'a', x: 0.25, y: 0.5, w: 0.15, h: 0.1 }],
+          links: [],
+        },
+      ],
+    })
+    const { store, fake } = createStore()
+    fake.bootstrap.mockResolvedValue({
+      ok: true,
+      activeMod: 'demo',
+      mods: [{ modName: 'demo', displayLabel: 'Demo', metaId: 'demo', metaIdValid: true, startingLocation: null, hasMaps: true }],
+      session: { apiVersion: 1, port: 1, boundHost: '127.0.0.1' },
+    })
+    fake.getWorkspace.mockResolvedValue({ ok: true, workspace })
+    await store.bootstrapAndLoad()
+    const positions = store.layoutPositions
+    expect(positions.a).toEqual({ x: 0.25, y: 0.5, w: 0.15, h: 0.1 })
+    expect(positions.b).toBeDefined()
+    expect(store.layoutPositions).toEqual(positions)
+    expect(store.selectedNode).toBeNull()
+    expect(store.selectedEdge).toBeNull()
+  })
+
+  it('buildPreview sends the selected operations and stores previewOperations', async () => {
+    const workspace = makeWorkspace()
+    const { store, fake } = createStore()
+    fake.bootstrap.mockResolvedValue({
+      ok: true,
+      activeMod: 'demo',
+      mods: [{ modName: 'demo', displayLabel: 'Demo', metaId: 'demo', metaIdValid: true, startingLocation: null, hasMaps: true }],
+      session: { apiVersion: 1, port: 1, boundHost: '127.0.0.1' },
+    })
+    fake.getWorkspace.mockResolvedValue({ ok: true, workspace })
+    await store.bootstrapAndLoad()
+    store.addOperation(op('a'))
+    store.conflictFiles = ['old']
+    fake.preview.mockResolvedValueOnce(impactPreview())
+    const response = await store.buildPreview()
+    expect(response?.status).toBe('impact_required')
+    expect(store.preview?.status).toBe('impact_required')
+    expect(store.preview?.previewId ?? null).toBeNull()
+    expect(store.previewOperations).toEqual([op('a')])
+    expect(store.conflictFiles).toEqual([])
+    expect(fake.preview).toHaveBeenCalledWith('demo', { operations: [op('a')] })
+
+    fake.preview.mockResolvedValueOnce(readyPreview('p2', [op('override')]))
+    await store.buildPreview(true, '清理', [op('override')])
+    expect(store.operations.map((item) => item.op === 'upsert_place' && item.place.id)).toEqual(['a'])
+    expect(store.previewOperations).toEqual([op('override')])
+    expect(fake.preview).toHaveBeenLastCalledWith('demo', {
+      operations: [op('override')],
+      label: '清理',
+      confirmImpact: true,
+    })
+
+    fake.preview.mockRejectedValueOnce(new ApiClientError(422, 'invalid_operations', '操作无效'))
+    const failed = await store.buildPreview()
+    expect(failed).toBeNull()
+    expect(store.error).toMatchObject({ ok: false, code: 'invalid_operations', message: '操作无效' })
+    expect(store.preview).toBeNull()
+  })
+
+  it('applyPreview only applies a ready preview, updates workspace and clears operations', async () => {
+    const workspace = makeWorkspace()
+    const nextWorkspace = makeWorkspace('demo', { version: 'next-version' })
+    const { store, fake } = createStore()
+    fake.bootstrap.mockResolvedValue({
+      ok: true,
+      activeMod: 'demo',
+      mods: [{ modName: 'demo', displayLabel: 'Demo', metaId: 'demo', metaIdValid: true, startingLocation: null, hasMaps: true }],
+      session: { apiVersion: 1, port: 1, boundHost: '127.0.0.1' },
+    })
+    fake.getWorkspace.mockResolvedValue({ ok: true, workspace })
+    await store.bootstrapAndLoad()
+    expect(await store.applyPreview()).toBeNull()
+    expect(fake.apply).not.toHaveBeenCalled()
+
+    store.addOperation(op('a'))
+    fake.preview.mockResolvedValueOnce(impactPreview())
+    await store.buildPreview()
+    expect(await store.applyPreview()).toBeNull()
+    expect(fake.apply).not.toHaveBeenCalled()
+
+    fake.preview.mockResolvedValueOnce(readyPreview('ready-token'))
+    await store.buildPreview()
+    fake.apply.mockResolvedValueOnce(applyResponse(nextWorkspace))
+    const applied = await store.applyPreview()
+    expect(applied?.backupId).toBe('backup-1')
+    expect(fake.apply).toHaveBeenCalledWith('demo', { previewId: 'ready-token' })
+    expect(store.workspace).toEqual(nextWorkspace)
+    expect(store.lastSavedAt).toBe(987654)
+    expect(store.operations).toEqual([])
+    expect(store.redoOperations).toEqual([])
+    expect(store.preview).toBeNull()
+    expect(store.previewOperations).toEqual([])
+    expect(store.applying).toBe(false)
+  })
+
+  it('applyPreview handles 409 conflicts by keeping operations and clearing the consumed preview', async () => {
+    const workspace = makeWorkspace()
+    const { store, fake } = createStore()
+    fake.bootstrap.mockResolvedValue({
+      ok: true,
+      activeMod: 'demo',
+      mods: [{ modName: 'demo', displayLabel: 'Demo', metaId: 'demo', metaIdValid: true, startingLocation: null, hasMaps: true }],
+      session: { apiVersion: 1, port: 1, boundHost: '127.0.0.1' },
+    })
+    fake.getWorkspace.mockResolvedValue({ ok: true, workspace })
+    await store.bootstrapAndLoad()
+    store.addOperation(op('a'))
+    fake.preview.mockResolvedValueOnce(readyPreview('ready-token'))
+    await store.buildPreview()
+    fake.apply.mockRejectedValueOnce(
+      new ApiClientError(409, 'conflict', '磁盘已变化', { conflictFiles: ['mods/a/meta.toml'] }),
+    )
+    const result = await store.applyPreview()
+    expect(result).toBeNull()
+    expect(store.conflictFiles).toEqual(['mods/a/meta.toml'])
+    expect(store.operations).toEqual([op('a')])
+    expect(store.preview).toBeNull()
+    expect(store.error).toMatchObject({ ok: false, code: 'conflict' })
+    expect(store.applying).toBe(false)
+
+    fake.getWorkspace.mockResolvedValueOnce({ ok: true, workspace })
+    await store.reloadAfterConflict()
+    expect(fake.getWorkspace).toHaveBeenCalledTimes(2)
+    expect(store.operations).toEqual([op('a')])
+    expect(store.conflictFiles).toEqual([])
+    expect(store.preview).toBeNull()
+    expect(store.error).toBeNull()
+  })
+
+  it('loadWorkspace approves preserveOperations and prunes stale selection/scope/route', async () => {
+    const workspace = makeWorkspace()
+    const { store, fake } = createStore()
+    fake.bootstrap.mockResolvedValue({
+      ok: true,
+      activeMod: 'demo',
+      mods: [{ modName: 'demo', displayLabel: 'Demo', metaId: 'demo', metaIdValid: true, startingLocation: null, hasMaps: true }],
+      session: { apiVersion: 1, port: 1, boundHost: '127.0.0.1' },
+    })
+    fake.getWorkspace.mockResolvedValue({ ok: true, workspace })
+    await store.bootstrapAndLoad()
+    store.addOperation(op('a'))
+    store.select({ kind: 'place', id: 'a' })
+    store.setScope('a')
+    store.lastSavedAt = 123
+    fake.route.mockResolvedValueOnce({
+      ok: true,
+      result: { ok: false, actorId: 'p', atMinutes: 0, from: 'a', target: 'x', fromName: null, targetName: null, reason: 'invalid_target' },
+    })
+    await store.loadRoute({ modName: 'demo', from: 'a', target: 'x', atMinutes: 0 })
+    expect(store.routeResult?.result.ok).toBe(false)
+
+    const fresh = makeWorkspace('demo', { version: 'fresh' })
+    fresh.compiled.nodes = [{ kind: 'place', id: 'c', name: '新地点', type: 'inn', tags: [], parent: null }]
+    fake.getWorkspace.mockResolvedValueOnce({ ok: true, workspace: fresh })
+    await store.reloadWorkspace({ preserveOperations: true })
+    expect(store.operations).toEqual([op('a')])
+    expect(store.selection).toBeNull()
+    expect(store.scopeId).toBeNull()
+    expect(store.routeResult).toBeNull()
+    expect(store.routeError).toBeNull()
+    expect(store.lastSavedAt).toBeNull()
+    expect(store.workspace).toEqual(fresh)
+
+    fake.getWorkspace.mockResolvedValueOnce({ ok: true, workspace })
+    await store.reloadWorkspace()
+    expect(store.operations).toEqual([])
+    expect(store.workspace).toEqual(workspace)
+  })
+
+  it('selectMod clears local state before loading the selected mod', async () => {
+    const { store, fake } = createStore()
+    fake.bootstrap.mockResolvedValue({
+      ok: true,
+      activeMod: 'demo',
+      mods: [
+        { modName: 'demo', displayLabel: 'Demo', metaId: 'demo', metaIdValid: true, startingLocation: null, hasMaps: true },
+        { modName: 'other', displayLabel: 'Other', metaId: 'other', metaIdValid: true, startingLocation: null, hasMaps: true },
+      ],
+      session: { apiVersion: 1, port: 1, boundHost: '127.0.0.1' },
+    })
+    fake.getWorkspace.mockResolvedValueOnce({ ok: true, workspace: makeWorkspace('demo') })
+    await store.bootstrapAndLoad()
+    store.addOperation(op('a'))
+    store.select({ kind: 'place', id: 'a' })
+    store.setScope('a')
+    fake.getWorkspace.mockResolvedValueOnce({ ok: true, workspace: makeWorkspace('other') })
+    await store.selectMod('other')
+    expect(fake.getWorkspace).toHaveBeenLastCalledWith('other')
+    expect(store.activeMod).toBe('other')
+    expect(store.operations).toEqual([])
+    expect(store.redoOperations).toEqual([])
+    expect(store.preview).toBeNull()
+    expect(store.selection).toBeNull()
+    expect(store.scopeId).toBeNull()
+    expect(store.workspace?.modName).toBe('other')
+  })
+
+  it('loads routes, unwraps the response wrapper in routeHighlight and locates edges', async () => {
+    const { store, fake } = createStore()
+    fake.bootstrap.mockResolvedValue({
+      ok: true,
+      activeMod: 'demo',
+      mods: [{ modName: 'demo', displayLabel: 'Demo', metaId: 'demo', metaIdValid: true, startingLocation: null, hasMaps: true }],
+      session: { apiVersion: 1, port: 1, boundHost: '127.0.0.1' },
+    })
+    fake.getWorkspace.mockResolvedValue({ ok: true, workspace: makeWorkspace() })
+    await store.bootstrapAndLoad()
+    const response: RouteResponseDto = {
+      ok: true,
+      result: {
+        ok: true,
+        actorId: 'player',
+        atMinutes: 0,
+        from: 'a',
+        fromName: '客栈',
+        target: 'b',
+        targetName: '药铺',
+        totalMinutes: 15,
+        legs: [
+          {
+            edgeId: 'e_decl:forward',
+            from: 'a',
+            fromName: '客栈',
+            to: 'b',
+            toName: '药铺',
+            timeCost: 15,
+          },
+        ],
+      },
+    }
+    fake.route.mockResolvedValueOnce(response)
+    await store.loadRoute({ modName: 'demo', from: 'a', target: 'b', atMinutes: 0 })
+    expect(store.routeResult).toEqual(response)
+    expect(store.routeLoading).toBe(false)
+    expect(store.routeHighlight.highlightedEdgeIds).toEqual(['e_decl:forward'])
+    expect(store.routeHighlight.highlightedNodeIds).toEqual(['a', 'b'])
+    expect(store.routeHighlight.activeLegEdgeId).toBeNull()
+
+    store.locateEdge('e_decl:forward')
+    expect(store.scopeId).toBe('a')
+    expect(store.selection).toEqual({ kind: 'edge', id: 'e_decl:forward' })
+    expect(store.activeRouteEdgeId).toBe('e_decl:forward')
+    expect(store.routeHighlight.activeLegEdgeId).toBe('e_decl:forward')
+    expect(store.selectedEdge?.id).toBe('e_decl:forward')
+
+    fake.route.mockRejectedValueOnce(new ApiClientError(400, 'bad_request', '路线输入错误'))
+    await store.loadRoute({ modName: 'demo', from: 'a', target: 'b', atMinutes: -1 })
+    expect(store.routeError).toMatchObject({ ok: false, code: 'bad_request' })
+    expect(store.routeLoading).toBe(false)
+  })
+
+  it('wraps AI pack and parse requests without generating a preview', async () => {
+    const { store, fake } = createStore()
+    const pack: AiPackResponse = {
+      ok: true,
+      markdown: '# 任务包',
+      suggestedFilename: 'task.md',
+      includedNodeIds: ['a'],
+      includedEdgeIds: [],
+    }
+    const parsed: AiParseResponse = { ok: true, summary: '摘要', operations: [op('a')], warnings: [] }
+    fake.aiPack.mockResolvedValueOnce(pack)
+    fake.aiParse.mockResolvedValueOnce(parsed)
+    await store.loadAiPack({
+      modName: 'demo',
+      userText: '加个地点',
+      selection: { includeRelatedEdges: true, includeDiagnostics: false },
+    })
+    expect(store.aiPack).toEqual(pack)
+    expect(store.aiLoading).toBe(false)
+    await store.loadAiParse({ text: '{}' })
+    expect(store.aiParse).toEqual(parsed)
+    expect(fake.preview).not.toHaveBeenCalled()
+
+    fake.aiParse.mockRejectedValueOnce(new ApiClientError(422, 'invalid_ai_format', '格式错误'))
+    await store.loadAiParse({ text: 'bad' })
+    expect(store.aiError).toMatchObject({ ok: false, code: 'invalid_ai_format' })
+    expect(store.aiLoading).toBe(false)
+  })
+
+  it('clears preview and error via clearPreview/clearError', async () => {
+    const { store, fake } = createStore()
+    fake.bootstrap.mockRejectedValueOnce(new ApiClientError(500, 'internal_error', '失败'))
+    await store.bootstrapAndLoad()
+    expect(store.error).not.toBeNull()
+    store.clearError()
+    expect(store.error).toBeNull()
+    store.preview = impactPreview()
+    store.previewOperations = [op('a')]
+    store.clearPreview()
+    expect(store.preview).toBeNull()
+    expect(store.previewOperations).toEqual([])
+  })
+})

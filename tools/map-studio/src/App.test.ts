@@ -1,0 +1,345 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createApp, nextTick } from 'vue'
+import { createPinia, setActivePinia } from 'pinia'
+import App from './App.vue'
+import { useStudioStore } from './store'
+import type { StudioApiClient } from './api'
+import type {
+  BootstrapResponse,
+  ModWorkspaceDto,
+  Operation,
+} from './types'
+
+function makeWorkspace(): ModWorkspaceDto {
+  return {
+    modName: 'demo',
+    displayLabel: '示例模组',
+    metaId: 'demo',
+    metaIdValid: true,
+    startingLocation: 'p1',
+    version: 'abcdef1234567890',
+    loadedAt: 1000,
+    mapFiles: [
+      {
+        file: 'mods/demo/maps/places/p1.toml',
+        logicalPath: 'maps/places/p1.toml',
+        category: 'places',
+        sha256: 'h1',
+        originalText: '',
+        locked: false,
+        lockedReason: null,
+      },
+      {
+        file: 'mods/demo/maps/places/p2.toml',
+        logicalPath: 'maps/places/p2.toml',
+        category: 'places',
+        sha256: 'h2',
+        originalText: '',
+        locked: true,
+        lockedReason: '文件来自只读来源',
+      },
+      {
+        file: 'mods/demo/maps/regions/r.toml',
+        logicalPath: 'maps/regions/r.toml',
+        category: 'regions',
+        sha256: 'h3',
+        originalText: '',
+        locked: false,
+        lockedReason: null,
+      },
+    ],
+    places: [
+      {
+        id: 'p1',
+        name: 'Tavern',
+        type: 'inn',
+        tags: ['safe'],
+        parent: 'r1',
+        access_condition: null,
+        sourceFile: 'mods/demo/maps/places/p1.toml',
+        sourceIndex: 0,
+      },
+      {
+        id: 'p2',
+        name: 'Shop',
+        type: 'shop',
+        tags: [],
+        parent: 'r1',
+        access_condition: null,
+        sourceFile: 'mods/demo/maps/places/p2.toml',
+        sourceIndex: 0,
+      },
+    ],
+    regions: [
+      {
+        id: 'r1',
+        name: '城内',
+        type: 'district',
+        tags: [],
+        parent: null,
+        default_entry: 'p1',
+        sourceFile: 'mods/demo/maps/regions/r.toml',
+        sourceIndex: 0,
+      },
+    ],
+    edgeDeclarations: [],
+    layouts: [],
+    compiled: {
+      nodes: [
+        { kind: 'region', id: 'r1', name: '城内', type: 'district', tags: [], parent: null, defaultEntry: 'p1' },
+        { kind: 'place', id: 'p1', name: 'Tavern', type: 'inn', tags: ['safe'], parent: 'r1' },
+        { kind: 'place', id: 'p2', name: 'Shop', type: 'shop', tags: [], parent: 'r1' },
+      ],
+      edges: [],
+      layouts: [],
+    },
+    diagnostics: [
+      {
+        severity: 'error',
+        category: 'compile',
+        file: 'mods/demo/maps/places/p1.toml',
+        path: 'places[0].name',
+        message: '地点名称缺失',
+        suggestion: '请填写地点名称',
+      },
+    ],
+    manifest: { files: [], directories: [] },
+  }
+}
+
+function makeFakeApi(workspace: ModWorkspaceDto) {
+  const bootstrapResponse: BootstrapResponse = {
+    ok: true,
+    activeMod: 'demo',
+    mods: [
+      {
+        modName: 'demo',
+        displayLabel: '示例模组',
+        metaId: 'demo',
+        metaIdValid: true,
+        startingLocation: 'p1',
+        hasMaps: true,
+      },
+    ],
+    session: { apiVersion: 1, port: 1, boundHost: '127.0.0.1' },
+  }
+  return {
+    bootstrap: vi.fn(async () => bootstrapResponse),
+    getWorkspace: vi.fn(async () => ({ ok: true as const, workspace })),
+    preview: vi.fn(),
+    apply: vi.fn(),
+    route: vi.fn(),
+    aiPack: vi.fn(),
+    aiParse: vi.fn(),
+  }
+}
+
+function operation(id: string): Operation {
+  return {
+    op: 'upsert_place',
+    targetFile: 'maps/places/p1.toml',
+    place: { id, name: id, type: 'inn', tags: [], parent: null, access_condition: null },
+  }
+}
+
+async function flushUi(): Promise<void> {
+  await Promise.resolve()
+  await nextTick()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  await nextTick()
+}
+
+let mountedApp: ReturnType<typeof createApp> | null = null
+let host: HTMLDivElement | null = null
+
+async function mountApp() {
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const store = useStudioStore()
+  const workspace = makeWorkspace()
+  const fakeApi = makeFakeApi(workspace)
+  store.configureApi(fakeApi as unknown as StudioApiClient)
+  const app = createApp(App)
+  app.use(pinia)
+  app.mount(host)
+  mountedApp = app
+  await flushUi()
+  return { host, store, fakeApi, pinia }
+}
+
+function findButton(container: HTMLElement, label: string): HTMLButtonElement {
+  const button = Array.from(container.querySelectorAll<HTMLButtonElement>('button')).find(
+    (item) => (item.getAttribute('aria-label') ?? item.textContent ?? '').trim() === label,
+  )
+  if (!button) throw new Error(`button not found: ${label}`)
+  return button
+}
+
+function findTreeRow(container: HTMLElement, name: string): HTMLElement {
+  const row = Array.from(container.querySelectorAll<HTMLElement>('.tree-row')).find((item) =>
+    (item.textContent ?? '').includes(name),
+  )
+  if (!row) throw new Error(`tree row not found: ${name}`)
+  return row
+}
+
+afterEach(() => {
+  mountedApp?.unmount()
+  mountedApp = null
+  host?.remove()
+  host = null
+  vi.useRealTimers()
+  document.body.innerHTML = ''
+})
+
+describe('App', () => {
+  it('loads bootstrap data into the top bar, tree, canvas and status bar', async () => {
+    const { host: container } = await mountApp()
+    const text = container.textContent ?? ''
+    expect(text).toContain('Map Studio')
+    const select = container.querySelector<HTMLSelectElement>('select[aria-label="选择模组"]')
+    expect(select).not.toBeNull()
+    expect(select!.value).toBe('demo')
+    expect(text).toContain('已加载')
+    expect(container.querySelectorAll('.tree-row')).toHaveLength(3)
+    expect(text).toContain('Tavern')
+    expect(container.querySelector('.map-canvas')).not.toBeNull()
+    expect(container.querySelector('.map-canvas')?.textContent).toContain('城内')
+    expect(container.querySelector('.map-canvas')?.textContent).toContain('默认入口：Tavern')
+    expect(text).toContain('作用域：世界')
+    expect(text).toContain('选中 0 项')
+    expect(text).toContain('未保存操作 0 项')
+    expect(text).toContain('版本 abcdef12')
+    expect(text).toContain('本次尚未保存')
+  })
+
+  it('filters the tree from the top bar search input without MapTree owning a search input', async () => {
+    const { host: container } = await mountApp()
+    const searchInput = container.querySelector<HTMLInputElement>('.topbar input')
+    expect(searchInput).not.toBeNull()
+    expect(container.querySelector('.left-pane input')).toBeNull()
+    searchInput!.value = 'tavern'
+    searchInput!.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushUi()
+    expect(container.querySelectorAll('.tree-row')).toHaveLength(1)
+    expect(container.querySelector('.left-pane')?.textContent).toContain('Tavern')
+    searchInput!.value = ''
+    searchInput!.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushUi()
+    expect(container.querySelectorAll('.tree-row')).toHaveLength(3)
+  })
+
+  it('shows read-only inspector details for the selected node or edge and locked reasons', async () => {
+    const { host: container } = await mountApp()
+    const inspector = container.querySelector<HTMLElement>('.inspector')!
+    expect(inspector.textContent).toContain('从左侧选择地点/区域/边查看详情')
+    findTreeRow(container, 'Tavern').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushUi()
+    const selectedText = inspector.textContent ?? ''
+    expect(selectedText).toContain('Tavern')
+    expect(selectedText).toContain('inn')
+    expect(selectedText).toContain('p1')
+    expect(selectedText).toContain('mods/demo/maps/places/p1.toml')
+    expect(selectedText).toContain('safe')
+    expect(inspector.querySelector('input, textarea, select')).toBeNull()
+
+    findTreeRow(container, 'Shop').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushUi()
+    const lockedText = inspector.textContent ?? ''
+    expect(lockedText).toContain('此文件已锁定，只能查看')
+    expect(lockedText).toContain('文件来自只读来源')
+  })
+
+  it('toggles undo/redo buttons and handles Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y shortcuts', async () => {
+    const { host: container, store } = await mountApp()
+    const undoButton = findButton(container, '撤销')
+    const redoButton = findButton(container, '重做')
+    expect(undoButton.disabled).toBe(true)
+    expect(redoButton.disabled).toBe(true)
+    store.addOperation(operation('new-place'))
+    await flushUi()
+    expect(undoButton.disabled).toBe(false)
+    expect(redoButton.disabled).toBe(true)
+    expect(container.textContent).toContain('未保存操作 1 项')
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))
+    await flushUi()
+    expect(store.operations).toHaveLength(0)
+    expect(undoButton.disabled).toBe(true)
+    expect(redoButton.disabled).toBe(false)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Z', ctrlKey: true, shiftKey: true, bubbles: true }))
+    await flushUi()
+    expect(store.operations).toHaveLength(1)
+    expect(store.redoOperations).toHaveLength(0)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))
+    await flushUi()
+    expect(store.operations).toHaveLength(0)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'y', ctrlKey: true, bubbles: true }))
+    await flushUi()
+    expect(store.operations).toHaveLength(1)
+
+    undoButton.click()
+    await flushUi()
+    expect(store.operations).toHaveLength(0)
+    redoButton.click()
+    await flushUi()
+    expect(store.operations).toHaveLength(1)
+  })
+
+  it('toggles the diagnostics panel with severity, category, file, path, message and suggestion', async () => {
+    const { host: container } = await mountApp()
+    const toggle = findButton(container, '校验')
+    expect(container.querySelector('.diagnostics-panel')).toBeNull()
+    toggle.click()
+    await flushUi()
+    const panel = container.querySelector<HTMLElement>('.diagnostics-panel')
+    expect(panel).not.toBeNull()
+    const panelText = panel!.textContent ?? ''
+    expect(panelText).toContain('错误')
+    expect(panelText).toContain('编译')
+    expect(panelText).toContain('mods/demo/maps/places/p1.toml')
+    expect(panelText).toContain('places[0].name')
+    expect(panelText).toContain('地点名称缺失')
+    expect(panelText).toContain('请填写地点名称')
+    toggle.click()
+    await flushUi()
+    expect(container.querySelector('.diagnostics-panel')).toBeNull()
+  })
+
+  it('navigates scopes from the tree and breadcrumb and updates footer state', async () => {
+    const { host: container, store } = await mountApp()
+    const regionRow = findTreeRow(container, '城内')
+    regionRow.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    await flushUi()
+    expect(store.scopeId).toBe('r1')
+    const text = container.textContent ?? ''
+    expect(text).toContain('作用域：城内')
+    const worldButton = Array.from(container.querySelectorAll<HTMLButtonElement>('.breadcrumb button')).find(
+      (button) => (button.textContent ?? '').includes('世界'),
+    )
+    expect(worldButton).not.toBeNull()
+    worldButton!.click()
+    await flushUi()
+    expect(store.scopeId).toBeNull()
+
+    store.addOperation(operation('new-place'))
+    store.select({ kind: 'place', id: 'p1' })
+    await flushUi()
+    expect(container.textContent).toContain('选中 1 项')
+    expect(container.textContent).toContain('未保存操作 1 项')
+  })
+
+  it('removes the window keyboard listener when unmounted', async () => {
+    const { store } = await mountApp()
+    const undoSpy = vi.spyOn(store, 'undo')
+    mountedApp!.unmount()
+    mountedApp = null
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))
+    expect(undoSpy).not.toHaveBeenCalled()
+  })
+})

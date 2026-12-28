@@ -1,0 +1,6 @@
+[[regions]]
+id = "quanzhen_region"
+name = "全真教"
+type = "sect"
+tags = ["sect", "quanzhen"]
+default_entry = "quanzhen_chongyang_gate"

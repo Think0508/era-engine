@@ -32,3 +32,94 @@ from = "huashan_sword_cliff"
 to = "huashan_sword_cliff_cave"
 time_cost = 15
 bidirectional = true
+
+[[edges]]
+id = "edge_huashan_chaoyang_peak_huashan_training_ground"
+from = "huashan_chaoyang_peak"
+to = "huashan_training_ground"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_huashan_yuebuqun_residence_huashan_zhengqixuan"
+from = "huashan_yuebuqun_residence"
+to = "huashan_zhengqixuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_huashan_chaoyang_peak_huashan_zhengqixuan"
+from = "huashan_chaoyang_peak"
+to = "huashan_zhengqixuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_huashan_chaoyang_peak_huashan_yuebuqun_residence"
+from = "huashan_chaoyang_peak"
+to = "huashan_yuebuqun_residence"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_huashan_chaoyang_peak_huashan_jade_maiden_peak"
+from = "huashan_chaoyang_peak"
+to = "huashan_jade_maiden_peak"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_huashan_jade_maiden_peak_huashan_yuntai_peak"
+from = "huashan_jade_maiden_peak"
+to = "huashan_yuntai_peak"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_huashan_juebi_huashan_yuntai_peak"
+from = "huashan_juebi"
+to = "huashan_yuntai_peak"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_huashan_jinshe_cave_huashan_juebi"
+from = "huashan_jinshe_cave"
+to = "huashan_juebi"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_huashan_juebi_huashan_zhidian"
+from = "huashan_juebi"
+to = "huashan_zhidian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_huashan_jade_maiden_peak_huashan_pubu"
+from = "huashan_jade_maiden_peak"
+to = "huashan_pubu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_huashan_lianhua_peak_huashan_trail"
+from = "huashan_lianhua_peak"
+to = "huashan_trail"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_huashan_chaoyang_peak_huashan_chufang"
+from = "huashan_chaoyang_peak"
+to = "huashan_chufang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_huashan_trail_huashan_yuntai_peak"
+from = "huashan_trail"
+to = "huashan_yuntai_peak"
+time_cost = 15
+bidirectional = true

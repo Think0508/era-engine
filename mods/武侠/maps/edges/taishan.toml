@@ -1,0 +1,55 @@
+[[edges]]
+id = "edge_taishan_gate_taishan_jingshiyu"
+from = "taishan_gate"
+to = "taishan_jingshiyu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_taishan_doumugong_taishan_jingshiyu"
+from = "taishan_doumugong"
+to = "taishan_jingshiyu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_taishan_doumugong_taishan_shibapan"
+from = "taishan_doumugong"
+to = "taishan_shibapan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_taishan_shibapan_taishan_shuiliandong"
+from = "taishan_shibapan"
+to = "taishan_shuiliandong"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_taishan_kuaihuosan_taishan_shuiliandong"
+from = "taishan_kuaihuosan"
+to = "taishan_shuiliandong"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_taishan_diziju_taishan_kuaihuosan"
+from = "taishan_diziju"
+to = "taishan_kuaihuosan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_taishan_diziju_taishan_yuhuangding"
+from = "taishan_diziju"
+to = "taishan_yuhuangding"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_taishan_bixiaci_taishan_yuhuangding"
+from = "taishan_bixiaci"
+to = "taishan_yuhuangding"
+time_cost = 15
+bidirectional = true

@@ -1,0 +1,6 @@
+[[regions]]
+id = "shaolin_region"
+name = "少林寺"
+type = "sect"
+tags = ["sect", "shaolin"]
+default_entry = "shaolin_shaoshi_trail"

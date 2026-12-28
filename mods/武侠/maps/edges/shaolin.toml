@@ -1,0 +1,251 @@
+[[edges]]
+id = "edge_shaolin_shaoshi_trail_shaolin_zhikeyuan"
+from = "shaolin_shaoshi_trail"
+to = "shaolin_zhikeyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_tianwangdian_shaolin_zhikeyuan"
+from = "shaolin_tianwangdian"
+to = "shaolin_zhikeyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_daxiongbaodian_shaolin_tianwangdian"
+from = "shaolin_daxiongbaodian"
+to = "shaolin_tianwangdian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_chantang_shaolin_daxiongbaodian"
+from = "shaolin_chantang"
+to = "shaolin_daxiongbaodian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_chantang_shaolin_luohantang"
+from = "shaolin_chantang"
+to = "shaolin_luohantang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_banruotang_shaolin_chantang"
+from = "shaolin_banruotang"
+to = "shaolin_chantang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_banruotang_shaolin_luohantang"
+from = "shaolin_banruotang"
+to = "shaolin_luohantang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_luohantang_shaolin_putiyuan"
+from = "shaolin_luohantang"
+to = "shaolin_putiyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_damoyuan_shaolin_luohantang"
+from = "shaolin_damoyuan"
+to = "shaolin_luohantang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_luohantang_shaolin_zhengdaoyuan"
+from = "shaolin_luohantang"
+to = "shaolin_zhengdaoyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_banruotang_shaolin_putiyuan"
+from = "shaolin_banruotang"
+to = "shaolin_putiyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_banruotang_shaolin_damoyuan"
+from = "shaolin_banruotang"
+to = "shaolin_damoyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_banruotang_shaolin_zhengdaoyuan"
+from = "shaolin_banruotang"
+to = "shaolin_zhengdaoyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_damoyuan_shaolin_putiyuan"
+from = "shaolin_damoyuan"
+to = "shaolin_putiyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_putiyuan_shaolin_zhengdaoyuan"
+from = "shaolin_putiyuan"
+to = "shaolin_zhengdaoyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_damoyuan_shaolin_zhengdaoyuan"
+from = "shaolin_damoyuan"
+to = "shaolin_zhengdaoyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_yaowangyuan_shaolin_zhengdaoyuan"
+from = "shaolin_yaowangyuan"
+to = "shaolin_zhengdaoyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_damoyuan_shaolin_yaowangyuan"
+from = "shaolin_damoyuan"
+to = "shaolin_yaowangyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_putiyuan_shaolin_yaowangyuan"
+from = "shaolin_putiyuan"
+to = "shaolin_yaowangyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_jieluyuan_shaolin_putiyuan"
+from = "shaolin_jieluyuan"
+to = "shaolin_putiyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_damoyuan_shaolin_jieluyuan"
+from = "shaolin_damoyuan"
+to = "shaolin_jieluyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_jieluyuan_shaolin_zhengdaoyuan"
+from = "shaolin_jieluyuan"
+to = "shaolin_zhengdaoyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_jieluyuan_shaolin_yaowangyuan"
+from = "shaolin_jieluyuan"
+to = "shaolin_yaowangyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_jieluyuan_shaolin_sengliao"
+from = "shaolin_jieluyuan"
+to = "shaolin_sengliao"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_sengliao_shaolin_yaowangyuan"
+from = "shaolin_sengliao"
+to = "shaolin_yaowangyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_fangzhangliao_shaolin_sengliao"
+from = "shaolin_fangzhangliao"
+to = "shaolin_sengliao"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_fangzhangliao_shaolin_jieluyuan"
+from = "shaolin_fangzhangliao"
+to = "shaolin_jieluyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_fangzhangliao_shaolin_yaowangyuan"
+from = "shaolin_fangzhangliao"
+to = "shaolin_yaowangyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_chantang_shaolin_xiangjichu"
+from = "shaolin_chantang"
+to = "shaolin_xiangjichu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_caiyuan_shaolin_xiangjichu"
+from = "shaolin_caiyuan"
+to = "shaolin_xiangjichu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_caiyuan_shaolin_sengliao"
+from = "shaolin_caiyuan"
+to = "shaolin_sengliao"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_sengliao_shaolin_zhonggulou"
+from = "shaolin_sengliao"
+to = "shaolin_zhonggulou"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_talin_shaolin_zhonggulou"
+from = "shaolin_talin"
+to = "shaolin_zhonggulou"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_cangjingge_shaolin_zhonggulou"
+from = "shaolin_cangjingge"
+to = "shaolin_zhonggulou"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_cangjingge_shaolin_houshanmurenxiang"
+from = "shaolin_cangjingge"
+to = "shaolin_houshanmurenxiang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_cangjingge_shaolin_houshandamodong"
+from = "shaolin_cangjingge"
+to = "shaolin_houshandamodong"
+time_cost = 15
+bidirectional = true

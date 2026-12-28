@@ -1,0 +1,104 @@
+[[places]]
+id = "quanzhen_chongyang_gate"
+name = "重阳宫山门"
+type = "gate"
+parent = "quanzhen_region"
+tags = ["sect_entrance", "quanzhen"]
+
+[[places]]
+id = "quanzhen_sanqingdian"
+name = "三清殿"
+type = "temple_hall"
+parent = "quanzhen_region"
+tags = ["quanzhen"]
+
+[[places]]
+id = "quanzhen_chongyangbaodian"
+name = "重阳宝殿"
+type = "temple_hall"
+parent = "quanzhen_region"
+tags = ["quanzhen"]
+
+[[places]]
+id = "quanzhen_shifangtang"
+name = "十方堂"
+type = "reception_hall"
+parent = "quanzhen_region"
+tags = ["quanzhen"]
+
+[[places]]
+id = "quanzhen_liaofang"
+name = "寮房"
+type = "dormitory"
+parent = "quanzhen_region"
+tags = ["quanzhen"]
+
+[[places]]
+id = "quanzhen_fangzhangliao"
+name = "方丈寮"
+type = "residence"
+parent = "quanzhen_region"
+tags = ["quanzhen"]
+
+[[places]]
+id = "quanzhen_chuliao"
+name = "厨寮"
+type = "kitchen"
+parent = "quanzhen_region"
+tags = ["quanzhen"]
+
+[[places]]
+id = "quanzhen_jingshi"
+name = "静室"
+type = "meditation_room"
+parent = "quanzhen_region"
+tags = ["quanzhen"]
+
+[[places]]
+id = "quanzhen_jietai"
+name = "戒台"
+type = "altar"
+parent = "quanzhen_region"
+tags = ["quanzhen"]
+
+[[places]]
+id = "quanzhen_houdian"
+name = "后殿"
+type = "temple_hall"
+parent = "quanzhen_region"
+tags = ["quanzhen"]
+
+[[places]]
+id = "quanzhen_quanzhenbeilin"
+name = "全真碑林"
+type = "forest_of_steles"
+parent = "quanzhen_region"
+tags = ["quanzhen"]
+
+[[places]]
+id = "quanzhen_zhonggulou"
+name = "钟鼓楼"
+type = "tower"
+parent = "quanzhen_region"
+tags = ["quanzhen"]
+
+[[places]]
+id = "quanzhen_yaopu"
+name = "药圃"
+type = "garden"
+parent = "quanzhen_region"
+tags = ["quanzhen"]
+
+[[places]]
+id = "quanzhen_back_mountain"
+name = "终南后山"
+type = "mountain_back"
+parent = "quanzhen_region"
+tags = ["quanzhen"]
+
+[[places]]
+id = "quanzhen_back_stream"
+name = "后山小溪"
+type = "stream"
+parent = "quanzhen_region"
+tags = ["quanzhen"]

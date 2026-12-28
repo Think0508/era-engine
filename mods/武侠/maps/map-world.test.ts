@@ -47,7 +47,7 @@ describe('武侠地图 TOML 全局不变量', () => {
     }
   })
 
-  it('curated_ 与 edge_ 分组严格分离，边按字典序成对双向，curated 精确为 23 条批准补边', () => {
+  it('curated_ 与 edge_ 分组严格分离，边按字典序成对双向，curated 精确为 25 条批准补边', () => {
     const { map } = compileWuxiaMap()
     for (const edge of map.graph.edges()) {
       const base = edge.id.replace(/:(forward|reverse)$/, '')
@@ -83,6 +83,8 @@ describe('武侠地图 TOML 全局不变量', () => {
       'curated_huashan_dizi_dorm_huashan_training_ground',
       'curated_jingzhou_jingzhou_government_office',
       'curated_jingzhou_jingzhou_prison',
+      'curated_leigushan_leigushan_tianlong_diyagu',
+      'curated_leigushan_maowu_leigushan_tianlong_diyagu',
       'curated_luoyang_luoyang_gaibang_hq',
       'curated_luoyang_luoyang_jindao_mansion',
       'curated_luoyang_luoyang_lvzhu_lane',

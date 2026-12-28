@@ -96,16 +96,15 @@ describe('武侠垂直切片：洛阳/长安/华山派/蜀道', () => {
       ],
       totalMinutes: 195,
     })
-    expect(planFor(map, TRAVELERS.ordinary, 'huashan_sword_cliff', 'huashan_sword_cliff_cave')).toEqual({
-      ok: false,
-      reason: 'no_route',
-      destination: 'huashan_sword_cliff_cave',
-      obstacles: [{
+    const deniedCave = planFor(map, TRAVELERS.ordinary, 'huashan_sword_cliff', 'huashan_sword_cliff_cave')
+    expect(deniedCave).toMatchObject({ ok: false, reason: 'no_route', destination: 'huashan_sword_cliff_cave' })
+    if (!deniedCave.ok) {
+      expect(deniedCave.obstacles?.filter(o => o.destination === 'huashan_sword_cliff_cave')).toEqual([{
         edgeId: routeLeg('huashan_sword_cliff', 'huashan_sword_cliff_cave', 15).edgeId,
         destination: 'huashan_sword_cliff_cave',
         condition: 'traveler.id == "fengqingyang" || traveler.id == "linghuchong"',
-      }],
-    })
+      }])
+    }
     expect(planFor(map, TRAVELERS.fengqingyang, 'huashan_sword_cliff', 'huashan_sword_cliff_cave').ok).toBe(true)
   })
 })

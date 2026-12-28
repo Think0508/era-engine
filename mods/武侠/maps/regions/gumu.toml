@@ -1,0 +1,6 @@
+[[regions]]
+id = "gumu_region"
+name = "古墓派"
+type = "sect"
+tags = ["sect", "gumu"]
+default_entry = "gumu_gate"

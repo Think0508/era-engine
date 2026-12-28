@@ -1,0 +1,104 @@
+[[edges]]
+id = "edge_quanzhen_chongyang_gate_quanzhen_sanqingdian"
+from = "quanzhen_chongyang_gate"
+to = "quanzhen_sanqingdian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_quanzhen_chongyangbaodian_quanzhen_sanqingdian"
+from = "quanzhen_chongyangbaodian"
+to = "quanzhen_sanqingdian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_quanzhen_chongyangbaodian_quanzhen_shifangtang"
+from = "quanzhen_chongyangbaodian"
+to = "quanzhen_shifangtang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_quanzhen_chongyangbaodian_quanzhen_fangzhangliao"
+from = "quanzhen_chongyangbaodian"
+to = "quanzhen_fangzhangliao"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_quanzhen_chongyangbaodian_quanzhen_liaofang"
+from = "quanzhen_chongyangbaodian"
+to = "quanzhen_liaofang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_quanzhen_chongyangbaodian_quanzhen_chuliao"
+from = "quanzhen_chongyangbaodian"
+to = "quanzhen_chuliao"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_quanzhen_jingshi_quanzhen_liaofang"
+from = "quanzhen_jingshi"
+to = "quanzhen_liaofang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_quanzhen_fangzhangliao_quanzhen_jingshi"
+from = "quanzhen_fangzhangliao"
+to = "quanzhen_jingshi"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_quanzhen_jietai_quanzhen_jingshi"
+from = "quanzhen_jietai"
+to = "quanzhen_jingshi"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_quanzhen_houdian_quanzhen_jingshi"
+from = "quanzhen_houdian"
+to = "quanzhen_jingshi"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_quanzhen_houdian_quanzhen_quanzhenbeilin"
+from = "quanzhen_houdian"
+to = "quanzhen_quanzhenbeilin"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_quanzhen_quanzhenbeilin_quanzhen_zhonggulou"
+from = "quanzhen_quanzhenbeilin"
+to = "quanzhen_zhonggulou"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_quanzhen_houdian_quanzhen_yaopu"
+from = "quanzhen_houdian"
+to = "quanzhen_yaopu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_quanzhen_back_mountain_quanzhen_yaopu"
+from = "quanzhen_back_mountain"
+to = "quanzhen_yaopu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_quanzhen_back_mountain_quanzhen_back_stream"
+from = "quanzhen_back_mountain"
+to = "quanzhen_back_stream"
+time_cost = 15
+bidirectional = true

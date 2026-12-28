@@ -1,0 +1,6 @@
+[[regions]]
+id = "heimuya_region"
+name = "黑木崖"
+type = "sect"
+tags = ["sect", "heimuya"]
+default_entry = "heimuya_gorilla_beach"

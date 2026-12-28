@@ -1,0 +1,69 @@
+[[places]]
+id = "songshan_pai_chaotian_gate"
+name = "朝天门"
+type = "gate"
+parent = "songshan_pai_region"
+tags = ["sect_entrance", "songshan_pai"]
+
+[[places]]
+id = "songshan_pai_qinggangfeng"
+name = "青冈峰"
+type = "peak"
+parent = "songshan_pai_region"
+tags = ["songshan_pai"]
+
+[[places]]
+id = "songshan_pai_qinggangping"
+name = "青冈坪"
+type = "plaza"
+parent = "songshan_pai_region"
+tags = ["songshan_pai"]
+
+[[places]]
+id = "songshan_pai_datieliangxia"
+name = "大铁梁峡"
+type = "gorge"
+parent = "songshan_pai_region"
+tags = ["songshan_pai"]
+
+[[places]]
+id = "songshan_pai_xiaotieliangxia"
+name = "小铁梁峡"
+type = "gorge"
+parent = "songshan_pai_region"
+tags = ["songshan_pai"]
+
+[[places]]
+id = "songshan_pai_shuangpu"
+name = "双瀑"
+type = "waterfall"
+parent = "songshan_pai_region"
+tags = ["songshan_pai"]
+
+[[places]]
+id = "songshan_pai_fengchantai"
+name = "封禅台"
+type = "altar"
+parent = "songshan_pai_region"
+tags = ["songshan_pai"]
+
+[[places]]
+id = "songshan_pai_junjichanyuan"
+name = "峻极禅院"
+type = "temple"
+parent = "songshan_pai_region"
+tags = ["songshan_pai"]
+
+[[places]]
+id = "songshan_pai_zuo_residence"
+name = "左冷禅居"
+type = "residence"
+parent = "songshan_pai_region"
+tags = ["songshan_pai"]
+
+[[places]]
+id = "songshan_pai_diziju"
+name = "弟子居"
+type = "dorm"
+parent = "songshan_pai_region"
+tags = ["songshan_pai"]

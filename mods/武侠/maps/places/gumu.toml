@@ -1,0 +1,62 @@
+[[places]]
+id = "gumu_gate"
+name = "墓门"
+type = "gate"
+parent = "gumu_region"
+tags = ["sect_entrance", "gumu"]
+
+[[places]]
+id = "gumu_entrance_tunnel"
+name = "入口墓道"
+type = "tunnel"
+parent = "gumu_region"
+tags = ["gumu"]
+
+[[places]]
+id = "gumu_living_room"
+name = "起居室"
+type = "living_room"
+parent = "gumu_region"
+tags = ["gumu"]
+
+[[places]]
+id = "gumu_storage_room"
+name = "储藏室"
+type = "storage"
+parent = "gumu_region"
+tags = ["gumu"]
+
+[[places]]
+id = "gumu_kitchen"
+name = "厨房"
+type = "kitchen"
+parent = "gumu_region"
+tags = ["gumu"]
+
+[[places]]
+id = "gumu_training_chamber"
+name = "练功石室"
+type = "training_chamber"
+parent = "gumu_region"
+tags = ["gumu"]
+
+[[places]]
+id = "gumu_cold_jade_chamber"
+name = "寒玉床石室"
+type = "chamber"
+parent = "gumu_region"
+tags = ["gumu"]
+
+[[places]]
+id = "gumu_coffin_chamber"
+name = "空棺石室"
+type = "chamber"
+parent = "gumu_region"
+tags = ["gumu"]
+
+[[places]]
+id = "gumu_flower_bushes"
+name = "花丛"
+type = "garden"
+parent = "gumu_region"
+tags = ["gumu"]

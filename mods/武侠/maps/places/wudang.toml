@@ -1,0 +1,55 @@
+[[places]]
+id = "wudang_jiejian_pool"
+name = "解剑池"
+type = "pool"
+parent = "wudang_region"
+tags = ["sect_entrance", "wudang"]
+
+[[places]]
+id = "wudang_zhenwumiao"
+name = "真武庙"
+type = "temple"
+parent = "wudang_region"
+tags = ["wudang"]
+
+[[places]]
+id = "wudang_zixiaogong"
+name = "紫霄宫"
+type = "temple_hall"
+parent = "wudang_region"
+tags = ["wudang"]
+
+[[places]]
+id = "wudang_keliao"
+name = "客寮"
+type = "guest_room"
+parent = "wudang_region"
+tags = ["wudang"]
+
+[[places]]
+id = "wudang_neiliao"
+name = "内寮"
+type = "dormitory"
+parent = "wudang_region"
+tags = ["wudang"]
+
+[[places]]
+id = "wudang_chufang"
+name = "厨房"
+type = "kitchen"
+parent = "wudang_region"
+tags = ["wudang"]
+
+[[places]]
+id = "wudang_wudanghoushan"
+name = "武当后山"
+type = "mountain_back"
+parent = "wudang_region"
+tags = ["wudang"]
+
+[[places]]
+id = "wudang_houshanxiaoyuan"
+name = "后山小院"
+type = "courtyard"
+parent = "wudang_region"
+tags = ["wudang"]

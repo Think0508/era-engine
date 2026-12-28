@@ -1,0 +1,69 @@
+[[edges]]
+id = "edge_songshan_pai_chaotian_gate_songshan_pai_qinggangfeng"
+from = "songshan_pai_chaotian_gate"
+to = "songshan_pai_qinggangfeng"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_songshan_pai_qinggangfeng_songshan_pai_qinggangping"
+from = "songshan_pai_qinggangfeng"
+to = "songshan_pai_qinggangping"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_songshan_pai_qinggangping_songshan_pai_xiaotieliangxia"
+from = "songshan_pai_qinggangping"
+to = "songshan_pai_xiaotieliangxia"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_songshan_pai_datieliangxia_songshan_pai_qinggangping"
+from = "songshan_pai_datieliangxia"
+to = "songshan_pai_qinggangping"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_songshan_pai_diziju_songshan_pai_qinggangping"
+from = "songshan_pai_diziju"
+to = "songshan_pai_qinggangping"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_songshan_pai_datieliangxia_songshan_pai_shuangpu"
+from = "songshan_pai_datieliangxia"
+to = "songshan_pai_shuangpu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_songshan_pai_shuangpu_songshan_pai_xiaotieliangxia"
+from = "songshan_pai_shuangpu"
+to = "songshan_pai_xiaotieliangxia"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_songshan_pai_fengchantai_songshan_pai_shuangpu"
+from = "songshan_pai_fengchantai"
+to = "songshan_pai_shuangpu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_songshan_pai_fengchantai_songshan_pai_junjichanyuan"
+from = "songshan_pai_fengchantai"
+to = "songshan_pai_junjichanyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_songshan_pai_junjichanyuan_songshan_pai_zuo_residence"
+from = "songshan_pai_junjichanyuan"
+to = "songshan_pai_zuo_residence"
+time_cost = 15
+bidirectional = true

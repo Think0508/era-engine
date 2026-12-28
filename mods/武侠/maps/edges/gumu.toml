@@ -1,0 +1,55 @@
+[[edges]]
+id = "edge_gumu_flower_bushes_gumu_gate"
+from = "gumu_flower_bushes"
+to = "gumu_gate"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_gumu_entrance_tunnel_gumu_gate"
+from = "gumu_entrance_tunnel"
+to = "gumu_gate"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_gumu_entrance_tunnel_gumu_living_room"
+from = "gumu_entrance_tunnel"
+to = "gumu_living_room"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_gumu_kitchen_gumu_living_room"
+from = "gumu_kitchen"
+to = "gumu_living_room"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_gumu_living_room_gumu_training_chamber"
+from = "gumu_living_room"
+to = "gumu_training_chamber"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_gumu_living_room_gumu_storage_room"
+from = "gumu_living_room"
+to = "gumu_storage_room"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_gumu_cold_jade_chamber_gumu_living_room"
+from = "gumu_cold_jade_chamber"
+to = "gumu_living_room"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_gumu_coffin_chamber_gumu_cold_jade_chamber"
+from = "gumu_coffin_chamber"
+to = "gumu_cold_jade_chamber"
+time_cost = 15
+bidirectional = true

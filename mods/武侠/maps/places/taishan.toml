@@ -1,0 +1,62 @@
+[[places]]
+id = "taishan_gate"
+name = "山门"
+type = "gate"
+parent = "taishan_region"
+tags = ["sect_entrance", "taishan"]
+
+[[places]]
+id = "taishan_jingshiyu"
+name = "经石峪"
+type = "site"
+parent = "taishan_region"
+tags = ["taishan"]
+
+[[places]]
+id = "taishan_doumugong"
+name = "斗母宫"
+type = "temple"
+parent = "taishan_region"
+tags = ["taishan"]
+
+[[places]]
+id = "taishan_shibapan"
+name = "十八盘"
+type = "trail"
+parent = "taishan_region"
+tags = ["taishan"]
+
+[[places]]
+id = "taishan_shuiliandong"
+name = "水帘洞"
+type = "cave"
+parent = "taishan_region"
+tags = ["taishan"]
+
+[[places]]
+id = "taishan_kuaihuosan"
+name = "快活三"
+type = "site"
+parent = "taishan_region"
+tags = ["taishan"]
+
+[[places]]
+id = "taishan_diziju"
+name = "弟子居"
+type = "dorm"
+parent = "taishan_region"
+tags = ["taishan"]
+
+[[places]]
+id = "taishan_yuhuangding"
+name = "玉皇顶"
+type = "peak"
+parent = "taishan_region"
+tags = ["taishan"]
+
+[[places]]
+id = "taishan_bixiaci"
+name = "碧霞祠"
+type = "shrine"
+parent = "taishan_region"
+tags = ["taishan"]

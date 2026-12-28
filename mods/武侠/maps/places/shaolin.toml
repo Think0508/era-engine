@@ -1,0 +1,146 @@
+[[places]]
+id = "shaolin_shaoshi_trail"
+name = "少室山道"
+type = "mountain_trail"
+parent = "shaolin_region"
+tags = ["sect_entrance", "shaolin"]
+
+[[places]]
+id = "shaolin_zhikeyuan"
+name = "知客院"
+type = "reception_hall"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_tianwangdian"
+name = "天王殿"
+type = "temple_hall"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_daxiongbaodian"
+name = "大雄宝殿"
+type = "temple_hall"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_chantang"
+name = "禅堂"
+type = "meditation_hall"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_luohantang"
+name = "罗汉堂"
+type = "hall"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_banruotang"
+name = "般若堂"
+type = "hall"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_putiyuan"
+name = "菩提院"
+type = "courtyard"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_damoyuan"
+name = "达摩院"
+type = "hall"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_zhengdaoyuan"
+name = "证道院"
+type = "courtyard"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_jieluyuan"
+name = "戒律院"
+type = "courtyard"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_yaowangyuan"
+name = "药王院"
+type = "courtyard"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_xiangjichu"
+name = "香积厨"
+type = "kitchen"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_sengliao"
+name = "僧寮"
+type = "dormitory"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_fangzhangliao"
+name = "方丈寮"
+type = "residence"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_caiyuan"
+name = "菜园"
+type = "garden"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_zhonggulou"
+name = "钟鼓楼"
+type = "tower"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_talin"
+name = "塔林"
+type = "pagoda"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_cangjingge"
+name = "藏经阁"
+type = "library"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_houshanmurenxiang"
+name = "后山木人巷"
+type = "training"
+parent = "shaolin_region"
+tags = ["shaolin"]
+
+[[places]]
+id = "shaolin_houshandamodong"
+name = "后山达摩洞"
+type = "cave"
+parent = "shaolin_region"
+tags = ["shaolin"]

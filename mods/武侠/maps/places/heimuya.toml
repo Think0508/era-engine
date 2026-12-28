@@ -1,0 +1,111 @@
+[[places]]
+id = "heimuya_gorilla_beach"
+name = "猩猩滩"
+type = "beach"
+parent = "heimuya_region"
+tags = ["sect_entrance", "heimuya"]
+
+[[places]]
+id = "heimuya_shijieshandao"
+name = "石阶山道"
+type = "mountain_trail"
+parent = "heimuya_region"
+tags = ["heimuya"]
+
+[[places]]
+id = "heimuya_heimuyading"
+name = "黑木崖顶"
+type = "cliff"
+parent = "heimuya_region"
+tags = ["heimuya"]
+
+[[places]]
+id = "heimuya_riyueping"
+name = "日月坪"
+type = "plaza"
+parent = "heimuya_region"
+tags = ["heimuya"]
+
+[[places]]
+id = "heimuya_qiandian"
+name = "前殿"
+type = "temple_hall"
+parent = "heimuya_region"
+tags = ["heimuya"]
+
+[[places]]
+id = "heimuya_dongcedian"
+name = "东侧殿"
+type = "side_hall"
+parent = "heimuya_region"
+tags = ["heimuya"]
+
+[[places]]
+id = "heimuya_xicedian"
+name = "西侧殿"
+type = "side_hall"
+parent = "heimuya_region"
+tags = ["heimuya"]
+
+[[places]]
+id = "heimuya_fengleitang"
+name = "风雷堂"
+type = "hall"
+parent = "heimuya_region"
+tags = ["heimuya"]
+
+[[places]]
+id = "heimuya_qinglongtang"
+name = "青龙堂"
+type = "hall"
+parent = "heimuya_region"
+tags = ["heimuya"]
+
+[[places]]
+id = "heimuya_baihutang"
+name = "白虎堂"
+type = "hall"
+parent = "heimuya_region"
+tags = ["heimuya"]
+
+[[places]]
+id = "heimuya_zhuquetang"
+name = "朱雀堂"
+type = "hall"
+parent = "heimuya_region"
+tags = ["heimuya"]
+
+[[places]]
+id = "heimuya_tianfengtang"
+name = "天风堂"
+type = "hall"
+parent = "heimuya_region"
+tags = ["heimuya"]
+
+[[places]]
+id = "heimuya_chengdedian"
+name = "成德殿"
+type = "main_hall"
+parent = "heimuya_region"
+tags = ["heimuya"]
+
+[[places]]
+id = "heimuya_houting"
+name = "后厅"
+type = "hall"
+parent = "heimuya_region"
+tags = ["heimuya"]
+
+[[places]]
+id = "heimuya_changlang"
+name = "长廊"
+type = "corridor"
+parent = "heimuya_region"
+tags = ["heimuya"]
+
+[[places]]
+id = "heimuya_xiaohuayuan"
+name = "小花园"
+type = "garden"
+parent = "heimuya_region"
+tags = ["heimuya"]

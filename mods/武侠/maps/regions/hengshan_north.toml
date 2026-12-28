@@ -1,0 +1,6 @@
+[[regions]]
+id = "hengshan_north_region"
+name = "恒山派"
+type = "sect"
+tags = ["sect", "hengshan_north"]
+default_entry = "hengshan_north_jinlong_gorge"

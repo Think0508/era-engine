@@ -1,0 +1,125 @@
+[[edges]]
+id = "edge_wudang_jiejian_pool_xiangyang"
+from = "wudang_jiejian_pool"
+to = "xiangyang"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_shaolin_shaoshi_trail_songshan_mountain"
+from = "shaolin_shaoshi_trail"
+to = "songshan_mountain"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_songshan_mountain_songshan_pai_chaotian_gate"
+from = "songshan_mountain"
+to = "songshan_pai_chaotian_gate"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_quanzhen_chongyang_gate_zhongnan_mountain"
+from = "quanzhen_chongyang_gate"
+to = "zhongnan_mountain"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_gumu_gate_zhongnan_mountain"
+from = "gumu_gate"
+to = "zhongnan_mountain"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_hengshan_north_jinlong_gorge_yanmenguan"
+from = "hengshan_north_jinlong_gorge"
+to = "yanmenguan"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_shandong_taishan_gate"
+from = "shandong"
+to = "taishan_gate"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_heimuya_gorilla_beach_yanmenguan"
+from = "heimuya_gorilla_beach"
+to = "yanmenguan"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_leigushan_songshan_mountain"
+from = "leigushan"
+to = "songshan_mountain"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_qingliang_temple_yanmenguan"
+from = "qingliang_temple"
+to = "yanmenguan"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_luoyang_wangwu_mountain"
+from = "luoyang"
+to = "wangwu_mountain"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_changan_feima_escort"
+from = "changan"
+to = "feima_escort"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_shandong_shangjia_fort"
+from = "shandong"
+to = "shangjia_fort"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_jinguo_yanjing"
+from = "jinguo"
+to = "yanjing"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_changbaishan_manqing"
+from = "changbaishan"
+to = "manqing"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_changbaishan_tianlong_sect"
+from = "changbaishan"
+to = "tianlong_sect"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_changbaishan_shenlong_island"
+from = "changbaishan"
+to = "shenlong_island"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_lingzhou_xixia"
+from = "lingzhou"
+to = "xixia"
+time_cost = 120
+bidirectional = true

@@ -1,0 +1,13 @@
+[[edges]]
+id = "curated_leigushan_leigushan_tianlong_diyagu"
+from = "leigushan"
+to = "leigushan_tianlong_diyagu"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_leigushan_maowu_leigushan_tianlong_diyagu"
+from = "leigushan_maowu"
+to = "leigushan_tianlong_diyagu"
+time_cost = 5
+bidirectional = true

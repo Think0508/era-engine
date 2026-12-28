@@ -1,0 +1,6 @@
+[[regions]]
+id = "taishan_region"
+name = "泰山派"
+type = "sect"
+tags = ["sect", "taishan"]
+default_entry = "taishan_gate"

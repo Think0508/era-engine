@@ -1,0 +1,55 @@
+[[places]]
+id = "hengshan_north_jinlong_gorge"
+name = "金龙峡"
+type = "gorge"
+parent = "hengshan_north_region"
+tags = ["sect_entrance", "hengshan_north"]
+
+[[places]]
+id = "hengshan_north_xuankongsi"
+name = "悬空寺"
+type = "temple"
+parent = "hengshan_north_region"
+tags = ["hengshan_north"]
+
+[[places]]
+id = "hengshan_north_tongyuangu"
+name = "通元谷"
+type = "valley"
+parent = "hengshan_north_region"
+tags = ["hengshan_north"]
+
+[[places]]
+id = "hengshan_north_tongyuangubieyuan"
+name = "通元谷别院"
+type = "residence"
+parent = "hengshan_north_region"
+tags = ["hengshan_north"]
+
+[[places]]
+id = "hengshan_north_baiyunan"
+name = "白云庵"
+type = "nunnery"
+parent = "hengshan_north_region"
+tags = ["hengshan_north"]
+
+[[places]]
+id = "hengshan_north_jianxingfeng"
+name = "见性峰"
+type = "peak"
+parent = "hengshan_north_region"
+tags = ["hengshan_north"]
+
+[[places]]
+id = "hengshan_north_wusean"
+name = "无色庵"
+type = "nunnery"
+parent = "hengshan_north_region"
+tags = ["hengshan_north"]
+
+[[places]]
+id = "hengshan_north_wawu"
+name = "瓦屋"
+type = "house"
+parent = "hengshan_north_region"
+tags = ["hengshan_north"]

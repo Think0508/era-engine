@@ -1,0 +1,6 @@
+[[regions]]
+id = "songshan_pai_region"
+name = "嵩山派"
+type = "sect"
+tags = ["sect", "songshan_pai"]
+default_entry = "songshan_pai_chaotian_gate"

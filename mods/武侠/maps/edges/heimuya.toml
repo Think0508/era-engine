@@ -1,0 +1,111 @@
+[[edges]]
+id = "edge_heimuya_gorilla_beach_heimuya_shijieshandao"
+from = "heimuya_gorilla_beach"
+to = "heimuya_shijieshandao"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_heimuya_heimuyading_heimuya_shijieshandao"
+from = "heimuya_heimuyading"
+to = "heimuya_shijieshandao"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_heimuya_heimuyading_heimuya_riyueping"
+from = "heimuya_heimuyading"
+to = "heimuya_riyueping"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_heimuya_qiandian_heimuya_riyueping"
+from = "heimuya_qiandian"
+to = "heimuya_riyueping"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_heimuya_qiandian_heimuya_xicedian"
+from = "heimuya_qiandian"
+to = "heimuya_xicedian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_heimuya_dongcedian_heimuya_qiandian"
+from = "heimuya_dongcedian"
+to = "heimuya_qiandian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_heimuya_dongcedian_heimuya_qinglongtang"
+from = "heimuya_dongcedian"
+to = "heimuya_qinglongtang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_heimuya_baihutang_heimuya_xicedian"
+from = "heimuya_baihutang"
+to = "heimuya_xicedian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_heimuya_xicedian_heimuya_zhuquetang"
+from = "heimuya_xicedian"
+to = "heimuya_zhuquetang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_heimuya_dongcedian_heimuya_fengleitang"
+from = "heimuya_dongcedian"
+to = "heimuya_fengleitang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_heimuya_tianfengtang_heimuya_xicedian"
+from = "heimuya_tianfengtang"
+to = "heimuya_xicedian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_heimuya_dongcedian_heimuya_tianfengtang"
+from = "heimuya_dongcedian"
+to = "heimuya_tianfengtang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_heimuya_chengdedian_heimuya_tianfengtang"
+from = "heimuya_chengdedian"
+to = "heimuya_tianfengtang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_heimuya_chengdedian_heimuya_houting"
+from = "heimuya_chengdedian"
+to = "heimuya_houting"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_heimuya_changlang_heimuya_houting"
+from = "heimuya_changlang"
+to = "heimuya_houting"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_heimuya_changlang_heimuya_xiaohuayuan"
+from = "heimuya_changlang"
+to = "heimuya_xiaohuayuan"
+time_cost = 15
+bidirectional = true

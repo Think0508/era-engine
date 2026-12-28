@@ -47,3 +47,73 @@ name = "弟子寝房"
 type = "dorm"
 parent = "huashan_region"
 tags = ["huashan", "dorm", "faction_qi"]
+
+[[places]]
+id = "huashan_zhengqixuan"
+name = "正气轩"
+type = "hall"
+parent = "huashan_region"
+tags = ["huashan", "faction_qi"]
+
+[[places]]
+id = "huashan_pubu"
+name = "瀑布"
+type = "waterfall"
+parent = "huashan_region"
+tags = ["huashan", "faction_qi"]
+
+[[places]]
+id = "huashan_chaoyang_peak"
+name = "朝阳峰"
+type = "peak"
+parent = "huashan_region"
+tags = ["huashan", "faction_qi"]
+
+[[places]]
+id = "huashan_chufang"
+name = "厨房"
+type = "kitchen"
+parent = "huashan_region"
+tags = ["huashan", "faction_qi"]
+
+[[places]]
+id = "huashan_yuebuqun_residence"
+name = "岳不群居"
+type = "residence"
+parent = "huashan_region"
+tags = ["huashan", "faction_qi"]
+
+[[places]]
+id = "huashan_yuntai_peak"
+name = "云台峰"
+type = "peak"
+parent = "huashan_region"
+tags = ["huashan", "faction_yin"]
+
+[[places]]
+id = "huashan_juebi"
+name = "华山绝壁"
+type = "cliff"
+parent = "huashan_region"
+tags = ["huashan", "faction_yin"]
+
+[[places]]
+id = "huashan_jinshe_cave"
+name = "金蛇秘洞"
+type = "cave"
+parent = "huashan_region"
+tags = ["huashan", "shared"]
+
+[[places]]
+id = "huashan_lianhua_peak"
+name = "莲花峰"
+type = "peak"
+parent = "huashan_region"
+tags = ["huashan", "faction_jian"]
+
+[[places]]
+id = "huashan_zhidian"
+name = "华山之巅"
+type = "peak"
+parent = "huashan_region"
+tags = ["huashan", "faction_qi"]

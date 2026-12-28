@@ -1,0 +1,55 @@
+[[edges]]
+id = "edge_hengshan_north_jinlong_gorge_hengshan_north_xuankongsi"
+from = "hengshan_north_jinlong_gorge"
+to = "hengshan_north_xuankongsi"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_hengshan_north_tongyuangu_hengshan_north_xuankongsi"
+from = "hengshan_north_tongyuangu"
+to = "hengshan_north_xuankongsi"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_hengshan_north_tongyuangu_hengshan_north_tongyuangubieyuan"
+from = "hengshan_north_tongyuangu"
+to = "hengshan_north_tongyuangubieyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_hengshan_north_baiyunan_hengshan_north_tongyuangu"
+from = "hengshan_north_baiyunan"
+to = "hengshan_north_tongyuangu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_hengshan_north_baiyunan_hengshan_north_jianxingfeng"
+from = "hengshan_north_baiyunan"
+to = "hengshan_north_jianxingfeng"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_hengshan_north_wawu_hengshan_north_wusean"
+from = "hengshan_north_wawu"
+to = "hengshan_north_wusean"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_hengshan_north_jianxingfeng_hengshan_north_wusean"
+from = "hengshan_north_jianxingfeng"
+to = "hengshan_north_wusean"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_hengshan_north_jianxingfeng_hengshan_north_wawu"
+from = "hengshan_north_jianxingfeng"
+to = "hengshan_north_wawu"
+time_cost = 15
+bidirectional = true

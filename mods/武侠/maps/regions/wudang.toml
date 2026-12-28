@@ -1,0 +1,6 @@
+[[regions]]
+id = "wudang_region"
+name = "武当派"
+type = "sect"
+tags = ["sect", "wudang"]
+default_entry = "wudang_jiejian_pool"

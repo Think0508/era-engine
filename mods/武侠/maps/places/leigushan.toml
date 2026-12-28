@@ -1,0 +1,20 @@
+[[places]]
+id = "leigushan"
+name = "擂鼓山"
+type = "mountain"
+tags = ["mountain"]
+
+[[places]]
+id = "leigushan_tianlong_diyagu"
+name = "天聋地哑谷"
+type = "valley"
+parent = "leigushan"
+tags = ["mountain_child", "valley"]
+
+[[places]]
+id = "leigushan_maowu"
+name = "茅屋"
+type = "residence"
+parent = "leigushan"
+tags = ["leigushan", "residence", "hidden"]
+access_condition = 'traveler.id == "wu_yazi" || traveler.id == "su_xinghe"'

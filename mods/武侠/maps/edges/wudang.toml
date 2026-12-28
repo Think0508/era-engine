@@ -1,0 +1,48 @@
+[[edges]]
+id = "edge_wudang_jiejian_pool_wudang_zhenwumiao"
+from = "wudang_jiejian_pool"
+to = "wudang_zhenwumiao"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_wudang_zhenwumiao_wudang_zixiaogong"
+from = "wudang_zhenwumiao"
+to = "wudang_zixiaogong"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_wudang_keliao_wudang_zixiaogong"
+from = "wudang_keliao"
+to = "wudang_zixiaogong"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_wudang_neiliao_wudang_zixiaogong"
+from = "wudang_neiliao"
+to = "wudang_zixiaogong"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_wudang_chufang_wudang_zixiaogong"
+from = "wudang_chufang"
+to = "wudang_zixiaogong"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_wudang_neiliao_wudang_wudanghoushan"
+from = "wudang_neiliao"
+to = "wudang_wudanghoushan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_wudang_houshanxiaoyuan_wudang_wudanghoushan"
+from = "wudang_houshanxiaoyuan"
+to = "wudang_wudanghoushan"
+time_cost = 15
+bidirectional = true

@@ -1,15 +1,18 @@
 // @vitest-environment node
 import { createServer, request as httpRequest } from 'node:http'
-import type { IncomingHttpHeaders, Server } from 'node:http'
+import type { IncomingHttpHeaders, IncomingMessage, Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { PassThrough } from 'node:stream'
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { StudioRouteRegistrarFactory } from '../../tools/map-studio/shared/contracts'
-import { createStudioHttpHandler } from './http-api'
+import { createStudioHttpHandler, readStrictJsonBody } from './http-api'
 import type { StudioApiContext, StudioHttpHandler } from './http-api'
 import { sha256Hex } from './workspace'
+import { defaultStudioFs } from './write-transaction'
+import type { StudioFs } from './write-transaction'
 
 const roots: string[] = []
 const servers: Server[] = []
@@ -412,6 +415,35 @@ describe('HTTP body and method handling', () => {
     expect(String(result.headers.connection).toLowerCase()).toBe('close')
     expect(result.text.length).toBeLessThan(1024)
   })
+
+  it('settles deeply nested JSON as clean 400 bad_request without crashing the server', async () => {
+    const root = await makeRoot()
+    const server = await startApiServer(root)
+    const nested = `${'['.repeat(120000)}${']'.repeat(120000)}`
+    const response = await request(server.port, '/api/studio/mods/demo/preview', {
+      method: 'POST',
+      headers: auth(server, { 'Content-Type': 'application/json' }),
+      body: nested,
+    })
+    expect(response.status).toBe(400)
+    expect(response.json).toMatchObject({ ok: false, code: 'bad_request' })
+    const details = (response.json as { details?: { line?: number; column?: number; offset?: number } }).details
+    expect(details).toEqual({ line: 1, column: 1, offset: 0 })
+    const alive = await request(server.port, '/api/studio/bootstrap', { headers: auth(server) })
+    expect(alive.status).toBe(200)
+  })
+
+  it('formats payload limit errors from the actual configured limitBytes', async () => {
+    const stream = new PassThrough()
+    const resultPromise = readStrictJsonBody(stream as unknown as IncomingMessage, 16)
+    stream.write(Buffer.alloc(20, 0x61))
+    const result = await resultPromise
+    expect(result).toMatchObject({ ok: false, status: 413, code: 'payload_too_large' })
+    if (!result.ok) {
+      expect(result.message).toContain('16')
+      expect(result.message).not.toContain('5 MB')
+    }
+  })
 })
 
 describe('bootstrap and workspace endpoints', () => {
@@ -797,6 +829,188 @@ describe('preview and apply core flow', () => {
     }
     expect(body.status).toBe('ready')
     expect(body.diagnostics.some((item) => item.category === 'meta' && item.message.includes('meta_id_mismatch'))).toBe(true)
+  })
+
+  it('consumes preview tokens before mod 404/mismatch and only after valid apply body', async () => {
+    const root = await makeRoot({ mods: ['demo', 'other'] })
+    const server = await startApiServer(root)
+    const previewId = ((await postJson(server, '/api/studio/mods/demo/preview', { operations: [] })).json as { previewId: string }).previewId
+
+    const unknownMod = await postJson(server, '/api/studio/mods/missing/apply', { previewId })
+    expect(unknownMod.status).toBe(404)
+    expect(unknownMod.json).toMatchObject({ ok: false, code: 'not_found' })
+    const replayAfterUnknown = await postJson(server, '/api/studio/mods/demo/apply', { previewId })
+    expect(replayAfterUnknown.status).toBe(409)
+    expect(replayAfterUnknown.json).toMatchObject({ ok: false, code: 'preview_unavailable' })
+
+    const mismatchId = ((await postJson(server, '/api/studio/mods/demo/preview', { operations: [] })).json as { previewId: string }).previewId
+    const mismatch = await postJson(server, '/api/studio/mods/other/apply', { previewId: mismatchId })
+    expect(mismatch.status).toBe(409)
+    expect(mismatch.json).toMatchObject({ ok: false, code: 'preview_unavailable' })
+    const replayAfterMismatch = await postJson(server, '/api/studio/mods/demo/apply', { previewId: mismatchId })
+    expect(replayAfterMismatch.status).toBe(409)
+
+    const shapeErrorId = ((await postJson(server, '/api/studio/mods/demo/preview', { operations: [] })).json as { previewId: string }).previewId
+    const invalidShape = await postJson(server, '/api/studio/mods/missing/apply', {})
+    expect(invalidShape.status).toBe(422)
+    expect(invalidShape.json).toMatchObject({ ok: false, code: 'validation_failed' })
+    const stillUsable = await postJson(server, '/api/studio/mods/demo/apply', { previewId: shapeErrorId })
+    expect(stillUsable.status).toBe(200)
+  })
+
+  it('logs the raw write error server-side while returning a sanitized 500', async () => {
+    const root = await makeRoot()
+    const failingFs: StudioFs = {
+      ...defaultStudioFs,
+      rename: async () => {
+        throw new Error(`injected raw write failure at ${path.join(root, 'secret.toml')}`)
+      },
+    }
+    const server = await startApiServer(root, { fs: failingFs })
+    const preview = await postJson(server, '/api/studio/mods/demo/preview', {
+      operations: [
+        {
+          op: 'upsert_place',
+          targetFile: 'maps/places/a.toml',
+          place: { id: 'a', name: '改', type: 'room' },
+        },
+      ],
+    })
+    const previewId = (preview.json as { previewId: string }).previewId
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const apply = await postJson(server, '/api/studio/mods/demo/apply', { previewId })
+    expect(apply.status).toBe(500)
+    expect(apply.json).toMatchObject({ ok: false, code: 'internal_error' })
+    expect(apply.text).not.toContain(root)
+    expect(apply.text).toContain('injected raw write failure')
+    const loggedRaw = errorSpy.mock.calls.some((call) => call.some((arg) => {
+      if (arg instanceof Error) return arg.message.includes(root)
+      return String(arg).includes(root)
+    }))
+    expect(loggedRaw).toBe(true)
+  })
+
+  it('serializes workspace GET, preview and extra reads behind an in-flight apply mutex', async () => {
+    const root = await makeRoot()
+    await writePlaceFile(
+      root,
+      'demo',
+      'maps/places/b.toml',
+      '[[places]]\nid = "b"\nname = "乙"\ntype = "room"\n',
+    )
+    let releaseGate!: () => void
+    const gate = new Promise<void>((resolve) => {
+      releaseGate = resolve
+    })
+    let signalFirstRename!: () => void
+    const firstRename = new Promise<void>((resolve) => {
+      signalFirstRename = resolve
+    })
+    let renameCalls = 0
+    const slowFs: StudioFs = {
+      ...defaultStudioFs,
+      rename: async (oldPath, newPath) => {
+        await defaultStudioFs.rename(oldPath, newPath)
+        renameCalls += 1
+        if (renameCalls === 1) {
+          signalFirstRename()
+          await gate
+        }
+      },
+    }
+    const extraFactory: StudioRouteRegistrarFactory = (registrar) => {
+      const readBoth = async (modName: string): Promise<{ ok: true; a: string; b: string }> => {
+        const base = path.join(root, 'mods', modName, 'maps/places')
+        return {
+          ok: true,
+          a: await readFile(path.join(base, 'a.toml'), 'utf8'),
+          b: await readFile(path.join(base, 'b.toml'), 'utf8'),
+        }
+      }
+      registrar.register('GET', '/api/studio/extra/read/:modName', async (req) => ({
+        status: 200,
+        body: await readBoth(req.params.modName),
+      }))
+      registrar.register('POST', '/api/studio/extra/read-body', async (req) => {
+        const modName = (req.body as { modName?: string }).modName ?? ''
+        return { status: 200, body: await readBoth(modName) }
+      })
+    }
+    const server = await startApiServer(root, { fs: slowFs, extraHandlers: [extraFactory] })
+    const preview = await postJson(server, '/api/studio/mods/demo/preview', {
+      operations: [
+        {
+          op: 'upsert_place',
+          targetFile: 'maps/places/a.toml',
+          place: { id: 'a', name: '甲改', type: 'room' },
+        },
+        {
+          op: 'upsert_place',
+          targetFile: 'maps/places/b.toml',
+          place: { id: 'b', name: '乙改', type: 'room' },
+        },
+      ],
+    })
+    expect(preview.status).toBe(200)
+    const previewId = (preview.json as { previewId: string }).previewId
+
+    const applyPromise = postJson(server, '/api/studio/mods/demo/apply', { previewId })
+    await firstRename
+    try {
+      let getDone = false
+      let previewDone = false
+      let extraDone = false
+      let extraBodyDone = false
+      const readA = request(server.port, '/api/studio/mods/demo', { headers: auth(server) }).then((res) => {
+        getDone = true
+        return res
+      })
+      const readPreview = postJson(server, '/api/studio/mods/demo/preview', { operations: [] }).then((res) => {
+        previewDone = true
+        return res
+      })
+      const readExtra = request(server.port, '/api/studio/extra/read/demo', { headers: auth(server) }).then((res) => {
+        extraDone = true
+        return res
+      })
+      const readExtraBody = postJson(server, '/api/studio/extra/read-body', { modName: 'demo' }).then((res) => {
+        extraBodyDone = true
+        return res
+      })
+
+      await new Promise<void>((resolve) => setTimeout(resolve, 40))
+      expect(getDone).toBe(false)
+      expect(previewDone).toBe(false)
+      expect(extraDone).toBe(false)
+      expect(extraBodyDone).toBe(false)
+
+      releaseGate()
+      const apply = await applyPromise
+      expect(apply.status).toBe(200)
+      const get = await readA
+      expect(get.status).toBe(200)
+      const workspace = (get.json as { workspace: { places: { id: string; name: string }[] } }).workspace
+      expect(workspace.places.find((place) => place.id === 'a')?.name).toBe('甲改')
+      expect(workspace.places.find((place) => place.id === 'b')?.name).toBe('乙改')
+
+      const finalA = await readFile(path.join(root, 'mods/demo/maps/places/a.toml'), 'utf8')
+      const finalB = await readFile(path.join(root, 'mods/demo/maps/places/b.toml'), 'utf8')
+      const concurrentPreview = await readPreview
+      expect(concurrentPreview.status).toBe(200)
+      const previewManifest = (concurrentPreview.json as {
+        manifest: { files: { file: string; sha256: string | null }[] }
+      }).manifest
+      expect(previewManifest.files.find((file) => file.file === 'mods/demo/maps/places/a.toml')?.sha256).toBe(sha256Hex(finalA))
+      expect(previewManifest.files.find((file) => file.file === 'mods/demo/maps/places/b.toml')?.sha256).toBe(sha256Hex(finalB))
+
+      const extra = await readExtra
+      expect(extra.json).toEqual({ ok: true, a: finalA, b: finalB })
+      const extraBody = await readExtraBody
+      expect(extraBody.json).toEqual({ ok: true, a: finalA, b: finalB })
+    } finally {
+      releaseGate()
+      await applyPromise.catch(() => undefined)
+    }
   })
 })
 

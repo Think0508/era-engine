@@ -51,9 +51,16 @@ export class PreviewStore {
     this.#snapshots = new Map()
   }
 
+  #sweepExpired(now: number): void {
+    for (const [previewId, snapshot] of this.#snapshots) {
+      if (now >= snapshot.expiresAt) this.#snapshots.delete(previewId)
+    }
+  }
+
   create(input: PreviewSnapshotInput): { previewId: string; expiresAt: number } {
     const previewId = randomBytes(32).toString('base64url')
     const createdAt = this.#clock()
+    this.#sweepExpired(createdAt)
     const expiresAt = createdAt + this.#ttlMs
     const snapshot: PreviewSnapshot = {
       ...input,
@@ -74,6 +81,7 @@ export class PreviewStore {
   }
 
   size(): number {
+    this.#sweepExpired(this.#clock())
     return this.#snapshots.size
   }
 }

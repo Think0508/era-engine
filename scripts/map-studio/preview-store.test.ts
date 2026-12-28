@@ -70,4 +70,23 @@ describe('PreviewStore', () => {
     const store = new PreviewStore(() => 0)
     expect(store.consume('does-not-exist')).toBeNull()
   })
+
+  it('sweeps expired snapshots on create and size', () => {
+    let now = 0
+    const store = new PreviewStore(() => now, 100)
+    const first = store.create(input)
+    const second = store.create(input)
+    expect(store.size()).toBe(2)
+    now = 100
+    expect(store.size()).toBe(0)
+    const third = store.create(input)
+    expect(store.size()).toBe(1)
+    expect(store.consume(first.previewId)).toBeNull()
+    expect(store.consume(second.previewId)).toBeNull()
+    expect(store.consume(third.previewId)?.modName).toBe('demo')
+    now = 200
+    const fourth = store.create(input)
+    expect(store.consume(fourth.previewId)).not.toBeNull()
+    expect(store.size()).toBe(0)
+  })
 })

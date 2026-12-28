@@ -487,4 +487,258 @@ describe('applyWriteTransaction', () => {
       expect(serialized).not.toContain(defaultStudioFs.tmpdir())
     }
   })
+
+  it('detects non-manifest case collisions, directory/file collisions and duplicate batch entries', async () => {
+    const root = await makeRoot()
+    const placesDir = path.join(root, 'mods/demo/maps/places')
+
+    await writeFile(path.join(placesDir, 'Foo.TOML'), 'opaque')
+    const upperEntries = [
+      entry('demo', 'maps/places/foo.toml', 'added', null, '[[places]]\nid = "foo"\nname = "小"\ntype = "room"\n'),
+    ]
+    const upperManifest = manifestFor(root, 'demo', upperEntries)
+    const upperResult = await applyWriteTransaction({
+      rootDir: root,
+      modName: 'demo',
+      manifest: upperManifest,
+      entries: upperEntries,
+      fs: defaultStudioFs,
+      clock: () => 1,
+    })
+    expect(upperResult).toMatchObject({ ok: false, kind: 'conflict' })
+    if (!upperResult.ok && upperResult.kind === 'conflict') {
+      expect(upperResult.conflictFiles).toContain('mods/demo/maps/places/Foo.TOML')
+      expect(upperResult.conflictFiles).toEqual([...upperResult.conflictFiles].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)))
+    }
+    expect(await readFile(path.join(placesDir, 'Foo.TOML'), 'utf8')).toBe('opaque')
+
+    await rm(path.join(placesDir, 'Foo.TOML'))
+    await mkdir(path.join(placesDir, 'Foo.toml'))
+    const dirEntries = [
+      entry('demo', 'maps/places/foo.toml', 'added', null, '[[places]]\nid = "foo"\nname = "小"\ntype = "room"\n'),
+    ]
+    const dirManifest = manifestFor(root, 'demo', dirEntries)
+    const dirResult = await applyWriteTransaction({
+      rootDir: root,
+      modName: 'demo',
+      manifest: dirManifest,
+      entries: dirEntries,
+      fs: defaultStudioFs,
+      clock: () => 1,
+    })
+    expect(dirResult).toMatchObject({ ok: false, kind: 'conflict' })
+    if (!dirResult.ok && dirResult.kind === 'conflict') {
+      expect(dirResult.conflictFiles).toContain('mods/demo/maps/places/Foo.toml/')
+    }
+    await rm(path.join(placesDir, 'Foo.toml'), { recursive: true })
+
+    await writeFile(path.join(placesDir, 'foo'), 'file')
+    const ancestorEntries = [
+      entry('demo', 'maps/places/foo/bar.toml', 'added', null, '[[places]]\nid = "bar"\nname = "子"\ntype = "room"\n'),
+    ]
+    const ancestorManifest = manifestFor(root, 'demo', ancestorEntries)
+    const ancestorResult = await applyWriteTransaction({
+      rootDir: root,
+      modName: 'demo',
+      manifest: ancestorManifest,
+      entries: ancestorEntries,
+      fs: defaultStudioFs,
+      clock: () => 1,
+    })
+    expect(ancestorResult).toMatchObject({ ok: false, kind: 'conflict' })
+    if (!ancestorResult.ok && ancestorResult.kind === 'conflict') {
+      expect(ancestorResult.conflictFiles).toContain('mods/demo/maps/places/foo')
+    }
+    expect(await readFile(path.join(placesDir, 'foo'), 'utf8')).toBe('file')
+    await rm(path.join(placesDir, 'foo'))
+
+    const batchEntries = [
+      entry('demo', 'maps/places/foo.toml', 'added', null, '[[places]]\nid = "foo"\nname = "甲"\ntype = "room"\n'),
+      entry('demo', 'maps/places/Foo.toml', 'added', null, '[[places]]\nid = "foo2"\nname = "乙"\ntype = "room"\n'),
+    ]
+    const batchManifest = manifestFor(root, 'demo', batchEntries)
+    const batchResult = await applyWriteTransaction({
+      rootDir: root,
+      modName: 'demo',
+      manifest: batchManifest,
+      entries: batchEntries,
+      fs: defaultStudioFs,
+      clock: () => 1,
+    })
+    expect(batchResult).toMatchObject({ ok: false, kind: 'conflict' })
+    if (!batchResult.ok && batchResult.kind === 'conflict') {
+      expect(batchResult.conflictFiles).toEqual(expect.arrayContaining([
+        'mods/demo/maps/places/Foo.toml',
+        'mods/demo/maps/places/foo.toml',
+      ]))
+    }
+
+    const duplicateEntries = [
+      entry('demo', 'maps/places/dup.toml', 'added', null, '[[places]]\nid = "dup1"\nname = "一"\ntype = "room"\n'),
+      entry('demo', 'maps/places/dup.toml', 'added', null, '[[places]]\nid = "dup2"\nname = "二"\ntype = "room"\n'),
+    ]
+    const duplicateResult = await applyWriteTransaction({
+      rootDir: root,
+      modName: 'demo',
+      manifest: manifestFor(root, 'demo', duplicateEntries),
+      entries: duplicateEntries,
+      fs: defaultStudioFs,
+      clock: () => 1,
+    })
+    expect(duplicateResult).toMatchObject({ ok: false, kind: 'conflict' })
+    if (!duplicateResult.ok && duplicateResult.kind === 'conflict') {
+      expect(duplicateResult.conflictFiles).toContain('mods/demo/maps/places/dup.toml')
+    }
+  })
+
+  it('rejects inconsistent entry states as input errors without touching disk', async () => {
+    const root = await makeRoot()
+    const aPath = path.join(root, 'mods/demo/maps/places/a.toml')
+    const originalA = await readFile(aPath, 'utf8')
+    const validAdded = entry('demo', 'maps/places/fresh.toml', 'added', null, '[[places]]\nid = "fresh"\nname = "新"\ntype = "room"\n')
+    const validModified = entry('demo', 'maps/places/a.toml', 'modified', originalA, '[[places]]\nid = "a"\nname = "改"\ntype = "room"\n')
+    const validDeleted = entry('demo', 'maps/places/b.toml', 'deleted', 'x', null)
+    const cases: { label: string; bad: PreparedFileEntry }[] = [
+      { label: 'modified-not-existed', bad: { ...validModified, existed: false } },
+      { label: 'deleted-not-existed', bad: { ...validDeleted, existed: false } },
+      { label: 'deleted-with-new-bytes', bad: { ...validDeleted, newBytes: Buffer.from('x') } },
+      { label: 'deleted-with-new-text', bad: { ...validDeleted, newText: 'x' } },
+      { label: 'added-without-new-text', bad: { ...validAdded, newText: null } },
+    ]
+    for (const testCase of cases) {
+      const entries = [testCase.bad]
+      const result = await applyWriteTransaction({
+        rootDir: root,
+        modName: 'demo',
+        manifest: manifestFor(root, 'demo', [validAdded, validModified, validDeleted]),
+        entries,
+        fs: defaultStudioFs,
+        clock: () => 1,
+      })
+      expect(result, testCase.label).toMatchObject({ ok: false, kind: 'write_failed' })
+      if (!result.ok && result.kind === 'write_failed') {
+        expect(result.originalError, testCase.label).toContain(testCase.bad.repoFile)
+        expect(result.rollbackErrors, testCase.label).toEqual([])
+      }
+    }
+    expect(await readFile(aPath, 'utf8')).toBe(originalA)
+  })
+
+  it('invokes onError with the raw error while keeping response fields sanitized', async () => {
+    const root = await makeRoot()
+    const entries = [
+      entry('demo', 'maps/places/a.toml', 'modified', null, '[[places]]\nid = "a"\nname = "改"\ntype = "room"\n'),
+    ]
+    const manifest = manifestFor(root, 'demo', entries)
+    let rawError: unknown = null
+    const fs = hookedFs({
+      onRename: (_oldPath, newPath) => {
+        if (newPath.endsWith('a.toml')) throw new Error(`raw failure at ${path.join(root, 'secret.toml')}`)
+      },
+    })
+    const result = await applyWriteTransaction({
+      rootDir: root,
+      modName: 'demo',
+      manifest,
+      entries,
+      fs,
+      clock: () => 1,
+      onError: (error) => {
+        rawError = error
+      },
+    })
+    expect(result).toMatchObject({ ok: false, kind: 'write_failed' })
+    expect(rawError).toBeInstanceOf(Error)
+    expect((rawError as Error).message).toContain(root)
+    if (!result.ok && result.kind === 'write_failed') {
+      expect(result.originalError).not.toContain(root)
+      expect(result.originalError).toContain('raw failure')
+    }
+  })
+
+  it('rolls back all mutations when post-write clock or log fails', async () => {
+    for (const failure of ['clock', 'log'] as const) {
+      const root = await makeRoot()
+      const aPath = path.join(root, 'mods/demo/maps/places/a.toml')
+      const bPath = path.join(root, 'mods/demo/maps/places/b.toml')
+      const originalA = await readFile(aPath, 'utf8')
+      const originalB = await readFile(bPath, 'utf8')
+      const entries = [
+        entry('demo', 'maps/places/a.toml', 'modified', originalA, '[[places]]\nid = "a"\nname = "改甲"\ntype = "room"\n'),
+        entry('demo', 'maps/places/deep/new.toml', 'added', null, '[[places]]\nid = "new"\nname = "新"\ntype = "room"\n'),
+        entry('demo', 'maps/places/b.toml', 'deleted', originalB, null),
+      ]
+      const manifest = manifestFor(root, 'demo', entries)
+      const log = new ApplyLog()
+      if (failure === 'log') {
+        ;(log as unknown as { add: (entry: unknown) => void }).add = () => {
+          throw new Error('injected log failure')
+        }
+      }
+      const result = await applyWriteTransaction({
+        rootDir: root,
+        modName: 'demo',
+        manifest,
+        entries,
+        fs: defaultStudioFs,
+        clock: failure === 'clock'
+          ? () => {
+            throw new Error('injected clock failure')
+          }
+          : () => 5,
+        log,
+      })
+      expect(result, failure).toMatchObject({ ok: false, kind: 'write_failed' })
+      if (!result.ok && result.kind === 'write_failed') {
+        expect(result.originalError, failure).toContain(`injected ${failure} failure`)
+        expect(result.rollbackErrors, failure).toEqual([])
+      }
+      expect(await readFile(aPath, 'utf8'), failure).toBe(originalA)
+      expect(await readFile(bPath, 'utf8'), failure).toBe(originalB)
+      await expect(lstat(path.join(root, 'mods/demo/maps/places/deep')), failure).rejects.toThrow()
+    }
+  })
+
+  it('sanitizes POSIX absolute paths without stripping URLs or repo-relative paths', async () => {
+    const root = await makeRoot()
+    const entries = [
+      entry('demo', 'maps/places/a.toml', 'modified', null, '[[places]]\nid = "a"\nname = "改"\ntype = "room"\n'),
+    ]
+    const manifest = manifestFor(root, 'demo', entries)
+    const fs = hookedFs({
+      onRename: (_oldPath, newPath) => {
+        if (newPath.endsWith('a.toml')) {
+          throw new Error(
+            'failed /home/alice/secret.toml while calling http://127.0.0.1:9000/api/x for mods/demo/src/file.toml and src/demo/file.toml',
+          )
+        }
+      },
+    })
+    const result = await applyWriteTransaction({
+      rootDir: root,
+      modName: 'demo',
+      manifest,
+      entries,
+      fs,
+      clock: () => 1,
+    })
+    expect(result).toMatchObject({ ok: false, kind: 'write_failed' })
+    if (!result.ok && result.kind === 'write_failed') {
+      expect(result.originalError).not.toContain('/home/alice/secret.toml')
+      expect(result.originalError).toContain('<path>')
+      expect(result.originalError).toContain('http://127.0.0.1:9000/api/x')
+      expect(result.originalError).toContain('mods/demo/src/file.toml')
+      expect(result.originalError).toContain('src/demo/file.toml')
+    }
+  })
+
+  it.skipIf(process.platform === 'win32')('opens directories read-only for best-effort fsync', async () => {
+    const root = await makeRoot()
+    const handle = await defaultStudioFs.openWrite(path.join(root, 'mods/demo/maps/places'))
+    try {
+      await handle.sync()
+    } finally {
+      await handle.close()
+    }
+  })
 })

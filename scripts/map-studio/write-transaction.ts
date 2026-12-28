@@ -43,10 +43,26 @@ export const defaultStudioFs: StudioFs = {
   unlink: (target) => unlink(target),
   rmdir: (target) => rmdir(target),
   openWrite: async (target) => {
-    const handle = await open(target, 'w')
+    let handle: Awaited<ReturnType<typeof open>>
+    try {
+      handle = await open(target, 'w')
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException | null)?.code
+      if (code !== 'EISDIR' && code !== 'EPERM') throw error
+      const isDirectory = await lstat(target)
+        .then((entry) => entry.isDirectory())
+        .catch(() => false)
+      if (!isDirectory) throw error
+      handle = await open(target, 'r')
+    }
     return {
       write: async (data) => {
-        await handle.write(data)
+        let offset = 0
+        while (offset < data.length) {
+          const result = await handle.write(data, offset, data.length - offset, null)
+          if (result.bytesWritten <= 0) throw new Error('写入未取得进展')
+          offset += result.bytesWritten
+        }
       },
       sync: () => handle.sync(),
       close: () => handle.close(),
@@ -93,6 +109,7 @@ export interface WriteTransactionInput {
   fs?: StudioFs
   clock: () => number
   log?: ApplyLog
+  onError?: (error: unknown) => void
 }
 
 export interface WriteSuccess {
@@ -214,8 +231,9 @@ function sanitizeMessage(raw: string, knownPaths: readonly string[]): string {
     output = output.replace(new RegExp(escapeRegExp(known), 'gi'), '<path>')
   }
   output = output
-    .replace(/[A-Za-z]:[\\/][^\s'"(),;]*/g, '<path>')
+    .replace(/(?<![A-Za-z0-9])[A-Za-z]:[\\/][^\s'"(),;]*/g, '<path>')
     .replace(/\\\\[^\s'"(),;]+/g, '<path>')
+    .replace(/(?<![A-Za-z0-9:._/\\>-])\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+/g, '<path>')
   return output
 }
 
@@ -419,7 +437,15 @@ function failResult(
   logId: string,
   error: unknown,
   rollbackErrors: { file: string; reason: string }[],
+  onError?: (error: unknown) => void,
 ): WriteTransactionResult {
+  if (onError) {
+    try {
+      onError(error)
+    } catch {
+      // Logging callbacks must never mask the original transaction failure.
+    }
+  }
   const originalError = sanitizeError(error, ctx)
   return {
     ok: false,
@@ -523,7 +549,7 @@ export async function applyWriteTransaction(input: WriteTransactionInput): Promi
       knownPaths,
     }
 
-    // 1. Validate logical paths and resolve containment before doing any work.
+    // 1. Validate logical paths and entry states before doing any work.
     const resolvedEntries: ResolvedEntry[] = []
     for (const entry of input.entries) {
       if (!isSafeMapLogicalPath(entry.logicalPath)) {
@@ -532,10 +558,14 @@ export async function applyWriteTransaction(input: WriteTransactionInput): Promi
       if (entry.status === 'added' && entry.existed) {
         throw safePathError(entry.repoFile, '新增文件状态不一致')
       }
-      if (entry.status === 'deleted' && entry.newBytes !== null) {
-        throw safePathError(entry.repoFile, '删除文件状态不一致')
+      if (entry.status !== 'added' && !entry.existed) {
+        throw safePathError(entry.repoFile, '文件存在状态不一致')
       }
-      if ((entry.status === 'added' || entry.status === 'modified') && entry.newBytes === null) {
+      if (entry.status === 'deleted') {
+        if (entry.newBytes !== null || entry.newText !== null) {
+          throw safePathError(entry.repoFile, '删除文件状态不一致')
+        }
+      } else if (entry.newBytes === null || entry.newText === null) {
         throw safePathError(entry.repoFile, '缺少待写入内容')
       }
       const target = path.join(modRoot, ...entry.logicalPath.split('/'))
@@ -543,7 +573,6 @@ export async function applyWriteTransaction(input: WriteTransactionInput): Promi
       if (entry.repoFile !== repoPath) {
         throw safePathError(entry.repoFile, '仓库路径与逻辑路径不一致')
       }
-      await verifyPathContainment(ctx, target, entry.repoFile)
       resolvedEntries.push({ entry, target })
     }
 
@@ -551,33 +580,68 @@ export async function applyWriteTransaction(input: WriteTransactionInput): Promi
     const conflictFiles = new Set<string>()
     const existingMapFiles = input.manifest.files
       .filter((item) => item.file.startsWith(`mods/${input.modName}/maps/`))
-    const existingMapDirs = input.manifest.directories
-      .map((item) => item.dir)
-      .filter((dir) => dir.startsWith(`mods/${input.modName}/maps/`))
+    const directoryNames = new Map<string, string[]>()
+    for (const directory of input.manifest.directories) {
+      directoryNames.set(directory.dir, directory.names)
+    }
+    const seenRepoLower = new Map<string, string>()
+    const seenDirPrefixes = new Map<string, { exact: string; repoFile: string }>()
     for (const resolved of resolvedEntries) {
-      const lowerRepo = resolved.entry.repoFile.toLowerCase()
-      for (const existing of existingMapFiles) {
-        if (existing.file === resolved.entry.repoFile) continue
-        if (existing.file.toLowerCase() === lowerRepo) {
-          conflictFiles.add(existing.file)
+      const repoFile = resolved.entry.repoFile
+      const parts = repoFile.split('/')
+      for (let index = 0; index < parts.length; index += 1) {
+        const parentRepo = parts.slice(0, index).join('/')
+        const names = directoryNames.get(parentRepo)
+        if (!names || names.length === 0) continue
+        const component = parts[index]
+        const lowerComponent = component.toLowerCase()
+        const wantsDirectory = index < parts.length - 1
+        for (const name of names) {
+          const isDirectoryEntry = name.endsWith('/')
+          const baseName = isDirectoryEntry ? name.slice(0, -1) : name
+          if (baseName.toLowerCase() !== lowerComponent) continue
+          const differentCase = baseName !== component
+          if (wantsDirectory) {
+            if (!isDirectoryEntry || differentCase) {
+              conflictFiles.add(`${parentRepo}/${name}`)
+            }
+          } else if (isDirectoryEntry || differentCase) {
+            conflictFiles.add(`${parentRepo}/${name}`)
+          }
         }
       }
-      const ancestorDirs: string[] = []
-      let currentLogical = path.posix.dirname(resolved.entry.logicalPath)
-      while (currentLogical !== '.' && currentLogical !== '' && currentLogical !== 'maps') {
-        ancestorDirs.push(`mods/${input.modName}/${currentLogical}`)
-        currentLogical = path.posix.dirname(currentLogical)
+      const lowerRepo = repoFile.toLowerCase()
+      for (const existing of existingMapFiles) {
+        if (existing.file === repoFile) continue
+        if (existing.file.toLowerCase() === lowerRepo) conflictFiles.add(existing.file)
       }
-      for (const dir of ancestorDirs) {
-        const lowerDir = dir.toLowerCase()
-        for (const existingDir of existingMapDirs) {
-          if (existingDir === dir) continue
-          if (existingDir.toLowerCase() === lowerDir) conflictFiles.add(`${existingDir}/`)
+      const seenExact = seenRepoLower.get(lowerRepo)
+      if (seenExact !== undefined) {
+        conflictFiles.add(seenExact)
+        conflictFiles.add(repoFile)
+      } else {
+        seenRepoLower.set(lowerRepo, repoFile)
+      }
+      for (let index = 0; index < parts.length - 1; index += 1) {
+        const prefix = parts.slice(0, index + 1).join('/')
+        const lowerPrefix = prefix.toLowerCase()
+        const existingPrefix = seenDirPrefixes.get(lowerPrefix)
+        if (existingPrefix && existingPrefix.exact !== prefix) {
+          conflictFiles.add(existingPrefix.repoFile)
+          conflictFiles.add(repoFile)
+        } else if (!existingPrefix) {
+          seenDirPrefixes.set(lowerPrefix, { exact: prefix, repoFile })
         }
       }
     }
     if (conflictFiles.size > 0) {
       return { ok: false, kind: 'conflict', conflictFiles: [...conflictFiles].sort(compareStrings) }
+    }
+
+    // 2b. Resolve symlink/realpath containment only after collision preflight so
+    // file-vs-directory collisions surface as 409 conflicts instead of path errors.
+    for (const resolved of resolvedEntries) {
+      await verifyPathContainment(ctx, resolved.target, resolved.entry.repoFile)
     }
 
     // 3. Verify the full input manifest inside the transaction.
@@ -635,7 +699,7 @@ export async function applyWriteTransaction(input: WriteTransactionInput): Promi
       }
       await fs.writeFile(path.join(backupDir, 'meta.json'), JSON.stringify(meta, null, 2))
     } catch (error) {
-      return failResult(ctx, backupId, logId, error, [])
+      return failResult(ctx, backupId, logId, error, [], input.onError)
     }
 
     // 5. Apply writes/adds first (stable order), then deletes.
@@ -688,26 +752,35 @@ export async function applyWriteTransaction(input: WriteTransactionInput): Promi
     } catch (error) {
       await cleanupTempFile(fs, currentTemp)
       const rollbackErrors = await rollbackMutations(ctx, mutations, createdDirs)
-      return failResult(ctx, backupId, logId, error, rollbackErrors)
+      return failResult(ctx, backupId, logId, error, rollbackErrors, input.onError)
     }
 
-    // 6. Success: rebuild the post-write manifest and application log.
-    const appliedAt = input.clock()
-    const postManifest = createInputManifest(input.rootDir, input.modName)
-    const files: AppliedFileDto[] = resolvedEntries
-      .map(({ entry }) => ({
-        file: entry.repoFile,
-        status: entry.status,
-        sha256: entry.status === 'deleted' || entry.newBytes === null ? null : sha256Hex(entry.newBytes),
-      }))
-      .sort((a, b) => compareStrings(a.file, b.file))
-    input.log?.add({
-      logId,
-      modName: input.modName,
-      appliedAt,
-      backupId,
-      files,
-    })
+    // 6. Success: rebuild the post-write manifest and application log. Any failure
+    // here happens after disk mutations, so roll everything back before reporting.
+    let appliedAt: number
+    let postManifest: InputManifest
+    let files: AppliedFileDto[]
+    try {
+      appliedAt = input.clock()
+      postManifest = createInputManifest(input.rootDir, input.modName)
+      files = resolvedEntries
+        .map(({ entry }) => ({
+          file: entry.repoFile,
+          status: entry.status,
+          sha256: entry.status === 'deleted' || entry.newBytes === null ? null : sha256Hex(entry.newBytes),
+        }))
+        .sort((a, b) => compareStrings(a.file, b.file))
+      input.log?.add({
+        logId,
+        modName: input.modName,
+        appliedAt,
+        backupId,
+        files,
+      })
+    } catch (error) {
+      const rollbackErrors = await rollbackMutations(ctx, mutations, createdDirs)
+      return failResult(ctx, backupId, logId, error, rollbackErrors, input.onError)
+    }
     return {
       ok: true,
       appliedAt,
@@ -717,10 +790,10 @@ export async function applyWriteTransaction(input: WriteTransactionInput): Promi
       manifest: postManifest,
     }
   } catch (error) {
-    if (ctx) return failResult(ctx, backupId, logId, error, [])
+    if (ctx) return failResult(ctx, backupId, logId, error, [], input.onError)
     const fallback = {
       knownPaths,
     }
-    return failResult(fallback, backupId, logId, error, [])
+    return failResult(fallback, backupId, logId, error, [], input.onError)
   }
 }

@@ -65,6 +65,26 @@ export function sendJson(res: ServerResponse, status: number, body: object): voi
   res.end(JSON.stringify(body))
 }
 
+function formatByteLimit(limitBytes: number): string {
+  if (limitBytes >= 1024 * 1024 && limitBytes % (1024 * 1024) === 0) {
+    return `${limitBytes / (1024 * 1024)} MB`
+  }
+  if (limitBytes >= 1024 && limitBytes % 1024 === 0) {
+    return `${limitBytes / 1024} KB`
+  }
+  return `${limitBytes} 字节`
+}
+
+function parseFailureResult(details: JsonValue): StrictJsonBodyResult {
+  return {
+    ok: false,
+    status: 400,
+    code: 'bad_request',
+    message: 'JSON 解析失败',
+    details,
+  }
+}
+
 export type StrictJsonBodyResult =
   | { ok: true; text: string; value: unknown }
   | { ok: false; status: 400 | 413; code: ApiErrorCode; message: string; details?: JsonValue }
@@ -77,6 +97,7 @@ export function readStrictJsonBody(
     const chunks: Buffer[] = []
     let total = 0
     let settled = false
+    const fallbackPosition = toJsonValue({ line: 1, column: 1, offset: 0 })
 
     const cleanup = (): void => {
       req.removeListener('data', onData)
@@ -91,40 +112,46 @@ export function readStrictJsonBody(
       resolve(result)
     }
     const onData = (chunk: Buffer | string): void => {
-      const buffer = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk
-      total += buffer.length
-      if (total > limitBytes) {
-        cleanup()
-        req.pause()
-        settled = true
-        resolve({
-          ok: false,
-          status: 413,
-          code: 'payload_too_large',
-          message: '请求体超过 5 MB 限制',
-        })
-        return
+      try {
+        const buffer = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk
+        total += buffer.length
+        if (total > limitBytes) {
+          req.pause()
+          finish({
+            ok: false,
+            status: 413,
+            code: 'payload_too_large',
+            message: `请求体超过 ${formatByteLimit(limitBytes)} 限制`,
+          })
+          return
+        }
+        chunks.push(buffer)
+      } catch {
+        finish({ ok: false, status: 400, code: 'bad_request', message: '请求体读取失败' })
       }
-      chunks.push(buffer)
     }
     const onEnd = (): void => {
-      const text = Buffer.concat(chunks).toString('utf8')
-      const parsed = parseStrictJson(text)
-      if (!parsed.ok) {
-        finish({
-          ok: false,
-          status: 400,
-          code: 'bad_request',
-          message: `JSON 解析失败：${parsed.reason}`,
-          details: toJsonValue({
-            line: parsed.position.line,
-            column: parsed.position.column,
-            offset: parsed.position.offset,
-          }),
-        })
-        return
+      try {
+        const text = Buffer.concat(chunks).toString('utf8')
+        const parsed = parseStrictJson(text)
+        if (!parsed.ok) {
+          finish({
+            ok: false,
+            status: 400,
+            code: 'bad_request',
+            message: `JSON 解析失败：${parsed.reason}`,
+            details: toJsonValue({
+              line: parsed.position.line,
+              column: parsed.position.column,
+              offset: parsed.position.offset,
+            }),
+          })
+          return
+        }
+        finish({ ok: true, text, value: parsed.value })
+      } catch {
+        finish(parseFailureResult(fallbackPosition))
       }
-      finish({ ok: true, text, value: parsed.value })
     }
     const onError = (): void => {
       finish({ ok: false, status: 400, code: 'bad_request', message: '请求体读取失败' })
@@ -138,6 +165,60 @@ export function readStrictJsonBody(
     req.on('error', onError)
     req.on('aborted', onAborted)
   })
+}
+
+function schedulePayloadTooLargeTeardown(req: IncomingMessage, res: ServerResponse): void {
+  const noop = (): void => {}
+  req.on('error', noop)
+  const internal = res as ServerResponse & { _last?: unknown; shouldKeepAlive?: boolean }
+  try {
+    if (typeof internal._last === 'boolean') {
+      internal._last = false
+      internal.shouldKeepAlive = true
+    }
+  } catch {
+    // Fallback to the standard Connection: close teardown behavior.
+  }
+
+  let tornDown = false
+  let graceTimer: NodeJS.Timeout | null = null
+  let fallbackTimer: NodeJS.Timeout | null = null
+  const clearTimers = (): void => {
+    if (graceTimer) {
+      clearTimeout(graceTimer)
+      graceTimer = null
+    }
+    if (fallbackTimer) {
+      clearTimeout(fallbackTimer)
+      fallbackTimer = null
+    }
+  }
+  const teardown = (): void => {
+    if (tornDown) return
+    tornDown = true
+    clearTimers()
+    if (!req.destroyed) {
+      try {
+        req.destroy()
+      } catch {
+        // The socket may already be torn down.
+      }
+    }
+  }
+  const scheduleGraceTeardown = (): void => {
+    if (tornDown) return
+    if (graceTimer) clearTimeout(graceTimer)
+    graceTimer = setTimeout(teardown, 25)
+    graceTimer.unref()
+  }
+  fallbackTimer = setTimeout(teardown, 1000)
+  fallbackTimer.unref()
+  res.once('finish', scheduleGraceTeardown)
+  res.once('close', () => {
+    if (res.writableFinished) scheduleGraceTeardown()
+    else teardown()
+  })
+  req.once('close', clearTimers)
 }
 
 function compareStrings(a: string, b: string): number {
@@ -154,11 +235,17 @@ interface RegisteredRoute {
   literalCount: number
   order: number
   handler: StudioRouteHandler
+  extra: boolean
 }
 
 class StudioRouter implements StudioRouteRegistrar {
   #routes: RegisteredRoute[] = []
   #order = 0
+  #extraMode = false
+
+  beginExtraRegistration(): void {
+    this.#extraMode = true
+  }
 
   register(method: StudioHttpMethod, routePath: `/api/${string}`, handler: StudioRouteHandler): void {
     const segments = routePath.slice(1).split('/')
@@ -175,6 +262,7 @@ class StudioRouter implements StudioRouteRegistrar {
       literalCount,
       order: this.#order,
       handler,
+      extra: this.#extraMode,
     })
     this.#order += 1
   }
@@ -403,9 +491,11 @@ export function createStudioHttpHandler(context: StudioApiContext): StudioHttpHa
     if (!mods.some((mod) => mod.modName === modName)) {
       return { status: 404, body: apiError('not_found', '未找到模组') }
     }
-    const loaded = await loadModWorkspace(rootDir, modName, { clock })
-    const body: ModWorkspaceResponse = { ok: true, workspace: loaded.workspace }
-    return { status: 200, body }
+    return mutex.run(modName, async (): Promise<StudioRouteReply> => {
+      const loaded = await loadModWorkspace(rootDir, modName, { clock })
+      const body: ModWorkspaceResponse = { ok: true, workspace: loaded.workspace }
+      return { status: 200, body }
+    })
   }
 
   const handlePreview = async (modName: string, body: unknown): Promise<StudioRouteReply> => {
@@ -416,6 +506,7 @@ export function createStudioHttpHandler(context: StudioApiContext): StudioHttpHa
     if (!mods.some((mod) => mod.modName === modName)) {
       return { status: 404, body: apiError('not_found', '未找到模组') }
     }
+    return mutex.run(modName, async (): Promise<StudioRouteReply> => {
     const workspace = await loadModWorkspace(rootDir, modName, { clock })
     const applied = applyOperations(workspace.model, request.operations)
     if (!applied.ok) {
@@ -466,10 +557,26 @@ export function createStudioHttpHandler(context: StudioApiContext): StudioHttpHa
       const originalRecord = workspace.files[logicalPath]
       const originalText = originalRecord?.originalText ?? finalRecord.originalText
       const oldText = status === 'added' ? null : originalText
-      const newText = status === 'deleted' ? null : candidate.textByLogicalPath[logicalPath] ?? ''
+      const repoFile = toRepoPath(modName, logicalPath)
+      let newText: string | null
+      if (status === 'deleted') {
+        newText = null
+      } else {
+        const serializedText = candidate.textByLogicalPath[logicalPath]
+        if (typeof serializedText !== 'string') {
+          return {
+            status: 422,
+            body: apiError(
+              'validation_failed',
+              '候选文件缺少序列化文本',
+              toJsonValue({ file: repoFile, path: '<root>', reason: '候选文件缺少序列化文本' }),
+            ),
+          }
+        }
+        newText = serializedText
+      }
       const newBytes = newText === null ? null : Buffer.from(newText, 'utf8')
       const existed = status !== 'added'
-      const repoFile = toRepoPath(modName, logicalPath)
       const canonicalized = status === 'added' || (status === 'modified' && newText !== originalText)
       const oldSha256 = status === 'added' ? null : originalRecord?.originalHash ?? finalRecord.originalHash
       const newSha256 = status === 'deleted' || newBytes === null ? null : sha256Hex(newBytes)
@@ -546,16 +653,17 @@ export function createStudioHttpHandler(context: StudioApiContext): StudioHttpHa
       manifest,
     }
     return { status: 200, body: ready }
+    })
   }
 
   const handleApply = async (modName: string, body: unknown): Promise<StudioRouteReply> => {
     const parsed = parseApplyRequest(body)
     if (!parsed.ok) return parsed.reply
+    const snapshot = previewStore.consume(parsed.previewId)
     const mods = discoverMods(rootDir)
     if (!mods.some((mod) => mod.modName === modName)) {
       return { status: 404, body: apiError('not_found', '未找到模组') }
     }
-    const snapshot = previewStore.consume(parsed.previewId)
     if (!snapshot) {
       return { status: 409, body: apiError('preview_unavailable', '预览不存在、已过期或已使用') }
     }
@@ -596,6 +704,9 @@ export function createStudioHttpHandler(context: StudioApiContext): StudioHttpHa
         fs,
         clock,
         log,
+        onError: (error) => {
+          console.error('[map-studio] write transaction failed', error)
+        },
       })
       if (!transaction.ok) {
         if (transaction.kind === 'conflict') {
@@ -608,7 +719,6 @@ export function createStudioHttpHandler(context: StudioApiContext): StudioHttpHa
             ),
           }
         }
-        console.error('[map-studio] write transaction failed', transaction.originalError)
         return {
           status: 500,
           body: apiError(
@@ -643,6 +753,7 @@ export function createStudioHttpHandler(context: StudioApiContext): StudioHttpHa
   router.register('POST', '/api/studio/mods/:mod/apply', (request) =>
     handleApply(request.params.mod, request.body))
 
+  router.beginExtraRegistration()
   for (const factory of context.extraHandlers ?? []) {
     factory(router, { rootDir, clock })
   }
@@ -666,7 +777,21 @@ export function createStudioHttpHandler(context: StudioApiContext): StudioHttpHa
     res: ServerResponse,
   ): Promise<void> => {
     try {
-      const reply = await route.handler(request)
+      let reply: StudioRouteReply
+      if (route.extra) {
+        const paramsModName = request.params.modName
+        const bodyModName = isPlainRecord(request.body) ? request.body.modName : undefined
+        const lockModName = typeof paramsModName === 'string' && paramsModName !== ''
+          ? paramsModName
+          : typeof bodyModName === 'string' && bodyModName !== ''
+            ? bodyModName
+            : null
+        reply = lockModName !== null
+          ? await mutex.run(lockModName, async () => route.handler(request))
+          : await route.handler(request)
+      } else {
+        reply = await route.handler(request)
+      }
       sendJson(res, reply.status, reply.body)
     } catch (error) {
       handleInternalError(res, error)
@@ -719,19 +844,7 @@ export function createStudioHttpHandler(context: StudioApiContext): StudioHttpHa
         if (bodyResult.status === 413) {
           res.setHeader('Connection', 'close')
           sendJson(res, 413, apiError('payload_too_large', bodyResult.message))
-          // With Connection: close Node immediately tears down sockets with unread request bytes,
-          // which can reset the connection before the client reads the 413 response on Windows.
-          // Keep the socket open just long enough for the response to flush, then destroy the
-          // request stream so no further bytes are drained.
-          const internal = res as ServerResponse & { _last?: boolean }
-          internal._last = false
-          res.shouldKeepAlive = true
-          res.once('finish', () => {
-            const timer = setTimeout(() => {
-              if (!req.destroyed) req.destroy()
-            }, 25)
-            timer.unref()
-          })
+          schedulePayloadTooLargeTeardown(req, res)
           return
         }
         sendJson(res, 400, apiError('bad_request', bodyResult.message, bodyResult.details))

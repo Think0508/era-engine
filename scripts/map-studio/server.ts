@@ -456,7 +456,7 @@ async function runViteMiddleware(
     const next = (error?: unknown): void => {
       if (error) console.error(error)
       if (!res.writableEnded) {
-        if (!res.headersSent) sendPlainStatus(res, error ? 404 : 404)
+        if (!res.headersSent) sendPlainStatus(res, 404)
         else res.end()
       }
       finish()

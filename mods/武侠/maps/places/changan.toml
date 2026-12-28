@@ -1,0 +1,5 @@
+[[places]]
+id = "changan"
+name = "长安"
+type = "city"
+tags = ["city", "trunk"]

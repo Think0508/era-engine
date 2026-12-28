@@ -1,0 +1,5 @@
+[[places]]
+id = "shudao"
+name = "蜀道"
+type = "road"
+tags = ["road", "trunk"]

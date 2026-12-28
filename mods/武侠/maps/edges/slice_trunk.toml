@@ -1,0 +1,34 @@
+[[edges]]
+id = "edge_changan_luoyang"
+from = "changan"
+to = "luoyang"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_huashan_trail_luoyang"
+from = "huashan_trail"
+to = "luoyang"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_changan_huashan_trail"
+from = "changan"
+to = "huashan_trail"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_changan_shudao"
+from = "changan"
+to = "shudao"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "edge_chengdu_shudao"
+from = "chengdu"
+to = "shudao"
+time_cost = 30
+bidirectional = true

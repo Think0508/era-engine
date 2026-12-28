@@ -1,0 +1,27 @@
+[[edges]]
+id = "curated_luoyang_luoyang_lvzhu_lane"
+from = "luoyang"
+to = "luoyang_lvzhu_lane"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_luoyang_luoyang_jindao_mansion"
+from = "luoyang"
+to = "luoyang_jindao_mansion"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_luoyang_luoyang_gaibang_hq"
+from = "luoyang"
+to = "luoyang_gaibang_hq"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_huashan_dizi_dorm_huashan_training_ground"
+from = "huashan_dizi_dorm"
+to = "huashan_training_ground"
+time_cost = 15
+bidirectional = true

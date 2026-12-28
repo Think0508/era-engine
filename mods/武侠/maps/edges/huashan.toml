@@ -1,0 +1,34 @@
+[[edges]]
+id = "edge_huashan_trail_huashan_training_ground"
+from = "huashan_trail"
+to = "huashan_training_ground"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_huashan_jade_maiden_peak_huashan_training_ground"
+from = "huashan_jade_maiden_peak"
+to = "huashan_training_ground"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_huashan_jade_maiden_peak_huashan_luoyan_peak"
+from = "huashan_jade_maiden_peak"
+to = "huashan_luoyan_peak"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_huashan_luoyan_peak_huashan_sword_cliff"
+from = "huashan_luoyan_peak"
+to = "huashan_sword_cliff"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_huashan_sword_cliff_huashan_sword_cliff_cave"
+from = "huashan_sword_cliff"
+to = "huashan_sword_cliff_cave"
+time_cost = 15
+bidirectional = true

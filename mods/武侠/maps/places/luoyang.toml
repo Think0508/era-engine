@@ -1,0 +1,26 @@
+[[places]]
+id = "luoyang"
+name = "洛阳"
+type = "city"
+tags = ["city", "trunk"]
+
+[[places]]
+id = "luoyang_lvzhu_lane"
+name = "绿竹巷"
+type = "lane"
+parent = "luoyang"
+tags = ["city_child"]
+
+[[places]]
+id = "luoyang_jindao_mansion"
+name = "金刀王府"
+type = "residence"
+parent = "luoyang"
+tags = ["city_child"]
+
+[[places]]
+id = "luoyang_gaibang_hq"
+name = "丐帮总舵"
+type = "sect_hq"
+parent = "luoyang"
+tags = ["city_child", "gaibang", "sect_hq"]

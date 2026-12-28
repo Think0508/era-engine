@@ -1,0 +1,6 @@
+[[regions]]
+id = "huashan_region"
+name = "华山派"
+type = "sect"
+tags = ["sect", "huashan"]
+default_entry = "huashan_trail"

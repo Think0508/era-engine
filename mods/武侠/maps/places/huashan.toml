@@ -1,0 +1,49 @@
+[[places]]
+id = "huashan_trail"
+name = "华山山道"
+type = "mountain_trail"
+parent = "huashan_region"
+tags = ["sect_entrance", "huashan"]
+
+[[places]]
+id = "huashan_training_ground"
+name = "练武场"
+type = "training"
+parent = "huashan_region"
+tags = ["huashan", "training"]
+
+[[places]]
+id = "huashan_jade_maiden_peak"
+name = "玉女峰"
+type = "peak"
+parent = "huashan_region"
+tags = ["huashan"]
+
+[[places]]
+id = "huashan_luoyan_peak"
+name = "落雁峰"
+type = "peak"
+parent = "huashan_region"
+tags = ["huashan"]
+
+[[places]]
+id = "huashan_sword_cliff"
+name = "思过崖"
+type = "cliff"
+parent = "huashan_region"
+tags = ["huashan", "shared"]
+
+[[places]]
+id = "huashan_sword_cliff_cave"
+name = "思过崖石洞"
+type = "cave"
+parent = "huashan_region"
+tags = ["huashan", "relic"]
+access_condition = 'traveler.id == "fengqingyang" || traveler.id == "linghuchong"'
+
+[[places]]
+id = "huashan_dizi_dorm"
+name = "弟子寝房"
+type = "dorm"
+parent = "huashan_region"
+tags = ["huashan", "dorm", "faction_qi"]

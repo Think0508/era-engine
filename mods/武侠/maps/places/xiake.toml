@@ -1,0 +1,62 @@
+[[places]]
+id = "xiake_beach"
+name = "海滩"
+type = "beach"
+parent = "xiake_region"
+tags = ["sect_entrance", "xiake"]
+
+[[places]]
+id = "xiake_shanlu"
+name = "山路"
+type = "trail"
+parent = "xiake_region"
+tags = ["xiake"]
+
+[[places]]
+id = "xiake_yingbingguan"
+name = "迎宾馆"
+type = "inn"
+parent = "xiake_region"
+tags = ["xiake"]
+
+[[places]]
+id = "xiake_yanketing"
+name = "宴客厅"
+type = "hall"
+parent = "xiake_region"
+tags = ["xiake"]
+
+[[places]]
+id = "xiake_xiangfang"
+name = "厢房"
+type = "room"
+parent = "xiake_region"
+tags = ["xiake"]
+
+[[places]]
+id = "xiake_biguanshi"
+name = "闭关室"
+type = "chamber"
+parent = "xiake_region"
+tags = ["xiake"]
+
+[[places]]
+id = "xiake_fanting"
+name = "饭厅"
+type = "hall"
+parent = "xiake_region"
+tags = ["xiake"]
+
+[[places]]
+id = "xiake_daozhujushi"
+name = "岛主居室"
+type = "residence"
+parent = "xiake_region"
+tags = ["xiake"]
+
+[[places]]
+id = "xiake_ershisijianshishi"
+name = "二十四间石室"
+type = "chamber"
+parent = "xiake_region"
+tags = ["xiake"]

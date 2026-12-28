@@ -1,0 +1,6 @@
+[[regions]]
+id = "mantuo_region"
+name = "曼陀山庄"
+type = "sect"
+tags = ["sect", "mantuo"]
+default_entry = "mantuo_camellia_garden"

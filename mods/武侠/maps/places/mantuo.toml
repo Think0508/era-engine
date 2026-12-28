@@ -1,0 +1,76 @@
+[[places]]
+id = "mantuo_camellia_garden"
+name = "山茶花圃"
+type = "garden"
+parent = "mantuo_region"
+tags = ["sect_entrance", "mantuo"]
+
+[[places]]
+id = "mantuo_tingtang"
+name = "厅堂"
+type = "hall"
+parent = "mantuo_region"
+tags = ["mantuo"]
+
+[[places]]
+id = "mantuo_yunjinlou"
+name = "云锦楼"
+type = "building"
+parent = "mantuo_region"
+tags = ["mantuo"]
+
+[[places]]
+id = "mantuo_guifang"
+name = "闺房"
+type = "room"
+parent = "mantuo_region"
+tags = ["mantuo"]
+
+[[places]]
+id = "mantuo_dongxiang"
+name = "东厢"
+type = "room"
+parent = "mantuo_region"
+tags = ["mantuo"]
+
+[[places]]
+id = "mantuo_xixiang"
+name = "西厢"
+type = "room"
+parent = "mantuo_region"
+tags = ["mantuo"]
+
+[[places]]
+id = "mantuo_main_room"
+name = "正房"
+type = "residence"
+parent = "mantuo_region"
+tags = ["mantuo"]
+
+[[places]]
+id = "mantuo_chufang"
+name = "厨房"
+type = "kitchen"
+parent = "mantuo_region"
+tags = ["mantuo"]
+
+[[places]]
+id = "mantuo_bathhouse"
+name = "浴池"
+type = "bath"
+parent = "mantuo_main_room"
+tags = ["mantuo", "bath", "private"]
+
+[[places]]
+id = "mantuo_back_garden"
+name = "后花园"
+type = "garden"
+parent = "mantuo_region"
+tags = ["mantuo"]
+
+[[places]]
+id = "mantuo_langhuan_cave"
+name = "琅嬛玉洞"
+type = "cave"
+parent = "mantuo_region"
+tags = ["mantuo", "relic", "hidden"]

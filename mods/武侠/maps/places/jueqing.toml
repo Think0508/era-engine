@@ -1,0 +1,118 @@
+[[places]]
+id = "jueqing_valley_mouth"
+name = "谷口"
+type = "valley_mouth"
+parent = "jueqing_region"
+tags = ["sect_entrance", "jueqing"]
+
+[[places]]
+id = "jueqing_shuixianshanzhuangdating"
+name = "水仙山庄大厅"
+type = "hall"
+parent = "jueqing_region"
+tags = ["jueqing"]
+
+[[places]]
+id = "jueqing_shufang"
+name = "书房"
+type = "room"
+parent = "jueqing_region"
+tags = ["jueqing"]
+
+[[places]]
+id = "jueqing_danfang"
+name = "丹房"
+type = "room"
+parent = "jueqing_region"
+tags = ["jueqing"]
+
+[[places]]
+id = "jueqing_jianfang"
+name = "剑房"
+type = "room"
+parent = "jueqing_region"
+tags = ["jueqing"]
+
+[[places]]
+id = "jueqing_jingfang"
+name = "经房"
+type = "room"
+parent = "jueqing_region"
+tags = ["jueqing"]
+
+[[places]]
+id = "jueqing_zhifang"
+name = "芝房"
+type = "room"
+parent = "jueqing_region"
+tags = ["jueqing"]
+
+[[places]]
+id = "jueqing_wofang"
+name = "卧房"
+type = "room"
+parent = "jueqing_region"
+tags = ["jueqing"]
+
+[[places]]
+id = "jueqing_guifang"
+name = "闺房"
+type = "room"
+parent = "jueqing_region"
+tags = ["jueqing"]
+
+[[places]]
+id = "jueqing_dizishuifang"
+name = "弟子睡房"
+type = "dorm"
+parent = "jueqing_region"
+tags = ["jueqing"]
+
+[[places]]
+id = "jueqing_qinghuaao"
+name = "情花坳"
+type = "site"
+parent = "jueqing_region"
+tags = ["jueqing"]
+
+[[places]]
+id = "jueqing_duanchangya"
+name = "断肠崖"
+type = "cliff"
+parent = "jueqing_region"
+tags = ["jueqing"]
+
+[[places]]
+id = "jueqing_hantan"
+name = "寒潭"
+type = "pool"
+parent = "jueqing_region"
+tags = ["jueqing"]
+
+[[places]]
+id = "jueqing_jueqinggudi"
+name = "绝情谷底"
+type = "valley"
+parent = "jueqing_region"
+tags = ["jueqing"]
+
+[[places]]
+id = "jueqing_liguifeng"
+name = "厉鬼峰"
+type = "peak"
+parent = "jueqing_region"
+tags = ["jueqing"]
+
+[[places]]
+id = "jueqing_eyutan"
+name = "鳄鱼潭"
+type = "pool"
+parent = "jueqing_region"
+tags = ["jueqing"]
+
+[[places]]
+id = "jueqing_didishiku"
+name = "地底石窟"
+type = "cave"
+parent = "jueqing_region"
+tags = ["jueqing"]

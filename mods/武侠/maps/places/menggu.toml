@@ -1,0 +1,34 @@
+[[places]]
+id = "menggu_desert"
+name = "大漠"
+type = "desert"
+parent = "menggu_region"
+tags = ["faction_territory", "menggu"]
+
+[[places]]
+id = "menggu_cliff"
+name = "悬崖"
+type = "cliff"
+parent = "menggu_desert"
+tags = ["menggu", "third_level", "cliff"]
+
+[[places]]
+id = "menggu_dwellings"
+name = "民居"
+type = "settlement"
+parent = "menggu_region"
+tags = ["menggu", "faction_territory"]
+
+[[places]]
+id = "menggu_noble_yurt"
+name = "贵族蒙古包"
+type = "yurt"
+parent = "menggu_region"
+tags = ["menggu", "faction_territory"]
+
+[[places]]
+id = "menggu_khan_tent"
+name = "蒙古大帐"
+type = "tent"
+parent = "menggu_region"
+tags = ["menggu", "faction_territory"]

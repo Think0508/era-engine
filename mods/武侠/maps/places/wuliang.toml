@@ -3,3 +3,46 @@ id = "wuliang_mountain"
 name = "无量山"
 type = "mountain"
 tags = ["mountain", "trunk"]
+
+[[places]]
+id = "wuliang_valley"
+name = "无量山山谷"
+type = "valley"
+parent = "wuliang_mountain"
+tags = ["wuliang", "valley"]
+
+[[places]]
+id = "wuliang_langhuan_fudi"
+name = "琅嬛福地"
+type = "relic_site"
+parent = "wuliang_valley"
+tags = ["wuliang", "relic", "hidden"]
+access_condition = 'traveler.id == "li_canghai" || traveler.id == "wu_yazi" || traveler.id == "li_qiushui" || traveler.id == "ding_chunqiu"'
+
+[[places]]
+id = "wuliang_sword_sect"
+name = "无量剑派"
+type = "sect_site"
+parent = "wuliang_mountain"
+tags = ["sect", "wuliang"]
+
+[[places]]
+id = "wuliang_sword_sect_yubi"
+name = "无量玉壁"
+type = "room"
+parent = "wuliang_sword_sect"
+tags = ["wuliang", "third_level"]
+
+[[places]]
+id = "wuliang_sword_sect_jianhu"
+name = "剑湖"
+type = "room"
+parent = "wuliang_sword_sect"
+tags = ["wuliang", "third_level"]
+
+[[places]]
+id = "wuliang_sword_sect_jianhugong"
+name = "剑湖宫"
+type = "room"
+parent = "wuliang_sword_sect"
+tags = ["wuliang", "third_level"]

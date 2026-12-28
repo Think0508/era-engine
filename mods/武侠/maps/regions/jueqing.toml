@@ -1,0 +1,6 @@
+[[regions]]
+id = "jueqing_region"
+name = "绝情谷"
+type = "sect"
+tags = ["sect", "jueqing"]
+default_entry = "jueqing_valley_mouth"

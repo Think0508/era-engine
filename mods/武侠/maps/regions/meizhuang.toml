@@ -1,0 +1,6 @@
+[[regions]]
+id = "meizhuang_region"
+name = "梅庄"
+type = "sect"
+tags = ["sect", "meizhuang"]
+default_entry = "meizhuang_front_gate"

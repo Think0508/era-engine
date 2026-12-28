@@ -47,7 +47,7 @@ describe('武侠地图 TOML 全局不变量', () => {
     }
   })
 
-  it('curated_ 与 edge_ 分组严格分离，边按字典序成对双向，curated 精确为 31 条批准补边', () => {
+  it('curated_ 与 edge_ 分组严格分离，边按字典序成对双向，curated 精确为 42 条批准补边', () => {
     const { map } = compileWuxiaMap()
     for (const edge of map.graph.edges()) {
       const base = edge.id.replace(/:(forward|reverse)$/, '')
@@ -88,6 +88,11 @@ describe('武侠地图 TOML 全局不变量', () => {
       'curated_luoyang_luoyang_gaibang_hq',
       'curated_luoyang_luoyang_jindao_mansion',
       'curated_luoyang_luoyang_lvzhu_lane',
+      'curated_mantuo_bathhouse_mantuo_main_room',
+      'curated_menggu_cliff_menggu_desert',
+      'curated_menggu_desert_menggu_dwellings',
+      'curated_menggu_dwellings_menggu_noble_yurt',
+      'curated_menggu_khan_tent_menggu_noble_yurt',
       'curated_mizong_gongdengyou_mizong_jingshi',
       'curated_mizong_gongdengyou_mizong_sengshe',
       'curated_shandong_shandong_seaside',
@@ -95,9 +100,15 @@ describe('武侠地图 TOML 全局不变量', () => {
       'curated_tiezhang_hall_tiezhang_peak',
       'curated_tiezhang_hall_tiezhang_prison',
       'curated_tiezhang_hall_tiezhang_residence',
+      'curated_wuliang_langhuan_fudi_wuliang_valley',
+      'curated_wuliang_mountain_wuliang_valley',
+      'curated_wuliang_sword_sect_wuliang_sword_sect_jianhu',
+      'curated_wuliang_sword_sect_wuliang_sword_sect_jianhugong',
+      'curated_wuliang_sword_sect_wuliang_sword_sect_yubi',
       'curated_xiangyang_outskirts_xiangyang_sword_tomb',
       'curated_xiangyang_xiangyang_outskirts',
       'curated_yangzhou_yangzhou_lichunyuan',
+      'curated_yanjing_outskirts_yanjing_wanyan_mansion',
       'curated_yanjing_yanjing_outskirts',
       'curated_yanjing_yanjing_ruyang_mansion',
       'curated_yanjing_yanjing_wanan_temple',

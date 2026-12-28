@@ -1,0 +1,118 @@
+[[places]]
+id = "piaomiao_foot"
+name = "缥缈峰下"
+type = "mountain_foot"
+parent = "piaomiao_region"
+tags = ["sect_entrance", "piaomiao"]
+
+[[places]]
+id = "piaomiao_tiesuoguqiao"
+name = "铁索孤桥"
+type = "bridge"
+parent = "piaomiao_region"
+tags = ["piaomiao"]
+
+[[places]]
+id = "piaomiao_lianwuchang"
+name = "练武场"
+type = "training"
+parent = "piaomiao_region"
+tags = ["piaomiao"]
+
+[[places]]
+id = "piaomiao_lingjiugongqiandian"
+name = "灵鹫宫前殿"
+type = "hall"
+parent = "piaomiao_region"
+tags = ["piaomiao"]
+
+[[places]]
+id = "piaomiao_haotianbu"
+name = "昊天部"
+type = "division"
+parent = "piaomiao_region"
+tags = ["piaomiao"]
+
+[[places]]
+id = "piaomiao_yangtianbu"
+name = "阳天部"
+type = "division"
+parent = "piaomiao_region"
+tags = ["piaomiao"]
+
+[[places]]
+id = "piaomiao_chitianbu"
+name = "赤天部"
+type = "division"
+parent = "piaomiao_region"
+tags = ["piaomiao"]
+
+[[places]]
+id = "piaomiao_zhutianbu"
+name = "朱天部"
+type = "division"
+parent = "piaomiao_region"
+tags = ["piaomiao"]
+
+[[places]]
+id = "piaomiao_chengtianbu"
+name = "成天部"
+type = "division"
+parent = "piaomiao_region"
+tags = ["piaomiao"]
+
+[[places]]
+id = "piaomiao_youtianbu"
+name = "幽天部"
+type = "division"
+parent = "piaomiao_region"
+tags = ["piaomiao"]
+
+[[places]]
+id = "piaomiao_xuantianbu"
+name = "玄天部"
+type = "division"
+parent = "piaomiao_region"
+tags = ["piaomiao"]
+
+[[places]]
+id = "piaomiao_luantianbu"
+name = "鸾天部"
+type = "division"
+parent = "piaomiao_region"
+tags = ["piaomiao"]
+
+[[places]]
+id = "piaomiao_juntianbu"
+name = "钧天部"
+type = "division"
+parent = "piaomiao_region"
+tags = ["piaomiao"]
+
+[[places]]
+id = "piaomiao_lingjiugongdadian"
+name = "灵鹫宫大殿"
+type = "hall"
+parent = "piaomiao_region"
+tags = ["piaomiao"]
+
+[[places]]
+id = "piaomiao_houdian"
+name = "后殿"
+type = "chamber"
+parent = "piaomiao_region"
+tags = ["piaomiao"]
+
+[[places]]
+id = "piaomiao_back_mountain"
+name = "缥缈峰后山"
+type = "mountain"
+parent = "piaomiao_region"
+tags = ["piaomiao"]
+
+[[places]]
+id = "piaomiao_lingjiu_cliff"
+name = "灵鹫宫石壁"
+type = "cliff"
+parent = "piaomiao_region"
+tags = ["piaomiao", "relic", "hidden"]

@@ -1,0 +1,6 @@
+[[regions]]
+id = "menggu_region"
+name = "蒙古"
+type = "faction"
+tags = ["faction", "menggu"]
+default_entry = "menggu_desert"

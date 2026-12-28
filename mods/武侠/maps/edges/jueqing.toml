@@ -1,0 +1,118 @@
+[[edges]]
+id = "edge_jueqing_danfang_jueqing_shuixianshanzhuangdating"
+from = "jueqing_danfang"
+to = "jueqing_shuixianshanzhuangdating"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_jueqing_didishiku_jueqing_liguifeng"
+from = "jueqing_didishiku"
+to = "jueqing_liguifeng"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_jueqing_dizishuifang_jueqing_shuixianshanzhuangdating"
+from = "jueqing_dizishuifang"
+to = "jueqing_shuixianshanzhuangdating"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_jueqing_duanchangya_jueqing_hantan"
+from = "jueqing_duanchangya"
+to = "jueqing_hantan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_jueqing_duanchangya_jueqing_qinghuaao"
+from = "jueqing_duanchangya"
+to = "jueqing_qinghuaao"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_jueqing_duanchangya_jueqing_zhifang"
+from = "jueqing_duanchangya"
+to = "jueqing_zhifang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_jueqing_eyutan_jueqing_liguifeng"
+from = "jueqing_eyutan"
+to = "jueqing_liguifeng"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_jueqing_guifang_jueqing_shuixianshanzhuangdating"
+from = "jueqing_guifang"
+to = "jueqing_shuixianshanzhuangdating"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_jueqing_hantan_jueqing_jueqinggudi"
+from = "jueqing_hantan"
+to = "jueqing_jueqinggudi"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_jueqing_jianfang_jueqing_shuixianshanzhuangdating"
+from = "jueqing_jianfang"
+to = "jueqing_shuixianshanzhuangdating"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_jueqing_jingfang_jueqing_shuixianshanzhuangdating"
+from = "jueqing_jingfang"
+to = "jueqing_shuixianshanzhuangdating"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_jueqing_liguifeng_jueqing_qinghuaao"
+from = "jueqing_liguifeng"
+to = "jueqing_qinghuaao"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_jueqing_qinghuaao_jueqing_valley_mouth"
+from = "jueqing_qinghuaao"
+to = "jueqing_valley_mouth"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_jueqing_shufang_jueqing_shuixianshanzhuangdating"
+from = "jueqing_shufang"
+to = "jueqing_shuixianshanzhuangdating"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_jueqing_shuixianshanzhuangdating_jueqing_valley_mouth"
+from = "jueqing_shuixianshanzhuangdating"
+to = "jueqing_valley_mouth"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_jueqing_shuixianshanzhuangdating_jueqing_wofang"
+from = "jueqing_shuixianshanzhuangdating"
+to = "jueqing_wofang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_jueqing_shuixianshanzhuangdating_jueqing_zhifang"
+from = "jueqing_shuixianshanzhuangdating"
+to = "jueqing_zhifang"
+time_cost = 15
+bidirectional = true

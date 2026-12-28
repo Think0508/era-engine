@@ -1,0 +1,62 @@
+[[edges]]
+id = "edge_meizhuang_dungeon_meizhuang_inner_room"
+from = "meizhuang_dungeon"
+to = "meizhuang_inner_room"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_meizhuang_front_gate_meizhuang_xiaoyuan"
+from = "meizhuang_front_gate"
+to = "meizhuang_xiaoyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_meizhuang_huashi_meizhuang_xiaoyuan"
+from = "meizhuang_huashi"
+to = "meizhuang_xiaoyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_meizhuang_inner_room_meizhuang_xiangfang"
+from = "meizhuang_inner_room"
+to = "meizhuang_xiangfang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_meizhuang_menweifang_meizhuang_xiangfang"
+from = "meizhuang_menweifang"
+to = "meizhuang_xiangfang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_meizhuang_qinshi_meizhuang_xiaoyuan"
+from = "meizhuang_qinshi"
+to = "meizhuang_xiaoyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_meizhuang_qishi_meizhuang_xiaoyuan"
+from = "meizhuang_qishi"
+to = "meizhuang_xiaoyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_meizhuang_shushi_meizhuang_xiaoyuan"
+from = "meizhuang_shushi"
+to = "meizhuang_xiaoyuan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_meizhuang_xiangfang_meizhuang_xiaoyuan"
+from = "meizhuang_xiangfang"
+to = "meizhuang_xiaoyuan"
+time_cost = 15
+bidirectional = true

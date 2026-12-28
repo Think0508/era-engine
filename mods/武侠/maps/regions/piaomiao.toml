@@ -1,0 +1,6 @@
+[[regions]]
+id = "piaomiao_region"
+name = "天山缥缈峰"
+type = "sect"
+tags = ["sect", "piaomiao"]
+default_entry = "piaomiao_foot"

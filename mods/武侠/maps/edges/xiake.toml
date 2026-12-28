@@ -1,0 +1,55 @@
+[[edges]]
+id = "edge_xiake_beach_xiake_shanlu"
+from = "xiake_beach"
+to = "xiake_shanlu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_xiake_biguanshi_xiake_xiangfang"
+from = "xiake_biguanshi"
+to = "xiake_xiangfang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_xiake_daozhujushi_xiake_xiangfang"
+from = "xiake_daozhujushi"
+to = "xiake_xiangfang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_xiake_ershisijianshishi_xiake_xiangfang"
+from = "xiake_ershisijianshishi"
+to = "xiake_xiangfang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_xiake_fanting_xiake_xiangfang"
+from = "xiake_fanting"
+to = "xiake_xiangfang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_xiake_shanlu_xiake_yingbingguan"
+from = "xiake_shanlu"
+to = "xiake_yingbingguan"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_xiake_xiangfang_xiake_yanketing"
+from = "xiake_xiangfang"
+to = "xiake_yanketing"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_xiake_yanketing_xiake_yingbingguan"
+from = "xiake_yanketing"
+to = "xiake_yingbingguan"
+time_cost = 15
+bidirectional = true

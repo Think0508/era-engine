@@ -24,3 +24,10 @@ name = "燕京城外"
 type = "outskirts"
 parent = "yanjing"
 tags = ["city_child"]
+
+[[places]]
+id = "yanjing_wanyan_mansion"
+name = "完颜府"
+type = "residence"
+parent = "yanjing_outskirts"
+tags = ["third_level", "yanjing"]

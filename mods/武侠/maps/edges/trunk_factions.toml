@@ -1,0 +1,83 @@
+[[edges]]
+id = "edge_chengdu_jueqing_valley_mouth"
+from = "chengdu"
+to = "jueqing_valley_mouth"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_fuzhou_xiake_beach"
+from = "fuzhou"
+to = "xiake_beach"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_lingzhou_menggu_desert"
+from = "lingzhou"
+to = "menggu_desert"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_luocha_menggu_desert"
+from = "luocha"
+to = "menggu_desert"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_mantuo_camellia_garden_taihu_lake"
+from = "mantuo_camellia_garden"
+to = "taihu_lake"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_mantuo_camellia_garden_yanziwu"
+from = "mantuo_camellia_garden"
+to = "yanziwu"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_meizhuang_front_gate_xihu_lake"
+from = "meizhuang_front_gate"
+to = "xihu_lake"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_menggu_desert_yanmen_road"
+from = "menggu_desert"
+to = "yanmen_road"
+time_cost = 30
+bidirectional = true
+
+[[edges]]
+id = "edge_menggu_desert_zhangjiakou"
+from = "menggu_desert"
+to = "zhangjiakou"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_foot_tianshan"
+from = "piaomiao_foot"
+to = "tianshan"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_taihu_lake_yanziwu"
+from = "taihu_lake"
+to = "yanziwu"
+time_cost = 120
+bidirectional = true
+
+[[edges]]
+id = "edge_wuliang_mountain_wuliang_sword_sect"
+from = "wuliang_mountain"
+to = "wuliang_sword_sect"
+time_cost = 120
+bidirectional = true

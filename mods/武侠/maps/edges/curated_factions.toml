@@ -1,0 +1,76 @@
+[[edges]]
+id = "curated_mantuo_bathhouse_mantuo_main_room"
+from = "mantuo_bathhouse"
+to = "mantuo_main_room"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_menggu_cliff_menggu_desert"
+from = "menggu_cliff"
+to = "menggu_desert"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_menggu_desert_menggu_dwellings"
+from = "menggu_desert"
+to = "menggu_dwellings"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "curated_menggu_dwellings_menggu_noble_yurt"
+from = "menggu_dwellings"
+to = "menggu_noble_yurt"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "curated_menggu_khan_tent_menggu_noble_yurt"
+from = "menggu_khan_tent"
+to = "menggu_noble_yurt"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "curated_wuliang_mountain_wuliang_valley"
+from = "wuliang_mountain"
+to = "wuliang_valley"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_wuliang_langhuan_fudi_wuliang_valley"
+from = "wuliang_langhuan_fudi"
+to = "wuliang_valley"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_wuliang_sword_sect_wuliang_sword_sect_yubi"
+from = "wuliang_sword_sect"
+to = "wuliang_sword_sect_yubi"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_wuliang_sword_sect_wuliang_sword_sect_jianhu"
+from = "wuliang_sword_sect"
+to = "wuliang_sword_sect_jianhu"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_wuliang_sword_sect_wuliang_sword_sect_jianhugong"
+from = "wuliang_sword_sect"
+to = "wuliang_sword_sect_jianhugong"
+time_cost = 5
+bidirectional = true
+
+[[edges]]
+id = "curated_yanjing_outskirts_yanjing_wanyan_mansion"
+from = "yanjing_outskirts"
+to = "yanjing_wanyan_mansion"
+time_cost = 5
+bidirectional = true

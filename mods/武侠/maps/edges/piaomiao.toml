@@ -1,0 +1,160 @@
+[[edges]]
+id = "edge_piaomiao_back_mountain_piaomiao_chitianbu"
+from = "piaomiao_back_mountain"
+to = "piaomiao_chitianbu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_back_mountain_piaomiao_houdian"
+from = "piaomiao_back_mountain"
+to = "piaomiao_houdian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_back_mountain_piaomiao_lingjiu_cliff"
+from = "piaomiao_back_mountain"
+to = "piaomiao_lingjiu_cliff"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_back_mountain_piaomiao_luantianbu"
+from = "piaomiao_back_mountain"
+to = "piaomiao_luantianbu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_back_mountain_piaomiao_zhutianbu"
+from = "piaomiao_back_mountain"
+to = "piaomiao_zhutianbu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_chengtianbu_piaomiao_houdian"
+from = "piaomiao_chengtianbu"
+to = "piaomiao_houdian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_chengtianbu_piaomiao_lingjiugongdadian"
+from = "piaomiao_chengtianbu"
+to = "piaomiao_lingjiugongdadian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_chitianbu_piaomiao_houdian"
+from = "piaomiao_chitianbu"
+to = "piaomiao_houdian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_foot_piaomiao_tiesuoguqiao"
+from = "piaomiao_foot"
+to = "piaomiao_tiesuoguqiao"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_haotianbu_piaomiao_lingjiugongdadian"
+from = "piaomiao_haotianbu"
+to = "piaomiao_lingjiugongdadian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_haotianbu_piaomiao_lingjiugongqiandian"
+from = "piaomiao_haotianbu"
+to = "piaomiao_lingjiugongqiandian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_houdian_piaomiao_luantianbu"
+from = "piaomiao_houdian"
+to = "piaomiao_luantianbu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_houdian_piaomiao_xuantianbu"
+from = "piaomiao_houdian"
+to = "piaomiao_xuantianbu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_houdian_piaomiao_youtianbu"
+from = "piaomiao_houdian"
+to = "piaomiao_youtianbu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_houdian_piaomiao_zhutianbu"
+from = "piaomiao_houdian"
+to = "piaomiao_zhutianbu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_juntianbu_piaomiao_lingjiugongdadian"
+from = "piaomiao_juntianbu"
+to = "piaomiao_lingjiugongdadian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_juntianbu_piaomiao_lingjiugongqiandian"
+from = "piaomiao_juntianbu"
+to = "piaomiao_lingjiugongqiandian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_lianwuchang_piaomiao_lingjiugongqiandian"
+from = "piaomiao_lianwuchang"
+to = "piaomiao_lingjiugongqiandian"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_lianwuchang_piaomiao_tiesuoguqiao"
+from = "piaomiao_lianwuchang"
+to = "piaomiao_tiesuoguqiao"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_lingjiugongdadian_piaomiao_xuantianbu"
+from = "piaomiao_lingjiugongdadian"
+to = "piaomiao_xuantianbu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_lingjiugongdadian_piaomiao_yangtianbu"
+from = "piaomiao_lingjiugongdadian"
+to = "piaomiao_yangtianbu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_lingjiugongdadian_piaomiao_youtianbu"
+from = "piaomiao_lingjiugongdadian"
+to = "piaomiao_youtianbu"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_piaomiao_lingjiugongqiandian_piaomiao_yangtianbu"
+from = "piaomiao_lingjiugongqiandian"
+to = "piaomiao_yangtianbu"
+time_cost = 15
+bidirectional = true

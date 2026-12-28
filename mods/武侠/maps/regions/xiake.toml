@@ -1,0 +1,6 @@
+[[regions]]
+id = "xiake_region"
+name = "侠客岛"
+type = "sect"
+tags = ["sect", "xiake"]
+default_entry = "xiake_beach"

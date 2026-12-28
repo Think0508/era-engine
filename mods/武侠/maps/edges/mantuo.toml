@@ -1,0 +1,76 @@
+[[edges]]
+id = "edge_mantuo_back_garden_mantuo_langhuan_cave"
+from = "mantuo_back_garden"
+to = "mantuo_langhuan_cave"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_mantuo_back_garden_mantuo_main_room"
+from = "mantuo_back_garden"
+to = "mantuo_main_room"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_mantuo_camellia_garden_mantuo_yunjinlou"
+from = "mantuo_camellia_garden"
+to = "mantuo_yunjinlou"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_mantuo_chufang_mantuo_dongxiang"
+from = "mantuo_chufang"
+to = "mantuo_dongxiang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_mantuo_dongxiang_mantuo_main_room"
+from = "mantuo_dongxiang"
+to = "mantuo_main_room"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_mantuo_dongxiang_mantuo_tingtang"
+from = "mantuo_dongxiang"
+to = "mantuo_tingtang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_mantuo_dongxiang_mantuo_xixiang"
+from = "mantuo_dongxiang"
+to = "mantuo_xixiang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_mantuo_guifang_mantuo_xixiang"
+from = "mantuo_guifang"
+to = "mantuo_xixiang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_mantuo_main_room_mantuo_xixiang"
+from = "mantuo_main_room"
+to = "mantuo_xixiang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_mantuo_tingtang_mantuo_xixiang"
+from = "mantuo_tingtang"
+to = "mantuo_xixiang"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_mantuo_tingtang_mantuo_yunjinlou"
+from = "mantuo_tingtang"
+to = "mantuo_yunjinlou"
+time_cost = 15
+bidirectional = true

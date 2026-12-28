@@ -1,0 +1,69 @@
+[[places]]
+id = "meizhuang_front_gate"
+name = "正门"
+type = "gate"
+parent = "meizhuang_region"
+tags = ["sect_entrance", "meizhuang"]
+
+[[places]]
+id = "meizhuang_xiaoyuan"
+name = "小院"
+type = "courtyard"
+parent = "meizhuang_region"
+tags = ["meizhuang"]
+
+[[places]]
+id = "meizhuang_menweifang"
+name = "门卫房"
+type = "guardroom"
+parent = "meizhuang_region"
+tags = ["meizhuang"]
+
+[[places]]
+id = "meizhuang_xiangfang"
+name = "厢房"
+type = "room"
+parent = "meizhuang_region"
+tags = ["meizhuang"]
+
+[[places]]
+id = "meizhuang_qinshi"
+name = "琴室"
+type = "room"
+parent = "meizhuang_region"
+tags = ["meizhuang"]
+
+[[places]]
+id = "meizhuang_qishi"
+name = "棋室"
+type = "room"
+parent = "meizhuang_region"
+tags = ["meizhuang"]
+
+[[places]]
+id = "meizhuang_shushi"
+name = "书室"
+type = "room"
+parent = "meizhuang_region"
+tags = ["meizhuang"]
+
+[[places]]
+id = "meizhuang_huashi"
+name = "画室"
+type = "room"
+parent = "meizhuang_region"
+tags = ["meizhuang"]
+
+[[places]]
+id = "meizhuang_inner_room"
+name = "内室"
+type = "residence"
+parent = "meizhuang_region"
+tags = ["meizhuang"]
+
+[[places]]
+id = "meizhuang_dungeon"
+name = "地牢"
+type = "dungeon"
+parent = "meizhuang_region"
+tags = ["meizhuang", "hidden"]

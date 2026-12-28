@@ -1261,6 +1261,152 @@ describe('Map Studio store/App integration', () => {
     expect(container.querySelector('.preview-modal')).not.toBeNull()
   })
 
+  it('locks conflict reload controls until reload finishes, then closes with a toast', async () => {
+    const { host: container, store, fake } = await mountIntegration()
+    const op = upsertPlaceOp('p1')
+    store.addOperations([op])
+    await flushUi()
+    fake.preview.mockResolvedValueOnce(readyPreview('conflict-busy'))
+    click(findAction(container, 'open-preview'))
+    await flushUi()
+    fake.apply.mockRejectedValueOnce(
+      new ApiClientError(409, 'conflict', '输入文件已发生变化', {
+        conflictFiles: ['mods/demo/meta.toml'],
+      }),
+    )
+    click(findAction(container.querySelector<HTMLElement>('.preview-modal')!, 'apply'))
+    await flushUi()
+    const modal = container.querySelector<HTMLElement>('.preview-modal')!
+    const reload = deferred<{ ok: true; workspace: ModWorkspaceDto }>()
+    fake.getWorkspace.mockReturnValueOnce(reload.promise)
+    const reloadButton = findAction<HTMLButtonElement>(modal, 'reload')
+    click(reloadButton)
+    await flushUi(1)
+
+    expect(modal.textContent).not.toContain('尚未生成预览')
+    const closeButtons = Array.from(
+      modal.querySelectorAll<HTMLButtonElement>('[data-action="close"]'),
+    )
+    expect(closeButtons.length).toBeGreaterThan(0)
+    expect(closeButtons.every((button) => button.disabled)).toBe(true)
+    expect(findAction<HTMLButtonElement>(modal, 'reload').disabled).toBe(true)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    modal.querySelector('[data-testid="save-preview-backdrop"]')?.dispatchEvent(
+      new MouseEvent('mousedown', { bubbles: true, cancelable: true }),
+    )
+    closeButtons[0]!.click()
+    await flushUi(1)
+    expect(container.querySelector('.preview-modal')).not.toBeNull()
+    expect(container.querySelector('.studio-toast')).toBeNull()
+    expect(fake.getWorkspace).toHaveBeenCalledTimes(2)
+
+    const fresh = makeWorkspace({ version: 'fresh-after-busy' })
+    reload.resolve({ ok: true, workspace: fresh })
+    await flushUi()
+    expect(container.querySelector('.preview-modal')).toBeNull()
+    expect(container.querySelector('.studio-toast')?.textContent).toBe(
+      '已重新加载，操作栈已保留，可再次预览',
+    )
+  })
+
+  it('keeps the conflict modal open with the error when a busy reload fails', async () => {
+    const { host: container, store, fake } = await mountIntegration()
+    const op = upsertPlaceOp('p1')
+    store.addOperations([op])
+    await flushUi()
+    fake.preview.mockResolvedValueOnce(readyPreview('conflict-busy-fail'))
+    click(findAction(container, 'open-preview'))
+    await flushUi()
+    fake.apply.mockRejectedValueOnce(
+      new ApiClientError(409, 'conflict', '输入文件已发生变化', {
+        conflictFiles: ['mods/demo/meta.toml'],
+      }),
+    )
+    click(findAction(container.querySelector<HTMLElement>('.preview-modal')!, 'apply'))
+    await flushUi()
+    const modal = container.querySelector<HTMLElement>('.preview-modal')!
+    const reload = deferred<{ ok: true; workspace: ModWorkspaceDto }>()
+    fake.getWorkspace.mockReturnValueOnce(reload.promise)
+    click(findAction(modal, 'reload'))
+    await flushUi(1)
+    expect(modal.textContent).not.toContain('尚未生成预览')
+    reload.reject(new ApiClientError(500, 'internal_error', '重新加载失败'))
+    await flushUi()
+    const stillOpen = container.querySelector<HTMLElement>('.preview-modal')
+    expect(stillOpen).not.toBeNull()
+    expect(stillOpen!.textContent).toContain('重新加载失败')
+    expect(container.querySelector('.studio-toast')).toBeNull()
+    expect(store.operations).toEqual([op])
+  })
+
+  it('does not start save or impact previews while a workspace load is in flight', async () => {
+    const { host: container, store, fake } = await mountIntegration()
+    store.addOperations([upsertPlaceOp('p1')])
+    await flushUi()
+    const row = Array.from(container.querySelectorAll<HTMLElement>('.tree-row')).find((item) =>
+      (item.textContent ?? '').includes('Tavern'),
+    )!
+    click(row)
+    await flushUi()
+    const load = deferred<{ ok: true; workspace: ModWorkspaceDto }>()
+    fake.getWorkspace.mockReturnValueOnce(load.promise)
+    const reloading = store.reloadWorkspace({ preserveOperations: true })
+    await flushUi(1)
+    expect(store.loading).toBe(true)
+
+    click(findAction(container, 'open-preview'))
+    const form = container.querySelector<HTMLElement>('.inspector .entity-form')!
+    click(findAction(form, 'delete'))
+    await flushUi(1)
+    expect(fake.preview).not.toHaveBeenCalled()
+    expect(container.querySelector('.preview-modal')).toBeNull()
+
+    load.resolve({ ok: true, workspace: makeWorkspace() })
+    await reloading
+    await flushUi()
+  })
+
+  it('keeps the visual-only subset when confirming impact and applies only layout operations', async () => {
+    const { host: container, store, fake } = await mountIntegration()
+    const placeOp = upsertPlaceOp('p1')
+    const layoutOperation: Operation = {
+      op: 'update_layout',
+      targetFile: 'maps/layout/world.toml',
+      layout: {
+        zoom_levels: 1,
+        nodes: [{ place: 'p1', x: 0.2, y: 0.3, w: 0.2, h: 0.1 }],
+      },
+    }
+    store.addOperations([placeOp, layoutOperation])
+    await flushUi()
+
+    fake.preview.mockResolvedValueOnce(impactRequired())
+    click(findAction(container, 'save-visual-positions'))
+    await flushUi()
+    expect(fake.preview).toHaveBeenCalledWith('demo', {
+      operations: [layoutOperation],
+      label: '视觉位置',
+    })
+    const modal = container.querySelector<HTMLElement>('.preview-modal')!
+    fake.preview.mockResolvedValueOnce(
+      readyPreview('visual-confirmed', { operations: [layoutOperation] }),
+    )
+    click(findAction(modal, 'confirm-impact'))
+    await flushUi()
+    expect(fake.preview).toHaveBeenLastCalledWith('demo', {
+      operations: [layoutOperation],
+      confirmImpact: true,
+    })
+    expect(store.previewedOperationIndices).toEqual([1])
+
+    fake.apply.mockResolvedValueOnce(applyResponse(makeWorkspace({ version: 'after-visual-confirm' })))
+    click(findAction(container.querySelector<HTMLElement>('.preview-modal')!, 'apply'))
+    await flushUi()
+    expect(container.querySelector('.preview-modal')).toBeNull()
+    expect(store.operations).toEqual([placeOp])
+  })
+
   it('keeps the conflict modal open and shows the error when reload fails, then closes on retry', async () => {
     const { host: container, store, fake } = await mountIntegration()
     const op = upsertPlaceOp('p1')

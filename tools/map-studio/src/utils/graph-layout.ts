@@ -28,17 +28,22 @@ export interface GraphLayoutInput {
 const DEFAULT_ITERATIONS = 80
 const MAX_ITERATIONS = 500
 const PRNG_SEED = 0x9e3779b9
-const DEFAULT_W = 0.18
-const DEFAULT_H = 0.08
-const MIN_COORD = 0.02
-const MAX_COORD = 0.96
+const MIN_X = 0.02
+const MAX_X = 0.98
+const MIN_Y = 0.03
+const MAX_Y = 0.97
+const GRID_H_GAP = 0.016
+const GRID_V_GAP = 0.014
+const MAX_BOX_W = 0.2
+const MAX_BOX_H = 0.1
+const JITTER_FRACTION = 0.15
+const SEPARATION_GAP = 0.006
+const MAX_SEPARATION_PASSES = 80
 const SPRING_REST = 0.3
 const SPRING_STRENGTH = 0.04
 const REPULSION_STRENGTH = 0.0008
 const STEP_FACTOR = 0.4
 const MAX_STEP = 0.02
-const JITTER_X = 0.05
-const JITTER_Y = 0.04
 const EPSILON = 1e-6
 
 function compareIds(a: string, b: string): number {
@@ -77,44 +82,18 @@ function resolveIterations(iterations: number | undefined): number {
   return clamp(Math.trunc(iterations), 0, MAX_ITERATIONS)
 }
 
-function computeDepths(nodes: readonly GraphLayoutNode[]): Map<string, number> {
-  const nodeById = new Map<string, GraphLayoutNode>()
-  for (const node of nodes) nodeById.set(node.id, node)
-  const depths = new Map<string, number>()
-
-  const depthOf = (id: string): number => {
-    const cached = depths.get(id)
-    if (cached !== undefined) return cached
-    const path: string[] = []
-    const seen = new Set<string>()
-    let current: string | null = id
-    while (current !== null) {
-      const known = depths.get(current)
-      if (known !== undefined) {
-        let depth = known
-        for (let i = path.length - 1; i >= 0; i -= 1) {
-          depth += 1
-          depths.set(path[i]!, depth)
-        }
-        return depths.get(id) ?? 0
-      }
-      if (seen.has(current)) break
-      seen.add(current)
-      path.push(current)
-      const node = nodeById.get(current)
-      current = node?.parent ?? null
-      if (current !== null && !nodeById.has(current)) break
-    }
-    let depth = 0
-    for (let i = path.length - 1; i >= 0; i -= 1) {
-      depths.set(path[i]!, depth)
-      depth += 1
-    }
-    return depths.get(id) ?? 0
-  }
-
-  for (const node of nodes) void depthOf(node.id)
-  return depths
+function gridMetrics(nodeCount: number): { cols: number; rows: number; w: number; h: number } {
+  const cols = nodeCount > 48 ? 7 : nodeCount > 20 ? 5 : Math.max(1, Math.ceil(Math.sqrt(nodeCount * 1.35)))
+  const rows = Math.max(1, Math.ceil(nodeCount / cols))
+  const w = Math.min(
+    MAX_BOX_W,
+    (MAX_X - MIN_X - (cols - 1) * GRID_H_GAP) / cols,
+  )
+  const h = Math.min(
+    MAX_BOX_H,
+    (MAX_Y - MIN_Y - (rows - 1) * GRID_V_GAP) / rows,
+  )
+  return { cols, rows, w, h }
 }
 
 function savedAnchors(
@@ -142,42 +121,38 @@ function initialPositions(
   nodes: readonly GraphLayoutNode[],
   anchors: ReadonlyMap<string, LayoutBox>,
 ): Map<string, LayoutBox> {
-  const depths = computeDepths(nodes)
   const boxes = new Map<string, LayoutBox>()
   for (const [id, box] of anchors) boxes.set(id, { ...box })
 
   const pending = nodes.filter((node) => !anchors.has(node.id))
   if (pending.length === 0) return boxes
 
-  const layers = new Map<number, string[]>()
-  let minDepth = Number.POSITIVE_INFINITY
-  let maxDepth = Number.NEGATIVE_INFINITY
-  for (const node of pending) {
-    const depth = depths.get(node.id) ?? 0
-    minDepth = Math.min(minDepth, depth)
-    maxDepth = Math.max(maxDepth, depth)
-    const layer = layers.get(depth)
-    if (layer) layer.push(node.id)
-    else layers.set(depth, [node.id])
-  }
-  for (const layer of layers.values()) layer.sort(compareIds)
-
+  const { cols, rows, w, h } = gridMetrics(nodes.length)
+  const totalW = cols * w + (cols - 1) * GRID_H_GAP
+  const totalH = rows * h + (rows - 1) * GRID_V_GAP
+  const originX = MIN_X + Math.max(0, (MAX_X - MIN_X - totalW) / 2)
+  const originY = MIN_Y + Math.max(0, (MAX_Y - MIN_Y - totalH) / 2)
   const random = mulberry32(PRNG_SEED)
-  const sortedDepths = [...layers.keys()].sort((a, b) => a - b)
-  for (const depth of sortedDepths) {
-    const ids = layers.get(depth)!
-    const depthRatio = maxDepth === minDepth ? 0.5 : (depth - minDepth) / (maxDepth - minDepth)
-    const baseX = 0.1 + 0.55 * depthRatio
-    for (let index = 0; index < ids.length; index += 1) {
-      const id = ids[index]!
-      const indexRatio = ids.length === 1 ? 0.5 : index / (ids.length - 1)
-      const baseY = 0.15 + 0.7 * indexRatio
-      const jitterX = (random() - 0.5) * JITTER_X
-      const jitterY = (random() - 0.5) * JITTER_Y
-      const x = clamp(baseX + jitterX, MIN_COORD, MAX_COORD - DEFAULT_W)
-      const y = clamp(baseY + jitterY, MIN_COORD, MAX_COORD - DEFAULT_H)
-      boxes.set(id, { x, y, w: DEFAULT_W, h: DEFAULT_H })
-    }
+  const jitterX = GRID_H_GAP * JITTER_FRACTION
+  const jitterY = GRID_V_GAP * JITTER_FRACTION
+
+  for (let index = 0; index < pending.length; index += 1) {
+    const id = pending[index]!.id
+    const col = index % cols
+    const row = Math.floor(index / cols)
+    const cellX = originX + col * (w + GRID_H_GAP)
+    const cellY = originY + row * (h + GRID_V_GAP)
+    const x = clamp(
+      cellX + (random() * 2 - 1) * jitterX,
+      MIN_X,
+      MAX_X - w,
+    )
+    const y = clamp(
+      cellY + (random() * 2 - 1) * jitterY,
+      MIN_Y,
+      MAX_Y - h,
+    )
+    boxes.set(id, { x, y, w, h })
   }
   return boxes
 }
@@ -189,12 +164,20 @@ function settle(
   boxes: Map<string, LayoutBox>,
   iterations: number,
 ): void {
+  if (iterations <= 0) return
   const sortedEdges = [...edges].sort((a, b) => {
     const from = compareIds(a.from, b.from)
     return from !== 0 ? from : compareIds(a.to, b.to)
   })
   const sortedNodes = nodes.filter((node) => !anchors.has(node.id))
   if (sortedNodes.length === 0) return
+
+  const maxShift = Math.min(GRID_H_GAP, GRID_V_GAP) * 0.25
+  const origins = new Map<string, { x: number; y: number }>()
+  for (const node of sortedNodes) {
+    const box = boxes.get(node.id)
+    if (box) origins.set(node.id, { x: box.x, y: box.y })
+  }
 
   const forces = new Map<string, { fx: number; fy: number }>()
   for (const node of nodes) forces.set(node.id, { fx: 0, fy: 0 })
@@ -219,7 +202,7 @@ function settle(
       if (dist < EPSILON) {
         dx = edge.from < edge.to ? 1 : -1
         dy = 0
-        dist = 0
+        dist = 1
       }
       const ux = dx / Math.max(dist, EPSILON)
       const uy = dy / Math.max(dist, EPSILON)
@@ -268,12 +251,78 @@ function settle(
     for (const node of sortedNodes) {
       const box = boxes.get(node.id)
       if (!box) continue
+      const origin = origins.get(node.id)!
       const force = forces.get(node.id)!
       const stepX = clamp(force.fx * STEP_FACTOR, -MAX_STEP, MAX_STEP)
       const stepY = clamp(force.fy * STEP_FACTOR, -MAX_STEP, MAX_STEP)
-      box.x = clamp(box.x + stepX, MIN_COORD, MAX_COORD - box.w)
-      box.y = clamp(box.y + stepY, MIN_COORD, MAX_COORD - box.h)
+      const boundedX = clamp(box.x + stepX, origin.x - maxShift, origin.x + maxShift)
+      const boundedY = clamp(box.y + stepY, origin.y - maxShift, origin.y + maxShift)
+      box.x = clamp(boundedX, MIN_X, MAX_X - box.w)
+      box.y = clamp(boundedY, MIN_Y, MAX_Y - box.h)
     }
+  }
+}
+
+function separateBoxes(
+  nodes: readonly GraphLayoutNode[],
+  anchors: ReadonlyMap<string, LayoutBox>,
+  boxes: Map<string, LayoutBox>,
+): void {
+  for (let pass = 0; pass < MAX_SEPARATION_PASSES; pass += 1) {
+    let overlapped = false
+    for (let i = 0; i < nodes.length; i += 1) {
+      const aNode = nodes[i]!
+      const a = boxes.get(aNode.id)
+      if (!a) continue
+      const aMovable = !anchors.has(aNode.id)
+      for (let j = i + 1; j < nodes.length; j += 1) {
+        const bNode = nodes[j]!
+        const bMovable = !anchors.has(bNode.id)
+        if (!aMovable && !bMovable) continue
+        const b = boxes.get(bNode.id)
+        if (!b) continue
+        const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)
+        const overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)
+        if (overlapX <= 0 || overlapY <= 0) continue
+        overlapped = true
+        if (overlapX <= overlapY) {
+          const push = overlapX + SEPARATION_GAP
+          const aCenter = a.x + a.w / 2
+          const bCenter = b.x + b.w / 2
+          let direction = aCenter - bCenter
+          if (Math.abs(direction) < EPSILON) {
+            direction = compareIds(aNode.id, bNode.id) < 0 ? -1 : 1
+          }
+          const sign = direction >= 0 ? 1 : -1
+          if (aMovable && bMovable) {
+            a.x = clamp(a.x + (sign * push) / 2, MIN_X, MAX_X - a.w)
+            b.x = clamp(b.x - (sign * push) / 2, MIN_X, MAX_X - b.w)
+          } else if (aMovable) {
+            a.x = clamp(a.x + sign * push, MIN_X, MAX_X - a.w)
+          } else {
+            b.x = clamp(b.x - sign * push, MIN_X, MAX_X - b.w)
+          }
+        } else {
+          const push = overlapY + SEPARATION_GAP
+          const aCenter = a.y + a.h / 2
+          const bCenter = b.y + b.h / 2
+          let direction = aCenter - bCenter
+          if (Math.abs(direction) < EPSILON) {
+            direction = compareIds(aNode.id, bNode.id) < 0 ? -1 : 1
+          }
+          const sign = direction >= 0 ? 1 : -1
+          if (aMovable && bMovable) {
+            a.y = clamp(a.y + (sign * push) / 2, MIN_Y, MAX_Y - a.h)
+            b.y = clamp(b.y - (sign * push) / 2, MIN_Y, MAX_Y - b.h)
+          } else if (aMovable) {
+            a.y = clamp(a.y + sign * push, MIN_Y, MAX_Y - a.h)
+          } else {
+            b.y = clamp(b.y - sign * push, MIN_Y, MAX_Y - b.h)
+          }
+        }
+      }
+    }
+    if (!overlapped) break
   }
 }
 
@@ -285,6 +334,7 @@ export function computeDeterministicLayout(input: GraphLayoutInput): Record<stri
   const anchors = savedAnchors(input.existing, nodeIds)
   const boxes = initialPositions(sortedNodes, anchors)
   settle(sortedNodes, input.edges, anchors, boxes, resolveIterations(input.iterations))
+  separateBoxes(sortedNodes, anchors, boxes)
 
   const result: Record<string, LayoutBox> = {}
   for (const node of sortedNodes) {

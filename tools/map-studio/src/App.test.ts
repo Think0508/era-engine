@@ -397,6 +397,60 @@ describe('App', () => {
     expect(container.querySelector('.preview-modal')).not.toBeNull()
   })
 
+  it('does not preview on Ctrl+S with an empty operation stack or while workspace loading', async () => {
+    const { host: container, store, fakeApi } = await mountApp()
+    expect(store.operations).toHaveLength(0)
+    const emptySave = new KeyboardEvent('keydown', {
+      key: 's',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    window.dispatchEvent(emptySave)
+    await flushUi()
+    expect(emptySave.defaultPrevented).toBe(false)
+    expect(fakeApi.preview).not.toHaveBeenCalled()
+    expect(container.querySelector('.preview-modal')).toBeNull()
+
+    store.addOperation(operation('one'))
+    await flushUi()
+    let resolveWorkspace!: (value: { ok: true; workspace: ModWorkspaceDto }) => void
+    fakeApi.getWorkspace.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveWorkspace = resolve
+      }),
+    )
+    const loading = store.reloadWorkspace({ preserveOperations: true })
+    await flushUi()
+    expect(store.loading).toBe(true)
+    const loadingSave = new KeyboardEvent('keydown', {
+      key: 's',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    window.dispatchEvent(loadingSave)
+    await flushUi()
+    expect(loadingSave.defaultPrevented).toBe(false)
+    expect(fakeApi.preview).not.toHaveBeenCalled()
+    resolveWorkspace({ ok: true, workspace: makeWorkspace() })
+    await loading
+    await flushUi()
+
+    fakeApi.preview.mockResolvedValueOnce(impactPreview())
+    const readySave = new KeyboardEvent('keydown', {
+      key: 's',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    window.dispatchEvent(readySave)
+    await flushUi()
+    expect(readySave.defaultPrevented).toBe(true)
+    expect(fakeApi.preview).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('.preview-modal')).not.toBeNull()
+  })
+
   it('suppresses global undo, redo and save shortcuts while preview is pending or a modal is open', async () => {
     const { host: container, store, fakeApi } = await mountApp()
     store.addOperation(operation('one'))

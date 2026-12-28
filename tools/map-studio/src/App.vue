@@ -18,7 +18,6 @@ const aiOpen = ref(false)
 const previewOpen = ref(false)
 const previewContext = ref<'save' | 'delete'>('save')
 const previewLabel = ref<string | null>(null)
-const previewPending = ref(false)
 const modalPreviewLoading = ref(false)
 const toast = ref<string | null>(null)
 
@@ -81,7 +80,7 @@ const canPreview = computed(
     store.operationCount > 0 &&
     !store.loading &&
     !store.applying &&
-    !previewPending.value,
+    !store.previewPending,
 )
 
 function truncateText(value: string, max = 160): string {
@@ -163,10 +162,10 @@ function isEditableTarget(target: EventTarget | null): boolean {
 function handleKeydown(event: KeyboardEvent): void {
   if (!event.ctrlKey && !event.metaKey) return
   if (isEditableTarget(event.target)) return
-  if (previewPending.value || previewOpen.value || aiOpen.value) return
+  if (store.previewPending || previewOpen.value || aiOpen.value) return
   const key = event.key.toLowerCase()
   if (key === 's') {
-    if (!store.workspace || store.loading || store.applying) return
+    if (!canPreview.value) return
     event.preventDefault()
     void openSavePreview()
     return
@@ -224,43 +223,33 @@ function openRoutePanel(): void {
 }
 
 async function onRequestImpactPreview(operation: Operation): Promise<void> {
-  if (!store.workspace) return
+  if (!store.workspace || store.loading || store.previewPending) return
   toast.value = null
   const startRevision = store.operationRevision
-  previewPending.value = true
-  try {
-    const result = await store.queueDeleteImpact(operation)
-    if (
-      result === null ||
-      store.operationRevision !== startRevision ||
-      store.pendingImpactOperation === null
-    ) {
-      return
-    }
-    previewContext.value = 'delete'
-    previewLabel.value = null
-    previewOpen.value = true
-  } finally {
-    previewPending.value = false
+  const result = await store.queueDeleteImpact(operation)
+  if (
+    result === null ||
+    store.operationRevision !== startRevision ||
+    store.pendingImpactOperation === null
+  ) {
+    return
   }
+  previewContext.value = 'delete'
+  previewLabel.value = null
+  previewOpen.value = true
 }
 
 async function openSavePreview(label?: string, visualOnly = false): Promise<void> {
-  if (!store.workspace) return
+  if (!store.workspace || store.loading || store.previewPending) return
   toast.value = null
   const startRevision = store.operationRevision
-  previewPending.value = true
-  try {
-    const result = visualOnly
-      ? await store.buildVisualPreview(label)
-      : await store.buildPreview(false, label)
-    if (result === null || store.operationRevision !== startRevision) return
-    previewContext.value = 'save'
-    previewLabel.value = label ?? null
-    previewOpen.value = true
-  } finally {
-    previewPending.value = false
-  }
+  const result = visualOnly
+    ? await store.buildVisualPreview(label)
+    : await store.buildPreview(false, label)
+  if (result === null || store.operationRevision !== startRevision) return
+  previewContext.value = 'save'
+  previewLabel.value = label ?? null
+  previewOpen.value = true
 }
 
 async function onMainPreview(): Promise<void> {
@@ -275,6 +264,7 @@ async function onSaveVisualPositions(): Promise<void> {
 
 async function onConfirmImpact(): Promise<void> {
   if (previewContext.value === 'delete') return
+  if (store.loading || store.previewPending) return
   modalPreviewLoading.value = true
   try {
     await store.confirmImpactPreview()
@@ -289,6 +279,7 @@ async function onAcceptImpact(cleanup: Operation[]): Promise<void> {
     closePreviewModal()
     return
   }
+  if (store.loading || store.previewPending) return
   modalPreviewLoading.value = true
   try {
     store.acceptImpact(cleanup, 'save')
@@ -308,11 +299,16 @@ async function onApplyPreview(previewId: string): Promise<void> {
 }
 
 async function onReloadConflict(): Promise<void> {
-  const reloaded = await store.reloadAfterConflict()
-  if (!reloaded) return
-  previewOpen.value = false
-  previewLabel.value = null
-  toast.value = '已重新加载，操作栈已保留，可再次预览'
+  modalPreviewLoading.value = true
+  try {
+    const reloaded = await store.reloadAfterConflict()
+    if (!reloaded || !previewOpen.value) return
+    previewOpen.value = false
+    previewLabel.value = null
+    toast.value = '已重新加载，操作栈已保留，可再次预览'
+  } finally {
+    modalPreviewLoading.value = false
+  }
 }
 
 function closePreviewModal(): void {
@@ -463,7 +459,7 @@ onBeforeUnmount(() => {
       >
         ✦ AI 助手
       </button>
-      <span v-if="previewPending" class="topbar-pending" role="status">正在生成预览…</span>
+      <span v-if="store.previewPending" class="topbar-pending" role="status">正在生成预览…</span>
       <button
         type="button"
         class="btn btn-secondary btn-sm"
@@ -697,7 +693,7 @@ onBeforeUnmount(() => {
       :preview="store.preview"
       :preview-label="previewLabel"
       :busy="store.applying"
-      :preview-loading="modalPreviewLoading"
+      :preview-loading="modalPreviewLoading || store.previewPending || store.loading"
       :error="store.error"
       :conflict-files="store.conflictFiles"
       :impact-context="previewContext"

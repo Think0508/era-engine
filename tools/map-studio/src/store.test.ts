@@ -745,4 +745,185 @@ describe('useStudioStore', () => {
     expect(store.preview).toBeNull()
     expect(store.previewOperations).toEqual([])
   })
+
+  it('ignores stale overlapping workspace loads and bumps revision again on commit', async () => {
+    const { store, fake } = createStore()
+    const slowA = deferred<{ ok: true; workspace: ModWorkspaceDto }>()
+    const fastB = deferred<{ ok: true; workspace: ModWorkspaceDto }>()
+    fake.getWorkspace.mockReturnValueOnce(slowA.promise).mockReturnValueOnce(fastB.promise)
+
+    const loadA = store.loadWorkspace('demo')
+    const loadB = store.loadWorkspace('other')
+    expect(store.loading).toBe(true)
+
+    const workspaceB = makeWorkspace('other')
+    fastB.resolve({ ok: true, workspace: workspaceB })
+    await loadB
+    expect(store.workspace).toEqual(workspaceB)
+    expect(store.activeMod).toBe('other')
+    expect(store.loading).toBe(false)
+    const revisionAfterB = store.operationRevision
+
+    slowA.resolve({ ok: true, workspace: makeWorkspace('demo') })
+    await loadA
+    expect(store.workspace).toEqual(workspaceB)
+    expect(store.activeMod).toBe('other')
+    expect(store.operationRevision).toBe(revisionAfterB)
+    expect(store.loading).toBe(false)
+  })
+
+  it('invalidates a preview started while a workspace load is in flight when the load commits', async () => {
+    const { store, fake } = await createLoadedStore()
+    store.addOperation(op('A'))
+    const load = deferred<{ ok: true; workspace: ModWorkspaceDto }>()
+    fake.getWorkspace.mockReturnValueOnce(load.promise)
+    const loading = store.reloadWorkspace({ preserveOperations: true })
+    const revisionWhileLoading = store.operationRevision
+
+    const preview = deferred<PreviewResponse>()
+    fake.preview.mockReturnValueOnce(preview.promise)
+    const previewRequest = store.buildPreview()
+
+    load.resolve({ ok: true, workspace: makeWorkspace('demo', { version: 'fresh' }) })
+    await loading
+    expect(store.operationRevision).toBeGreaterThan(revisionWhileLoading)
+    preview.resolve(readyPreview('started-during-load', [op('A')]))
+    expect(await previewRequest).toBeNull()
+    expect(store.preview).toBeNull()
+    expect(store.previewedOperationIndices).toEqual([])
+  })
+
+  it('keeps previewPending true until every overlapping preview request settles', async () => {
+    const { store, fake } = await createLoadedStore()
+    store.addOperation(op('A'))
+    const first = deferred<PreviewResponse>()
+    const second = deferred<PreviewResponse>()
+    fake.preview.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+
+    expect(store.previewPending).toBe(false)
+    expect(store.previewPendingCount).toBe(0)
+    const firstRequest = store.buildPreview()
+    expect(store.previewPendingCount).toBe(1)
+    expect(store.previewPending).toBe(true)
+    const secondRequest = store.buildPreview()
+    expect(store.previewPendingCount).toBe(2)
+
+    second.resolve(readyPreview('second', [op('A')]))
+    expect(await secondRequest).not.toBeNull()
+    expect(store.previewPendingCount).toBe(1)
+    expect(store.previewPending).toBe(true)
+
+    first.resolve(readyPreview('first', [op('A')]))
+    expect(await firstRequest).toBeNull()
+    expect(store.previewPendingCount).toBe(0)
+    expect(store.previewPending).toBe(false)
+
+    const failing = deferred<PreviewResponse>()
+    fake.preview.mockReturnValueOnce(failing.promise)
+    const failingRequest = store.buildPreview()
+    failing.reject(new ApiClientError(422, 'invalid_operations', 'bad'))
+    expect(await failingRequest).toBeNull()
+    expect(store.previewPendingCount).toBe(0)
+    expect(store.previewPending).toBe(false)
+  })
+
+  it('merges partial layout patches over base/current boxes with remove-before-merge semantics', async () => {
+    const { store } = await createLoadedStore()
+    const baseA = store.layoutPositions.a!
+    const baseB = store.layoutPositions.b!
+    expect(baseA).toBeDefined()
+    expect(baseB).toBeDefined()
+    const targetFile = 'maps/layout/world.toml'
+
+    store.addOperation({
+      op: 'update_layout',
+      targetFile,
+      layout: { nodes: [{ place: 'a', x: 0.42 }] },
+    })
+    expect(store.layoutOverrides.a).toEqual({
+      x: 0.42,
+      y: baseA.y,
+      w: baseA.w,
+      h: baseA.h,
+    })
+    expect(store.layoutPositions.a).toEqual(store.layoutOverrides.a)
+
+    store.addOperation({
+      op: 'update_layout',
+      targetFile,
+      layout: { nodes: [{ place: 'a', y: 0.11, h: 0.12 }] },
+    })
+    expect(store.layoutOverrides.a).toEqual({
+      x: 0.42,
+      y: 0.11,
+      w: baseA.w,
+      h: 0.12,
+    })
+
+    store.addOperation({
+      op: 'update_layout',
+      targetFile,
+      layout: { removeNodePlaces: ['a'] },
+    })
+    expect(store.layoutOverrides.a).toBeUndefined()
+    expect(store.layoutPositions.a).toEqual(baseA)
+
+    store.undo()
+    expect(store.layoutOverrides.a).toEqual({
+      x: 0.42,
+      y: 0.11,
+      w: baseA.w,
+      h: 0.12,
+    })
+    store.undo()
+    expect(store.layoutOverrides.a).toEqual({
+      x: 0.42,
+      y: baseA.y,
+      w: baseA.w,
+      h: baseA.h,
+    })
+    store.redo()
+    expect(store.layoutOverrides.a?.y).toBe(0.11)
+
+    store.clearOperations()
+    store.addOperation({
+      op: 'update_layout',
+      targetFile,
+      layout: {
+        removeNodePlaces: ['a'],
+        nodes: [{ place: 'a', x: 0.33 }],
+      },
+    })
+    expect(store.layoutOverrides.a).toEqual({
+      x: 0.33,
+      y: baseA.y,
+      w: baseA.w,
+      h: baseA.h,
+    })
+  })
+
+  it('re-submits the exact visual-only subset when confirming impact and applies only it', async () => {
+    const { store, fake } = await createLoadedStore()
+    const placeA = op('A')
+    const layoutOne = layoutOp('a')
+    const placeB = op('B')
+    const layoutTwo = layoutOp('b')
+    store.addOperations([placeA, layoutOne, placeB, layoutTwo])
+
+    fake.preview.mockResolvedValueOnce(impactPreview())
+    expect(await store.buildVisualPreview('视觉位置')).not.toBeNull()
+    expect(store.previewedOperationIndices).toEqual([1, 3])
+
+    fake.preview.mockResolvedValueOnce(readyPreview('visual-confirm', [layoutOne, layoutTwo]))
+    expect(await store.confirmImpactPreview()).not.toBeNull()
+    expect(fake.preview).toHaveBeenLastCalledWith('demo', {
+      operations: [layoutOne, layoutTwo],
+      confirmImpact: true,
+    })
+    expect(store.previewedOperationIndices).toEqual([1, 3])
+
+    fake.apply.mockResolvedValueOnce(applyResponse(makeWorkspace()))
+    expect(await store.applyPreview()).not.toBeNull()
+    expect(store.operations).toEqual([placeA, placeB])
+  })
 })

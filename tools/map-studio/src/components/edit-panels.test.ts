@@ -1175,6 +1175,45 @@ describe('SavePreviewModal', () => {
     expect(close).toHaveBeenCalledTimes(1)
   })
 
+  it('disables conflict reload/close and ignores close gestures while previewLoading', async () => {
+    const reload = vi.fn()
+    const close = vi.fn()
+    const error: ApiErrorResponse = {
+      ok: false,
+      code: 'conflict',
+      message: '磁盘上的文件已发生变化',
+    }
+    mountComponent(
+      SavePreviewModal,
+      {
+        open: true,
+        preview: null,
+        busy: false,
+        previewLoading: true,
+        error,
+        conflictFiles: ['mods/demo/maps/places/a.toml'],
+        impactContext: 'save',
+      },
+      { onReload: reload, onClose: close },
+    )
+    await nextTick()
+    const reloadButton = document.body.querySelector<HTMLButtonElement>('[data-action="reload"]')
+    expect(reloadButton?.disabled).toBe(true)
+    reloadButton?.click()
+    const closeButtons = Array.from(
+      document.body.querySelectorAll<HTMLButtonElement>('[data-action="close"]'),
+    )
+    expect(closeButtons.length).toBeGreaterThan(0)
+    expect(closeButtons.every((button) => button.disabled)).toBe(true)
+    for (const button of closeButtons) button.click()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    const backdrop = document.body.querySelector<HTMLElement>('[data-testid="save-preview-backdrop"]')!
+    backdrop.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(reload).not.toHaveBeenCalled()
+    expect(close).not.toHaveBeenCalled()
+  })
+
   it('shows non-conflict inline error with details and suggestions', async () => {
     const error: ApiErrorResponse = {
       ok: false,
@@ -1505,6 +1544,48 @@ describe('SavePreviewModal', () => {
     expect(deleteAccept?.textContent).toContain('确认删除并加入操作栈')
     deleteAccept?.click()
     expect(acceptImpact).toHaveBeenLastCalledWith([])
+  })
+})
+
+describe('InspectorPanel layout disclosure', () => {
+  beforeEach(() => {
+    cleanup()
+  })
+  afterEach(() => {
+    cleanup()
+  })
+
+  it('keeps layout settings collapsed by default and closes them when selecting a form', async () => {
+    const { host, props } = mountComponent(InspectorPanel, {
+      workspace: makeWorkspace(),
+      selection: null,
+      scopeId: 'a',
+      layoutPositions: {},
+      validationDiagnostics: [],
+    })
+    await nextTick()
+    const details = host.querySelector<HTMLDetailsElement>('details.layout-disclosure')!
+    expect(details).not.toBeNull()
+    expect(details.open).toBe(false)
+    expect(details.hasAttribute('open')).toBe(false)
+    const summary = details.querySelector('summary')!
+    expect(summary.textContent).toContain('视觉布局设置（可选）')
+    expect(summary.textContent).toContain('maps/layout/main.toml')
+    expect(details.querySelector('.layout-inspector')).not.toBeNull()
+
+    summary.click()
+    await nextTick()
+    expect(details.open).toBe(true)
+    expect(details.hasAttribute('open')).toBe(true)
+
+    props.selection = { kind: 'place', id: 'a' }
+    await nextTick()
+    expect(details.open).toBe(false)
+    expect(details.hasAttribute('open')).toBe(false)
+
+    summary.click()
+    await nextTick()
+    expect(details.open).toBe(true)
   })
 })
 

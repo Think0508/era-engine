@@ -233,6 +233,87 @@ describe('MapCanvas', () => {
     })
   })
 
+  it('hides aggregate edge labels by default and reveals them with the edge label toggle', async () => {
+    const { host: container } = mountCanvas()
+    const aggregate = container.querySelector('[data-edge-id="aggregate:r1->r2"]')!
+    expect(aggregate.querySelector('.edge-label')).toBeNull()
+    expect(aggregate.querySelector('title')?.textContent).toContain('1 条连接')
+    const toggle = container.querySelector<HTMLButtonElement>('button[aria-label="连线标签"]')!
+    expect(toggle).not.toBeNull()
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    click(toggle)
+    await nextTick()
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    expect(aggregate.querySelector('.edge-label')?.textContent).toContain('1 条连接')
+    click(toggle)
+    await nextTick()
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    expect(aggregate.querySelector('.edge-label')).toBeNull()
+  })
+
+  it('keeps labels visible for selected, route and obstacle edges while labels are off', async () => {
+    const { host: container, props } = mountCanvas({ scope: 'r1' })
+    expect(container.querySelector('[data-edge-id="e1:forward"] .edge-label')).toBeNull()
+    expect(container.querySelector('[data-edge-id="e2:forward"] .edge-label')).toBeNull()
+
+    props.selection = { kind: 'edge', id: 'e1:forward' }
+    await nextTick()
+    expect(
+      container.querySelector('[data-edge-id="e1:forward"] .edge-label')?.textContent,
+    ).toContain('15 分')
+    expect(container.querySelector('[data-edge-id="e2:forward"] .edge-label')).toBeNull()
+
+    props.selection = null
+    props.highlight = {
+      highlightedNodeIds: ['p1'],
+      highlightedEdgeIds: ['e2:forward'],
+      obstacleEdgeIds: ['obstacle:forward'],
+      activeLegEdgeId: null,
+    }
+    await nextTick()
+    expect(container.querySelector('[data-edge-id="e2:forward"] .edge-label')).not.toBeNull()
+    expect(
+      container.querySelector('[data-edge-id="obstacle:forward"] .edge-label'),
+    ).not.toBeNull()
+    expect(container.querySelector('[data-edge-id="e1:forward"] .edge-label')).toBeNull()
+  })
+
+  it('renders compact cards with truncated title, one short meta line and full tooltip', async () => {
+    const workspace = makeWorkspace()
+    const world = buildGraphView(workspace, null)
+    world.nodes = world.nodes.map((node) =>
+      node.id === 'r1' ? { ...node, name: '非常非常非常长的区域名称' } : node,
+    )
+    const positions = {
+      r1: { x: 0.1, y: 0.1, w: 0.1, h: 0.05 },
+      r2: { x: 0.4, y: 0.1, w: 0.1, h: 0.05 },
+    }
+    const { host: container } = mountCanvas({ view: world, positions })
+    const card = container.querySelector('[data-node-id="r1"]')!
+    const title = card.querySelector('title')?.textContent ?? ''
+    expect(title).toContain('非常非常非常长的区域名称')
+    expect(title).toContain('默认入口：客栈')
+    expect(title).toContain('共 2 个地点（含下级）')
+    const labels = Array.from(card.querySelectorAll<SVGTextElement>('.node-labels text'))
+    expect(labels).toHaveLength(2)
+    const visibleTitle = labels[0]!.textContent?.trim() ?? ''
+    expect(visibleTitle.endsWith('…')).toBe(true)
+    expect(visibleTitle.length).toBeLessThanOrEqual(8)
+    const meta = labels[1]!.textContent?.trim() ?? ''
+    expect(meta).toBe('入口：客栈')
+    const visibleText = labels.map((label) => label.textContent?.trim() ?? '').join('|')
+    expect(visibleText).not.toContain('默认入口：客栈')
+    expect(visibleText).not.toContain('共 2 个地点（含下级）')
+    const box = card.querySelector('.node-box')!
+    const boxY = Number(box.getAttribute('y'))
+    const boxH = Number(box.getAttribute('height'))
+    for (const label of labels) {
+      const y = Number(label.getAttribute('y'))
+      expect(y).toBeGreaterThan(boxY)
+      expect(y).toBeLessThanOrEqual(boxY + boxH)
+    }
+  })
+
   it('applies selection and route highlight classes reactively', async () => {
     const { host: container, props } = mountCanvas({ scope: 'r1' })
     props.selection = { kind: 'edge', id: 'e1:forward' }

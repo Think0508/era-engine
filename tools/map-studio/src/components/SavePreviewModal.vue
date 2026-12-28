@@ -984,7 +984,7 @@ onBeforeUnmount(() => {
             type="button"
             class="btn btn-secondary"
             data-action="close"
-            :disabled="busy"
+            :disabled="busy || previewLoading"
             @click="requestClose"
           >
             关闭
@@ -993,7 +993,7 @@ onBeforeUnmount(() => {
             type="button"
             class="btn btn-primary"
             data-action="reload"
-            :disabled="busy"
+            :disabled="busy || previewLoading"
             @click="onReload"
           >
             重新加载并保留操作栈

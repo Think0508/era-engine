@@ -121,6 +121,7 @@ const scopeKey = computed(() =>
 
 const aggregateMessage = ref<string | null>(null)
 const panning = ref(false)
+const showEdgeLabels = ref(false)
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
@@ -267,6 +268,12 @@ function layoutNodeBadges(
   })
 }
 
+function truncateLabel(value: string, maxChars: number): string {
+  if (!Number.isFinite(maxChars)) return value
+  if (value.length <= maxChars) return value
+  return `${value.slice(0, Math.max(1, maxChars))}…`
+}
+
 interface RenderNode {
   node: GraphNodeView
   rect: CanvasRect
@@ -274,6 +281,13 @@ interface RenderNode {
   isRoute: boolean
   condition: string | null
   defaultEntryName: string | null
+  compact: boolean
+  displayName: string
+  metaLine: string | null
+  secondaryLine: string | null
+  titleY: number
+  metaY: number
+  secondaryY: number
   badges: NodeBadge[]
   ariaLabel: string
   title: string
@@ -284,6 +298,7 @@ const renderNodes = computed<RenderNode[]>(() => {
   const routeNodes = new Set(props.highlight?.highlightedNodeIds ?? [])
   return props.view.nodes.map((node, index) => {
     const rect = toRect(boxFor(node.id, index))
+    const compact = rect.w < 130 || rect.h < 48
     const isSelected =
       props.selection !== null &&
       props.selection.kind === node.kind &&
@@ -321,6 +336,45 @@ const renderNodes = computed<RenderNode[]>(() => {
       ariaParts.push('已选中')
       titleParts.push('已选中')
     }
+
+    let displayName = node.name
+    let metaLine: string | null = null
+    let secondaryLine: string | null = null
+    let titleY: number
+    let metaY: number
+    let secondaryY: number
+    if (compact) {
+      const titleChars = Math.max(2, Math.min(7, Math.floor((rect.w - 16) / 12)))
+      const metaChars = Math.max(3, Math.min(9, Math.floor((rect.w - 16) / 9)))
+      displayName = truncateLabel(node.name, titleChars)
+      if (node.isAggregate) {
+        metaLine = truncateLabel(`入口：${defaultEntryName ?? '未设置'}`, metaChars)
+      } else if (!node.isExternal) {
+        metaLine = truncateLabel(node.type ?? node.id, metaChars)
+      }
+      const titleOffset = Math.min(18, Math.max(11, rect.h * 0.42))
+      titleY = rect.y + titleOffset
+      metaY = rect.y + Math.min(rect.h - 4, titleOffset + Math.max(12, rect.h * 0.3))
+      secondaryY = metaY
+      if (metaLine !== null && rect.h < 24) metaLine = null
+    } else if (node.isAggregate) {
+      titleY = rect.y + Math.min(22, rect.h * 0.35)
+      metaY = rect.y + Math.min(rect.h - 14, titleY - rect.y + 15)
+      secondaryY = rect.y + rect.h - 6
+    } else {
+      titleY = rect.y + (node.isExternal ? Math.min(28, rect.h * 0.45) : Math.min(26, rect.h * 0.4))
+      metaY = rect.y + Math.min(rect.h - 8, titleY - rect.y + 18)
+      secondaryY = metaY
+    }
+    if (node.isAggregate && !compact) {
+      metaLine = `默认入口：${defaultEntryName ?? '未设置'}`
+      secondaryLine = `共 ${node.internalPlaceCount ?? 0} 个地点（含下级）`
+    } else if (!node.isAggregate && !compact && !node.isExternal) {
+      metaLine = node.type ?? node.id
+    } else if (node.isExternal && compact) {
+      metaLine = null
+    }
+
     return {
       node,
       rect,
@@ -328,6 +382,13 @@ const renderNodes = computed<RenderNode[]>(() => {
       isRoute,
       condition,
       defaultEntryName,
+      compact,
+      displayName,
+      metaLine,
+      secondaryLine,
+      titleY,
+      metaY,
+      secondaryY,
       badges,
       ariaLabel: ariaParts.join('，'),
       title: titleParts.join('，'),
@@ -338,6 +399,7 @@ const renderNodes = computed<RenderNode[]>(() => {
         'node-external': node.isExternal,
         'node-aggregate': node.isAggregate,
         'node-locked': node.isLocked,
+        'is-compact': compact,
         'is-selected': isSelected,
         'is-dragging': dragBox.value?.place === node.id,
         'route-node': isRoute,
@@ -433,6 +495,15 @@ function edgeTitle(edge: GraphEdgeView): string {
   const parts = [`${edge.from} → ${edge.to}`, `${edge.timeCost} 分`]
   if (edge.condition) parts.push(`通行条件：${edge.condition}`)
   return parts.join('，')
+}
+
+function edgeLabelVisible(edge: RenderEdge): boolean {
+  if (showEdgeLabels.value) return true
+  return Boolean(
+    edge.classes['is-selected'] ||
+      edge.classes['route-edge'] ||
+      edge.classes['route-obstacle'],
+  )
 }
 
 function onNodeClick(node: GraphNodeView): void {
@@ -668,7 +739,11 @@ onBeforeUnmount(() => {
           stroke-width="16"
           @click.stop="onEdgeClick(edge.edge)"
         />
-        <g class="edge-label" :transform="`translate(${edge.midX} ${edge.midY})`">
+        <g
+          v-if="edgeLabelVisible(edge)"
+          class="edge-label"
+          :transform="`translate(${edge.midX} ${edge.midY})`"
+        >
           <rect
             :x="-edgeLabelWidth(edge.edge) / 2"
             y="-11"
@@ -736,28 +811,24 @@ onBeforeUnmount(() => {
           rx="2"
         />
         <g class="node-labels">
-          <text
-            class="node-name"
-            :x="item.rect.x + 12"
-            :y="item.rect.y + (item.node.isAggregate ? 22 : item.node.isExternal ? 28 : 26)"
-          >
-            {{ item.node.name }}
+          <text class="node-name" :x="item.rect.x + 12" :y="item.titleY">
+            {{ item.displayName }}
           </text>
-          <template v-if="item.node.isAggregate">
-            <text class="node-sub" :x="item.rect.x + 12" :y="item.rect.y + 42">
-              默认入口：{{ item.defaultEntryName ?? '未设置' }}
-            </text>
-            <text class="node-sub" :x="item.rect.x + 12" :y="item.rect.y + 60">
-              共 {{ item.node.internalPlaceCount ?? 0 }} 个地点（含下级）
-            </text>
-          </template>
           <text
-            v-else-if="!item.node.isExternal"
+            v-if="item.metaLine !== null"
             class="node-sub"
             :x="item.rect.x + 12"
-            :y="item.rect.y + 46"
+            :y="item.metaY"
           >
-            {{ item.node.type ?? item.node.id }}
+            {{ item.metaLine }}
+          </text>
+          <text
+            v-if="item.secondaryLine !== null"
+            class="node-sub"
+            :x="item.rect.x + 12"
+            :y="item.secondaryY"
+          >
+            {{ item.secondaryLine }}
           </text>
         </g>
         <g
@@ -800,6 +871,17 @@ onBeforeUnmount(() => {
         @click="fitView"
       >
         适应视图
+      </button>
+      <button
+        type="button"
+        class="canvas-button"
+        :class="{ 'is-active': showEdgeLabels }"
+        aria-label="连线标签"
+        :aria-pressed="showEdgeLabels ? 'true' : 'false'"
+        title="显示或隐藏连线标签"
+        @click="showEdgeLabels = !showEdgeLabels"
+      >
+        连线标签
       </button>
     </div>
 
@@ -858,18 +940,26 @@ onBeforeUnmount(() => {
 }
 
 .aggregate-edge .edge-line {
-  stroke: #a8b3c2;
+  stroke: #b6c0cd;
+  stroke-width: 1.2;
+  opacity: 0.45;
+}
+
+.aggregate-edge:hover .edge-line {
+  opacity: 0.75;
 }
 
 /* Route highlight is painted before selection so the active blue selection outline always wins. */
 .edge-group.route-edge .edge-line {
   stroke: var(--color-route);
   stroke-width: 2.5;
+  opacity: 1;
 }
 
 .edge-group.route-obstacle .edge-line {
   stroke: var(--color-edge-blocked);
   stroke-dasharray: 4 3;
+  opacity: 1;
 }
 
 .edge-group.is-selected .edge-line,
@@ -877,6 +967,7 @@ onBeforeUnmount(() => {
 .edge-group.is-selected.route-obstacle .edge-line {
   stroke: var(--color-primary);
   stroke-width: 2.5;
+  opacity: 1;
 }
 
 .edge-label rect {
@@ -1019,6 +1110,14 @@ onBeforeUnmount(() => {
   font-size: 11px;
 }
 
+.node-group.is-compact .node-name {
+  font-size: 12px;
+}
+
+.node-group.is-compact .node-sub {
+  font-size: 9px;
+}
+
 .node-badge rect {
   fill: var(--color-bg-subtle);
   stroke: var(--color-border);
@@ -1086,6 +1185,11 @@ onBeforeUnmount(() => {
 .canvas-button:hover {
   background: var(--color-bg-hover);
   color: var(--color-text);
+}
+
+.canvas-button.is-active {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-active);
 }
 
 .canvas-zoom-readout {

@@ -7,6 +7,7 @@ import PlaceForm from './PlaceForm.vue'
 import RegionForm from './RegionForm.vue'
 import EdgeForm from './EdgeForm.vue'
 import LayoutInspector from './LayoutInspector.vue'
+import { layoutTargetFileForScope } from '../utils/layout-file'
 
 const props = withDefaults(
   defineProps<{
@@ -31,6 +32,7 @@ type CreateMode = 'place' | 'region' | 'edge'
 
 const createMode = ref<CreateMode | null>(null)
 const formResetKey = ref(0)
+const layoutOpen = ref(false)
 
 watch(
   () => [props.selection?.kind, props.selection?.id],
@@ -38,6 +40,28 @@ watch(
     createMode.value = null
   },
 )
+
+watch(
+  () => [props.selection?.kind, props.selection?.id, createMode.value],
+  () => {
+    layoutOpen.value = false
+  },
+)
+
+function onLayoutToggle(event: Event): void {
+  layoutOpen.value = (event.currentTarget as HTMLDetailsElement | null)?.open ?? false
+}
+
+const layoutTargetFile = computed(() => layoutTargetFileForScope(props.workspace, props.scopeId))
+const layoutStatusLabel = computed(() => {
+  const target = layoutTargetFile.value
+  const repoFile = `mods/${props.workspace.modName}/${target}`
+  const existing = props.workspace.layouts.some((layout) => {
+    const file = layout.file.replace(/^\/+/, '')
+    return file === repoFile || file === target
+  })
+  return existing ? '已有布局' : '新布局文件'
+})
 
 const isReadOnlyMod = computed(() => !props.workspace.metaIdValid)
 const metaDiagnostic = computed(
@@ -500,14 +524,26 @@ function onLayoutApply(operations: Operation[]): void {
         </p>
       </div>
 
-      <LayoutInspector
-        :workspace="workspace"
-        :scope-id="scopeId"
-        :selection="createMode === null ? selection : null"
-        :layout-positions="layoutPositions"
-        :pending-operations="pendingOperations"
-        @apply-operations="onLayoutApply"
-      />
+      <details
+        class="layout-disclosure"
+        :open="layoutOpen"
+        @toggle="onLayoutToggle"
+      >
+        <summary class="layout-disclosure-summary">
+          <span class="layout-disclosure-title">视觉布局设置（可选）</span>
+          <span class="layout-disclosure-meta">
+            {{ layoutStatusLabel }} · {{ layoutTargetFile }}
+          </span>
+        </summary>
+        <LayoutInspector
+          :workspace="workspace"
+          :scope-id="scopeId"
+          :selection="createMode === null ? selection : null"
+          :layout-positions="layoutPositions"
+          :pending-operations="pendingOperations"
+          @apply-operations="onLayoutApply"
+        />
+      </details>
     </div>
   </div>
 </template>
@@ -798,5 +834,52 @@ function onLayoutApply(operations: Operation[]): void {
   margin: 0;
   font-size: var(--text-xs);
   color: var(--color-text-muted);
+}
+
+.layout-disclosure {
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: var(--space-4);
+}
+
+.layout-disclosure-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.layout-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.layout-disclosure-summary::before {
+  content: '▸';
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.layout-disclosure[open] > .layout-disclosure-summary::before {
+  content: '▾';
+}
+
+.layout-disclosure-title {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.layout-disclosure-meta {
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs);
+  word-break: break-all;
+}
+
+.layout-disclosure > :deep(.layout-inspector) {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-subtle);
 }
 </style>

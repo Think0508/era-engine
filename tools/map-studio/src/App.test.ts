@@ -218,6 +218,8 @@ describe('App', () => {
     expect(text).toContain('未保存操作 0 项')
     expect(text).toContain('版本 abcdef12')
     expect(text).toContain('本次尚未保存')
+    expect(container.querySelector('[data-testid="diagnostics-badge"]')?.textContent?.trim()).toBe('1')
+    expect(container.querySelector('[data-action="save-visual-positions"]')?.hasAttribute('disabled')).toBe(true)
   })
 
   it('filters the tree from the top bar search input without MapTree owning a search input', async () => {
@@ -236,25 +238,41 @@ describe('App', () => {
     expect(container.querySelectorAll('.tree-row')).toHaveLength(3)
   })
 
-  it('shows read-only inspector details for the selected node or edge and locked reasons', async () => {
+  it('shows quick cards when empty, edit forms for selection, and read-only locked reasons', async () => {
     const { host: container } = await mountApp()
     const inspector = container.querySelector<HTMLElement>('.inspector')!
-    expect(inspector.textContent).toContain('从左侧选择地点/区域/边查看详情')
+    expect(inspector.textContent).toContain('在左侧选择一个地点、区域或通道，或从这里开始。')
+    expect(inspector.querySelector('[data-action="add-place"]')).not.toBeNull()
+    expect(inspector.querySelector('[data-action="add-region"]')).not.toBeNull()
+    expect(inspector.querySelector('[data-action="add-edge"]')).not.toBeNull()
+    expect(inspector.querySelector('[data-action="open-route"]')).not.toBeNull()
+
     findTreeRow(container, 'Tavern').dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await flushUi()
+    const form = inspector.querySelector<HTMLElement>('.entity-form')!
+    expect(form).not.toBeNull()
+    expect(form.querySelector<HTMLInputElement>('[data-field="id"]')?.value).toBe('p1')
+    expect(form.querySelector<HTMLInputElement>('[data-field="name"]')?.value).toBe('Tavern')
+    expect(form.querySelector<HTMLInputElement>('[data-field="type"]')?.value).toBe('inn')
+    expect(form.querySelector<HTMLInputElement>('[data-field="tags"]')?.value).toBe('safe')
     const selectedText = inspector.textContent ?? ''
     expect(selectedText).toContain('Tavern')
-    expect(selectedText).toContain('inn')
-    expect(selectedText).toContain('p1')
     expect(selectedText).toContain('mods/demo/maps/places/p1.toml')
-    expect(selectedText).toContain('safe')
-    expect(inspector.querySelector('input, textarea, select')).toBeNull()
+    expect(selectedText).toContain('布局设置')
+
+    findTreeRow(container, '城内').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushUi()
+    expect(inspector.querySelector<HTMLElement>('.entity-form')).not.toBeNull()
+    expect(inspector.textContent).toContain('默认入口')
 
     findTreeRow(container, 'Shop').dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await flushUi()
     const lockedText = inspector.textContent ?? ''
     expect(lockedText).toContain('此文件已锁定，只能查看')
     expect(lockedText).toContain('文件来自只读来源')
+    expect(
+      inspector.querySelector<HTMLButtonElement>('[data-action="submit"]')?.disabled,
+    ).toBe(true)
   })
 
   it('toggles undo/redo buttons and handles Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y shortcuts', async () => {

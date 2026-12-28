@@ -47,6 +47,7 @@
 | npc-ai-system — NPC 行为系统使用手册 | [npc-ai-system.md](npc-ai-system.md) |
 | **世界与玩法系统** | |
 | 地图系统（map-system） | [map-system.md](map-system.md) |
+| Map Studio 地图工作台 | [../tools/map-studio/README.md](../tools/map-studio/README.md) |
 | 地图生成物（概览/Mermaid/层级/路线诊断） | [generated/map/world-overview.md](generated/map/world-overview.md) |
 | 叙事文本系统（事件/块/短语/变量） | [narrative-system.md](narrative-system.md) |
 | 对话树格式与展示参数 | [dialogue-format.md](dialogue-format.md) |

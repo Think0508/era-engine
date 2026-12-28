@@ -15,6 +15,7 @@ import type {
   ModSummaryDto,
   ModWorkspaceDto,
   Operation,
+  PreviewRequest,
   PreviewResponse,
   RouteRequestDto,
   RouteResponseDto,
@@ -25,6 +26,7 @@ import type { GraphView, RouteHighlight } from './utils/graph-view'
 import { routeHighlight as makeRouteHighlight } from './utils/graph-view'
 import { computeDeterministicLayout } from './utils/graph-layout'
 import type { LayoutBox } from './utils/graph-layout'
+import { buildLayoutUpdateOperation, layoutTargetFileForScope } from './utils/layout-file'
 
 export const MAX_OPERATION_STEPS = 50
 
@@ -102,6 +104,9 @@ export const useStudioStore = defineStore('map-studio', () => {
   const aiError = shallowRef<ApiErrorResponse | null>(null)
   const applying = ref(false)
   const conflictFiles = ref<string[]>([])
+  const pendingImpactOperation = ref<Operation | null>(null)
+  const previewOverrideOperations = ref<Operation[] | null>(null)
+  const layoutOverrides = ref<Record<string, LayoutBox>>({})
 
   const canUndo = computed(() => operations.value.length > 0)
   const canRedo = computed(() => redoOperations.value.length > 0)
@@ -130,12 +135,33 @@ export const useStudioStore = defineStore('map-studio', () => {
   })
 
   const layoutPositions = computed<Record<string, LayoutBox>>(() => {
+    const ws = workspace.value
+    if (!ws) return {}
     const view = graphView.value
-    return computeDeterministicLayout({
+    const nodeIds = new Set(view.nodes.map((node) => node.id))
+    const base = computeDeterministicLayout({
       nodes: view.nodes.map((node) => ({ id: node.id, kind: node.kind, parent: node.parent })),
-      edges: view.edges.map((edge) => ({ from: edge.from, to: edge.to })),
-      existing: workspace.value?.layouts ?? [],
+      edges: ws.compiled.edges
+        .filter((edge) => nodeIds.has(edge.from) && nodeIds.has(edge.to))
+        .map((edge) => ({ from: edge.from, to: edge.to })),
+      existing: ws.layouts,
     })
+    const overlay: Record<string, LayoutBox> = {}
+    for (const [place, box] of Object.entries(layoutOverrides.value)) {
+      if (nodeIds.has(place)) overlay[place] = { ...box }
+    }
+    return { ...base, ...overlay }
+  })
+
+  const canEditLayout = computed(() => {
+    const ws = workspace.value
+    if (!ws || !ws.metaIdValid) return false
+    const targetFile = layoutTargetFileForScope(ws, scopeId.value)
+    const repoFile = `mods/${ws.modName}/${targetFile}`
+    const mapFile = ws.mapFiles.find(
+      (file) => file.logicalPath === targetFile || file.file === repoFile,
+    )
+    return mapFile ? !mapFile.locked : true
   })
 
   const validationDiagnostics = computed(() => workspace.value?.diagnostics ?? [])
@@ -173,6 +199,9 @@ export const useStudioStore = defineStore('map-studio', () => {
       const response = await api.value.getWorkspace(modName)
       workspace.value = response.workspace
       activeMod.value = modName
+      layoutOverrides.value = {}
+      pendingImpactOperation.value = null
+      previewOverrideOperations.value = null
       if (options?.preserveOperations !== true) {
         operations.value = []
         redoOperations.value = []
@@ -219,6 +248,9 @@ export const useStudioStore = defineStore('map-studio', () => {
     redoOperations.value = []
     preview.value = null
     previewOperations.value = []
+    previewOverrideOperations.value = null
+    pendingImpactOperation.value = null
+    layoutOverrides.value = {}
     selection.value = null
     scopeId.value = null
     conflictFiles.value = []
@@ -243,6 +275,7 @@ export const useStudioStore = defineStore('map-studio', () => {
   function clearStalePreview(): void {
     preview.value = null
     previewOperations.value = []
+    previewOverrideOperations.value = null
   }
 
   function addOperation(operation: Operation): void {
@@ -251,6 +284,7 @@ export const useStudioStore = defineStore('map-studio', () => {
     }
     operations.value.push(operation)
     redoOperations.value = []
+    pendingImpactOperation.value = null
     clearStalePreview()
   }
 
@@ -262,6 +296,7 @@ export const useStudioStore = defineStore('map-studio', () => {
       operations.value.push(operation)
     }
     redoOperations.value = []
+    pendingImpactOperation.value = null
     clearStalePreview()
   }
 
@@ -269,6 +304,7 @@ export const useStudioStore = defineStore('map-studio', () => {
     const operation = operations.value.pop()
     if (!operation) return
     redoOperations.value.push(operation)
+    pendingImpactOperation.value = null
     clearStalePreview()
   }
 
@@ -279,13 +315,41 @@ export const useStudioStore = defineStore('map-studio', () => {
       operations.value.shift()
     }
     operations.value.push(operation)
+    pendingImpactOperation.value = null
     clearStalePreview()
   }
 
   function clearOperations(): void {
     operations.value = []
     redoOperations.value = []
+    pendingImpactOperation.value = null
     clearStalePreview()
+  }
+
+  async function requestPreview(
+    operationsToPreview: readonly Operation[],
+    confirmImpact: boolean,
+    label?: string,
+  ): Promise<PreviewResponse | null> {
+    const mod = activeMod.value
+    if (!mod) return null
+    conflictFiles.value = []
+    error.value = null
+    clearStalePreview()
+    const request: PreviewRequest = {
+      operations: cloneOperations(operationsToPreview),
+      ...(label !== undefined ? { label } : {}),
+      ...(confirmImpact ? { confirmImpact: true } : {}),
+    }
+    try {
+      const response = await api.value.preview(mod, request)
+      preview.value = response
+      previewOperations.value = cloneOperations(operationsToPreview)
+      return response
+    } catch (err) {
+      error.value = toApiError(err)
+      return null
+    }
   }
 
   async function buildPreview(
@@ -293,26 +357,67 @@ export const useStudioStore = defineStore('map-studio', () => {
     label?: string,
     operationsOverride?: readonly Operation[],
   ): Promise<PreviewResponse | null> {
-    const modName = activeMod.value
-    if (modName === null) return null
-    conflictFiles.value = []
-    error.value = null
-    clearStalePreview()
+    pendingImpactOperation.value = null
     const targetOperations = operationsOverride ?? operations.value
-    const requestOperations = cloneOperations(targetOperations)
-    try {
-      const response = await api.value.preview(modName, {
-        operations: requestOperations,
-        ...(label !== undefined ? { label } : {}),
-        ...(confirmImpact ? { confirmImpact: true } : {}),
-      })
-      preview.value = response
-      previewOperations.value = cloneOperations(targetOperations)
-      return response
-    } catch (err) {
-      error.value = toApiError(err)
-      return null
+    return requestPreview(targetOperations, confirmImpact, label)
+  }
+
+  async function previewImpact(operationsToPreview: Operation[]): Promise<PreviewResponse | null> {
+    const response = await requestPreview(operationsToPreview, false)
+    previewOverrideOperations.value = cloneOperations(operationsToPreview)
+    return response
+  }
+
+  async function previewTentative(
+    operationsToPreview: Operation[],
+    confirmImpact = false,
+    label?: string,
+  ): Promise<PreviewResponse | null> {
+    const response = await requestPreview(operationsToPreview, confirmImpact, label)
+    previewOverrideOperations.value = cloneOperations(operationsToPreview)
+    return response
+  }
+
+  async function confirmImpactPreview(): Promise<PreviewResponse | null> {
+    const target = previewOverrideOperations.value ?? operations.value
+    return previewTentative(target, true)
+  }
+
+  function acceptImpact(cleanup: Operation[], context: 'save' | 'delete' = 'delete'): void {
+    if (context === 'delete') {
+      const pending = pendingImpactOperation.value
+      addOperations([...(pending ? [pending] : []), ...cleanup])
+    } else {
+      addOperations([...cleanup])
     }
+    pendingImpactOperation.value = null
+    previewOverrideOperations.value = null
+    preview.value = null
+    previewOperations.value = []
+  }
+
+  function queueDeleteImpact(operation: Operation): Promise<PreviewResponse | null> {
+    pendingImpactOperation.value = operation
+    return previewImpact([...operations.value, operation])
+  }
+
+  function recordLayoutMove(
+    place: string,
+    box: { x: number; y: number; w: number; h: number },
+    targetScopeId: string | null,
+  ): void {
+    const ws = workspace.value
+    if (!ws) return
+    layoutOverrides.value = { ...layoutOverrides.value, [place]: { ...box } }
+    const operation = buildLayoutUpdateOperation(ws, targetScopeId, {
+      nodes: [{ place, x: box.x, y: box.y, w: box.w, h: box.h }],
+    })
+    addOperation(operation)
+  }
+
+  function applyInspectorOperations(nextOperations: Operation[]): void {
+    if (nextOperations.length === 0) return
+    addOperations(nextOperations)
   }
 
   async function applyPreview(previewId?: string): Promise<ApplyResponse | null> {
@@ -332,16 +437,22 @@ export const useStudioStore = defineStore('map-studio', () => {
       redoOperations.value = []
       preview.value = null
       previewOperations.value = []
+      previewOverrideOperations.value = null
+      pendingImpactOperation.value = null
+      layoutOverrides.value = {}
       conflictFiles.value = []
       pruneStaleState(response.workspace)
       return response
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 409) {
         conflictFiles.value = extractConflictFiles(err.details)
+      } else {
+        conflictFiles.value = []
       }
       error.value = toApiError(err)
       preview.value = null
       previewOperations.value = []
+      previewOverrideOperations.value = null
       return null
     } finally {
       applying.value = false
@@ -349,13 +460,14 @@ export const useStudioStore = defineStore('map-studio', () => {
   }
 
   async function reloadAfterConflict(): Promise<void> {
+    error.value = null
+    conflictFiles.value = []
+    preview.value = null
+    previewOperations.value = []
+    previewOverrideOperations.value = null
+    pendingImpactOperation.value = null
+    layoutOverrides.value = {}
     await reloadWorkspace({ preserveOperations: true })
-    if (error.value === null) {
-      conflictFiles.value = []
-      preview.value = null
-      previewOperations.value = []
-      error.value = null
-    }
   }
 
   async function loadRoute(request: RouteRequestDto): Promise<void> {
@@ -406,6 +518,8 @@ export const useStudioStore = defineStore('map-studio', () => {
   function clearPreview(): void {
     preview.value = null
     previewOperations.value = []
+    previewOverrideOperations.value = null
+    pendingImpactOperation.value = null
   }
 
   function clearError(): void {
@@ -434,6 +548,9 @@ export const useStudioStore = defineStore('map-studio', () => {
     aiError,
     applying,
     conflictFiles,
+    pendingImpactOperation,
+    previewOverrideOperations,
+    layoutOverrides,
     activeRouteEdgeId,
     canUndo,
     canRedo,
@@ -442,6 +559,7 @@ export const useStudioStore = defineStore('map-studio', () => {
     selectedEdge,
     graphView,
     layoutPositions,
+    canEditLayout,
     validationDiagnostics,
     routeHighlight,
     configureApi,
@@ -457,6 +575,13 @@ export const useStudioStore = defineStore('map-studio', () => {
     redo,
     clearOperations,
     buildPreview,
+    previewImpact,
+    previewTentative,
+    confirmImpactPreview,
+    acceptImpact,
+    queueDeleteImpact,
+    recordLayoutMove,
+    applyInspectorOperations,
     applyPreview,
     reloadAfterConflict,
     loadRoute,

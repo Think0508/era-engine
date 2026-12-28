@@ -20,9 +20,12 @@ npm run dev        # 开发服务器
 npm run typecheck  # 类型检查
 npm test           # 全量测试
 npm run validate   # 独立校验模组数据
+npm run map:studio # 本地地图工作台（Map Studio）
 ```
 
 测试分层：`npm run test:unit`（日常内循环）、`npm run test:integration`（真实装载模组数据）、`npm run test:tiers`（查看清单）。
+
+地图工作台说明见 [`tools/map-studio/README.md`](tools/map-studio/README.md)（`npm run map:studio` 启动，令牌不进入 URL；路由与生成物工具见 `docs/map-system.md`）。
 
 ## 文档入口
 

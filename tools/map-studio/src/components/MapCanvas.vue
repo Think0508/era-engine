@@ -160,6 +160,8 @@ function fitView(): void {
   resetViewport()
 }
 
+const zoomPercent = computed(() => Math.round((VIEW_W / viewport.value.w) * 100))
+
 function onWheel(event: WheelEvent): void {
   if (event.ctrlKey) {
     zoomBy(event.deltaY < 0 ? 0.9 : 1.1)
@@ -710,7 +712,7 @@ onBeforeUnmount(() => {
         @dblclick.stop="onNodeDoubleClick(item.node)"
         @keydown.enter.prevent="onNodeClick(item.node)"
         @keydown.space.prevent="onNodeClick(item.node)"
-        @pointerdown="onNodePointerDown(item.node, $event)"
+        @pointerdown.stop="onNodePointerDown(item.node, $event)"
       >
         <title>{{ item.title }}</title>
         <rect
@@ -777,6 +779,15 @@ onBeforeUnmount(() => {
     <div class="canvas-toolbar" role="toolbar" aria-label="画布缩放">
       <button type="button" class="canvas-button" aria-label="缩小" title="缩小" @click="zoomOut">
         −
+      </button>
+      <button
+        type="button"
+        class="canvas-zoom-readout tabular"
+        aria-label="重置缩放"
+        title="重置为 100%"
+        @click="resetViewport"
+      >
+        {{ zoomPercent }}%
       </button>
       <button type="button" class="canvas-button" aria-label="放大" title="放大" @click="zoomIn">
         +
@@ -1073,6 +1084,23 @@ onBeforeUnmount(() => {
 }
 
 .canvas-button:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text);
+}
+
+.canvas-zoom-readout {
+  min-width: 46px;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs);
+  cursor: pointer;
+}
+
+.canvas-zoom-readout:hover {
   background: var(--color-bg-hover);
   color: var(--color-text);
 }

@@ -1,30 +1,25 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useStudioStore } from './store'
-import type { Selection } from './types'
+import type { AiPackRequest, Operation, RouteRequestDto, Selection } from './types'
 import MapTree from './components/MapTree.vue'
 import MapCanvas from './components/MapCanvas.vue'
+import InspectorPanel from './components/InspectorPanel.vue'
+import RouteTesterPanel from './components/RouteTesterPanel.vue'
+import SavePreviewModal from './components/SavePreviewModal.vue'
+import AiAssistantModal from './components/AiAssistantModal.vue'
 import { formatDiagnosticCategory } from './utils/format'
-
-interface InspectorExtra {
-  label: string
-  value: string
-}
-
-interface InspectorDetails {
-  kindLabel: string
-  name: string
-  id: string
-  type: string
-  tags: string[]
-  sourceFile: string | null
-  lockedReason: string | null
-  extra: InspectorExtra[]
-}
 
 const store = useStudioStore()
 const search = ref('')
 const showDiagnostics = ref(false)
+const rightTab = ref<'inspector' | 'route'>('inspector')
+const aiOpen = ref(false)
+const previewOpen = ref(false)
+const previewContext = ref<'save' | 'delete'>('save')
+const previewPending = ref(false)
+const modalPreviewLoading = ref(false)
+const toast = ref<string | null>(null)
 
 const stateLabel = computed(() => {
   if (store.loading) return '加载中'
@@ -55,6 +50,38 @@ const lastSavedLabel = computed(() => {
   const minutes = String(date.getMinutes()).padStart(2, '0')
   return `${hours}:${minutes}`
 })
+
+const diagnosticErrorCount = computed(
+  () => store.validationDiagnostics.filter((item) => item.severity === 'error').length,
+)
+const diagnosticWarningCount = computed(
+  () => store.validationDiagnostics.filter((item) => item.severity === 'warning').length,
+)
+const diagnosticCount = computed(() => store.validationDiagnostics.length)
+const diagnosticTitle = computed(
+  () => `${diagnosticErrorCount.value} 个错误 · ${diagnosticWarningCount.value} 个警告`,
+)
+
+const operationCountLabel = computed(() =>
+  store.operationCount > 99 ? '99+' : String(store.operationCount),
+)
+
+const hasLayoutOperations = computed(() =>
+  store.operations.some((operation) => operation.op === 'update_layout'),
+)
+
+const layoutOperationCount = computed(
+  () => store.operations.filter((operation) => operation.op === 'update_layout').length,
+)
+
+const canPreview = computed(
+  () =>
+    store.workspace !== null &&
+    store.operationCount > 0 &&
+    !store.loading &&
+    !store.applying &&
+    !previewPending.value,
+)
 
 function truncateText(value: string, max = 160): string {
   if (value.length <= max) return value
@@ -125,69 +152,6 @@ function formatErrorDetails(details: unknown): string[] {
 const errorDetails = computed<string[]>(() => formatErrorDetails(store.error?.details))
 const errorSuggestions = computed<string[]>(() => store.error?.suggestions ?? [])
 
-function fileForSource(sourceFile: string | null) {
-  if (!sourceFile || !store.workspace) return null
-  return (
-    store.workspace.mapFiles.find(
-      (file) => file.file === sourceFile || file.logicalPath === sourceFile,
-    ) ?? null
-  )
-}
-
-const inspectorDetails = computed<InspectorDetails | null>(() => {
-  if (!store.workspace || !store.selection) return null
-  if (store.selection.kind === 'edge') {
-    const edge = store.selectedEdge
-    if (!edge) return null
-    const declaration = store.workspace.edgeDeclarations.find(
-      (item) => item.id === edge.declarationId,
-    )
-    const sourceFile = edge.sourceFile ?? declaration?.sourceFile ?? null
-    const file = fileForSource(sourceFile)
-    const fromNode = store.workspace.compiled.nodes.find((node) => node.id === edge.from)
-    const toNode = store.workspace.compiled.nodes.find((node) => node.id === edge.to)
-    const extra: InspectorExtra[] = [
-      { label: '起点', value: edge.from },
-      { label: '终点', value: edge.to },
-      { label: '耗时', value: `${edge.timeCost} 分钟` },
-    ]
-    if (edge.condition) extra.push({ label: '通行条件', value: edge.condition })
-    return {
-      kindLabel: '通道',
-      name: `${fromNode?.name ?? edge.from} → ${toNode?.name ?? edge.to}`,
-      id: edge.id,
-      type: '通道',
-      tags: [],
-      sourceFile,
-      lockedReason: file?.locked ? file.lockedReason ?? '文件已锁定' : null,
-      extra,
-    }
-  }
-  const node = store.selectedNode
-  if (!node) return null
-  const record =
-    store.workspace.places.find((place) => place.id === node.id) ??
-    store.workspace.regions.find((region) => region.id === node.id)
-  const sourceFile = record?.sourceFile ?? null
-  const file = fileForSource(sourceFile)
-  const extra: InspectorExtra[] = []
-  if (node.parent) extra.push({ label: '上级', value: node.parent })
-  if (node.kind === 'region' && node.defaultEntry) {
-    extra.push({ label: '默认入口', value: node.defaultEntry })
-  }
-  if (node.accessCondition) extra.push({ label: '通行条件', value: node.accessCondition })
-  return {
-    kindLabel: node.kind === 'region' ? '区域' : '地点',
-    name: node.name,
-    id: node.id,
-    type: node.type ?? '—',
-    tags: [...(node.tags ?? [])],
-    sourceFile,
-    lockedReason: file?.locked ? file.lockedReason ?? '文件已锁定' : null,
-    extra,
-  }
-})
-
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false
   const tag = target.tagName
@@ -229,6 +193,144 @@ function onCanvasSelect(selection: Selection): void {
 
 function onCanvasEnterScope(id: string): void {
   store.setScope(id)
+}
+
+function onCanvasMoveNode(payload: { place: string; x: number; y: number; w: number; h: number }): void {
+  store.recordLayoutMove(
+    payload.place,
+    { x: payload.x, y: payload.y, w: payload.w, h: payload.h },
+    store.scopeId,
+  )
+}
+
+function onInspectorApply(operations: Operation[]): void {
+  store.applyInspectorOperations(operations)
+}
+
+function toggleRoutePanel(): void {
+  rightTab.value = rightTab.value === 'route' ? 'inspector' : 'route'
+}
+
+function openRoutePanel(): void {
+  rightTab.value = 'route'
+}
+
+async function onRequestImpactPreview(operation: Operation): Promise<void> {
+  if (!store.workspace) return
+  toast.value = null
+  previewPending.value = true
+  try {
+    await store.queueDeleteImpact(operation)
+    previewContext.value = 'delete'
+    previewOpen.value = true
+  } finally {
+    previewPending.value = false
+  }
+}
+
+async function openSavePreview(label?: string): Promise<void> {
+  if (!store.workspace) return
+  toast.value = null
+  previewPending.value = true
+  try {
+    await store.buildPreview(false, label)
+    previewContext.value = 'save'
+    previewOpen.value = true
+  } finally {
+    previewPending.value = false
+  }
+}
+
+async function onMainPreview(): Promise<void> {
+  if (!canPreview.value) return
+  await openSavePreview()
+}
+
+async function onSaveVisualPositions(): Promise<void> {
+  if (!canPreview.value) return
+  await openSavePreview('视觉位置')
+}
+
+async function onConfirmImpact(): Promise<void> {
+  if (previewContext.value === 'delete') return
+  modalPreviewLoading.value = true
+  try {
+    await store.confirmImpactPreview()
+  } finally {
+    modalPreviewLoading.value = false
+  }
+}
+
+async function onAcceptImpact(cleanup: Operation[]): Promise<void> {
+  if (previewContext.value === 'delete') {
+    store.acceptImpact(cleanup, 'delete')
+    closePreviewModal()
+    return
+  }
+  modalPreviewLoading.value = true
+  try {
+    store.acceptImpact(cleanup, 'save')
+    await store.buildPreview(false)
+  } finally {
+    modalPreviewLoading.value = false
+  }
+}
+
+async function onApplyPreview(previewId: string): Promise<void> {
+  const result = await store.applyPreview(previewId)
+  if (result) {
+    previewOpen.value = false
+    toast.value = `已保存到磁盘：${result.files.length} 个文件（备份 ${result.backupId}）`
+  }
+}
+
+async function onReloadConflict(): Promise<void> {
+  await store.reloadAfterConflict()
+  previewOpen.value = false
+  toast.value = '已重新加载，操作栈已保留，可再次预览'
+}
+
+function closePreviewModal(): void {
+  store.clearPreview()
+  previewOpen.value = false
+  previewContext.value = 'save'
+}
+
+function openAiModal(): void {
+  if (!store.workspace) return
+  toast.value = null
+  aiOpen.value = true
+}
+
+function closeAiModal(): void {
+  aiOpen.value = false
+}
+
+async function onAiRequestPack(request: AiPackRequest): Promise<void> {
+  await store.loadAiPack(request)
+}
+
+async function onAiParseText(text: string): Promise<void> {
+  await store.loadAiParse({ text })
+}
+
+async function onAiApplyOperations(operations: Operation[]): Promise<void> {
+  aiOpen.value = false
+  store.addOperations(operations)
+  await openSavePreview()
+}
+
+async function onRunRoute(request: RouteRequestDto): Promise<void> {
+  await store.loadRoute(request)
+}
+
+function onLocateEdge(edgeId: string): void {
+  store.locateEdge(edgeId)
+  rightTab.value = 'inspector'
+}
+
+function onRouteClose(): void {
+  rightTab.value = 'inspector'
 }
 
 onMounted(() => {
@@ -294,13 +396,73 @@ onBeforeUnmount(() => {
       <button
         type="button"
         class="btn btn-ghost btn-sm"
+        aria-label="校验"
         :aria-expanded="showDiagnostics ? 'true' : 'false'"
         aria-controls="diagnostics-panel"
-        title="校验"
+        :title="`校验：${diagnosticTitle}`"
         @click="showDiagnostics = !showDiagnostics"
       >
         校验
+        <span
+          class="diagnostics-badge"
+          :class="{
+            'has-errors': diagnosticErrorCount > 0,
+            'has-warnings': diagnosticErrorCount === 0 && diagnosticWarningCount > 0,
+          }"
+          data-testid="diagnostics-badge"
+          :title="diagnosticTitle"
+        >
+          {{ diagnosticCount }}
+        </span>
       </button>
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm"
+        aria-label="路线试算"
+        :aria-pressed="rightTab === 'route' ? 'true' : 'false'"
+        :class="{ 'is-active': rightTab === 'route' }"
+        title="路线试算"
+        :disabled="!store.workspace || store.loading"
+        @click="toggleRoutePanel"
+      >
+        路线试算
+      </button>
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm"
+        aria-label="AI 助手"
+        title="AI 助手"
+        :disabled="!store.workspace || store.loading"
+        @click="openAiModal"
+      >
+        ✦ AI 助手
+      </button>
+      <span v-if="previewPending" class="topbar-pending" role="status">正在生成预览…</span>
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm"
+        :disabled="!canPreview || !hasLayoutOperations"
+        :title="
+          !hasLayoutOperations
+            ? '当前操作栈没有视觉位置修改'
+            : '仅保存视觉位置修改（标签：视觉位置）'
+        "
+        data-action="save-visual-positions"
+        @click="onSaveVisualPositions"
+      >
+        保存视觉位置
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary btn-sm"
+        :disabled="!canPreview"
+        :title="store.operationCount === 0 ? '还没有未保存的修改' : '预览全部修改并确认写入'"
+        data-action="open-preview"
+        @click="onMainPreview"
+      >
+        预览并保存 ({{ operationCountLabel }})
+      </button>
+
       <section
         v-if="showDiagnostics"
         id="diagnostics-panel"
@@ -409,6 +571,9 @@ onBeforeUnmount(() => {
         </nav>
         <span v-if="store.workspace" class="scope-summary">
           {{ store.graphView.nodes.length }} 个节点 · {{ store.graphView.edges.length }} 条通道
+          <template v-if="layoutOperationCount > 0">
+            · <span class="layout-pending">视觉位置待保存 ({{ layoutOperationCount }})</span>
+          </template>
         </span>
       </div>
       <template v-if="store.workspace">
@@ -418,9 +583,10 @@ onBeforeUnmount(() => {
           :positions="store.layoutPositions"
           :selection="store.selection"
           :highlight="store.routeHighlight"
-          :can-drag="false"
+          :can-drag="!store.loading && store.canEditLayout"
           @select="onCanvasSelect"
           @enter-scope="onCanvasEnterScope"
+          @move-node="onCanvasMoveNode"
         />
       </template>
       <div v-else class="canvas-placeholder">
@@ -430,60 +596,54 @@ onBeforeUnmount(() => {
     </section>
 
     <aside class="inspector" aria-label="检查器">
-      <header class="panel-header">
-        <h2 class="panel-title">检查器</h2>
-        <span v-if="inspectorDetails" class="badge badge-neutral">
-          {{ inspectorDetails.kindLabel }}
-        </span>
-      </header>
-      <div class="inspector-body">
-        <template v-if="inspectorDetails">
-          <div v-if="inspectorDetails.lockedReason" class="locked-notice" role="note">
-            <strong>此文件已锁定，只能查看</strong>
-            <p>{{ inspectorDetails.lockedReason }}</p>
-          </div>
-          <div class="inspector-overview">
-            <h3 class="inspector-name">{{ inspectorDetails.name }}</h3>
-            <p class="inspector-sub">{{ inspectorDetails.kindLabel }}</p>
-          </div>
-          <dl class="inspector-fields">
-            <div class="inspector-field">
-              <dt>名称</dt>
-              <dd>{{ inspectorDetails.name }}</dd>
-            </div>
-            <div class="inspector-field">
-              <dt>类型</dt>
-              <dd>{{ inspectorDetails.type }}</dd>
-            </div>
-            <div class="inspector-field">
-              <dt>ID</dt>
-              <dd class="mono">{{ inspectorDetails.id }}</dd>
-            </div>
-            <div class="inspector-field">
-              <dt>标签</dt>
-              <dd>
-                <span v-if="inspectorDetails.tags.length === 0" class="muted">无</span>
-                <span v-for="tag in inspectorDetails.tags" :key="tag" class="tag-chip">
-                  {{ tag }}
-                </span>
-              </dd>
-            </div>
-            <div class="inspector-field">
-              <dt>来源文件</dt>
-              <dd class="mono">{{ inspectorDetails.sourceFile ?? '—' }}</dd>
-            </div>
-            <div
-              v-for="extra in inspectorDetails.extra"
-              :key="extra.label"
-              class="inspector-field"
-            >
-              <dt>{{ extra.label }}</dt>
-              <dd :class="{ mono: extra.label !== '耗时' }">{{ extra.value }}</dd>
-            </div>
-          </dl>
-        </template>
-        <p v-else class="inspector-empty">从左侧选择地点/区域/边查看详情</p>
+      <div class="right-tabs" role="tablist" aria-label="右侧栏">
+        <button
+          type="button"
+          role="tab"
+          class="right-tab"
+          :class="{ 'is-active': rightTab === 'inspector' }"
+          :aria-selected="rightTab === 'inspector' ? 'true' : 'false'"
+          @click="rightTab = 'inspector'"
+        >
+          检查器
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="right-tab"
+          :class="{ 'is-active': rightTab === 'route' }"
+          :aria-selected="rightTab === 'route' ? 'true' : 'false'"
+          @click="rightTab = 'route'"
+        >
+          路线试算
+        </button>
       </div>
+      <template v-if="store.workspace">
+        <InspectorPanel
+          v-if="rightTab === 'inspector'"
+          :workspace="store.workspace"
+          :selection="store.selection"
+          :scope-id="store.scopeId"
+          :layout-positions="store.layoutPositions"
+          :validation-diagnostics="store.validationDiagnostics"
+          @apply-operations="onInspectorApply"
+          @request-impact-preview="onRequestImpactPreview"
+          @open-route="openRoutePanel"
+          @enter-scope="onTreeEnterScope"
+        />
+        <RouteTesterPanel
+          v-else
+          :workspace="store.workspace"
+          :result="store.routeResult"
+          :loading="store.routeLoading"
+          :error="store.routeError"
+          :active-leg-edge-id="store.activeRouteEdgeId"
+          @run-route="onRunRoute"
+          @locate-edge="onLocateEdge"
+          @close="onRouteClose"
+        />
+      </template>
+      <p v-else class="pane-placeholder">正在加载地图…</p>
     </aside>
 
     <footer class="statusbar">
@@ -501,5 +661,140 @@ onBeforeUnmount(() => {
       <span class="status-spacer"></span>
       <span class="status-item">最近保存 {{ lastSavedLabel }}</span>
     </footer>
+
+    <div v-if="toast" class="studio-toast" role="status">{{ toast }}</div>
+
+    <SavePreviewModal
+      v-if="previewOpen && store.workspace"
+      :open="previewOpen"
+      :preview="store.preview"
+      :busy="store.applying"
+      :preview-loading="modalPreviewLoading"
+      :error="store.error"
+      :conflict-files="store.conflictFiles"
+      :impact-context="previewContext"
+      @confirm-impact="onConfirmImpact"
+      @accept-impact="onAcceptImpact"
+      @apply="onApplyPreview"
+      @reload="onReloadConflict"
+      @close="closePreviewModal"
+    />
+
+    <AiAssistantModal
+      v-if="store.workspace"
+      :open="aiOpen"
+      :workspace="store.workspace"
+      :selection="store.selection"
+      :scope-id="store.scopeId"
+      :diagnostics="store.validationDiagnostics"
+      :pack="store.aiPack"
+      :parse-result="store.aiParse"
+      :loading="store.aiLoading"
+      :error="store.aiError"
+      @request-pack="onAiRequestPack"
+      @parse-text="onAiParseText"
+      @apply-operations="onAiApplyOperations"
+      @close="closeAiModal"
+    />
   </div>
 </template>
+
+<style scoped>
+.right-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--space-2);
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-subtle);
+}
+
+.right-tab {
+  flex: 1;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: var(--transition-colors);
+}
+
+.right-tab:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text);
+}
+
+.right-tab.is-active {
+  border-color: var(--color-border);
+  background: #ffffff;
+  color: var(--color-primary-active);
+  box-shadow: var(--shadow-xs);
+}
+
+.inspector > :deep(.inspector-panel),
+.inspector > :deep(.route-panel) {
+  flex: 1;
+  min-height: 0;
+}
+
+.diagnostics-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-muted);
+  color: var(--color-text-secondary);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.diagnostics-badge.has-errors {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+
+.diagnostics-badge.has-warnings {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.btn.is-active {
+  border-color: var(--color-primary-border);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-active);
+}
+
+.topbar-pending {
+  color: var(--color-warning-text);
+  font-size: var(--text-2xs);
+  white-space: nowrap;
+}
+
+.layout-pending {
+  color: var(--color-warning-text);
+  font-weight: var(--weight-medium);
+}
+
+.studio-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 42px;
+  z-index: var(--z-toast);
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-toast-bg);
+  color: var(--color-toast-text);
+  font-size: var(--text-xs);
+  box-shadow: var(--shadow-md);
+  max-width: min(560px, calc(100vw - 48px));
+}
+</style>

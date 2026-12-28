@@ -3,6 +3,7 @@ import path from 'node:path'
 import type { StudioRouteRegistrarFactory } from '../../tools/map-studio/shared/contracts'
 import type { StudioServerHandle, StudioViteModule } from './server'
 import { createStudioServer as createServerCore, startStudioServer } from './server'
+import { studioFeatureRoutes } from './feature-routes'
 import type { StudioFs } from './write-transaction'
 
 export interface MapStudioCliOptions {
@@ -36,6 +37,19 @@ function parsePortOrThrow(value: string, stderr: (line: string) => void): number
   const parsed = parsePort(value)
   if (parsed === null) invalidArguments(stderr)
   return parsed
+}
+
+function mergeExtraHandlers(
+  extraHandlers: readonly StudioRouteRegistrarFactory[] | undefined,
+): StudioRouteRegistrarFactory[] {
+  const merged: StudioRouteRegistrarFactory[] = []
+  const seen = new Set<StudioRouteRegistrarFactory>()
+  for (const factory of [...(extraHandlers ?? []), ...studioFeatureRoutes]) {
+    if (seen.has(factory)) continue
+    seen.add(factory)
+    merged.push(factory)
+  }
+  return merged
 }
 
 export async function runMapStudioCli(
@@ -87,7 +101,7 @@ export async function runMapStudioCli(
     port,
     openBrowser,
     ...(options.vite !== undefined ? { vite: options.vite } : {}),
-    ...(options.extraHandlers !== undefined ? { extraHandlers: options.extraHandlers } : {}),
+    extraHandlers: mergeExtraHandlers(options.extraHandlers),
     ...(options.fs !== undefined ? { fs: options.fs } : {}),
     ...(clock !== undefined ? { clock } : {}),
   })
@@ -103,7 +117,7 @@ export async function createStudioServer(
     ...(options.port !== undefined ? { port: options.port } : {}),
     ...(options.openBrowser !== undefined ? { openBrowser: options.openBrowser } : {}),
     ...(options.vite !== undefined ? { vite: options.vite } : {}),
-    ...(options.extraHandlers !== undefined ? { extraHandlers: options.extraHandlers } : {}),
+    extraHandlers: mergeExtraHandlers(options.extraHandlers),
     ...(options.fs !== undefined ? { fs: options.fs } : {}),
     clock: options.clock ?? options.now,
   })

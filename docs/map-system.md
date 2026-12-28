@@ -1,6 +1,6 @@
 # 地图系统（map-system）
 
-> 最后核对：2026-12-27 · `src/plugins/map-system/`、`src/ui/components/MapView.vue`、`scripts/map-docs/`
+> 最后核对：2026-12-29 · `src/plugins/map-system/`、`src/ui/components/MapView.vue`、`scripts/map-docs/`、`scripts/map-studio/`、`tools/map-studio/`
 
 地点图、导航与抽象旅行的权威使用手册：`place` / `region` / `edge` / 布局 TOML schema、校验、唯一编译目录与图、确定性路线规划、抽象旅行状态、统一移动事件、存读档恢复、公共 API、地图呈现、作者工具与文档生成。
 
@@ -226,7 +226,8 @@ edge_default_time_cost = 10
 - 势力路径 `*.factions.<slug>`（如 `traveler.factions.gumu`）有专门求值语义：路径缺失或中间段不是对象时返回 `undefined`（而非普通未知路径的默认数值 `0`）；终端值只保留 `false` 与非空排名字符串，其余值（缺失、空串/纯空白、`0`、`true`、对象等）一律归一为 `undefined`。因此 `traveler.factions.<slug> != false` 仅由非空排名字符串满足；缺失、空串、`0`、`false` 均拒绝（`undefined` 在布尔比较中按 false 处理）。
 - 每次边尝试使用 `traveler = runtime.getTraveler(actorId)`、`origin = edge.from` place、`destination = edge.to` place、`time = totalMinutesToGameTime(atMinutes)` 构造上下文；`player` 为当前玩家快照。
 - 通用核心机制 `GameContext.scopes` 提供插件命名根域快照（解析 `<scope>.<field>`）；**内置根优先于同名 scope**（`player` / `location` / `game` / `character` / `selected` / `target` 等不会被 scope 覆盖）。地图只通过该机制注入 `traveler` / `origin` / `destination`，不把地图语义写进 core。
-- 条件校验分两阶段：编译期 `validateNavigationConditionSyntax` 检查语法、根域与字段形状（place 的 `access_condition` 语法/根域/形状非法会使该节点被排除并连带排除其后代；边的 `condition` 同理使该边不进入图；尚未注册的插件条件字段不在此阶段排除）；`game:plugins_loaded` 时 `validateMapConditions` 检查 `place.access_condition` 与 `edge.condition` 引用的字段和前提是否已注册，未注册报 error（含文件与路径 `places.<id>.access_condition` / `edges.<id>.condition`）。`player.factions.{faction}` 与 `character.{id}.factions.{faction}` 为内置结构字段，`traveler.factions.<slug>` 经 `character.__traveler__` 映射校验。地图作者工具（map-editor、`gen:map-docs` / `check:map-docs`、`map:route`）在各自最终校验阶段同样检查条件字段与前提引用（见 §8）。
+- 条件校验分两阶段：编译期 `validateNavigationConditionSyntax` 检查语法、根域与字段形状（place 的 `access_condition` 语法/根域/形状非法会使该节点被排除并连带排除其后代；边的 `condition` 同理使该边不进入图；尚未注册的插件条件字段不在此阶段排除）；`game:plugins_loaded` 时 `validateMapConditions` 检查 `place.access_condition` 与 `edge.condition` 引用的字段和前提是否已注册，未注册报 error（含文件与路径 `places.<id>.access_condition` / `edges.<id>.condition`）。`player.factions.{faction}` 与 `character.{id}.factions.{faction}` 为内置结构字段，`traveler.factions.<slug>` 经 `character.__traveler__` 映射校验。地图作者工具（Map Studio、`gen:map-docs` / `check:map-docs`、`map:route`）在各自最终校验阶段同样检查条件字段与前提引用（见 §8）。
+- Map Studio 的 `/preview` 在候选快照上走同一无头 validate 链：`validateCandidateMap` 先 `conditionRegistry.clear()`，再注册 `definitions/attributes.toml` 字段、各引擎/模组插件 `plugin.toml` 声明的 `condition_fields`，运行正式 `compileMap` 后执行 `validateMapConditions` 与 `validateMapPlaceReferenceData`，并在 `finally` 清理条件注册表。**无头校验声明**：该链路不启动完整插件运行时（不执行插件 `onLoad`/`onEnable`，不加载实时角色/存档），条件字段与前提来自声明清单；通过无头校验不等同于游戏运行时全链路验证。
 
 ```toml
 condition = "traveler.talents.key == 1 && origin.id == 'town_square' && destination.tags.public == true && game.time.hour >= 20 && player.talents.fly == 1"
@@ -416,12 +417,15 @@ interface TravelState {
 - 当前地点有布局时进入 interactive `map` 模式，由 `MapView` 渲染视觉地图。
 - 无布局时写入 interactive `map` 日志条目（`narrativeLog.write(..., 'map', 'map-system', true, { locationId })`），由 `LogEntryBody` → 嵌入 MapView 渲染文本模式；关闭或移动成功消费该条目后回退为其文本，历史只读条目退化为普通文本。
 
-### 8.3 地图编辑器
+### 8.3 地图工作台（Map Studio）
 
-- 独立包位于 `tools/map-editor/`，只读写 `maps/places/*.toml`、`maps/regions/*.toml`、`maps/edges/*.toml`、`maps/layout/*.toml`；导出路径固定为 `maps/places/exported.toml`、`maps/regions/exported.toml`、`maps/edges/exported.toml`、`maps/layout/<fileId>.toml`。
-- 校验直接调用正式 `compileMap`（`src/plugins/map-system/compile.ts`）、`validateNavigationCondition`（`src/plugins/map-system/conditions.ts`）与 `validateMapPremises`（`src/plugins/map-system/validate.ts`，以 `conditionEngine.getRegisteredPremiseIds()` 为已注册前提集合），不复制第二套 schema/条件/前提规则；未知条件字段与未注册前提都会报 error 并带文件、路径、原因与修复建议，且覆盖未经过的边；旧版地点/图/JSON 布局路径不再导入（已移除）。
-- 布局模型只含背景、缩放层级、节点（place/坐标/尺寸/zoom）与连线（edgeId/点集/zoom）；旧布局字段（点击区、子地图、`version`、`path`）已移除，布局仍只贡献视觉坐标，不贡献拓扑。
-- 验证命令：`npm --prefix tools/map-editor test` 与 `npm --prefix tools/map-editor run build`。
+- 权威工具是 **Map Studio**：`tools/map-studio/`（Vue 3 + Pinia 独立前端）与 `scripts/map-studio/`（Vite 中间件 Node 服务）；详细使用、安全模型、API 与限制见 [`tools/map-studio/README.md`](../tools/map-studio/README.md)。
+- 启动命令：`npm run map:studio`（默认打开浏览器；可加 `--no-open`、`--port <n>`、`--root <仓库根目录>`）。服务仅绑定 `127.0.0.1`，访问令牌注入页面 meta，不打印到 URL/终端；预览令牌 10 分钟有效且一次性，写入前备份原文件到系统临时目录并在同目录临时文件 fsync + rename，冲突返回 409 并列出冲突文件。
+- 读写范围仅限当前模组 `maps/places/*.toml`、`maps/regions/*.toml`、`maps/edges/*.toml`、`maps/layout/*.toml`；所有操作先经预览（差异、诊断、影响与清理建议），影响确认后人工最终确认才写入；不修改 `meta.toml`、角色或定义文件。旧版 `maps/layout/*.json` 只读展示并产生诊断，不写回、不迁移。
+- 校验直接调用正式 `compileMap`（`src/plugins/map-system/compile.ts`）、`validateNavigationConditionSyntax` / `validateNavigationCondition`（`src/plugins/map-system/conditions.ts`）、`validateMapConditions` 与 `validateMapPlaceReferenceData`（`src/plugins/map-system/validate.ts`），不复制第二套 schema/条件/引用规则；未知条件字段与未注册前提报 error 并带文件、路径、原因与修复建议，且覆盖未经过的边。无头校验的注册/清理与免责声明见 §4。
+- 布局模型只含背景、缩放层级、节点（place/坐标/尺寸/zoom）与连线（edge/点集/zoom）；`points` 输出为单行内联表数组，数值使用 `safeNumber` 规范化；布局仍只贡献视觉坐标，不贡献拓扑。删除节点/边时布局引用作为影响列出，清理以显式 `update_layout` 清理操作完成。
+- 集成路线试算（`/api/studio/route` 复用同一 `routeService` / `diagnoseRoute` 服务，见 §8.5）与 AI 辅助：生成含原始文件、规则与 schema 的任务包，解析整段 JSON 或唯一 ```` ```json ```` 代码块；AI 模式禁止 `delete_node` 与任何确认/级联/权限字段，解析结果不携带确认标记、不直接写盘，仍走人工预览与确认流程。
+- 验证命令：`npm run typecheck:map-studio`、`npm run test:map-studio`、`npm run lint:map-studio`、`npm run build:map-studio`。
 
 ### 8.4 文档生成
 
@@ -440,6 +444,8 @@ npm run map:route -- --mod <模组> --from <起点place> --to <目标place|regio
 - 成功输出起止与目标名称、actor/时刻、目的地、总耗时，以及每段的 `edgeId`、起止名称、耗时、完整 `condition` 与 `blocked_message`；失败输出 `reason`（`invalid_origin` / `invalid_target` / `no_route`）以及去重后的障碍边 `edgeId`、目标名称、完整失败条件与 `blocked_message` 提示。
 - 退出码：`0` 可达；`1` 模组地图不存在、存在编译/前提校验 error 或路线失败（不可达）；`2` 参数缺失/未知/取值非法（含非法 `--at` 与非法 JSON）。路线计算前先拒绝全部编译与未注册前提诊断（含路线不经过的边），报告文件、TOML 路径、原因与修复建议。
 - 仅供开发者排查，玩家可见界面不输出此诊断文本或条件表达式。
+- Map Studio 复用同一路线诊断服务：`/api/studio/route` 调用 `routeService`（内部加载最新工作区并调用 `diagnoseRoute`），界面提供路线试算面板、失败障碍与点击通道定位高亮；不写盘、不修改旅行状态。
+- Map Studio 相关命令：`npm run map:studio`、`npm run typecheck:map-studio`、`npm run test:map-studio`、`npm run lint:map-studio`、`npm run build:map-studio`。
 
 ### 8.6 导航性能基准（`npm run benchmark:map`）
 

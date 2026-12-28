@@ -13,6 +13,7 @@ const props = defineProps<{
   open: boolean
   preview: PreviewResponse | null
   busy: boolean
+  previewLoading?: boolean
   error: ApiErrorResponse | null
   conflictFiles: string[]
   impactContext: 'save' | 'delete'
@@ -46,6 +47,7 @@ const headerSubtitle = computed(() => {
   if (props.busy) {
     return readyPreview.value ? '正在写入…' : '正在加载…'
   }
+  if (props.previewLoading) return '正在生成预览…'
   if (readyPreview.value) {
     const count = readyPreview.value.summary.operationCount
     const errors = readyPreview.value.summary.errorCount
@@ -958,6 +960,11 @@ onBeforeUnmount(() => {
             </li>
           </ul>
         </div>
+        <div v-else-if="previewLoading" class="empty-state" role="status">
+          <span class="spinner" aria-hidden="true"></span>
+          <p class="empty-title">正在生成预览…</p>
+          <p class="field-help">正在根据当前操作栈重新计算预览。</p>
+        </div>
         <div v-else class="empty-state">
           <span v-if="busy" class="spinner" aria-hidden="true"></span>
           <p class="empty-title">尚未生成预览</p>
@@ -1064,7 +1071,7 @@ onBeforeUnmount(() => {
             type="button"
             class="btn btn-secondary"
             data-action="close"
-            :disabled="busy"
+            :disabled="busy || previewLoading"
             @click="requestClose"
           >
             关闭

@@ -477,6 +477,58 @@ describe('MapCanvas', () => {
       h: 0.08,
     })
   })
+  it('pans the background, zooms with ctrl+wheel, resets via the zoom readout, and never pans during node drag', async () => {
+    const positions = {
+      p1: { x: 0.2, y: 0.2, w: 0.18, h: 0.08 },
+      p2: { x: 0.5, y: 0.5, w: 0.18, h: 0.08 },
+      p3: { x: 0.7, y: 0.2, w: 0.14, h: 0.06 },
+    }
+    const { host: container, moveNode } = mountCanvas({ scope: 'r1', positions, canDrag: true })
+    const svg = container.querySelector<SVGSVGElement>('.map-canvas')!
+    svg.getBoundingClientRect = () =>
+      ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        right: 1000,
+        bottom: 620,
+        width: 1000,
+        height: 620,
+        toJSON: () => ({}),
+      }) as DOMRect
+
+    firePointer(svg, 'pointerdown', 200, 200)
+    window.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, cancelable: true, clientX: 260, clientY: 230 }))
+    window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, cancelable: true, clientX: 260, clientY: 230 }))
+    await nextTick()
+    const panned = svg.getAttribute('viewBox')!
+    expect(panned).not.toBe('0 0 1000 620')
+
+    const readout = container.querySelector<HTMLButtonElement>('button[aria-label="重置缩放"]')!
+    expect(readout.textContent?.trim()).toBe('100%')
+    const wheel = new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true })
+    Object.defineProperty(wheel, 'ctrlKey', { value: true })
+    Object.defineProperty(wheel, 'deltaY', { value: -100 })
+    svg.dispatchEvent(wheel)
+    await nextTick()
+    const zoomed = svg.getAttribute('viewBox')!
+    expect(zoomed).not.toBe(panned)
+    expect(readout.textContent?.trim()).not.toBe('100%')
+
+    readout.click()
+    await nextTick()
+    expect(svg.getAttribute('viewBox')).toBe('0 0 1000 620')
+    expect(readout.textContent?.trim()).toBe('100%')
+
+    const node = container.querySelector('[data-node-id="p1"]')!
+    firePointer(node, 'pointerdown', 200, 124)
+    window.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, cancelable: true, clientX: 260, clientY: 154 }))
+    window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, cancelable: true, clientX: 260, clientY: 154 }))
+    await nextTick()
+    expect(moveNode).toHaveBeenCalled()
+    expect(svg.getAttribute('viewBox')).toBe('0 0 1000 620')
+  })
 })
 
 describe('MapCanvas coordinate transforms', () => {

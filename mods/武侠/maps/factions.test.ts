@@ -131,7 +131,7 @@ describe('势力地点与三级房间', () => {
     }
     expect([...map.catalog.placeMap.values()].filter(p => p.id.startsWith('mantuo_')).length).toBe(11)
     expect([...map.catalog.placeMap.values()].filter(p => p.id.startsWith('meizhuang_')).length).toBe(10)
-    expect([...map.catalog.placeMap.values()].filter(p => p.id.startsWith('piaomiao_')).length).toBe(17)
+    expect([...map.catalog.placeMap.values()].filter(p => p.id.startsWith('piaomiao_')).length).toBe(18)
     expect([...map.catalog.placeMap.values()].filter(p => p.id.startsWith('jueqing_')).length).toBe(17)
     expect([...map.catalog.placeMap.values()].filter(p => p.id.startsWith('xiake_')).length).toBe(9)
     expect([...map.catalog.placeMap.values()].filter(p => p.id.startsWith('menggu_')).length).toBe(5)
@@ -143,6 +143,7 @@ describe('势力地点与三级房间', () => {
       'curated_menggu_desert_menggu_dwellings',
       'curated_menggu_dwellings_menggu_noble_yurt',
       'curated_menggu_khan_tent_menggu_noble_yurt',
+      'curated_piaomiao_cliff_piaomiao_tiesuoguqiao',
       'curated_wuliang_mountain_wuliang_valley',
       'curated_wuliang_langhuan_fudi_wuliang_valley',
       'curated_wuliang_sword_sect_wuliang_sword_sect_yubi',
@@ -219,12 +220,13 @@ describe('势力地点与三级房间', () => {
     })
   })
 
-  it('天山缥缈峰 mermaid 17 地点 23 边，峰下到铁索孤桥 15，后山到石壁 15', () => {
-    // 蓝本 1073-1138 行：bullet 列表另列未入 mermaid 的“断崖”，mermaid 实际为 17 节点、23 条边；按批准的 17 点/42 条 curated 边界以 mermaid 网络为准。
+  it('天山缥缈峰 mermaid 17 地点 + 断崖共 18 地点，峰下到铁索孤桥 15，后山到石壁 15', () => {
+    // 蓝本 1073-1091 行 bullet 列表声明“断崖”，但 1093-1135 行 mermaid 未包含它；按“所有已声明地点必须保留”原则补为 CURATED_CONNECTION C43，连接铁索孤桥 15 分钟。
     expect(placeIdsWithPrefix('piaomiao_')).toEqual([
       'piaomiao_back_mountain',
       'piaomiao_chengtianbu',
       'piaomiao_chitianbu',
+      'piaomiao_cliff',
       'piaomiao_foot',
       'piaomiao_haotianbu',
       'piaomiao_houdian',
@@ -241,10 +243,22 @@ describe('势力地点与三级房间', () => {
       'piaomiao_zhutianbu',
     ])
     expect(edgeBasesInFile('/maps/edges/piaomiao.toml').length).toBe(23)
+    expect(map.catalog.placeMap.get('piaomiao_cliff')).toMatchObject({
+      name: '断崖',
+      type: 'cliff',
+      parent: 'piaomiao_region',
+      tags: ['piaomiao', 'cliff'],
+    })
     expect(planFor(map, TRAVELERS.ordinary, 'piaomiao_foot', 'piaomiao_tiesuoguqiao')).toEqual({
       ok: true,
       destination: 'piaomiao_tiesuoguqiao',
       legs: [routeLeg('piaomiao_foot', 'piaomiao_tiesuoguqiao', 15)],
+      totalMinutes: 15,
+    })
+    expect(planFor(map, TRAVELERS.ordinary, 'piaomiao_tiesuoguqiao', 'piaomiao_cliff')).toEqual({
+      ok: true,
+      destination: 'piaomiao_cliff',
+      legs: [routeLeg('piaomiao_tiesuoguqiao', 'piaomiao_cliff', 15, true)],
       totalMinutes: 15,
     })
     expect(planFor(map, TRAVELERS.lingjiu_member, 'piaomiao_back_mountain', 'piaomiao_lingjiu_cliff')).toEqual({
@@ -340,13 +354,14 @@ describe('势力地点与三级房间', () => {
     })
   })
 
-  it('curated_factions.toml 精确包含 C32-C42 11 条补边', () => {
+  it('curated_factions.toml 精确包含 C32-C43 12 条补边', () => {
     expect(edgeBasesInFile('/maps/edges/curated_factions.toml')).toEqual([
       'curated_mantuo_bathhouse_mantuo_main_room',
       'curated_menggu_cliff_menggu_desert',
       'curated_menggu_desert_menggu_dwellings',
       'curated_menggu_dwellings_menggu_noble_yurt',
       'curated_menggu_khan_tent_menggu_noble_yurt',
+      'curated_piaomiao_cliff_piaomiao_tiesuoguqiao',
       'curated_wuliang_langhuan_fudi_wuliang_valley',
       'curated_wuliang_mountain_wuliang_valley',
       'curated_wuliang_sword_sect_wuliang_sword_sect_jianhu',

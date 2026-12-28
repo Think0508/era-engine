@@ -47,7 +47,7 @@ describe('武侠地图 TOML 全局不变量', () => {
     }
   })
 
-  it('curated_ 与 edge_ 分组严格分离，边按字典序成对双向，curated 精确为 42 条批准补边', () => {
+  it('curated_ 与 edge_ 分组严格分离，边按字典序成对双向，curated 精确为 43 条批准补边', () => {
     const { map } = compileWuxiaMap()
     for (const edge of map.graph.edges()) {
       const base = edge.id.replace(/:(forward|reverse)$/, '')
@@ -95,6 +95,7 @@ describe('武侠地图 TOML 全局不变量', () => {
       'curated_menggu_khan_tent_menggu_noble_yurt',
       'curated_mizong_gongdengyou_mizong_jingshi',
       'curated_mizong_gongdengyou_mizong_sengshe',
+      'curated_piaomiao_cliff_piaomiao_tiesuoguqiao',
       'curated_shandong_shandong_seaside',
       'curated_tiezhang_cave_tiezhang_peak',
       'curated_tiezhang_hall_tiezhang_peak',

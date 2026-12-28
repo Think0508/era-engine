@@ -115,9 +115,9 @@
 
 ---
 
-## CURATED_CONNECTION 策划补边清单（全部 42 条，人工补边唯一批准表）
+## CURATED_CONNECTION 策划补边清单（全部 43 条，人工补边唯一批准表）
 
-下表为全部 `curated_` 边的唯一来源：测试/审计必须验证实际 `curated_` 边集合与本表一致（42 条基边，展开 84 条有向边）。同一 Task 内文件不得重复声明同一边；每条 `id = "curated_<min(from,to)>_<max(from,to)>"`、`from = min`、`to = max`、`bidirectional = true`、`time_cost` 按下表。
+下表为全部 `curated_` 边的唯一来源：测试/审计必须验证实际 `curated_` 边集合与本表一致（43 条基边，展开 86 条有向边）。同一 Task 内文件不得重复声明同一边；每条 `id = "curated_<min(from,to)>_<max(from,to)>"`、`from = min`、`to = max`、`bidirectional = true`、`time_cost` 按下表。
 
 ### Task 1 `edges/curated_slice.toml`（4 条）
 
@@ -170,7 +170,7 @@
 | C30 | 静室 `mizong_jingshi` | `mizong_region` | `mizong_gongdengyou ↔ mizong_jingshi` | 15 | `mizong` | 文字 `供灯油处-静室、僧舍` 顿号分叉，二者均由供灯油处进入 |
 | C31 | 僧舍 `mizong_sengshe` | `mizong_region` | `mizong_gongdengyou ↔ mizong_sengshe` | 15 | `mizong` | 同上 |
 
-### Task 5 `edges/curated_factions.toml`（11 条）
+### Task 5 `edges/curated_factions.toml`（12 条）
 
 | # | 地点 | parent | 连接对 | cost | 标签/权限 | 补边理由 |
 |---|---|---|---|---|---|---|
@@ -185,6 +185,7 @@
 | C40 | 剑湖 `wuliang_sword_sect_jianhu` | `wuliang_sword_sect` | `wuliang_sword_sect ↔ wuliang_sword_sect_jianhu` | 5 | `wuliang,third_level` | 同上 |
 | C41 | 剑湖宫 `wuliang_sword_sect_jianhugong` | `wuliang_sword_sect` | `wuliang_sword_sect ↔ wuliang_sword_sect_jianhugong` | 5 | `wuliang,third_level` | 同上 |
 | C42 | 完颜府 `yanjing_wanyan_mansion` | `yanjing_outskirts` | `yanjing_outskirts ↔ yanjing_wanyan_mansion` | 5 | `third_level,yanjing` | 燕京城外三级子项 |
+| C43 | 断崖 `piaomiao_cliff` | `piaomiao_region` | `piaomiao_cliff ↔ piaomiao_tiesuoguqiao` | 15 | `piaomiao,cliff` | 蓝本 1076 行 bullet 列表声明但未进入 mermaid 网络；按“全部已声明地点保留”补边，连接铁索孤桥，门派内部 15 |
 
 ---
 
@@ -1663,8 +1664,8 @@ git commit -m "feat(map): migrate wuxia south and southwest sects with chained r
 - Create: `mods/武侠/maps/factions.test.ts`
 
 **Consumes / Produces:**
-- Consumes: Task 1/2 helper 与 ID；Task 2 的 `yanjing_outskirts`/`wuliang_mountain`；蓝本 990-1138、1206-1299、361-367、435、1030-1035、1303-1309 行；第二张图 12 条原图外部边；CURATED C32–C42。
-- Produces: 6 个势力 region（`menggu_region` 5 个 place、`mantuo_region` 11 个 place、其余 4 区域按 mermaid）、5 个完整 mermaid 势力、无量山系 7 个 place（无量山+山谷+福地+无量剑派+3 房间，其中 6 个新加）、完颜府、`yanziwu`/`luocha` 单点、`edges/trunk_factions.toml` 12 条原图外部边（11 条 120 分钟 + `yanmen_road↔menggu_desert` 30 分钟）、`edges/curated_factions.toml` 11 条 CURATED 边（C32–C42，5/15 分钟）、`factions.test.ts`。
+- Consumes: Task 1/2 helper 与 ID；Task 2 的 `yanjing_outskirts`/`wuliang_mountain`；蓝本 990-1138、1206-1299、361-367、435、1030-1035、1303-1309 行；第二张图 12 条原图外部边；CURATED C32–C43。
+- Produces: 6 个势力 region（`menggu_region` 5 个 place、`mantuo_region` 11 个 place、其余 4 区域按 mermaid）、5 个完整 mermaid 势力、无量山系 7 个 place（无量山+山谷+福地+无量剑派+3 房间，其中 6 个新加）、完颜府、`yanziwu`/`luocha` 单点、`edges/trunk_factions.toml` 12 条原图外部边（11 条 120 分钟 + `yanmen_road↔menggu_desert` 30 分钟）、`edges/curated_factions.toml` 12 条 CURATED 边（C32–C43，5/15 分钟）、`factions.test.ts`。
 
 **区域数据包：**
 
@@ -1672,7 +1673,7 @@ git commit -m "feat(map): migrate wuxia south and southwest sects with chained r
 |---|---|---|---|---|
 | `mantuo` | 曼陀山庄 `mantuo_region` → `mantuo_camellia_garden`（山茶花圃） | 990-1028 行 mermaid（11 节点，含孤立 `浴池`）；CURATED C32 | 11 地点；特殊 ID：山茶花圃 `mantuo_camellia_garden`、后花园 `mantuo_back_garden`、琅嬛玉洞 `mantuo_langhuan_cave`、正房 `mantuo_main_room`、浴池 `mantuo_bathhouse`（parent `mantuo_main_room`，tags `["mantuo","bath","private"]`）；原图 mermaid 边 11 条（15，在 `edges/mantuo.toml`）；CURATED `mantuo_main_room↔mantuo_bathhouse` 5（在 `edges/curated_factions.toml`）；Task 5 先不写琅嬛玉洞条件 | 前缀恰 11；`山茶花圃→厅堂` 30（经云锦楼）；`后花园→琅嬛玉洞` 用 `TRAVELERS.wang_yuyan` 断言 15（Task 6 加条件后仍成立）；`mantuo_main_room→mantuo_bathhouse` 5（curated）；“浴池”存在且 parent 正房 |
 | `meizhuang` | 梅庄 `meizhuang_region` → `meizhuang_front_gate`（正门） | 1037-1071 行 mermaid，10 地点 | 特殊 ID：正门 `meizhuang_front_gate`、内室 `meizhuang_inner_room`、地牢 `meizhuang_dungeon`；全量 mermaid 边（9 条，15，双向）；Task 5 先不写条件 | 前缀恰 10；`正门→厢房` 30（经小院）；`内室→地牢` 用 `TRAVELERS.meizhuang_member` 断言 15（Task 6 加条件后仍成立） |
-| `piaomiao` | 天山缥缈峰 `piaomiao_region` → `piaomiao_foot`（缥缈峰下） | 1073-1138 行 mermaid，17 地点 | 特殊 ID：缥缈峰下 `piaomiao_foot`、缥缈峰后山 `piaomiao_back_mountain`、灵鹫宫石壁 `piaomiao_lingjiu_cliff`；全量 mermaid 边（15，双向）；Task 5 先不写条件 | 前缀恰 17；`缥缈峰下→铁索孤桥` 15；`缥缈峰后山→灵鹫宫石壁` 用 `TRAVELERS.lingjiu_member` 断言 15（Task 6 加条件后仍成立） |
+| `piaomiao` | 天山缥缈峰 `piaomiao_region` → `piaomiao_foot`（缥缈峰下） | 1073-1138 行 mermaid 17 地点 + bullet-only 断崖，共 18 地点；CURATED C43 | 特殊 ID：缥缈峰下 `piaomiao_foot`、缥缈峰后山 `piaomiao_back_mountain`、灵鹫宫石壁 `piaomiao_lingjiu_cliff`、断崖 `piaomiao_cliff`（parent `piaomiao_region`，tags `["piaomiao","cliff"]`，CURATED C43）；全量 mermaid 边（15，双向）；Task 5 先不写条件 | 前缀恰 18；`缥缈峰下→铁索孤桥` 15；`铁索孤桥→断崖` 15（curated）；`缥缈峰后山→灵鹫宫石壁` 用 `TRAVELERS.lingjiu_member` 断言 15（Task 6 加条件后仍成立） |
 | `jueqing` | 绝情谷 `jueqing_region` → `jueqing_valley_mouth`（谷口） | 1206-1264 行 mermaid，17 地点 | 全量 mermaid 边（17 条，15，双向） | 前缀恰 17；`谷口→水仙山庄大厅` 15；`寒潭→绝情谷底` 15 |
 | `xiake` | 侠客岛 `xiake_region` → `xiake_beach`（海滩） | 1267-1299 行 mermaid，9 地点 | 全量 mermaid 边（8 条，15，双向） | 前缀恰 9；`海滩→山路` 15 |
 | `menggu` | 蒙古 `menggu_region` → `menggu_desert`（大漠） | 1030-1035 行；全部 5 地点；CURATED C33–C36 | 5 地点：大漠 `menggu_desert`（parent `menggu_region`）；悬崖 `menggu_cliff`（parent `menggu_desert`，tags `["menggu","third_level","cliff"]`）；民居 `menggu_dwellings`、贵族蒙古包 `menggu_noble_yurt`、蒙古大帐 `menggu_khan_tent`（均 parent `menggu_region`）；CURATED：`大漠↔悬崖` 5、`大漠↔民居` 15、`民居↔贵族蒙古包` 15、`贵族蒙古包↔大帐` 15（均 `edges/curated_factions.toml`） | 前缀恰 5；`大漠→悬崖` 5（curated）；`大漠→蒙古大帐` 45（三段 15 curated）；存在民居/贵族蒙古包/大帐 |
@@ -1801,7 +1802,7 @@ parent = "yanjing_outskirts"
 tags = ["third_level", "yanjing"]
 ```
 
-`edges/curated_factions.toml`（11 条 CURATED C32–C42；节选，完整对与 parent 见清单；`from`/`to` 均字典序）：
+`edges/curated_factions.toml`（12 条 CURATED C32–C43；节选，完整对与 parent 见清单；`from`/`to` 均字典序）：
 
 ```toml
 [[edges]]
@@ -1977,7 +1978,7 @@ describe('势力地点与三级房间', () => {
     }
     expect([...map.catalog.placeMap.values()].filter(p => p.id.startsWith('mantuo_')).length).toBe(11)
     expect([...map.catalog.placeMap.values()].filter(p => p.id.startsWith('meizhuang_')).length).toBe(10)
-    expect([...map.catalog.placeMap.values()].filter(p => p.id.startsWith('piaomiao_')).length).toBe(17)
+    expect([...map.catalog.placeMap.values()].filter(p => p.id.startsWith('piaomiao_')).length).toBe(18)
     expect([...map.catalog.placeMap.values()].filter(p => p.id.startsWith('jueqing_')).length).toBe(17)
     expect([...map.catalog.placeMap.values()].filter(p => p.id.startsWith('xiake_')).length).toBe(9)
     expect([...map.catalog.placeMap.values()].filter(p => p.id.startsWith('menggu_')).length).toBe(5)
@@ -1988,6 +1989,7 @@ describe('势力地点与三级房间', () => {
       'curated_menggu_desert_menggu_dwellings',
       'curated_menggu_dwellings_menggu_noble_yurt',
       'curated_menggu_khan_tent_menggu_noble_yurt',
+      'curated_piaomiao_cliff_piaomiao_tiesuoguqiao',
       'curated_wuliang_mountain_wuliang_valley',
       'curated_wuliang_langhuan_fudi_wuliang_valley',
       'curated_wuliang_sword_sect_wuliang_sword_sect_yubi',
@@ -2036,8 +2038,8 @@ git commit -m "feat(map): migrate wuxia factions third-level rooms and remaining
 - Create: `mods/武侠/maps/world-audit.test.ts`
 
 **Consumes / Produces:**
-- Consumes: Tasks 1-5 的全部 TOML 与 helper；既有 place ID：`gumu_gate`、`gumu_coffin_chamber`、`mantuo_langhuan_cave`、`piaomiao_lingjiu_cliff`、`meizhuang_dungeon`、`quanzhen_back_mountain`、`quanzhen_back_stream`、`songshan_pai_zuo_residence`、`songshan_mountain`、`mantuo_back_garden`、`piaomiao_back_mountain`、`meizhuang_inner_room`、`wuliang_valley`、`wuliang_langhuan_fudi`、`leigushan_tianlong_diyagu`、`leigushan_maowu`；`curatedEdgeBases` 与完整 42 条 CURATED 清单；子计划 3 的生成器（只读消费本任务后的 TOML）。
-- Produces: 4 个受限 place 的 `access_condition`、`edges/special.toml` 3 条密道/捷径、`world-audit.test.ts` 的全图连通性、具名权限（含福地/茅屋）、成本、原图边 vs `curated_` 分组（42 条精确集合）与无单向边审计。
+- Consumes: Tasks 1-5 的全部 TOML 与 helper；既有 place ID：`gumu_gate`、`gumu_coffin_chamber`、`mantuo_langhuan_cave`、`piaomiao_lingjiu_cliff`、`meizhuang_dungeon`、`quanzhen_back_mountain`、`quanzhen_back_stream`、`songshan_pai_zuo_residence`、`songshan_mountain`、`mantuo_back_garden`、`piaomiao_back_mountain`、`meizhuang_inner_room`、`wuliang_valley`、`wuliang_langhuan_fudi`、`leigushan_tianlong_diyagu`、`leigushan_maowu`；`curatedEdgeBases` 与完整 43 条 CURATED 清单；子计划 3 的生成器（只读消费本任务后的 TOML）。
+- Produces: 4 个受限 place 的 `access_condition`、`edges/special.toml` 3 条密道/捷径、`world-audit.test.ts` 的全图连通性、具名权限（含福地/茅屋）、成本、原图边 vs `curated_` 分组（43 条精确集合）与无单向边审计。
 
 **真实 TOML 变更示例**
 

@@ -74,3 +74,11 @@ from = "yanjing_outskirts"
 to = "yanjing_wanyan_mansion"
 time_cost = 5
 bidirectional = true
+
+# C43: 断崖仅在蓝本 bullet 列表（1076 行）声明、未进入 mermaid 网络；为保留全部已声明地点，作为 CURATED_CONNECTION 连到铁索孤桥。
+[[edges]]
+id = "curated_piaomiao_cliff_piaomiao_tiesuoguqiao"
+from = "piaomiao_cliff"
+to = "piaomiao_tiesuoguqiao"
+time_cost = 15
+bidirectional = true

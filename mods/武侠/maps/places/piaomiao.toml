@@ -13,6 +13,13 @@ parent = "piaomiao_region"
 tags = ["piaomiao"]
 
 [[places]]
+id = "piaomiao_cliff"
+name = "断崖"
+type = "cliff"
+parent = "piaomiao_region"
+tags = ["piaomiao", "cliff"]
+
+[[places]]
 id = "piaomiao_lianwuchang"
 name = "练武场"
 type = "training"

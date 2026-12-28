@@ -3,7 +3,8 @@ id = "gumu_gate"
 name = "墓门"
 type = "gate"
 parent = "gumu_region"
-tags = ["sect_entrance", "gumu"]
+tags = ["sect_entrance", "gumu", "private"]
+access_condition = 'traveler.factions.gumu != false'
 
 [[places]]
 id = "gumu_entrance_tunnel"
@@ -52,7 +53,8 @@ id = "gumu_coffin_chamber"
 name = "空棺石室"
 type = "chamber"
 parent = "gumu_region"
-tags = ["gumu"]
+tags = ["gumu", "secret"]
+access_condition = 'traveler.factions.gumu != false'
 
 [[places]]
 id = "gumu_flower_bushes"

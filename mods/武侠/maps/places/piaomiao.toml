@@ -123,3 +123,4 @@ name = "灵鹫宫石壁"
 type = "cliff"
 parent = "piaomiao_region"
 tags = ["piaomiao", "relic", "hidden"]
+access_condition = 'traveler.factions.lingjiu != false'

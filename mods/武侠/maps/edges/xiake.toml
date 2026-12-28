@@ -34,9 +34,9 @@ time_cost = 15
 bidirectional = true
 
 [[edges]]
-id = "edge_xiake_shanlu_xiake_yingbingguan"
+id = "edge_xiake_shanlu_xiake_yingbinguan"
 from = "xiake_shanlu"
-to = "xiake_yingbingguan"
+to = "xiake_yingbinguan"
 time_cost = 15
 bidirectional = true
 
@@ -48,8 +48,8 @@ time_cost = 15
 bidirectional = true
 
 [[edges]]
-id = "edge_xiake_yanketing_xiake_yingbingguan"
+id = "edge_xiake_yanketing_xiake_yingbinguan"
 from = "xiake_yanketing"
-to = "xiake_yingbingguan"
+to = "xiake_yingbinguan"
 time_cost = 15
 bidirectional = true

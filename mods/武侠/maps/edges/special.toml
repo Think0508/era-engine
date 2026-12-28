@@ -1,0 +1,20 @@
+[[edges]]
+id = "edge_gumu_gate_quanzhen_back_mountain"
+from = "gumu_gate"
+to = "quanzhen_back_mountain"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_gumu_coffin_chamber_quanzhen_back_stream"
+from = "gumu_coffin_chamber"
+to = "quanzhen_back_stream"
+time_cost = 15
+bidirectional = true
+
+[[edges]]
+id = "edge_songshan_mountain_songshan_pai_zuo_residence"
+from = "songshan_mountain"
+to = "songshan_pai_zuo_residence"
+time_cost = 15
+bidirectional = true

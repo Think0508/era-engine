@@ -286,13 +286,36 @@ describe('势力地点与三级房间', () => {
     })
   })
 
-  it('侠客岛 mermaid 9 地点 8 边，海滩到山路 15', () => {
-    expect(placeIdsWithPrefix('xiake_').length).toBe(9)
+  it('侠客岛 mermaid 9 地点 8 边，海滩到山路 15，迎宾馆 ID/路线稳定', () => {
+    expect(placeIdsWithPrefix('xiake_')).toEqual([
+      'xiake_beach',
+      'xiake_biguanshi',
+      'xiake_daozhujushi',
+      'xiake_ershisijianshishi',
+      'xiake_fanting',
+      'xiake_shanlu',
+      'xiake_xiangfang',
+      'xiake_yanketing',
+      'xiake_yingbinguan',
+    ])
     expect(edgeBasesInFile('/maps/edges/xiake.toml').length).toBe(8)
+    expect(map.catalog.placeMap.get('xiake_yingbinguan')).toMatchObject({ name: '迎宾馆', parent: 'xiake_region' })
     expect(planFor(map, TRAVELERS.ordinary, 'xiake_beach', 'xiake_shanlu')).toEqual({
       ok: true,
       destination: 'xiake_shanlu',
       legs: [routeLeg('xiake_beach', 'xiake_shanlu', 15)],
+      totalMinutes: 15,
+    })
+    expect(planFor(map, TRAVELERS.ordinary, 'xiake_shanlu', 'xiake_yingbinguan')).toEqual({
+      ok: true,
+      destination: 'xiake_yingbinguan',
+      legs: [routeLeg('xiake_shanlu', 'xiake_yingbinguan', 15)],
+      totalMinutes: 15,
+    })
+    expect(planFor(map, TRAVELERS.ordinary, 'xiake_yanketing', 'xiake_yingbinguan')).toEqual({
+      ok: true,
+      destination: 'xiake_yingbinguan',
+      legs: [routeLeg('xiake_yanketing', 'xiake_yingbinguan', 15)],
       totalMinutes: 15,
     })
   })

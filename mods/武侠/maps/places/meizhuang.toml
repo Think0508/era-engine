@@ -67,3 +67,4 @@ name = "地牢"
 type = "dungeon"
 parent = "meizhuang_region"
 tags = ["meizhuang", "hidden"]
+access_condition = 'traveler.factions.meizhuang != false'

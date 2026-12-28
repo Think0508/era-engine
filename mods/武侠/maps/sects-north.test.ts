@@ -125,8 +125,8 @@ describe('北地/中原门派与入口', () => {
     expect(planFor(map, TRAVELERS.ordinary, 'quanzhen_back_mountain', 'quanzhen_back_stream')).toMatchObject({ ok: true, totalMinutes: 15 })
   })
 
-  it('古墓派 9 地点与全量 mermaid 边，Task 3 暂不写权限', () => {
-    // 蓝本 817-848 行实际为 9 个地点、8 条 mermaid 边。
+  it('古墓派 9 地点与全量 mermaid 边，Task 6 权限与密道使最短路线经后山捷径', () => {
+    // 蓝本 817-848 行实际为 9 个地点、8 条 mermaid 边；Task 6 的 15 分钟后山密道令墓门→空棺石室最短为 45 分钟。
     expect([...map.catalog.placeMap.values()].filter(p => p.id.startsWith('gumu_')).length).toBe(9)
     expect(planFor(map, TRAVELERS.gumu_member, 'zhongnan_mountain', 'gumu_region')).toEqual({
       ok: true,
@@ -138,12 +138,11 @@ describe('北地/中原门派与入口', () => {
       ok: true,
       destination: 'gumu_coffin_chamber',
       legs: [
-        routeLeg('gumu_gate', 'gumu_entrance_tunnel', 15),
-        routeLeg('gumu_entrance_tunnel', 'gumu_living_room', 15),
-        routeLeg('gumu_living_room', 'gumu_cold_jade_chamber', 15),
-        routeLeg('gumu_cold_jade_chamber', 'gumu_coffin_chamber', 15),
+        routeLeg('gumu_gate', 'quanzhen_back_mountain', 15),
+        routeLeg('quanzhen_back_mountain', 'quanzhen_back_stream', 15),
+        routeLeg('quanzhen_back_stream', 'gumu_coffin_chamber', 15),
       ],
-      totalMinutes: 60,
+      totalMinutes: 45,
     })
   })
 

@@ -13,7 +13,7 @@ parent = "xiake_region"
 tags = ["xiake"]
 
 [[places]]
-id = "xiake_yingbingguan"
+id = "xiake_yingbinguan"
 name = "迎宾馆"
 type = "inn"
 parent = "xiake_region"

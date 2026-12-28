@@ -11,3 +11,370 @@
       - [地点] 牢1 `prison_cell_1` · type=prison · tags=prison,detention
       - [地点] 牢2 `prison_cell_2` · type=prison · tags=prison,detention
     - [地点] 酒馆 `tavern` · type=building · tags=has_drink,rest,has_bedroom,has_indoor
+
+## 武侠
+
+- [地点] 白驼山庄 `baituo_manor` · type=manor · tags=manor
+- [地点] 茶马古道 `chama_road` · type=road · tags=road,trunk
+- [地点] 长安 `changan` · type=city · tags=city,trunk
+- [地点] 长白山 `changbaishan` · type=mountain · tags=mountain,trunk
+  - [地点] 关外胡家 `changbaishan_guanwai_hu_family` · type=residence · tags=city_child
+- [地点] 成都 `chengdu` · type=city · tags=city,trunk
+- [地点] 大理 `dali` · type=city · tags=city,trunk
+- [地点] 大理段氏 `dali_duan` · type=faction · tags=faction
+- [地点] 大轮寺 `dalun_temple` · type=temple · tags=temple
+- [地点] 大雪山 `daxueshan` · type=mountain · tags=mountain,trunk
+- [地点] 洞庭湖 `dongting_lake` · type=lake · tags=lake,trunk
+- [区域] 峨嵋派 `emei_region` · type=sect · 默认入口=`emei_gate` · tags=sect,emei
+  - [地点] 禅房 `emei_chanfang` · type=meditation_room · tags=emei
+  - [地点] 厨房 `emei_chufang` · type=kitchen · tags=emei
+  - [地点] 山门 `emei_gate` · type=gate · tags=sect_entrance,emei
+  - [地点] 金顶 `emei_jinding` · type=peak · tags=emei
+  - [地点] 金顶大殿 `emei_jindingdadian` · type=temple_hall · tags=emei
+  - [地点] 清音阁 `emei_qingyinge` · type=pavilion · tags=emei
+  - [地点] 寝居 `emei_qinju` · type=dormitory · tags=emei
+  - [地点] 洗象池 `emei_xixiangchi` · type=pool · tags=emei
+  - [地点] 玉女池 `emei_yunuchi` · type=bath · tags=emei
+- [地点] 飞马镖局 `feima_escort` · type=escort_agency · tags=escort
+- [地点] 福州 `fuzhou` · type=city · tags=city,trunk
+  - [地点] 向阳巷老宅 `fuzhou_xiangyang_alley_house` · type=residence · tags=city_child
+- [地点] 光明顶 `guangming_peak` · type=peak · tags=peak
+- [地点] 广州 `guangzhou` · type=city · tags=city,trunk
+- [区域] 古墓派 `gumu_region` · type=sect · 默认入口=`gumu_gate` · tags=sect,gumu
+  - [地点] 空棺石室 `gumu_coffin_chamber` · type=chamber · tags=gumu,secret · 有进入条件
+  - [地点] 寒玉床石室 `gumu_cold_jade_chamber` · type=chamber · tags=gumu
+  - [地点] 入口墓道 `gumu_entrance_tunnel` · type=tunnel · tags=gumu
+  - [地点] 花丛 `gumu_flower_bushes` · type=garden · tags=gumu
+  - [地点] 墓门 `gumu_gate` · type=gate · tags=sect_entrance,gumu,private · 有进入条件
+  - [地点] 厨房 `gumu_kitchen` · type=kitchen · tags=gumu
+  - [地点] 起居室 `gumu_living_room` · type=living_room · tags=gumu
+  - [地点] 储藏室 `gumu_storage_room` · type=storage · tags=gumu
+  - [地点] 练功石室 `gumu_training_chamber` · type=training_chamber · tags=gumu
+- [地点] 姑苏 `gusu` · type=city · tags=city,trunk
+  - [地点] 嘉兴 `gusu_jiaxing` · type=town · tags=city_child,town
+    - [地点] 铁枪庙 `gusu_jiaxing_tieqiang_temple` · type=temple · tags=third_level,temple
+  - [地点] 杏子林 `gusu_xingzi_forest` · type=forest · tags=city_child
+- [地点] 杭州 `hangzhou` · type=city · tags=city,trunk
+  - [地点] 牛家村 `hangzhou_niujiacun` · type=village · tags=city_child
+  - [地点] 平一指居 `hangzhou_ping_yizhi_residence` · type=residence · tags=city_child
+  - [地点] 海滨 `hangzhou_seaside` · type=seaside · tags=city_child
+- [区域] 黑木崖 `heimuya_region` · type=sect · 默认入口=`heimuya_gorilla_beach` · tags=sect,heimuya
+  - [地点] 白虎堂 `heimuya_baihutang` · type=hall · tags=heimuya
+  - [地点] 长廊 `heimuya_changlang` · type=corridor · tags=heimuya
+  - [地点] 成德殿 `heimuya_chengdedian` · type=main_hall · tags=heimuya
+  - [地点] 东侧殿 `heimuya_dongcedian` · type=side_hall · tags=heimuya
+  - [地点] 风雷堂 `heimuya_fengleitang` · type=hall · tags=heimuya
+  - [地点] 猩猩滩 `heimuya_gorilla_beach` · type=beach · tags=sect_entrance,heimuya
+  - [地点] 黑木崖顶 `heimuya_heimuyading` · type=cliff · tags=heimuya
+  - [地点] 后厅 `heimuya_houting` · type=hall · tags=heimuya
+  - [地点] 前殿 `heimuya_qiandian` · type=temple_hall · tags=heimuya
+  - [地点] 青龙堂 `heimuya_qinglongtang` · type=hall · tags=heimuya
+  - [地点] 日月坪 `heimuya_riyueping` · type=plaza · tags=heimuya
+  - [地点] 石阶山道 `heimuya_shijieshandao` · type=mountain_trail · tags=heimuya
+  - [地点] 天风堂 `heimuya_tianfengtang` · type=hall · tags=heimuya
+  - [地点] 小花园 `heimuya_xiaohuayuan` · type=garden · tags=heimuya
+  - [地点] 西侧殿 `heimuya_xicedian` · type=side_hall · tags=heimuya
+  - [地点] 朱雀堂 `heimuya_zhuquetang` · type=hall · tags=heimuya
+- [区域] 恒山派 `hengshan_north_region` · type=sect · 默认入口=`hengshan_north_jinlong_gorge` · tags=sect,hengshan_north
+  - [地点] 白云庵 `hengshan_north_baiyunan` · type=nunnery · tags=hengshan_north
+  - [地点] 见性峰 `hengshan_north_jianxingfeng` · type=peak · tags=hengshan_north
+  - [地点] 金龙峡 `hengshan_north_jinlong_gorge` · type=gorge · tags=sect_entrance,hengshan_north
+  - [地点] 通元谷 `hengshan_north_tongyuangu` · type=valley · tags=hengshan_north
+  - [地点] 通元谷别院 `hengshan_north_tongyuangubieyuan` · type=residence · tags=hengshan_north
+  - [地点] 瓦屋 `hengshan_north_wawu` · type=house · tags=hengshan_north
+  - [地点] 无色庵 `hengshan_north_wusean` · type=nunnery · tags=hengshan_north
+  - [地点] 悬空寺 `hengshan_north_xuankongsi` · type=temple · tags=hengshan_north
+- [区域] 衡山派 `hengshan_south_region` · type=sect · 默认入口=`hengshan_south_gate` · tags=sect,hengshan_south
+  - [地点] 山门 `hengshan_south_gate` · type=gate · tags=sect_entrance,hengshan_south
+  - [地点] 回雁峰 `hengshan_south_huiyanfeng` · type=peak · tags=hengshan_south
+  - [地点] 祝融峰 `hengshan_south_zhurongfeng` · type=peak · tags=hengshan_south
+- [地点] 衡阳 `hengyang` · type=city · tags=city,trunk
+  - [地点] 苗人凤居 `hengyang_miaorenfeng_residence` · type=residence · tags=city_child
+  - [地点] 群玉院 `hengyang_qunyuyuan` · type=residence · tags=city_child
+- [区域] 华山派 `huashan_region` · type=sect · 默认入口=`huashan_trail` · tags=sect,huashan
+  - [地点] 朝阳峰 `huashan_chaoyang_peak` · type=peak · tags=huashan,faction_qi
+  - [地点] 厨房 `huashan_chufang` · type=kitchen · tags=huashan,faction_qi
+  - [地点] 弟子寝房 `huashan_dizi_dorm` · type=dorm · tags=huashan,dorm,faction_qi
+  - [地点] 玉女峰 `huashan_jade_maiden_peak` · type=peak · tags=huashan
+  - [地点] 金蛇秘洞 `huashan_jinshe_cave` · type=cave · tags=huashan,shared
+  - [地点] 华山绝壁 `huashan_juebi` · type=cliff · tags=huashan,faction_yin
+  - [地点] 莲花峰 `huashan_lianhua_peak` · type=peak · tags=huashan,faction_jian
+  - [地点] 落雁峰 `huashan_luoyan_peak` · type=peak · tags=huashan
+  - [地点] 瀑布 `huashan_pubu` · type=waterfall · tags=huashan,faction_qi
+  - [地点] 思过崖 `huashan_sword_cliff` · type=cliff · tags=huashan,shared
+  - [地点] 思过崖石洞 `huashan_sword_cliff_cave` · type=cave · tags=huashan,relic · 有进入条件
+  - [地点] 华山山道 `huashan_trail` · type=mountain_trail · tags=sect_entrance,huashan
+  - [地点] 练武场 `huashan_training_ground` · type=training · tags=huashan,training
+  - [地点] 岳不群居 `huashan_yuebuqun_residence` · type=residence · tags=huashan,faction_qi
+  - [地点] 云台峰 `huashan_yuntai_peak` · type=peak · tags=huashan,faction_yin
+  - [地点] 正气轩 `huashan_zhengqixuan` · type=hall · tags=huashan,faction_qi
+  - [地点] 华山之巅 `huashan_zhidian` · type=peak · tags=huashan,faction_qi
+- [地点] 回部 `huibu` · type=region · tags=region
+- [地点] 金刚门 `jingang_sect` · type=sect · tags=sect
+- [地点] 金国 `jinguo` · type=country · tags=country
+- [地点] 荆襄古道 `jingxiang_road` · type=road · tags=road,trunk
+- [地点] 荆州 `jingzhou` · type=city · tags=city,trunk
+  - [地点] 荆州官府 `jingzhou_government_office` · type=government · tags=city_child
+  - [地点] 荆州大牢 `jingzhou_prison` · type=prison · tags=city_child
+- [区域] 绝情谷 `jueqing_region` · type=sect · 默认入口=`jueqing_valley_mouth` · tags=sect,jueqing
+  - [地点] 丹房 `jueqing_danfang` · type=room · tags=jueqing
+  - [地点] 地底石窟 `jueqing_didishiku` · type=cave · tags=jueqing
+  - [地点] 弟子睡房 `jueqing_dizishuifang` · type=dorm · tags=jueqing
+  - [地点] 断肠崖 `jueqing_duanchangya` · type=cliff · tags=jueqing
+  - [地点] 鳄鱼潭 `jueqing_eyutan` · type=pool · tags=jueqing
+  - [地点] 闺房 `jueqing_guifang` · type=room · tags=jueqing
+  - [地点] 寒潭 `jueqing_hantan` · type=pool · tags=jueqing
+  - [地点] 剑房 `jueqing_jianfang` · type=room · tags=jueqing
+  - [地点] 经房 `jueqing_jingfang` · type=room · tags=jueqing
+  - [地点] 绝情谷底 `jueqing_jueqinggudi` · type=valley · tags=jueqing
+  - [地点] 厉鬼峰 `jueqing_liguifeng` · type=peak · tags=jueqing
+  - [地点] 情花坳 `jueqing_qinghuaao` · type=site · tags=jueqing
+  - [地点] 书房 `jueqing_shufang` · type=room · tags=jueqing
+  - [地点] 水仙山庄大厅 `jueqing_shuixianshanzhuangdating` · type=hall · tags=jueqing
+  - [地点] 谷口 `jueqing_valley_mouth` · type=valley_mouth · tags=sect_entrance,jueqing
+  - [地点] 卧房 `jueqing_wofang` · type=room · tags=jueqing
+  - [地点] 芝房 `jueqing_zhifang` · type=room · tags=jueqing
+- [区域] 崆峒派 `kongtong_region` · type=sect · 默认入口=`kongtong_tianti` · tags=sect,kongtong
+  - [地点] 雷声峰 `kongtong_leishengfeng` · type=peak · tags=kongtong
+  - [地点] 天梯石阶 `kongtong_tianti` · type=trail · tags=sect_entrance,kongtong
+  - [地点] 药王洞 `kongtong_yaowangdong` · type=cave · tags=kongtong
+- [地点] 昆仑山 `kunlun_mountain` · type=mountain · tags=mountain,trunk
+- [区域] 昆仑派 `kunlun_pai_region` · type=sect · 默认入口=`kunlun_pai_sansheng_ao` · tags=sect,kunlun_pai
+  - [地点] 居室 `kunlun_pai_jushi` · type=residence · tags=kunlun_pai
+  - [地点] 三圣坳 `kunlun_pai_sansheng_ao` · type=site · tags=sect_entrance,kunlun_pai
+  - [地点] 三圣堂 `kunlun_pai_sanshengtang` · type=hall · tags=kunlun_pai
+- [地点] 擂鼓山 `leigushan` · type=mountain · tags=mountain
+  - [地点] 茅屋 `leigushan_maowu` · type=residence · tags=leigushan,residence,hidden · 有进入条件
+  - [地点] 天聋地哑谷 `leigushan_tianlong_diyagu` · type=valley · tags=mountain_child,valley
+- [地点] 灵州 `lingzhou` · type=city · tags=city,trunk
+- [地点] 灵州道 `lingzhou_road` · type=road · tags=road,trunk
+- [地点] 罗刹 `luocha` · type=faction · tags=faction
+- [地点] 洛阳 `luoyang` · type=city · tags=city,trunk
+  - [地点] 丐帮总舵 `luoyang_gaibang_hq` · type=sect_hq · tags=city_child,gaibang,sect_hq
+  - [地点] 金刀王府 `luoyang_jindao_mansion` · type=residence · tags=city_child
+  - [地点] 绿竹巷 `luoyang_lvzhu_lane` · type=lane · tags=city_child
+- [地点] 满清 `manqing` · type=country · tags=country
+- [区域] 曼陀山庄 `mantuo_region` · type=sect · 默认入口=`mantuo_camellia_garden` · tags=sect,mantuo
+  - [地点] 后花园 `mantuo_back_garden` · type=garden · tags=mantuo
+  - [地点] 山茶花圃 `mantuo_camellia_garden` · type=garden · tags=sect_entrance,mantuo
+  - [地点] 厨房 `mantuo_chufang` · type=kitchen · tags=mantuo
+  - [地点] 东厢 `mantuo_dongxiang` · type=room · tags=mantuo
+  - [地点] 闺房 `mantuo_guifang` · type=room · tags=mantuo
+  - [地点] 琅嬛玉洞 `mantuo_langhuan_cave` · type=cave · tags=mantuo,relic,hidden · 有进入条件
+  - [地点] 正房 `mantuo_main_room` · type=residence · tags=mantuo
+    - [地点] 浴池 `mantuo_bathhouse` · type=bath · tags=mantuo,bath,private
+  - [地点] 厅堂 `mantuo_tingtang` · type=hall · tags=mantuo
+  - [地点] 西厢 `mantuo_xixiang` · type=room · tags=mantuo
+  - [地点] 云锦楼 `mantuo_yunjinlou` · type=building · tags=mantuo
+- [区域] 梅庄 `meizhuang_region` · type=sect · 默认入口=`meizhuang_front_gate` · tags=sect,meizhuang
+  - [地点] 地牢 `meizhuang_dungeon` · type=dungeon · tags=meizhuang,hidden · 有进入条件
+  - [地点] 正门 `meizhuang_front_gate` · type=gate · tags=sect_entrance,meizhuang
+  - [地点] 画室 `meizhuang_huashi` · type=room · tags=meizhuang
+  - [地点] 内室 `meizhuang_inner_room` · type=residence · tags=meizhuang
+  - [地点] 门卫房 `meizhuang_menweifang` · type=guardroom · tags=meizhuang
+  - [地点] 琴室 `meizhuang_qinshi` · type=room · tags=meizhuang
+  - [地点] 棋室 `meizhuang_qishi` · type=room · tags=meizhuang
+  - [地点] 书室 `meizhuang_shushi` · type=room · tags=meizhuang
+  - [地点] 厢房 `meizhuang_xiangfang` · type=room · tags=meizhuang
+  - [地点] 小院 `meizhuang_xiaoyuan` · type=courtyard · tags=meizhuang
+- [区域] 蒙古 `menggu_region` · type=faction · 默认入口=`menggu_desert` · tags=faction,menggu
+  - [地点] 大漠 `menggu_desert` · type=desert · tags=faction_territory,menggu
+    - [地点] 悬崖 `menggu_cliff` · type=cliff · tags=menggu,third_level,cliff
+  - [地点] 民居 `menggu_dwellings` · type=settlement · tags=menggu,faction_territory
+  - [地点] 蒙古大帐 `menggu_khan_tent` · type=tent · tags=menggu,faction_territory
+  - [地点] 贵族蒙古包 `menggu_noble_yurt` · type=yurt · tags=menggu,faction_territory
+- [区域] 密宗 `mizong_region` · type=sect · 默认入口=`mizong_gate` · tags=sect,mizong
+  - [地点] 大殿 `mizong_dadian` · type=hall · tags=mizong
+  - [地点] 山门 `mizong_gate` · type=gate · tags=sect_entrance,mizong
+  - [地点] 供灯油处 `mizong_gongdengyou` · type=room · tags=mizong
+  - [地点] 静室 `mizong_jingshi` · type=room · tags=mizong
+  - [地点] 僧舍 `mizong_sengshe` · type=room · tags=mizong
+- [地点] 沐王府 `mu_prince_mansion` · type=mansion · tags=mansion
+- [区域] 天山缥缈峰 `piaomiao_region` · type=sect · 默认入口=`piaomiao_foot` · tags=sect,piaomiao
+  - [地点] 缥缈峰后山 `piaomiao_back_mountain` · type=mountain · tags=piaomiao
+  - [地点] 成天部 `piaomiao_chengtianbu` · type=division · tags=piaomiao
+  - [地点] 赤天部 `piaomiao_chitianbu` · type=division · tags=piaomiao
+  - [地点] 断崖 `piaomiao_cliff` · type=cliff · tags=piaomiao,cliff
+  - [地点] 缥缈峰下 `piaomiao_foot` · type=mountain_foot · tags=sect_entrance,piaomiao
+  - [地点] 昊天部 `piaomiao_haotianbu` · type=division · tags=piaomiao
+  - [地点] 后殿 `piaomiao_houdian` · type=chamber · tags=piaomiao
+  - [地点] 钧天部 `piaomiao_juntianbu` · type=division · tags=piaomiao
+  - [地点] 练武场 `piaomiao_lianwuchang` · type=training · tags=piaomiao
+  - [地点] 灵鹫宫石壁 `piaomiao_lingjiu_cliff` · type=cliff · tags=piaomiao,relic,hidden · 有进入条件
+  - [地点] 灵鹫宫大殿 `piaomiao_lingjiugongdadian` · type=hall · tags=piaomiao
+  - [地点] 灵鹫宫前殿 `piaomiao_lingjiugongqiandian` · type=hall · tags=piaomiao
+  - [地点] 鸾天部 `piaomiao_luantianbu` · type=division · tags=piaomiao
+  - [地点] 铁索孤桥 `piaomiao_tiesuoguqiao` · type=bridge · tags=piaomiao
+  - [地点] 玄天部 `piaomiao_xuantianbu` · type=division · tags=piaomiao
+  - [地点] 阳天部 `piaomiao_yangtianbu` · type=division · tags=piaomiao
+  - [地点] 幽天部 `piaomiao_youtianbu` · type=division · tags=piaomiao
+  - [地点] 朱天部 `piaomiao_zhutianbu` · type=division · tags=piaomiao
+- [区域] 青城派 `qingcheng_region` · type=sect · 默认入口=`qingcheng_gate` · tags=sect,qingcheng
+  - [地点] 山门 `qingcheng_gate` · type=gate · tags=sect_entrance,qingcheng
+  - [地点] 老君阁 `qingcheng_laojunge` · type=temple_hall · tags=qingcheng
+  - [地点] 松风观 `qingcheng_songfengguan` · type=temple · tags=qingcheng
+  - [地点] 天师洞 `qingcheng_tianshidong` · type=cave · tags=qingcheng
+- [地点] 青海 `qinghai` · type=province · tags=province,trunk
+- [地点] 青海黑教 `qinghai_black_sect` · type=sect · tags=sect
+- [地点] 清凉寺 `qingliang_temple` · type=temple · tags=temple
+- [地点] 清溪道 `qingxi_road` · type=road · tags=road,trunk
+- [区域] 全真教 `quanzhen_region` · type=sect · 默认入口=`quanzhen_chongyang_gate` · tags=sect,quanzhen
+  - [地点] 终南后山 `quanzhen_back_mountain` · type=mountain_back · tags=quanzhen
+  - [地点] 后山小溪 `quanzhen_back_stream` · type=stream · tags=quanzhen
+  - [地点] 重阳宫山门 `quanzhen_chongyang_gate` · type=gate · tags=sect_entrance,quanzhen
+  - [地点] 重阳宝殿 `quanzhen_chongyangbaodian` · type=temple_hall · tags=quanzhen
+  - [地点] 厨寮 `quanzhen_chuliao` · type=kitchen · tags=quanzhen
+  - [地点] 方丈寮 `quanzhen_fangzhangliao` · type=residence · tags=quanzhen
+  - [地点] 后殿 `quanzhen_houdian` · type=temple_hall · tags=quanzhen
+  - [地点] 戒台 `quanzhen_jietai` · type=altar · tags=quanzhen
+  - [地点] 静室 `quanzhen_jingshi` · type=meditation_room · tags=quanzhen
+  - [地点] 寮房 `quanzhen_liaofang` · type=dormitory · tags=quanzhen
+  - [地点] 全真碑林 `quanzhen_quanzhenbeilin` · type=forest_of_steles · tags=quanzhen
+  - [地点] 三清殿 `quanzhen_sanqingdian` · type=temple_hall · tags=quanzhen
+  - [地点] 十方堂 `quanzhen_shifangtang` · type=reception_hall · tags=quanzhen
+  - [地点] 药圃 `quanzhen_yaopu` · type=garden · tags=quanzhen
+  - [地点] 钟鼓楼 `quanzhen_zhonggulou` · type=tower · tags=quanzhen
+- [地点] 山东 `shandong` · type=province · tags=province,trunk
+  - [地点] 海滨 `shandong_seaside` · type=seaside · tags=city_child
+- [地点] 商家堡 `shangjia_fort` · type=fort · tags=fort
+- [区域] 少林寺 `shaolin_region` · type=sect · 默认入口=`shaolin_shaoshi_trail` · tags=sect,shaolin
+  - [地点] 般若堂 `shaolin_banruotang` · type=hall · tags=shaolin
+  - [地点] 菜园 `shaolin_caiyuan` · type=garden · tags=shaolin
+  - [地点] 藏经阁 `shaolin_cangjingge` · type=library · tags=shaolin
+  - [地点] 禅堂 `shaolin_chantang` · type=meditation_hall · tags=shaolin
+  - [地点] 达摩院 `shaolin_damoyuan` · type=hall · tags=shaolin
+  - [地点] 大雄宝殿 `shaolin_daxiongbaodian` · type=temple_hall · tags=shaolin
+  - [地点] 方丈寮 `shaolin_fangzhangliao` · type=residence · tags=shaolin
+  - [地点] 后山达摩洞 `shaolin_houshandamodong` · type=cave · tags=shaolin
+  - [地点] 后山木人巷 `shaolin_houshanmurenxiang` · type=training · tags=shaolin
+  - [地点] 戒律院 `shaolin_jieluyuan` · type=courtyard · tags=shaolin
+  - [地点] 罗汉堂 `shaolin_luohantang` · type=hall · tags=shaolin
+  - [地点] 菩提院 `shaolin_putiyuan` · type=courtyard · tags=shaolin
+  - [地点] 僧寮 `shaolin_sengliao` · type=dormitory · tags=shaolin
+  - [地点] 少室山道 `shaolin_shaoshi_trail` · type=mountain_trail · tags=sect_entrance,shaolin
+  - [地点] 塔林 `shaolin_talin` · type=pagoda · tags=shaolin
+  - [地点] 天王殿 `shaolin_tianwangdian` · type=temple_hall · tags=shaolin
+  - [地点] 香积厨 `shaolin_xiangjichu` · type=kitchen · tags=shaolin
+  - [地点] 药王院 `shaolin_yaowangyuan` · type=courtyard · tags=shaolin
+  - [地点] 证道院 `shaolin_zhengdaoyuan` · type=courtyard · tags=shaolin
+  - [地点] 知客院 `shaolin_zhikeyuan` · type=reception_hall · tags=shaolin
+  - [地点] 钟鼓楼 `shaolin_zhonggulou` · type=tower · tags=shaolin
+- [地点] 神龙岛 `shenlong_island` · type=island · tags=island
+- [地点] 神农帮 `shennong_gang` · type=faction · tags=faction
+- [地点] 蜀道 `shudao` · type=road · tags=road,trunk
+- [地点] 嵩山 `songshan_mountain` · type=mountain · tags=mountain,trunk
+- [区域] 嵩山派 `songshan_pai_region` · type=sect · 默认入口=`songshan_pai_chaotian_gate` · tags=sect,songshan_pai
+  - [地点] 朝天门 `songshan_pai_chaotian_gate` · type=gate · tags=sect_entrance,songshan_pai
+  - [地点] 大铁梁峡 `songshan_pai_datieliangxia` · type=gorge · tags=songshan_pai
+  - [地点] 弟子居 `songshan_pai_diziju` · type=dorm · tags=songshan_pai
+  - [地点] 封禅台 `songshan_pai_fengchantai` · type=altar · tags=songshan_pai
+  - [地点] 峻极禅院 `songshan_pai_junjichanyuan` · type=temple · tags=songshan_pai
+  - [地点] 青冈峰 `songshan_pai_qinggangfeng` · type=peak · tags=songshan_pai
+  - [地点] 青冈坪 `songshan_pai_qinggangping` · type=plaza · tags=songshan_pai
+  - [地点] 双瀑 `songshan_pai_shuangpu` · type=waterfall · tags=songshan_pai
+  - [地点] 小铁梁峡 `songshan_pai_xiaotieliangxia` · type=gorge · tags=songshan_pai
+  - [地点] 左冷禅居 `songshan_pai_zuo_residence` · type=residence · tags=songshan_pai
+- [地点] 太行道 `taihang_road` · type=road · tags=road,trunk
+- [地点] 太湖 `taihu_lake` · type=lake · tags=lake,trunk
+- [区域] 泰山派 `taishan_region` · type=sect · 默认入口=`taishan_gate` · tags=sect,taishan
+  - [地点] 碧霞祠 `taishan_bixiaci` · type=shrine · tags=taishan
+  - [地点] 弟子居 `taishan_diziju` · type=dorm · tags=taishan
+  - [地点] 斗母宫 `taishan_doumugong` · type=temple · tags=taishan
+  - [地点] 山门 `taishan_gate` · type=gate · tags=sect_entrance,taishan
+  - [地点] 经石峪 `taishan_jingshiyu` · type=site · tags=taishan
+  - [地点] 快活三 `taishan_kuaihuosan` · type=site · tags=taishan
+  - [地点] 十八盘 `taishan_shibapan` · type=trail · tags=taishan
+  - [地点] 水帘洞 `taishan_shuiliandong` · type=cave · tags=taishan
+  - [地点] 玉皇顶 `taishan_yuhuangding` · type=peak · tags=taishan
+- [地点] 台湾郑氏 `taiwan_zheng` · type=faction · tags=faction
+- [地点] 唐蕃古道 `tangfan_road` · type=road · tags=road,trunk
+- [区域] 桃花岛 `taohua_region` · type=sect · 默认入口=`taohua_island_beach` · tags=sect,taohua
+  - [地点] 海滩 `taohua_island_beach` · type=beach · tags=sect_entrance,taohua
+  - [地点] 积翠亭 `taohua_jicuiting` · type=pavilion · tags=taohua
+  - [地点] 埋香冢 `taohua_maixiangzhong` · type=tomb · tags=taohua
+  - [地点] 山洞 `taohua_shandong` · type=cave · tags=taohua
+  - [地点] 弹指峰 `taohua_tanzhifeng` · type=peak · tags=taohua
+  - [地点] 桃林 `taohua_taolin` · type=forest · tags=taohua
+- [地点] 天龙门 `tianlong_sect` · type=sect · tags=sect
+- [地点] 天龙寺 `tianlong_temple` · type=temple · tags=temple
+- [地点] 天山 `tianshan` · type=mountain · tags=mountain,trunk
+- [区域] 铁掌帮 `tiezhang_region` · type=sect · 默认入口=`tiezhang_peak` · tags=sect,tiezhang
+  - [地点] 山洞 `tiezhang_cave` · type=cave · tags=tiezhang,cave
+  - [地点] 铁掌帮大堂 `tiezhang_hall` · type=hall · tags=tiezhang,hall
+  - [地点] 铁掌峰 `tiezhang_peak` · type=peak · tags=sect_entrance,tiezhang
+  - [地点] 囚牢 `tiezhang_prison` · type=prison · tags=tiezhang,prison
+  - [地点] 居所 `tiezhang_residence` · type=residence · tags=tiezhang,residence
+- [地点] 王屋山 `wangwu_mountain` · type=mountain · tags=mountain
+- [地点] 万劫谷 `wanjie_valley` · type=valley · tags=valley
+- [区域] 武当派 `wudang_region` · type=sect · 默认入口=`wudang_jiejian_pool` · tags=sect,wudang
+  - [地点] 厨房 `wudang_chufang` · type=kitchen · tags=wudang
+  - [地点] 后山小院 `wudang_houshanxiaoyuan` · type=courtyard · tags=wudang
+  - [地点] 解剑池 `wudang_jiejian_pool` · type=pool · tags=sect_entrance,wudang
+  - [地点] 客寮 `wudang_keliao` · type=guest_room · tags=wudang
+  - [地点] 内寮 `wudang_neiliao` · type=dormitory · tags=wudang
+  - [地点] 武当后山 `wudang_wudanghoushan` · type=mountain_back · tags=wudang
+  - [地点] 真武庙 `wudang_zhenwumiao` · type=temple · tags=wudang
+  - [地点] 紫霄宫 `wudang_zixiaogong` · type=temple_hall · tags=wudang
+- [区域] 五毒教 `wudu_region` · type=sect · 默认入口=`wudu_ridge` · tags=sect,wudu
+  - [地点] 毒龙洞 `wudu_dulongdong` · type=cave · tags=wudu
+  - [地点] 炼药房 `wudu_lianyaofang` · type=room · tags=wudu
+  - [地点] 灵蛇毒窟 `wudu_lingsheduku` · type=cave · tags=wudu
+  - [地点] 五毒岭 `wudu_ridge` · type=ridge · tags=sect_entrance,wudu
+  - [地点] 议事厅 `wudu_yishiting` · type=hall · tags=wudu
+- [地点] 武关道 `wuguan_road` · type=road · tags=road,trunk
+- [地点] 无量山 `wuliang_mountain` · type=mountain · tags=mountain,trunk
+  - [地点] 无量剑派 `wuliang_sword_sect` · type=sect_site · tags=sect,wuliang
+    - [地点] 剑湖 `wuliang_sword_sect_jianhu` · type=room · tags=wuliang,third_level
+    - [地点] 剑湖宫 `wuliang_sword_sect_jianhugong` · type=room · tags=wuliang,third_level
+    - [地点] 无量玉壁 `wuliang_sword_sect_yubi` · type=room · tags=wuliang,third_level
+  - [地点] 无量山山谷 `wuliang_valley` · type=valley · tags=wuliang,valley
+    - [地点] 琅嬛福地 `wuliang_langhuan_fudi` · type=relic_site · tags=wuliang,relic,hidden · 有进入条件
+- [区域] 侠客岛 `xiake_region` · type=sect · 默认入口=`xiake_beach` · tags=sect,xiake
+  - [地点] 海滩 `xiake_beach` · type=beach · tags=sect_entrance,xiake
+  - [地点] 闭关室 `xiake_biguanshi` · type=chamber · tags=xiake
+  - [地点] 岛主居室 `xiake_daozhujushi` · type=residence · tags=xiake
+  - [地点] 二十四间石室 `xiake_ershisijianshishi` · type=chamber · tags=xiake
+  - [地点] 饭厅 `xiake_fanting` · type=hall · tags=xiake
+  - [地点] 山路 `xiake_shanlu` · type=trail · tags=xiake
+  - [地点] 厢房 `xiake_xiangfang` · type=room · tags=xiake
+  - [地点] 宴客厅 `xiake_yanketing` · type=hall · tags=xiake
+  - [地点] 迎宾馆 `xiake_yingbinguan` · type=inn · tags=xiake
+- [地点] 襄阳 `xiangyang` · type=city · tags=city,trunk
+  - [地点] 襄阳城外 `xiangyang_outskirts` · type=outskirts · tags=city_child
+    - [地点] 剑冢 `xiangyang_sword_tomb` · type=tomb · tags=hidden,relic
+- [地点] 西湖 `xihu_lake` · type=lake · tags=lake,trunk
+- [区域] 星宿海 `xingxiu_region` · type=sect · 默认入口=`xingxiu_peak` · tags=sect,xingxiu
+  - [地点] 星宿海畔 `xingxiu_peak` · type=site · tags=sect_entrance,xingxiu
+  - [地点] 深处的山洞 `xingxiu_shenchudeshandong` · type=cave · tags=xingxiu
+  - [地点] 深谷 `xingxiu_shengu` · type=valley · tags=xingxiu
+  - [地点] 星宿海湿地 `xingxiu_shidi` · type=wetland · tags=xingxiu
+- [地点] 西夏 `xixia` · type=country · tags=country
+- [地点] 西域 `xiyu` · type=region · tags=region,trunk
+- [地点] 西藏 `xizang` · type=province · tags=province,trunk
+- [区域] 雪山派 `xueshan_region` · type=sect · 默认入口=`xueshan_plaza` · tags=sect,xueshan,lingxiao
+  - [地点] 白阿绣居 `xueshan_baiaxiuju` · type=residence · tags=xueshan,lingxiao
+  - [地点] 白自在居 `xueshan_baizizaiju` · type=residence · tags=xueshan,lingxiao
+  - [地点] 弟子居 `xueshan_diziju` · type=dorm · tags=xueshan,lingxiao
+  - [地点] 广场 `xueshan_plaza` · type=plaza · tags=sect_entrance,xueshan,lingxiao
+  - [地点] 十二连环峰 `xueshan_shierlianhuanfeng` · type=peak · tags=xueshan,lingxiao
+  - [地点] 石室 `xueshan_shishi` · type=chamber · tags=xueshan,lingxiao
+  - [地点] 松林 `xueshan_songlin` · type=forest · tags=xueshan,lingxiao
+  - [地点] 演武场 `xueshan_yanwuchang` · type=training · tags=xueshan,lingxiao
+- [地点] 扬州 `yangzhou` · type=city · tags=city,trunk
+  - [地点] 丽春院 `yangzhou_lichunyuan` · type=residence · tags=city_child
+- [地点] 燕京 `yanjing` · type=capital · tags=capital,trunk
+  - [地点] 燕京城外 `yanjing_outskirts` · type=outskirts · tags=city_child
+    - [地点] 完颜府 `yanjing_wanyan_mansion` · type=residence · tags=third_level,yanjing
+  - [地点] 汝阳王府 `yanjing_ruyang_mansion` · type=residence · tags=city_child
+  - [地点] 万安寺 `yanjing_wanan_temple` · type=temple · tags=city_child
+- [地点] 雁门古道 `yanmen_road` · type=road · tags=road,trunk
+- [地点] 雁门关 `yanmenguan` · type=pass · tags=pass,trunk
+- [地点] 燕子坞 `yanziwu` · type=manor · tags=manor
+- [区域] 药王庄 `yaowang_region` · type=sect · 默认入口=`yaowang_garden` · tags=sect,yaowang
+  - [地点] 程灵素居 `yaowang_chenglingsuju` · type=residence · tags=yaowang
+  - [地点] 花圃 `yaowang_garden` · type=garden · tags=sect_entrance,yaowang
+  - [地点] 铁铸大屋 `yaowang_tiezhudawu` · type=building · tags=yaowang
+  - [地点] 药田 `yaowang_yaotian` · type=field · tags=yaowang
+- [地点] 张家口 `zhangjiakou` · type=town · tags=town,trunk
+- [地点] 终南山 `zhongnan_mountain` · type=mountain · tags=mountain,trunk
+- [地点] 朱武连环庄 `zhuwu_manor` · type=manor · tags=manor

@@ -70,6 +70,18 @@ function resolveViteClientDir(): string {
   return path.join(path.dirname(requireFromHere.resolve('vite/package.json')), 'dist', 'client')
 }
 
+/**
+ * Converts the part after `/@fs/` back into an absolute path string.
+ * POSIX Vite emits `/@fs/home/...` (leading slash absorbed by prefix), which `path.resolve`
+ * would otherwise misinterpret relative to process.cwd(); Windows emits `C:/...` or `/C:/...`.
+ */
+export function normalizeViteFsTargetPath(rawAfterPrefix: string): string {
+  let p = rawAfterPrefix
+  if (/^\/[A-Za-z]:/.test(p)) p = p.slice(1)
+  if (/^[A-Za-z]:/.test(p)) return p
+  return path.posix.resolve('/', p)
+}
+
 const defaultViteModule: StudioViteModule = {
   createServer: async (options) => {
     const server = await createViteServer(options as InlineConfig)
@@ -198,13 +210,39 @@ function openBrowserBestEffort(url: string): void {
 async function closeHttpServer(server: Server): Promise<void> {
   if (!server.listening) return
   await new Promise<void>((resolve) => {
-    try {
-      server.closeAllConnections?.()
-      server.close(() => resolve())
-    } catch {
+    let settled = false
+    const finish = (): void => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
       resolve()
     }
+    const timer = setTimeout(finish, 3000)
+    timer.unref?.()
+    try {
+      // Node contract: call server.close() before closeAllConnections() so it stops listening first
+      // and its callback reliably fires; closeAllConnections() then destroys lingering keep-alive sockets.
+      server.close(() => finish())
+      server.closeAllConnections?.()
+    } catch {
+      finish()
+    }
   })
+}
+
+async function withTimeout(promise: Promise<unknown>, ms: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    await Promise.race([
+      promise.then(() => undefined, () => undefined),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, ms)
+        timer.unref?.()
+      }),
+    ])
+  } finally {
+    if (timer !== undefined) clearTimeout(timer)
+  }
 }
 
 export async function startStudioServer(options: StudioServerOptions): Promise<StudioServerHandle> {
@@ -398,9 +436,9 @@ export async function startStudioServer(options: StudioServerOptions): Promise<S
     if (httpServer) await closeHttpServer(httpServer)
     if (viteServer) {
       try {
-        await viteServer.close()
+        await withTimeout(Promise.resolve(viteServer.close()), 5000)
       } catch {
-        // Tolerate an already closed Vite server.
+        // Tolerate an already closed or slow Vite server.
       }
     }
   }
@@ -654,8 +692,7 @@ async function handleStaticRequest(
       sendPlainStatus(res, 403)
       return
     }
-    let fsTarget = decoded.slice('/@fs/'.length)
-    if (/^\/[A-Za-z]:/.test(fsTarget)) fsTarget = fsTarget.slice(1)
+    const fsTarget = normalizeViteFsTargetPath(decoded.slice('/@fs/'.length))
     const withoutDrive = fsTarget.replace(/^[A-Za-z]:/, '')
     if (withoutDrive.includes(':')) {
       sendPlainStatus(res, 403)

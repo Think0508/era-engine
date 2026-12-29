@@ -424,7 +424,9 @@ describe('Map Studio store/App integration', () => {
     await flushUi(1)
     expect(container.querySelector('.preview-modal')).toBeNull()
     expect(container.querySelector('.topbar-pending')?.textContent).toContain('正在生成预览')
-    expect(fake.preview).toHaveBeenCalledWith('demo', { operations: [upsertPlaceOp('p1')] })
+    expect(fake.preview.mock.calls[0]![1]).toEqual({
+      operations: [upsertPlaceOp('p1'), expect.objectContaining({ op: 'update_layout' })],
+    })
 
     resolvePreview(readyPreview('preview-apply'))
     await flushUi()
@@ -578,9 +580,9 @@ describe('Map Studio store/App integration', () => {
     expect(loadingModal.textContent).not.toContain('尚未生成预览')
     resolveCleanupPreview(readyPreview('after-cleanup'))
     await flushUi()
-    expect(store.operations).toEqual([normalOp, cleanupOp])
+    expect(store.operations).toEqual([normalOp, expect.objectContaining({ op: 'update_layout' }), cleanupOp])
     expect(store.pendingImpactOperation).toBeNull()
-    expect(fake.preview.mock.calls[1]![1]).toEqual({ operations: [normalOp, cleanupOp] })
+    expect(fake.preview.mock.calls[1]![1]).toEqual({ operations: store.operations })
     expect(container.querySelector('.preview-modal')).not.toBeNull()
   })
 
@@ -604,7 +606,9 @@ describe('Map Studio store/App integration', () => {
     expect(store.error).toMatchObject({ ok: false, code: 'conflict' })
     expect(store.conflictFiles).toEqual(['mods/demo/meta.toml'])
     expect(store.preview).toBeNull()
-    expect(store.operations).toEqual([op])
+    expect(store.operations).toHaveLength(2)
+    expect(store.operations[0]).toEqual(op)
+    expect(store.operations[1]).toMatchObject({ op: 'update_layout' })
     expect(store.applying).toBe(false)
     expect(modal.textContent).toContain('mods/demo/meta.toml')
     expect(modal.textContent).toContain('重新加载并保留操作栈')
@@ -615,8 +619,10 @@ describe('Map Studio store/App integration', () => {
     await flushUi()
     expect(fake.getWorkspace).toHaveBeenCalledTimes(2)
     expect(container.querySelector('.preview-modal')).toBeNull()
-    expect(store.operations).toEqual([op])
-    expect(store.layoutOverrides).toEqual({})
+    expect(store.operations).toHaveLength(2)
+    expect(store.operations[0]).toEqual(op)
+    expect(store.operations[1]).toMatchObject({ op: 'update_layout' })
+    expect(store.layoutOverrides.r1).toBeDefined()
     expect(store.conflictFiles).toEqual([])
     expect(store.error).toBeNull()
     expect(store.workspace?.version).toBe(fresh.version)
@@ -1040,7 +1046,11 @@ describe('Map Studio store/App integration', () => {
     expect(store.preview).toBeNull()
     expect(store.previewOperations).toEqual([])
     expect(store.previewedOperationIndices).toEqual([])
-    expect(store.operations).toEqual([upsertPlaceOp('p1'), editB])
+    expect(store.operations).toEqual([
+      upsertPlaceOp('p1'),
+      expect.objectContaining({ op: 'update_layout' }),
+      editB,
+    ])
     expect(container.querySelector('.topbar-pending')).toBeNull()
   })
 
@@ -1156,7 +1166,9 @@ describe('Map Studio store/App integration', () => {
     )
     click(findAction(container, 'open-preview'))
     await flushUi()
-    expect(fake.preview).toHaveBeenLastCalledWith('demo', { operations: [placeOp] })
+    expect(fake.preview.mock.calls.at(-1)![1]).toEqual({
+      operations: [placeOp, expect.objectContaining({ op: 'update_layout' })],
+    })
     const normalModal = container.querySelector<HTMLElement>('.preview-modal')!
     fake.apply.mockResolvedValueOnce(applyResponse(makeWorkspace({ version: 'after-place' })))
     click(findAction(normalModal, 'apply'))
@@ -1339,7 +1351,9 @@ describe('Map Studio store/App integration', () => {
     expect(stillOpen).not.toBeNull()
     expect(stillOpen!.textContent).toContain('重新加载失败')
     expect(container.querySelector('.studio-toast')).toBeNull()
-    expect(store.operations).toEqual([op])
+    expect(store.operations).toHaveLength(2)
+    expect(store.operations[0]).toEqual(op)
+    expect(store.operations[1]).toMatchObject({ op: 'update_layout' })
   })
 
   it('does not start save or impact previews while a workspace load is in flight', async () => {
@@ -1435,7 +1449,9 @@ describe('Map Studio store/App integration', () => {
     expect(modal!.textContent).toContain('重新加载失败')
     expect(container.querySelector('.studio-toast')?.textContent ?? '').not.toContain('已重新加载')
     expect(store.error).toMatchObject({ ok: false, message: '重新加载失败' })
-    expect(store.operations).toEqual([op])
+    expect(store.operations).toHaveLength(2)
+    expect(store.operations[0]).toEqual(op)
+    expect(store.operations[1]).toMatchObject({ op: 'update_layout' })
 
     const fresh = makeWorkspace({ version: 'reloaded-after-failure' })
     fake.getWorkspace.mockResolvedValueOnce({ ok: true, workspace: fresh })
@@ -1447,6 +1463,8 @@ describe('Map Studio store/App integration', () => {
     )
     expect(store.error).toBeNull()
     expect(store.workspace?.version).toBe(fresh.version)
-    expect(store.operations).toEqual([op])
+    expect(store.operations).toHaveLength(2)
+    expect(store.operations[0]).toEqual(op)
+    expect(store.operations[1]).toMatchObject({ op: 'update_layout' })
   })
 })

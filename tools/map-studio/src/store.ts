@@ -26,6 +26,7 @@ import type { GraphView, RouteHighlight } from './utils/graph-view'
 import { routeHighlight as makeRouteHighlight } from './utils/graph-view'
 import { computeDeterministicLayout } from './utils/graph-layout'
 import type { LayoutBox } from './utils/graph-layout'
+import type { LayoutPatch } from '../shared/contracts'
 import { computeSubgraphLayout } from './utils/topo-layout'
 import type { SubgraphLayoutMode } from './utils/topo-layout'
 import {
@@ -33,6 +34,8 @@ import {
   layoutTargetFileForScope,
   layoutsForScope,
 } from './utils/layout-file'
+import { computeScopeLayoutLinks, mergeLayoutPatches, normalizeLayoutLinksJson } from './utils/layout-links'
+import type { ScopeLayoutLinkItem } from './utils/layout-links'
 
 export const MAX_OPERATION_STEPS = 50
 
@@ -715,6 +718,179 @@ export const useStudioStore = defineStore('map-studio', () => {
     }
   }
 
+  function syncScopeLayoutLinks(): void {
+    const ws = workspace.value
+    if (!ws || !canEditLayout.value) return
+    const view = graphView.value
+    const sid = scopeId.value
+    const targetFile = layoutTargetFileForScope(ws, sid)
+
+    // 1. Effective place parent map after queued data ops so just-added places are included.
+    const placeParent = new Map<string, string | null>()
+    for (const n of ws.compiled.nodes) {
+      if (n.kind === 'place') placeParent.set(n.id, n.parent)
+    }
+    for (const op of operations.value) {
+      if (op.op === 'upsert_place') placeParent.set(op.place.id, op.place.parent ?? null)
+      else if (op.op === 'delete_node') {
+        placeParent.delete(op.nodeId)
+        if (op.childDisposition.kind === 'reparent') {
+          for (const [pid, par] of placeParent) {
+            if (par === op.nodeId) placeParent.set(pid, op.childDisposition.parentId)
+          }
+        }
+      }
+    }
+    const reachesScope = (placeId: string): boolean => {
+      if (sid === null) return placeParent.get(placeId) === null
+      let cur: string | null | undefined = placeId
+      const seen = new Set<string>()
+      while (cur && !seen.has(cur)) {
+        if (cur === sid) return true
+        seen.add(cur)
+        cur = placeParent.get(cur)
+      }
+      return false
+    }
+
+    // 2. Simulate saved + queued update_layout node/link merge for exact final state.
+    const effectiveNodes = new Map<string, LayoutBox>()
+    const effectiveLinks = new Map<string, { edge: string; points: { x: number; y: number }[] }>()
+    for (const layout of layoutsForScope(ws, sid)) {
+      for (const n of layout.nodes) effectiveNodes.set(n.place, { x: n.x, y: n.y, w: n.w, h: n.h })
+      for (const link of layout.links) {
+        effectiveLinks.set(link.edge, { edge: link.edge, points: link.points.map((p) => ({ x: p.x, y: p.y })) })
+      }
+    }
+    for (const op of operations.value) {
+      if (op.op !== 'update_layout' || op.targetFile !== targetFile) continue
+      if (op.layout.removeNodePlaces) for (const p of op.layout.removeNodePlaces) effectiveNodes.delete(p)
+      if (op.layout.nodes) {
+        for (const np of op.layout.nodes) {
+          const cur = effectiveNodes.get(np.place)
+          effectiveNodes.set(np.place, {
+            x: np.x ?? cur?.x ?? 0.1,
+            y: np.y ?? cur?.y ?? 0.1,
+            w: np.w ?? cur?.w ?? 0.19,
+            h: np.h ?? cur?.h ?? 0.1,
+          })
+        }
+      }
+      if (op.layout.removeLinkEdges) for (const e of op.layout.removeLinkEdges) effectiveLinks.delete(e)
+      if (op.layout.links) {
+        for (const link of op.layout.links) {
+          effectiveLinks.set(link.edge, {
+            edge: link.edge,
+            points: (link.points ?? []).map((p) => ({ x: p.x, y: p.y })),
+          })
+        }
+      }
+    }
+
+    // 3. Expected node set for this scope: current canvas nodes (minus deleted) + queue-added internal places.
+    const nodeDescMap = new Map<string, { id: string; kind: 'place' | 'region'; parent: string | null; isExternal: boolean; isEntry: boolean }>()
+    for (const node of view.nodes) {
+      if (node.kind === 'place' && !placeParent.has(node.layoutPlaceId)) continue
+      nodeDescMap.set(node.layoutPlaceId, {
+        id: node.layoutPlaceId,
+        kind: node.kind,
+        parent: node.parent,
+        isExternal: node.isExternal,
+        isEntry: node.isEntry,
+      })
+    }
+    for (const pid of [...placeParent.keys()].sort()) {
+      if (nodeDescMap.has(pid) || !reachesScope(pid)) continue
+      nodeDescMap.set(pid, {
+        id: pid,
+        kind: 'place',
+        parent: placeParent.get(pid) ?? null,
+        isExternal: false,
+        isEntry: false,
+      })
+    }
+    const allDescs = [...nodeDescMap.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+
+    // 4. Effective edge items (bidirectional -> :forward canonical, single -> raw id).
+    const edgeItems = new Map<string, ScopeLayoutLinkItem & { fromPlace: string; toPlace: string }>()
+    const canvasIdToPlace = new Map(view.nodes.map((n) => [n.id, n.layoutPlaceId]))
+    for (const edge of view.edges) {
+      if (edge.kind !== 'real') continue
+      edgeItems.set(edge.baseId, {
+        edge: edge.id,
+        fromPlace: canvasIdToPlace.get(edge.from) ?? edge.from,
+        toPlace: canvasIdToPlace.get(edge.to) ?? edge.to,
+      })
+    }
+    for (const op of operations.value) {
+      if (op.op === 'upsert_edge_declaration') {
+        const e = op.edge
+        edgeItems.delete(e.id)
+        edgeItems.set(e.id, {
+          edge: e.bidirectional === true ? `${e.id}:forward` : e.id,
+          fromPlace: e.from,
+          toPlace: e.to,
+        })
+      } else if (op.op === 'delete_edge_declaration') {
+        edgeItems.delete(op.baseId)
+      }
+    }
+
+    // 5. Position any nodes that still lack a position after queued moves, keeping existing ones fixed as anchors.
+    const unplacedDescs = allDescs.filter((d) => !effectiveNodes.has(d.id))
+    const nodesToAddPatch: { place: string; x: number; y: number; w: number; h: number }[] = []
+    if (unplacedDescs.length > 0) {
+      const layoutResult = computeSubgraphLayout({
+        nodes: allDescs,
+        edges: [...edgeItems.values()].map((i) => ({ from: i.fromPlace, to: i.toPlace })),
+        anchors: Object.fromEntries(effectiveNodes),
+        mode: subgraphLayoutMode.value,
+        preferredCenterId: sid && placeParent.has(sid) ? sid : null,
+      })
+      for (const d of unplacedDescs) {
+        const box = layoutResult[d.id]
+        if (box) {
+          effectiveNodes.set(d.id, { ...box })
+          nodesToAddPatch.push({ place: d.id, x: box.x, y: box.y, w: box.w, h: box.h })
+        }
+      }
+      nodesToAddPatch.sort((a, b) => (a.place < b.place ? -1 : a.place > b.place ? 1 : 0))
+    }
+
+    const expectedPlaces = new Set(allDescs.map((d) => d.id))
+    const removeNodePlaces = [...effectiveNodes.keys()].filter((p) => !expectedPlaces.has(p)).sort()
+    const linksItems: ScopeLayoutLinkItem[] = []
+    for (const item of edgeItems.values()) {
+      if (effectiveNodes.has(item.fromPlace) && effectiveNodes.has(item.toPlace) && item.fromPlace !== item.toPlace) {
+        linksItems.push({ edge: item.edge, fromPlace: item.fromPlace, toPlace: item.toPlace })
+      }
+    }
+    const linksFinal = computeScopeLayoutLinks(linksItems, effectiveNodes)
+    const expectedEdges = new Set(linksFinal.map((link) => link.edge))
+    const removeLinkEdges = [...effectiveLinks.keys()].filter((e) => !expectedEdges.has(e)).sort()
+
+    const linksChanged = normalizeLayoutLinksJson([...effectiveLinks.values()]) !== normalizeLayoutLinksJson(linksFinal)
+    if (nodesToAddPatch.length === 0 && removeNodePlaces.length === 0 && !linksChanged) return
+
+    const patch: LayoutPatch = {}
+    if (nodesToAddPatch.length > 0) patch.nodes = nodesToAddPatch
+    if (removeNodePlaces.length > 0) patch.removeNodePlaces = removeNodePlaces
+    if (linksChanged && linksFinal.length > 0) patch.links = linksFinal
+    if (removeLinkEdges.length > 0) patch.removeLinkEdges = removeLinkEdges
+    if (Object.keys(patch).length === 0) return
+    // Merge into an already queued update_layout for this targetFile when present so we do not
+    // stack extra entries or shift the user's undo target; otherwise append one real operation.
+    for (let i = operations.value.length - 1; i >= 0; i -= 1) {
+      const existing = operations.value[i]!
+      if (existing.op !== 'update_layout' || existing.targetFile !== targetFile) continue
+      existing.layout = mergeLayoutPatches(existing.layout, patch)
+      operationRevision.value += 1
+      clearStalePreview()
+      return
+    }
+    addOperation(buildLayoutUpdateOperation(ws, sid, patch, operations.value))
+  }
+
   async function buildPreview(
     confirmImpact = false,
     label?: string,
@@ -1020,6 +1196,7 @@ export const useStudioStore = defineStore('map-studio', () => {
     undo,
     redo,
     clearOperations,
+    syncScopeLayoutLinks,
     buildPreview,
     buildVisualPreview,
     previewImpact,

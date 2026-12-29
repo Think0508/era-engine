@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { ApiClientError } from './api'
 import type { StudioApiClient } from './api'
 import { MAX_OPERATION_STEPS, useStudioStore } from './store'
+import { layoutTargetFileForScope } from './utils/layout-file'
 import type {
   AiPackResponse,
   AiParseResponse,
@@ -1398,4 +1399,273 @@ describe('subgraph topology layout store integration', () => {
     expect(store.selectedEdge?.id).toBe('e_bi:forward')
     expect(store.selectedEdge?.declarationId).toBe('e_bi')
   })
+})
+
+describe('layout snapshot sync before save preview', () => {
+  type UpdateLayoutOp = Extract<Operation, { op: 'update_layout' }>
+  const linksOpsOf = (operations: readonly Operation[], targetFile: string): UpdateLayoutOp[] =>
+    operations.filter((op): op is UpdateLayoutOp =>
+      op.op === 'update_layout' && op.targetFile === targetFile && op.layout.links !== undefined,
+    )
+
+  function makeSyncWorkspace(locked = false): ModWorkspaceDto {
+    const places = [
+      { id: 'p1', name: '山门', type: 'entrance', tags: [], parent: 'r' },
+      { id: 'p2', name: '正殿', type: 'hall', tags: [], parent: 'r' },
+      { id: 'p3', name: '偏殿', type: 'hall', tags: [], parent: 'r' },
+      { id: 'p4', name: '后山', type: 'peak', tags: [], parent: 'r' },
+      { id: 'p5', name: '丹房', type: 'room', tags: [], parent: 'r' },
+      { id: 'ext', name: '洛阳', type: 'city', tags: [], parent: null },
+    ]
+    const decls = [
+      { id: 'e_bi', from: 'p1', to: 'p2', bidirectional: true },
+      { id: 'e_23', from: 'p2', to: 'p3', bidirectional: true },
+      { id: 'e_34', from: 'p3', to: 'p4', bidirectional: true },
+      { id: 'e_45', from: 'p4', to: 'p5', bidirectional: true },
+      { id: 'e_ext1', from: 'p1', to: 'ext', bidirectional: true },
+      { id: 'e_ext3', from: 'p3', to: 'ext', bidirectional: true },
+    ]
+    const compiledEdges = decls.flatMap((d) => [
+      {
+        id: `${d.id}:forward`,
+        from: d.from,
+        to: d.to,
+        timeCost: 10,
+        sourceFile: `mods/demo/maps/edges/${d.id}.toml`,
+        declarationId: d.id,
+        direction: 'forward' as const,
+      },
+      {
+        id: `${d.id}:reverse`,
+        from: d.to,
+        to: d.from,
+        timeCost: 10,
+        sourceFile: `mods/demo/maps/edges/${d.id}.toml`,
+        declarationId: d.id,
+        direction: 'reverse' as const,
+      },
+    ])
+    return makeWorkspace('demo', {
+      startingLocation: 'p1',
+      places: places.map((p, idx) => ({
+        ...p,
+        tags: p.tags as string[],
+        access_condition: null,
+        sourceFile: `mods/demo/maps/places/${p.id}.toml`,
+        sourceIndex: idx,
+      })),
+      regions: [
+        {
+          id: 'r',
+          name: '青云观',
+          type: 'sect',
+          default_entry: 'p1',
+          tags: [],
+          parent: null,
+          sourceFile: 'mods/demo/maps/regions/r.toml',
+          sourceIndex: 0,
+        },
+      ],
+      edgeDeclarations: decls.map((d, idx) => ({
+        sourceFile: `mods/demo/maps/edges/${d.id}.toml`,
+        sourceIndex: idx,
+        id: d.id,
+        from: d.from,
+        to: d.to,
+        time_cost: 10,
+        bidirectional: d.bidirectional,
+        condition: null,
+        blocked_message: null,
+        expandedEdgeIds: d.bidirectional ? [`${d.id}:forward`, `${d.id}:reverse`] : [`${d.id}:forward`],
+      })),
+      layouts: [
+        {
+          id: 'r',
+          file: 'mods/demo/maps/layout/r.toml',
+          zoomLevels: 1,
+          nodes: [{ place: 'p4', x: 0.8, y: 0.75, w: 0.15, h: 0.08 }],
+          links: [],
+        },
+      ],
+      mapFiles: locked
+        ? [
+            {
+              file: 'mods/demo/maps/layout/r.toml',
+              logicalPath: 'maps/layout/r.toml',
+              category: 'layout',
+              sha256: 'h',
+              originalText: '',
+              locked: true,
+              lockedReason: 'locked by fixture',
+            },
+          ]
+        : [],
+      compiled: {
+        nodes: [
+          { kind: 'region' as const, id: 'r', name: '青云观', type: 'sect', tags: [], parent: null, defaultEntry: 'p1' },
+          ...places.map((p) => ({
+            kind: 'place' as const,
+            id: p.id,
+            name: p.name,
+            type: p.type,
+            tags: p.tags,
+            parent: p.parent,
+          })),
+        ],
+        edges: compiledEdges,
+        layouts: [],
+      },
+    })
+  }
+  it('syncScopeLayoutLinks queues a real update_layout with links and apply clears the queue', async () => {
+    const workspace = makeRegionWorkspace()
+    const { store, fake } = await createLoadedStore(workspace)
+    store.setScope('r')
+    const targetFile = layoutTargetFileForScope(workspace, 'r')
+    fake.preview.mockResolvedValueOnce(readyPreview('sync-ready'))
+
+    store.syncScopeLayoutLinks()
+    await store.buildPreview()
+
+    expect(store.operationCount).toBeGreaterThan(0)
+    const request = fake.preview.mock.calls[0]?.[1] as { operations: Operation[] }
+    const requestLinksOps = linksOpsOf(request.operations, targetFile)
+    expect(requestLinksOps.length).toBeGreaterThan(0)
+    for (const link of requestLinksOps.at(-1)!.layout.links!) {
+      expect(link.edge).toBe('edge_a_b:forward')
+      expect(link.points?.length ?? 0).toBeGreaterThanOrEqual(2)
+    }
+    expect(layoutLinksOpsInQueue(store.operations, targetFile)).toBeGreaterThan(0)
+
+    fake.apply.mockResolvedValueOnce(applyResponse(workspace))
+    expect(await store.applyPreview()).not.toBeNull()
+    expect(store.operationCount).toBe(0)
+  })
+
+  it('merges sync into existing queued update_layout (no stacking) and refreshes endpoints after move', async () => {
+    const workspace = makeRegionWorkspace()
+    const { store, fake } = await createLoadedStore(workspace)
+    store.setScope('r')
+    const targetFile = layoutTargetFileForScope(workspace, 'r')
+    fake.preview.mockResolvedValue(readyPreview('sync-ready'))
+
+    store.syncScopeLayoutLinks()
+    const countAfterFirst = store.operationCount
+    const firstLinksOps = linksOpsOf(store.operations, targetFile)
+    expect(firstLinksOps).toHaveLength(1)
+    const beforeLinksJson = JSON.stringify(firstLinksOps[0]!.layout.links)
+
+    store.syncScopeLayoutLinks()
+    expect(store.operationCount).toBe(countAfterFirst)
+    expect(linksOpsOf(store.operations, targetFile)).toHaveLength(1)
+
+    store.recordLayoutMove('a', { x: 0.05, y: 0.75, w: 0.2, h: 0.1 }, 'r')
+    const countAfterMove = store.operationCount
+    store.syncScopeLayoutLinks()
+    // Synced into the existing update_layout rather than appending a new one
+    expect(store.operationCount).toBe(countAfterMove)
+    const mergedLinksOps = linksOpsOf(store.operations, targetFile)
+    expect(mergedLinksOps.length).toBeGreaterThanOrEqual(1)
+    const lastLinks = mergedLinksOps.at(-1)!.layout.links!
+    expect(JSON.stringify(lastLinks)).not.toBe(beforeLinksJson)
+  })
+
+  it('cleans stale saved links via removeLinkEdges and apply clears queue cleanly', async () => {
+    const ws = makeSyncWorkspace()
+    ws.layouts[0]!.links = [
+      { edge: 'ghost_old_edge:forward', points: [{ x: 0.1, y: 0.1 }, { x: 0.2, y: 0.2 }] },
+      { edge: 'e_bi:forward', points: [{ x: 0.01, y: 0.01 }, { x: 0.02, y: 0.02 }] },
+    ]
+    const { store, fake } = await createLoadedStore(ws)
+    store.setScope('r')
+    fake.preview.mockResolvedValue(readyPreview('pv-clean'))
+    store.syncScopeLayoutLinks()
+    await store.buildPreview()
+
+    const targetFile = layoutTargetFileForScope(ws, 'r')
+    const req = fake.preview.mock.calls[0]?.[1] as { operations: Operation[] }
+    const patches = req.operations.filter(
+      (op): op is UpdateLayoutOp => op.op === 'update_layout' && op.targetFile === targetFile,
+    )
+    expect(patches.some((p) => p.layout.removeLinkEdges?.includes('ghost_old_edge:forward'))).toBe(true)
+
+    fake.apply.mockResolvedValueOnce(applyResponse(ws))
+    expect(await store.applyPreview()).not.toBeNull()
+    expect(store.operationCount).toBe(0)
+  })
+
+  it('keeps low-level buildPreview pure without mutating the queue when sync is not called', async () => {
+    const { store, fake } = await createLoadedStore(makeSyncWorkspace())
+    store.setScope('r')
+    fake.preview.mockResolvedValueOnce(readyPreview('pure-preview'))
+    await store.buildPreview()
+    expect(store.operationCount).toBe(0)
+    expect(store.operations).toEqual([])
+  })
+
+  it('includes queued unsaved upsert_place and upsert_edge_declaration in layout nodes and links', async () => {
+    const ws = makeSyncWorkspace()
+    const { store, fake } = await createLoadedStore(ws)
+    store.setScope('r')
+    fake.preview.mockResolvedValue(readyPreview('pv-add'))
+    store.addOperation({
+      op: 'upsert_place',
+      targetFile: 'maps/places/r.toml',
+      place: { id: 'p_new', name: '新厢房', type: 'room', parent: 'r' },
+    })
+    store.addOperation({
+      op: 'upsert_edge_declaration',
+      targetFile: 'maps/edges/e_single_new.toml',
+      edge: { id: 'e_single_new', from: 'p1', to: 'p_new', time_cost: 10, bidirectional: false },
+    })
+    store.addOperation({
+      op: 'upsert_edge_declaration',
+      targetFile: 'maps/edges/e_bi_new.toml',
+      edge: { id: 'e_bi_new', from: 'p2', to: 'p_new', time_cost: 20, bidirectional: true },
+    })
+
+    store.syncScopeLayoutLinks()
+    await store.buildPreview()
+    const targetFile = layoutTargetFileForScope(ws, 'r')
+    const req = fake.preview.mock.calls.at(-1)?.[1] as { operations: Operation[] }
+    const layoutPatches = req.operations.filter(
+      (op): op is UpdateLayoutOp => op.op === 'update_layout' && op.targetFile === targetFile,
+    )
+    expect(layoutPatches.some((p) => p.layout.nodes?.some((n) => n.place === 'p_new'))).toBe(true)
+    const allLinks = layoutPatches.flatMap((p) => p.layout.links ?? [])
+    const edgeIds = new Set(allLinks.map((l) => l.edge))
+    expect(edgeIds.has('e_single_new')).toBe(true)
+    expect(edgeIds.has('e_bi_new:forward')).toBe(true)
+
+    fake.apply.mockResolvedValueOnce(applyResponse(ws))
+    expect(await store.applyPreview()).not.toBeNull()
+    expect(store.operationCount).toBe(0)
+  })
+
+  it('removes deleted places from layout nodes via removeNodePlaces', async () => {
+    const ws = makeSyncWorkspace()
+    ws.layouts[0]!.nodes.push({ place: 'p5', x: 0.3, y: 0.3, w: 0.15, h: 0.08 })
+    const { store, fake } = await createLoadedStore(ws)
+    store.setScope('r')
+    fake.preview.mockResolvedValue(readyPreview('pv-del'))
+    store.addOperation({
+      op: 'delete_node',
+      nodeId: 'p5',
+      childDisposition: { kind: 'reparent', parentId: 'r' },
+      allowEdgeCascade: true,
+    })
+    store.syncScopeLayoutLinks()
+    await store.buildPreview()
+    const targetFile = layoutTargetFileForScope(ws, 'r')
+    const req = fake.preview.mock.calls[0]?.[1] as { operations: Operation[] }
+    const patches = req.operations.filter(
+      (op): op is UpdateLayoutOp => op.op === 'update_layout' && op.targetFile === targetFile,
+    )
+    expect(patches.some((p) => p.layout.removeNodePlaces?.includes('p5'))).toBe(true)
+    expect(patches.flatMap((p) => p.layout.links ?? []).some((l) => l.edge.includes('p5'))).toBe(false)
+  })
+
+  function layoutLinksOpsInQueue(operations: readonly Operation[], targetFile: string): number {
+    return operations.filter((op) => op.op === 'update_layout' && op.targetFile === targetFile && op.layout.links !== undefined).length
+  }
 })

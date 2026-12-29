@@ -720,4 +720,40 @@ describe('abstract travel', () => {
       putDefinition('map_world', original)
     }
   })
+
+  it('getLayoutForPlace 优先最局部布局（节点数最少），同规模按 id 稳定选择', async () => {
+    const original = getDefinition<CompiledMap>('map_world')!
+    const base = compileMap({
+      '/mods/layoutdemo/maps/places/p.toml': [
+        ['a', '甲'], ['c', '丙'], ['d', '丁'], ['e', '戊'], ['f', '己'], ['g', '庚'],
+      ].map(([id, name]) => `[[places]]\nid = "${id}"\nname = "${name}"\ntype = "room"\n`).join('\n'),
+    }, 'layoutdemo').map
+    const makeLayout = (id: string, places: string[]): MapLayoutDef => ({
+      id,
+      zoomLevels: 1,
+      file: `/mods/layoutdemo/maps/layout/${id}.toml`,
+      nodes: places.map((place, index) => ({ place, x: index, y: index, w: 1, h: 1 })),
+      links: [],
+    })
+    const world = makeLayout('world', ['a', 'c', 'd', 'e', 'f', 'g'])
+    const child = makeLayout('z_child', ['a', 'c'])
+    const put = (layouts: MapLayoutDef[]) => putDefinition('map_world', {
+      catalog: base.catalog,
+      graph: base.graph,
+      layouts: new Map<string, MapLayoutDef>(layouts.map(layout => [layout.id, layout])),
+    })
+    try {
+      put([world, child])
+      expect(await apiSystem.call('map', 'getLayoutForPlace', 'a')).toMatchObject({ id: 'z_child' })
+
+      const peer = makeLayout('m_child', ['a', 'd'])
+      put([world, child, peer])
+      expect(await apiSystem.call('map', 'getLayoutForPlace', 'a')).toMatchObject({ id: 'm_child' })
+
+      put([world, makeLayout('z_child', ['c', 'd'])])
+      expect(await apiSystem.call('map', 'getLayoutForPlace', 'a')).toMatchObject({ id: 'world' })
+    } finally {
+      putDefinition('map_world', original)
+    }
+  })
 })

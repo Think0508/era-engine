@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createStudioServer, startStudioServer } from './server'
+import { createStudioServer, normalizeViteFsTargetPath, startStudioServer } from './server'
 import type { StudioViteModule, StudioViteServer } from './server'
 
 const roots: string[] = []
@@ -389,4 +389,54 @@ describe('scripts/map-studio.mjs entry', () => {
       await handle.close()
     }
   }, 30000)
+
+  it('normalizes POSIX and Windows /@fs/ target paths back to absolute paths', () => {
+    expect(
+      normalizeViteFsTargetPath('home/runner/work/repo/node_modules/vite/dist/client/env.mjs'),
+    ).toBe('/home/runner/work/repo/node_modules/vite/dist/client/env.mjs')
+    expect(normalizeViteFsTargetPath('/home/runner/x/env.mjs')).toBe('/home/runner/x/env.mjs')
+    expect(normalizeViteFsTargetPath('/C:/Users/runner/x/env.mjs')).toBe('C:/Users/runner/x/env.mjs')
+    expect(normalizeViteFsTargetPath('C:/Users/runner/x/env.mjs')).toBe('C:/Users/runner/x/env.mjs')
+  })
+
+  it('closes quickly even when a keep-alive socket stays open after a failed request', async () => {
+    const root = await makeRoot()
+    const fake = makeFakeVite()
+    const handle = await createStudioServer({
+      rootDir: root,
+      port: 0,
+      openBrowser: false,
+      vite: fake.module,
+    })
+    // Open a keep-alive HTTP connection and leave the socket open without closing it
+    const socket = await new Promise<import('node:net').Socket>((resolve, reject) => {
+      const req = httpRequest(
+        {
+          host: '127.0.0.1',
+          port: handle.port,
+          method: 'GET',
+          path: '/',
+          headers: { Host: `127.0.0.1:${handle.port}`, Connection: 'keep-alive' },
+        },
+        (res) => {
+          res.resume()
+          res.on('end', () => {
+            if (req.socket) resolve(req.socket as import('node:net').Socket)
+          })
+        },
+      )
+      req.on('error', reject)
+      req.end()
+    })
+    try {
+      const outcome = await Promise.race([
+        handle.close().then(() => 'closed' as const),
+        new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), 2000)),
+      ])
+      expect(outcome).toBe('closed')
+    } finally {
+      socket.destroy()
+      await handle.close()
+    }
+  }, 10000)
 })

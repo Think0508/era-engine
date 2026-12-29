@@ -239,9 +239,10 @@ async function onRequestImpactPreview(operation: Operation): Promise<void> {
   previewOpen.value = true
 }
 
-async function openSavePreview(label?: string, visualOnly = false): Promise<void> {
+async function openSavePreview(label?: string, visualOnly = false, syncLayout = true): Promise<void> {
   if (!store.workspace || store.loading || store.previewPending) return
   toast.value = null
+  if (syncLayout) store.syncScopeLayoutLinks()
   const startRevision = store.operationRevision
   const result = visualOnly
     ? await store.buildVisualPreview(label)
@@ -339,7 +340,7 @@ async function onAiParseText(text: string): Promise<void> {
 async function onAiApplyOperations(operations: Operation[]): Promise<void> {
   aiOpen.value = false
   store.addOperations(operations)
-  await openSavePreview()
+  await openSavePreview(undefined, false, false)
 }
 
 async function onRunRoute(request: RouteRequestDto): Promise<void> {

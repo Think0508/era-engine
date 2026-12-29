@@ -35,6 +35,7 @@ npm run map:studio -- --dev             # 可选 Vite 开发模式（HMR 复用�
 - 数值通过 `safeNumber` 格式化，避免科学计数法与 `-0`，保证极端值经过 v2 解析再次序列化后保持一致；布局坐标为归一化视觉坐标，不参与拓扑与寻路。
 - 写回的文件按规范字段顺序输出（可能发生 `canonicalized` 重写：注释、空行会被移除，保存预览会明确提示并展示差异）；未被操作触及的文件保持原字节不变。
 - `layout` 只表达背景、缩放层级、节点（place / x / y / w / h / zoom）与连线（edge / points / zoom）；删除节点/边时布局引用会作为影响列出，清理以显式 `update_layout` 清理操作或在删除同批中处理，不静默移除。
+- 游戏 `presentLayout` 只画 `layout.nodes` 里的节点与 `layout.links` 里的线（`edge` 需为真实编译边 ID：双向用展开后的 `:forward`，单向为声明 ID 本身），且 `getLayoutForPlace` 优先选包含当前地点且 `nodes` 数最少的局部 layout（无则回退文字地图）。为使 Studio 保存结果与游戏图形地图一致，点击「保存视觉位置」、「预览并保存」（含 `Ctrl+S`）前，Studio 会自动执行一次布局节点+连线快照同步（计入操作队列中尚未落盘的新增/删除地点与通道，新节点自动算避让位置、连线按边框交点更新并清理失效项），原地合并进同目标文件的 `update_layout`（没有则正式入队一条）：幂等、不打乱撤销顺序、apply 成功后未保存队列正常清零、可撤销；AI「加入操作栈并预览」和低层预览 API 保持纯净不改队列。子图 layout 文件不会误写进 `world.toml`。
 - 旧版 `maps/layout/*.json`（legacy maps/layout JSON）只读加载并产生诊断，不写回、不迁移。
 
 ## 安全模型

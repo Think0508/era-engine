@@ -71,9 +71,10 @@ function toLayoutView(world: NonNullable<ReturnType<typeof getMapWorld>>, layout
 function getLayoutForPlace(placeId: string): MapLayoutView | null {
   const world = getMapWorld()
   if (!world) return null
+  // 优先最局部（节点数最少）的布局，避免世界全图压过局部子图；同规模按 id 保证确定性。
   const layout = [...world.layouts.values()]
     .filter(candidate => candidate.nodes.some(node => node.place === placeId))
-    .sort((a, b) => compareIds(a.id, b.id))[0]
+    .sort((a, b) => a.nodes.length - b.nodes.length || compareIds(a.id, b.id))[0]
   return layout ? toLayoutView(world, layout) : null
 }
 

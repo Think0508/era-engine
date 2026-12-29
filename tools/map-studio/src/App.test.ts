@@ -391,9 +391,11 @@ describe('App', () => {
     window.dispatchEvent(event)
     await flushUi()
     expect(event.defaultPrevented).toBe(true)
-    expect(fakeApi.preview).toHaveBeenCalledWith('demo', {
-      operations: [operation('shortcut')],
-    })
+    expect(fakeApi.preview).toHaveBeenCalledTimes(1)
+    const ctrlSavedOps = (fakeApi.preview.mock.calls[0]![1] as { operations: Array<{ op: string }> }).operations
+    expect(ctrlSavedOps).toHaveLength(2)
+    expect(ctrlSavedOps[0]).toEqual(operation('shortcut'))
+    expect(ctrlSavedOps[1]!.op).toBe('update_layout')
     expect(container.querySelector('.preview-modal')).not.toBeNull()
   })
 
@@ -480,7 +482,7 @@ describe('App', () => {
     })
     window.dispatchEvent(undoPending)
     await flushUi()
-    expect(store.operations).toHaveLength(1)
+    expect(store.operations).toHaveLength(2)
     expect(undoPending.defaultPrevented).toBe(false)
     const secondSave = new KeyboardEvent('keydown', {
       key: 's',
@@ -504,7 +506,7 @@ describe('App', () => {
     })
     window.dispatchEvent(undoModal)
     await flushUi()
-    expect(store.operations).toHaveLength(1)
+    expect(store.operations).toHaveLength(2)
     expect(undoModal.defaultPrevented).toBe(false)
     const redoModal = new KeyboardEvent('keydown', {
       key: 'z',
@@ -514,7 +516,7 @@ describe('App', () => {
       cancelable: true,
     })
     window.dispatchEvent(redoModal)
-    expect(store.operations).toHaveLength(1)
+    expect(store.operations).toHaveLength(2)
     expect(redoModal.defaultPrevented).toBe(false)
     const saveModal = new KeyboardEvent('keydown', {
       key: 's',
@@ -541,7 +543,7 @@ describe('App', () => {
     })
     window.dispatchEvent(undoAi)
     await flushUi()
-    expect(store.operations).toHaveLength(1)
+    expect(store.operations).toHaveLength(2)
     expect(undoAi.defaultPrevented).toBe(false)
   })
 

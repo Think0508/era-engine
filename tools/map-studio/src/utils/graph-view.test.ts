@@ -385,6 +385,53 @@ describe('buildGraphView node scope', () => {
     expect(view.edges.map((item) => item.id)).toEqual(['edge_ab'])
   })
 
+  it('merges bidirectional declaration directions into one canonical real edge in node scope', () => {
+    const workspace = crossBucketWorkspace()
+    const view = buildGraphView(workspace, 'r1')
+    const baseIds = view.edges.map((item) => item.baseId)
+    expect(new Set(baseIds).size).toBe(baseIds.length)
+
+    // Scope r1 contains places b, b2. Edges touching r1 subtree:
+    // - declaration edge_a_b (a<->b, forward+reverse) -> merged, canonical a->b forward
+    // - declaration edge_x_b (x<-b, reverse) -> single directional declaration, bidirectional false
+    // - edge_x_b_single (x->b single) -> single directional declaration, bidirectional false
+    // - edge_c2_a touches neither r1 subtree endpoint pair -> excluded
+    expect(view.edges.map((item) => item.id)).toEqual([
+      'edge_a_b:forward',
+      'edge_x_b:reverse',
+      'edge_x_b_single',
+    ])
+    const ab = view.edges.find((item) => item.baseId === 'edge_a_b')!
+    expect(ab).toMatchObject({
+      id: 'edge_a_b:forward',
+      from: 'a',
+      to: 'b',
+      bidirectional: true,
+      aggregateCount: 1,
+      editable: true,
+      timeCost: 9,
+    })
+    const xb = view.edges.find((item) => item.baseId === 'edge_x_b')!
+    expect(xb.bidirectional).toBe(false)
+    expect(xb.from).toBe('b')
+    expect(xb.to).toBe('x')
+
+    const compiledIds = new Set(workspace.compiled.edges.map((item) => item.id))
+    for (const item of view.edges) {
+      expect(compiledIds.has(item.id)).toBe(true)
+    }
+
+    // Order-independence: permuting compiled edges yields identical view
+    const permuted: ModWorkspaceDto = {
+      ...workspace,
+      compiled: {
+        ...workspace.compiled,
+        edges: [...workspace.compiled.edges].reverse(),
+      },
+    }
+    expect(buildGraphView(permuted, 'r1')).toEqual(view)
+  })
+
   it('falls back to the world view for an unknown scope id', () => {
     const view = buildGraphView(fixture(), 'missing')
     expect(view.scope).toEqual({ kind: 'world' })

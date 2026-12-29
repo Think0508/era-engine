@@ -32,8 +32,37 @@ export interface GraphEdgeView {
   blockedMessage: string | null
   kind: 'real' | 'shortcut'
   aggregateCount: number
+  /** True when this display edge merges both forward and reverse directions of one declaration. */
+  bidirectional?: boolean
   editable: boolean
   edgeGroup: 'curated' | 'edge' | 'other'
+}
+
+interface EdgeCandidate {
+  edge: CompiledEdgeDto
+  fromCard: string
+  toCard: string
+}
+
+/**
+ * Deterministically picks one real compiled edge representing a declaration group
+ * oriented canonically from cardA to cardB (preferring `forward` direction then id order).
+ */
+function pickCanonicalCandidate(
+  group: readonly EdgeCandidate[],
+  cardA: string,
+  cardB: string,
+): EdgeCandidate {
+  const oriented = group.filter(
+    (candidate) => candidate.fromCard === cardA && candidate.toCard === cardB,
+  )
+  const pool = oriented.length > 0 ? oriented : group
+  return [...pool].sort((a, b) => {
+    const aRank = a.edge.direction === 'forward' ? 0 : 1
+    const bRank = b.edge.direction === 'forward' ? 0 : 1
+    if (aRank !== bRank) return aRank - bRank
+    return compareIds(a.edge.id, b.edge.id)
+  })[0]!
 }
 
 export interface GraphView {
@@ -148,11 +177,6 @@ function worldView(
 
   const worldCardIds = new Set(nodes.map((node) => node.id))
   const entryPlaceIds = new Set(nodes.map((node) => node.layoutPlaceId))
-  interface EdgeCandidate {
-    edge: CompiledEdgeDto
-    fromCard: string
-    toCard: string
-  }
   const groups = new Map<string, EdgeCandidate[]>()
   for (const edge of compiledEdges) {
     const fromCard = topBucketId(edge.from, nodesById)
@@ -171,16 +195,7 @@ function worldView(
     const first = group[0]!
     const cardA = compareIds(first.fromCard, first.toCard) <= 0 ? first.fromCard : first.toCard
     const cardB = cardA === first.fromCard ? first.toCard : first.fromCard
-    const oriented = group.filter(
-      (candidate) => candidate.fromCard === cardA && candidate.toCard === cardB,
-    )
-    const pool = oriented.length > 0 ? oriented : group
-    const chosen = [...pool].sort((a, b) => {
-      const aRank = a.edge.direction === 'forward' ? 0 : 1
-      const bRank = b.edge.direction === 'forward' ? 0 : 1
-      if (aRank !== bRank) return aRank - bRank
-      return compareIds(a.edge.id, b.edge.id)
-    })[0]!.edge
+    const chosen = pickCanonicalCandidate(group, cardA, cardB).edge
     const isTrunk = entryPlaceIds.has(chosen.from) && entryPlaceIds.has(chosen.to)
     edges.push({
       id: chosen.id,
@@ -302,23 +317,36 @@ function nodeScopeView(
     return compareIds(a.id, b.id)
   })
 
-  const edges: GraphEdgeView[] = []
+  const groups = new Map<string, EdgeCandidate[]>()
   for (const edge of workspace.compiled.edges) {
     if (!includedPlaceIds.has(edge.from) || !includedPlaceIds.has(edge.to)) continue
     const touchesSubtree = subtreePlaceIds.has(edge.from) || subtreePlaceIds.has(edge.to)
     if (!touchesSubtree) continue
+    const group = groups.get(edge.declarationId)
+    const item: EdgeCandidate = { edge, fromCard: edge.from, toCard: edge.to }
+    if (group) group.push(item)
+    else groups.set(edge.declarationId, [item])
+  }
+  const edges: GraphEdgeView[] = []
+  for (const [declarationId, group] of groups) {
+    const sortedGroup = [...group].sort((a, b) => compareIds(a.edge.id, b.edge.id))
+    const first = sortedGroup[0]!
+    const cardA = compareIds(first.fromCard, first.toCard) <= 0 ? first.fromCard : first.toCard
+    const cardB = cardA === first.fromCard ? first.toCard : first.fromCard
+    const chosen = pickCanonicalCandidate(sortedGroup, cardA, cardB).edge
     edges.push({
-      id: edge.id,
-      baseId: edge.declarationId,
-      from: edge.from,
-      to: edge.to,
-      timeCost: edge.timeCost,
-      condition: edge.condition ?? null,
-      blockedMessage: edge.blockedMessage ?? null,
+      id: chosen.id,
+      baseId: declarationId,
+      from: cardA,
+      to: cardB,
+      timeCost: chosen.timeCost,
+      condition: chosen.condition ?? null,
+      blockedMessage: chosen.blockedMessage ?? null,
       kind: 'real',
       aggregateCount: 1,
+      bidirectional: group.length > 1,
       editable: true,
-      edgeGroup: edgeGroupOf(edge.id),
+      edgeGroup: edgeGroupOf(chosen.id),
     })
   }
   edges.sort((a, b) => compareIds(a.id, b.id))

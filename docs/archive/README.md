@@ -13,7 +13,7 @@
 | `2026-07-04-h-hidden-design.md` | 同上 |
 | `2026-07-04-h-hypnosis-design.md` | 同上 |
 | `2026-08-07-instruction-replication-design.md` | 复刻流程已由 `instruction-replication/migration-workflow.md` + `skills/` 承接 |
-| `map-editor-design.md` | 早期设计稿；实际工具见 `tools/map-editor/` |
+| `map-editor-design.md` | 早期设计稿（旧 `tools/map-editor` 已退役删除）；现行工具见 `tools/map-studio/README.md`（Map Studio） |
 | `superpowers-plans/2026-12-11-narrative-text-system.md` | 已执行完的实施计划；现行系统见 ADR-0034 与 `narrative-system.md` |
 | `superpowers-plans/2026-12-11-body-shape-anchor-growth-policy.md` | 已执行完的实施计划；现行决策见 ADR-0035 |
 | `superpowers-plans/2026-12-12-arousal-pipeline.md` | 已执行完的实施计划；现行文档见 `h-arousal.md` |

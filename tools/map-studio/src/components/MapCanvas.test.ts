@@ -503,12 +503,6 @@ function expectOnBorder(
   expect(strictlyInside).toBe(false)
 }
 
-const LUOYANG_RECT = { x: 100, y: 124, w: 98, h: 31 }
-const HUASHAN_RECT = { x: 400, y: 124, w: 98, h: 31 }
-const ZHU_RECT = { x: 100, y: 310, w: 98, h: 31 }
-const TIANSHAN_RECT = { x: 400, y: 310, w: 98, h: 31 }
-const LAKE_RECT = { x: 700, y: 310, w: 98, h: 31 }
-
 afterEach(() => {
   mountedApp?.unmount()
   mountedApp = null
@@ -625,22 +619,20 @@ describe('MapCanvas', () => {
     expect(lzLine).not.toBeNull()
     expect(lzLine.tagName.toLowerCase()).toBe('path')
     expect(lz.querySelector('path.edge-hit')?.getAttribute('d')).toBe(lzLine.getAttribute('d'))
+    const tagRect = (id: string) => {
+      const r = container.querySelector(`[data-node-id="${id}"] .world-tag-box`)!
+      const x = Number(r.getAttribute('x'))
+      const y = Number(r.getAttribute('y'))
+      return { x, y, w: Number(r.getAttribute('width')), h: Number(r.getAttribute('height')) }
+    }
     const lzPath = parseEdgePath(lzLine.getAttribute('d')!)
-    expectOnBorder(lzPath.p1, LUOYANG_RECT)
-    expectOnBorder(lzPath.p2, ZHU_RECT)
-    expect(lzPath.p1.x).toBeCloseTo(149, 1)
-    expect(lzPath.p1.y).toBeCloseTo(155, 1)
-    expect(lzPath.p2.x).toBeCloseTo(149, 1)
-    expect(lzPath.p2.y).toBeCloseTo(310, 1)
+    expectOnBorder(lzPath.p1, tagRect('luoyang'))
+    expectOnBorder(lzPath.p2, tagRect('zhuxia'))
 
     const lh = container.querySelector('[data-edge-id="edge_lh:forward"]')!
     const lhPath = parseEdgePath(lh.querySelector('path.edge-line')!.getAttribute('d')!)
-    expectOnBorder(lhPath.p1, LUOYANG_RECT)
-    expectOnBorder(lhPath.p2, HUASHAN_RECT)
-    expect(lhPath.p1.x).toBeCloseTo(198, 1)
-    expect(lhPath.p1.y).toBeCloseTo(139.5, 1)
-    expect(lhPath.p2.x).toBeCloseTo(400, 1)
-    expect(lhPath.p2.y).toBeCloseTo(139.5, 1)
+    expectOnBorder(lhPath.p1, tagRect('luoyang'))
+    expectOnBorder(lhPath.p2, tagRect('huashan'))
 
     click(lh)
     expect(select).toHaveBeenCalledWith({ kind: 'edge', id: 'edge_lh:forward' })
@@ -674,19 +666,28 @@ describe('MapCanvas', () => {
     expect(sc2D).toContain('Q')
     expect(sc3D).toContain('Q')
     expect(sc2D).not.toBe(sc3D)
+    const tagBox = (id: string) => {
+      const r = container.querySelector(`[data-node-id="${id}"] .world-tag-box`)!
+      return {
+        x: Number(r.getAttribute('x')),
+        y: Number(r.getAttribute('y')),
+        w: Number(r.getAttribute('width')),
+        h: Number(r.getAttribute('height')),
+      }
+    }
     const sc2Path = parseEdgePath(sc2D)
     const sc3Path = parseEdgePath(sc3D)
-    expectOnBorder(sc2Path.p1, LUOYANG_RECT)
-    expectOnBorder(sc2Path.p2, LAKE_RECT)
-    expectOnBorder(sc3Path.p1, LAKE_RECT)
-    expectOnBorder(sc3Path.p2, LUOYANG_RECT)
+    expectOnBorder(sc2Path.p1, tagBox('luoyang'))
+    expectOnBorder(sc2Path.p2, tagBox('lake'))
+    expectOnBorder(sc3Path.p1, tagBox('lake'))
+    expectOnBorder(sc3Path.p2, tagBox('luoyang'))
     expect(sc2Path.control!.y).not.toBeCloseTo(sc3Path.control!.y)
 
     const sc1D = container.querySelector('[data-edge-id="sc1:forward"] path.edge-line')!.getAttribute('d')!
     expect(sc1D).not.toContain('Q')
     const sc1Path = parseEdgePath(sc1D)
-    expectOnBorder(sc1Path.p1, LUOYANG_RECT)
-    expectOnBorder(sc1Path.p2, TIANSHAN_RECT)
+    expectOnBorder(sc1Path.p1, tagBox('luoyang'))
+    expectOnBorder(sc1Path.p2, tagBox('tianshan'))
 
     click(toggle)
     await nextTick()
@@ -1124,6 +1125,7 @@ describe('MapCanvas', () => {
     expect(bgButton.getAttribute('aria-pressed')).toBe('true')
     expect(bgButton.disabled).toBe(false)
 
+    await nextTick()
     const luoyangBox = container.querySelector('[data-node-id="luoyang"] .world-tag-box')!
     const before = {
       x: luoyangBox.getAttribute('x'),
@@ -1131,7 +1133,6 @@ describe('MapCanvas', () => {
       width: luoyangBox.getAttribute('width'),
       height: luoyangBox.getAttribute('height'),
     }
-    await nextTick()
     const viewBoxBefore = svg.getAttribute('viewBox')
     click(bgButton)
     await nextTick()
@@ -1177,7 +1178,17 @@ describe('MapCanvas', () => {
     expect(svg.getAttribute('viewBox')).toBe(afterFitViewBox)
     click(container.querySelector<HTMLButtonElement>('button[aria-label="适应视图"]')!)
     await nextTick()
-    expect(svg.getAttribute('viewBox')).toBe('64 -59.5 770 770')
+    const [nvx, nvy, nvw, nvh] = svg.getAttribute('viewBox')!.split(' ').map(Number)
+    for (const tag of container.querySelectorAll('.world-tag-box')) {
+      const tx = Number(tag.getAttribute('x'))
+      const ty = Number(tag.getAttribute('y'))
+      const tw = Number(tag.getAttribute('width'))
+      const th = Number(tag.getAttribute('height'))
+      expect(tx).toBeGreaterThanOrEqual(nvx!)
+      expect(ty).toBeGreaterThanOrEqual(nvy!)
+      expect(tx + tw).toBeLessThanOrEqual(nvx! + nvw!)
+      expect(ty + th).toBeLessThanOrEqual(nvy! + nvh!)
+    }
   })
 
   it('disables 古风底图 without a background URL and hides world controls outside world scope', () => {
@@ -1211,13 +1222,15 @@ describe('MapCanvas', () => {
     expect(second.host.querySelector('.map-canvas-shell')?.classList.contains('has-world-bg')).toBe(false)
   })
 
-  it('renders world tags with five category markers, full names, no meta line, and compact badges above titles', () => {
+  it('renders world tags with five category markers, full names, no meta line, and compact badges above titles', async () => {
     const world = makeWorldFixture()
     const { host: container } = mountCanvas({
       workspace: world.workspace,
       view: world.view,
       positions: world.positions,
     })
+    container.querySelector<HTMLButtonElement>('button[aria-label="重置缩放"]')!.click()
+    await nextTick()
     const zhu = container.querySelector('[data-node-id="zhuxia"]')!
     const zhuTitle = zhu.querySelector('.world-tag-title')!
     expect(zhuTitle.textContent?.trim()).toBe('朱武连环庄')
@@ -1245,7 +1258,10 @@ describe('MapCanvas', () => {
     expect(container.querySelectorAll('.world-tag-marker[data-category]')).toHaveLength(7)
 
     const cityMarker = container.querySelector('[data-node-id="luoyang"] .world-tag-marker')!
-    expect(cityMarker.getAttribute('transform')).toBe('translate(111.5 139.5)')
+    expect(cityMarker.getAttribute('transform')).toBe('translate(134 119) scale(0.8)')
+    expect(
+      container.querySelector('[data-node-id="luoyang"] .world-anchor-marker')?.getAttribute('transform'),
+    ).toBe('translate(149 139.5) scale(1)')
     const cityShape = cityMarker.querySelector('rect')!
     expect(cityShape.getAttribute('fill')).toBe('#b54534')
     expect(cityShape.getAttribute('x')).toBe('-4')
@@ -1263,19 +1279,23 @@ describe('MapCanvas', () => {
     const zhuBox = zhu.querySelector('.world-tag-box')!
     expect(zhuBox.getAttribute('rx')).toBe('5')
     expect(zhuBox.getAttribute('stroke-dasharray')).toBeNull()
+    const zr = { x: 108.25, y: 293.5, w: 81.5, h: 23 }
+    expect(Number(zhuBox.getAttribute('x'))).toBeCloseTo(zr.x, 3)
+    expect(Number(zhuBox.getAttribute('width'))).toBeCloseTo(zr.w, 3)
+    expect(Number(zhuBox.getAttribute('height'))).toBeCloseTo(zr.h, 3)
     const regionBox = container.querySelector('[data-node-id="r"] .world-tag-box')!
     expect(regionBox.getAttribute('stroke-dasharray')).toBe('4 2')
 
-    expect(zhuTitle.getAttribute('x')).toBe('122')
-    expect(zhuTitle.getAttribute('font-size')).toBe('12.5')
-    expect(zhuTitle.getAttribute('style')).toContain('12.5px')
+    expect(Number(zhuTitle.getAttribute('x'))).toBeCloseTo(zr.x + 16, 3)
+    expect(zhuTitle.getAttribute('font-size')).toBe('11.5')
+    expect(zhuTitle.getAttribute('style')).toContain('11.5px')
     const titleY = Number(zhuTitle.getAttribute('y'))
-    expect(titleY).toBeGreaterThan(ZHU_RECT.y)
-    expect(titleY).toBeLessThan(ZHU_RECT.y + ZHU_RECT.h)
+    expect(titleY).toBeGreaterThan(zr.y)
+    expect(titleY).toBeLessThan(zr.y + zr.h)
 
     const badges = Array.from(zhu.querySelectorAll<SVGGElement>('.node-badge'))
     expect(badges).toHaveLength(3)
-    const glyphTop = titleY - 12.5 * 0.75
+    const glyphTop = titleY - 11.5 * 0.75
     for (const badge of badges) {
       expect(badge.classList.contains('world-tag-badge')).toBe(true)
       const match = /translate\(\s*([-\d.]+)[ ,]+([-\d.]+)\s*\)/.exec(badge.getAttribute('transform') ?? '')
@@ -1285,17 +1305,18 @@ describe('MapCanvas', () => {
       const rect = badge.querySelector('rect')!
       const bw = Number(rect.getAttribute('width'))
       const bh = Number(rect.getAttribute('height'))
-      expect(bh).toBe(14)
-      expect(rect.getAttribute('rx')).toBe('3')
-      expect(bw).toBe(26)
-      expect(by).toBe(ZHU_RECT.y - 7)
+      expect(bh).toBeCloseTo(14, 3)
+      expect(Number(rect.getAttribute('rx'))).toBeCloseTo(3, 3)
+      expect(bw).toBeGreaterThan(15)
+      expect(by).toBeCloseTo(zr.y - 9, 3)
       expect(by + bh).toBeLessThanOrEqual(glyphTop)
-      expect(bx).toBeGreaterThanOrEqual(ZHU_RECT.x)
-      expect(bx + bw).toBeLessThanOrEqual(ZHU_RECT.x + ZHU_RECT.w)
+      expect(bx).toBeGreaterThanOrEqual(zr.x - 1e-6)
+      expect(bx + bw).toBeLessThanOrEqual(zr.x + zr.w + 1e-6)
     }
     const entryBadge = badges.find((badge) => badge.getAttribute('data-badge') === 'entry')!
     const entryMatch = /translate\(\s*([-\d.]+)[ ,]+([-\d.]+)\s*\)/.exec(entryBadge.getAttribute('transform')!)!
-    expect(Number(entryMatch[1]) + 26).toBe(ZHU_RECT.x + ZHU_RECT.w - 4)
+    const entryBw = Number(entryBadge.querySelector('rect')!.getAttribute('width'))
+    expect(Number(entryMatch[1]) + entryBw).toBeCloseTo(zr.x + zr.w - 4, 3)
     expect(entryBadge.textContent).toContain('入口')
     const lockedBadge = badges.find((badge) => badge.getAttribute('data-badge') === 'locked')!
     expect(lockedBadge.querySelector('title')?.textContent).toContain('traveler.items.token >= 1')
@@ -1405,8 +1426,12 @@ describe('MapCanvas', () => {
     firePointer(svg, 'pointermove', 800, 186)
     await nextTick()
     const box = container.querySelector('[data-node-id="r"] .node-box')!
-    expect(Number(box.getAttribute('x'))).toBeCloseTo(800, 3)
-    expect(Number(box.getAttribute('y'))).toBeCloseTo(186, 3)
+    // Anchor moved from (749, 139.5) by (+100, +62) to (849, 201.5); pill sits 20.5px above anchor.
+    expect(Number(box.getAttribute('x')) + Number(box.getAttribute('width')) / 2).toBeCloseTo(849, 3)
+    expect(Number(box.getAttribute('y')) + Number(box.getAttribute('height')) / 2).toBeCloseTo(181, 3)
+    expect(
+      container.querySelector('[data-node-id="r"] .world-anchor-marker')?.getAttribute('transform'),
+    ).toBe('translate(849 201.5) scale(1)')
     expect(svg.getAttribute('viewBox')).toBe('0 0 1000 620')
     firePointer(svg, 'pointerup', 800, 186)
     await nextTick()
@@ -1706,20 +1731,144 @@ describe('MapCanvas ancient background regressions', () => {
     expect(vy! + vh!).toBeGreaterThanOrEqual(620)
   })
 
-  it('does not draw world tag title text outside sub-4-unit boxes', async () => {
+  it('renders collapsed world tags with only an anchor marker and never leaks non-world boxes', async () => {
     const world = makeWorldFixture()
     const positions = {
       ...world.positions,
-      luoyang: { x: 0.2, y: 0.3, w: 0.098, h: 2 / 620 },
+      // Stack two sect-like non-city tags at the exact same anchor so at least one collapses
+      tianshan: { ...world.positions.tianshan, x: 0.4, y: 0.5 },
+      road: { ...world.positions.road, x: 0.4, y: 0.5 },
+      lake: { ...world.positions.lake, x: 0.4, y: 0.5 },
+      r: { ...world.positions.r, x: 0.4, y: 0.5 },
+      huashan: { ...world.positions.huashan, x: 0.4, y: 0.5 },
     }
     const { host: container } = mountCanvas({
       workspace: world.workspace,
       view: world.view,
       positions,
     })
-    const card = container.querySelector('[data-node-id="luoyang"]')!
-    expect(card.querySelector('.world-tag-title')).toBeNull()
-    expect(card.querySelector('title')?.textContent?.length).toBeGreaterThan(0)
+    container.querySelector<HTMLButtonElement>('button[aria-label="重置缩放"]')!.click()
+    await nextTick()
+    expect(container.querySelectorAll('.node-group > .node-box:not(.world-tag-box)')).toHaveLength(0)
+    expect(container.querySelectorAll('.world-anchor-marker')).toHaveLength(world.view.nodes.length)
+    for (const g of Array.from(container.querySelectorAll('.node-group'))) {
+      const hasBox = g.querySelector('.world-tag-box') !== null
+      const hasTitle = g.querySelector('.world-tag-title') !== null
+      expect(hasBox).toBe(hasTitle)
+    }
+  })
+
+  function makeCrowdedWorldPositions(world: ReturnType<typeof makeWorldFixture>) {
+    const extraNodes = Array.from({ length: 24 }, (_, i) =>
+      makeNode({ id: `extra_sect_${i}`, kind: 'place', name: `测试门派${i}`, type: 'sect' }),
+    )
+    const positions: Record<string, { x: number; y: number; w: number; h: number }> = {
+      ...world.positions,
+    }
+    for (const n of [...world.view.nodes, ...extraNodes]) {
+      positions[n.id] = { x: 0.4, y: 0.5, w: 0.098, h: 0.05 }
+    }
+    const view: GraphView = { ...world.view, nodes: [...world.view.nodes, ...extraNodes] }
+    return { view, positions }
+  }
+
+  it('switches between avoidance and anchor-pinned tag modes via an accessible switch', async () => {
+    const world = makeWorldFixture()
+    const { view, positions } = makeCrowdedWorldPositions(world)
+    const { host: container } = mountCanvas({
+      workspace: world.workspace,
+      view,
+      positions,
+    })
+    container.querySelector<HTMLButtonElement>('button[aria-label="重置缩放"]')!.click()
+    await nextTick()
+    const sw = container.querySelector<HTMLButtonElement>('button[role="switch"][aria-label="标签原位模式开关"]')!
+    expect(sw).not.toBeNull()
+    expect(sw.getAttribute('aria-checked')).toBe('false')
+    expect(container.querySelectorAll('.world-tag-box').length).toBeLessThan(view.nodes.length)
+    expect(container.querySelectorAll('.world-tag-leader').length).toBeGreaterThan(0)
+
+    sw.click()
+    await nextTick()
+    expect(sw.getAttribute('aria-checked')).toBe('true')
+    expect(container.querySelectorAll('.world-tag-box')).toHaveLength(view.nodes.length)
+    expect(container.querySelectorAll('.world-tag-leader')).toHaveLength(0)
+    // Every tag center equals its exact anchor center in anchor-pinned mode
+    for (const g of Array.from(container.querySelectorAll('[data-node-id]'))) {
+      const box = g.querySelector('.world-tag-box')!
+      const marker = g.querySelector('.world-anchor-marker')!
+      const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(marker.getAttribute('transform') ?? '')!
+      const cx = Number(box.getAttribute('x')) + Number(box.getAttribute('width')) / 2
+      const cy = Number(box.getAttribute('y')) + Number(box.getAttribute('height')) / 2
+      expect(cx).toBeCloseTo(Number(m[1]), 3)
+      expect(cy).toBeCloseTo(Number(m[2]), 3)
+    }
+
+    sw.click()
+    await nextTick()
+    expect(sw.getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('temporarily reveals a collapsed tag and brings hovered tags to the top in world scope', async () => {
+    const world = makeWorldFixture()
+    const { view, positions } = makeCrowdedWorldPositions(world)
+    const { host: container } = mountCanvas({
+      workspace: world.workspace,
+      view,
+      positions,
+    })
+    container.querySelector<HTMLButtonElement>('button[aria-label="重置缩放"]')!.click()
+    await nextTick()
+    const collapsed = container.querySelector<SVGGElement>('.node-group.tag-collapsed')
+    expect(collapsed).not.toBeNull()
+    const id = collapsed!.getAttribute('data-node-id')!
+    expect(collapsed!.querySelector('.world-tag-box')).toBeNull()
+    // Collapsed tags must keep a hit-testable anchor circle so hover/click/drag reach the group
+    const hit = collapsed!.querySelector<SVGCircleElement>('.world-anchor-marker > .world-anchor-hit')!
+    expect(hit).not.toBeNull()
+    expect(Number(hit.getAttribute('r'))).toBe(10)
+
+    firePointer(hit, 'pointerenter', 400, 310)
+    firePointer(hit, 'pointerover', 400, 310)
+    await nextTick()
+    const hovered = container.querySelector<SVGGElement>(`[data-node-id="${id}"]`)!
+    expect(hovered.classList.contains('is-hovered')).toBe(true)
+    expect(hovered.querySelector('.world-tag-box')).not.toBeNull()
+    const groups = Array.from(container.querySelectorAll('.node-group'))
+    expect(groups[groups.length - 1].getAttribute('data-node-id')).toBe(id)
+
+    firePointer(hovered, 'pointerleave', 400, 310)
+    await nextTick()
+    expect(container.querySelector(`[data-node-id="${id}"]`)!.classList.contains('is-hovered')).toBe(false)
+  })
+
+  it('keeps world tags at constant screen size when zooming in so geographic centers spread apart', async () => {
+    const world = makeWorldFixture()
+    const { host: container } = mountCanvas({
+      workspace: world.workspace,
+      view: world.view,
+      positions: world.positions,
+    })
+    const svg = container.querySelector<SVGSVGElement>('.map-canvas')!
+    svg.getBoundingClientRect = () =>
+      ({ x: 0, y: 0, left: 0, top: 0, width: 1000, height: 620, right: 1000, bottom: 620, toJSON: () => ({}) }) as DOMRect
+    container.querySelector<HTMLButtonElement>('button[aria-label="重置缩放"]')!.click()
+    await nextTick()
+    const box1 = container.querySelector('[data-node-id="luoyang"] .world-tag-box')!
+    const w1 = Number(box1.getAttribute('width'))
+    const title1 = Number(container.querySelector('[data-node-id="luoyang"] .world-tag-title')!.getAttribute('font-size'))
+    expect(w1).toBeCloseTo(47, 3)
+    expect(title1).toBeCloseTo(11.5, 3)
+
+    click(container.querySelector<HTMLButtonElement>('button[aria-label="放大"]')!)
+    await nextTick()
+    const vbW = Number(svg.getAttribute('viewBox')!.split(' ')[2])
+    expect(vbW).toBeCloseTo(900, 3)
+    const box2 = container.querySelector('[data-node-id="luoyang"] .world-tag-box')!
+    const w2 = Number(box2.getAttribute('width'))
+    expect(w2 / vbW).toBeCloseTo(w1 / 1000, 6)
+    expect(w2).toBeCloseTo(w1 * 0.9, 3)
+    expect(Number(container.querySelector('[data-node-id="luoyang"] .world-tag-title')!.getAttribute('font-size'))).toBeCloseTo(title1 * 0.9, 3)
   })
 })
 

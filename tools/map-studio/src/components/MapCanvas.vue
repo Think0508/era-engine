@@ -163,6 +163,11 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { CompiledNodeDto, ModWorkspaceDto } from '../../shared/contracts'
 import type { Selection } from '../types'
 import type { GraphEdgeView, GraphNodeView, GraphView, RouteHighlight } from '../utils/graph-view'
+import {
+  computeWorldLabelLayout,
+  worldTagScreenWidth,
+  type WorldLabelPlacement,
+} from '../utils/world-label-layout'
 
 interface CanvasBox {
   x: number
@@ -205,6 +210,7 @@ const emit = defineEmits<{
 
 const svgRef = ref<SVGSVGElement | null>(null)
 const viewport = ref({ x: 0, y: 0, w: VIEW_W, h: VIEW_H })
+const svgScreenSize = ref({ w: VIEW_W, h: VIEW_H })
 const viewBoxAttr = computed(
   () => `${viewport.value.x} ${viewport.value.y} ${viewport.value.w} ${viewport.value.h}`,
 )
@@ -212,16 +218,41 @@ const scopeKey = computed(() =>
   props.view.scope.kind === 'world' ? 'world' : `node:${props.view.scope.id}`,
 )
 const isWorldScope = computed(() => props.view.scope.kind === 'world')
+// ViewBox units per screen CSS pixel: world tags multiply sizes by this so on screen they stay constant size.
+const worldTagUnitsPerPx = computed(() => {
+  const sw = svgScreenSize.value.w > 0 ? svgScreenSize.value.w : VIEW_W
+  const sh = svgScreenSize.value.h > 0 ? svgScreenSize.value.h : VIEW_H
+  const scale = Math.min(sw / viewport.value.w, sh / viewport.value.h)
+  return scale > 0 ? 1 / scale : 1
+})
+let resizeObserver: ResizeObserver | null = null
+function measureSvgSize(): void {
+  const r = svgRef.value?.getBoundingClientRect()
+  if (r && r.width > 0 && r.height > 0) svgScreenSize.value = { w: r.width, h: r.height }
+}
 
 const canvasMessage = ref<string | null>(null)
 const panning = ref(false)
 const showEdgeLabels = ref(false)
 const showBackground = ref(true)
 const showShortcuts = ref(false)
+/** false = collision-avoiding labels (default); true = every tag centered on its geographic anchor. */
+const anchorTagMode = ref(false)
+const hoveredNodeId = ref<string | null>(null)
 
 const showWorldBackground = computed(
   () => isWorldScope.value && Boolean(props.backgroundUrl) && showBackground.value,
 )
+
+// Intrinsic pixel size of the background image, read once its blob URL is available.
+// viewBox map box keeps the image's exact aspect ratio (height = VIEW_H) so nothing is stretched or cropped.
+const bgNaturalSize = ref<{ w: number; h: number } | null>(null)
+const mapVbWidth = computed(() => {
+  if (isWorldScope.value && bgNaturalSize.value && bgNaturalSize.value.h > 0) {
+    return (VIEW_H * bgNaturalSize.value.w) / bgNaturalSize.value.h
+  }
+  return VIEW_W
+})
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
@@ -238,7 +269,7 @@ function resetViewport(): void {
 
 function zoomBy(factor: number): void {
   const nextW = clamp(viewport.value.w * factor, 180, VIEW_W * 4)
-  const nextH = nextW * (VIEW_H / VIEW_W)
+  const nextH = nextW * (viewport.value.h / viewport.value.w)
   const cx = viewport.value.x + viewport.value.w / 2
   const cy = viewport.value.y + viewport.value.h / 2
   viewport.value = {
@@ -260,7 +291,7 @@ function zoomOut(): void {
 function fitView(): void {
   const fittingBackground = showWorldBackground.value
   const rects = fittingBackground
-    ? [{ x: 0, y: 0, w: VIEW_W, h: VIEW_H }]
+    ? [{ x: 0, y: 0, w: mapVbWidth.value, h: VIEW_H }]
     : renderNodes.value.map((item) => item.rect)
   const domRect = svgRef.value?.getBoundingClientRect()
   viewport.value = computeContentFitViewport(rects, domRect?.width ?? 0, domRect?.height ?? 0, {
@@ -282,14 +313,39 @@ function onWheel(event: WheelEvent): void {
   }
 }
 
+watch(
+  () => props.backgroundUrl,
+  (url, prev) => {
+    bgNaturalSize.value = null
+    if (url && isWorldScope.value && typeof Image !== 'undefined') {
+      const img = new Image()
+      img.onload = () => {
+        if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+          bgNaturalSize.value = { w: img.naturalWidth, h: img.naturalHeight }
+          if (isWorldScope.value) fitView()
+        }
+      }
+      img.src = url
+    }
+    if (url && !prev && isWorldScope.value) fitView()
+  },
+  { immediate: true },
+)
+
 watch(scopeKey, () => {
+  hoveredNodeId.value = null
   canvasMessage.value = null
   showShortcuts.value = false
   fitView()
 })
 
 onMounted(() => {
+  measureSvgSize()
   fitView()
+  if (typeof ResizeObserver !== 'undefined' && svgRef.value) {
+    resizeObserver = new ResizeObserver(() => measureSvgSize())
+    resizeObserver.observe(svgRef.value)
+  }
 })
 
 const compiledNodeById = computed(() => {
@@ -337,9 +393,10 @@ function boxFor(id: string, index: number): CanvasBox {
 }
 
 function toRect(box: CanvasBox): CanvasRect {
-  const x = box.x * VIEW_W
+  const baseW = isWorldScope.value ? mapVbWidth.value : VIEW_W
+  const x = box.x * baseW
   const y = box.y * VIEW_H
-  const w = box.w * VIEW_W
+  const w = box.w * baseW
   const h = box.h * VIEW_H
   return { x, y, w, h, cx: x + w / 2, cy: y + h / 2 }
 }
@@ -354,6 +411,7 @@ interface NodeBadge {
   rx: number
   textY: number
   title: string | null
+  fontSize?: number
 }
 
 function layoutNodeBadges(
@@ -361,6 +419,7 @@ function layoutNodeBadges(
   node: GraphNodeView,
   condition: string | null,
   worldTag: boolean,
+  unitScale = 1,
 ): NodeBadge[] {
   const defs: { kind: NodeBadge['kind']; label: string; width: number; title: string | null }[] = []
   if (node.isEntry) defs.push({ kind: 'entry', label: '入口', width: 44, title: null })
@@ -374,18 +433,22 @@ function layoutNodeBadges(
     })
   }
   if (worldTag) {
-    const height = 14
-    const rx = 3
-    const textY = 10.5
-    const gap = 3
-    const y = rect.y - 7
-    let right = rect.x + rect.w - 4
+    const u = unitScale
+    const height = 14 * u
+    const rx = 3 * u
+    const textY = 10.5 * u
+    const gap = 2 * u
+    const y = rect.y - 9 * u
+    const width =
+      defs.length === 0
+        ? 0
+        : Math.min(26 * u, (rect.w - 8 * u - (defs.length - 1) * gap) / defs.length)
+    let right = rect.x + rect.w - 4 * u
     const badges: NodeBadge[] = []
     for (const def of defs) {
-      const width = def.label.length >= 2 ? 26 : 18
       const x = right - width
-      if (x < rect.x) break
-      badges.push({ ...def, width, height, rx, textY, x, y })
+      if (width < 10 * u) break
+      badges.push({ ...def, width, height, rx, textY, x, y, fontSize: 9.5 * u })
       right = x - gap
     }
     return badges
@@ -424,25 +487,128 @@ interface RenderNode {
   metaY: number
   secondaryY: number
   badges: NodeBadge[]
+  titleX: number
+  markerX: number
+  markerScale: number
+  anchorX: number
+  anchorY: number
+  showTag: boolean
+  leaderD: string | null
   ariaLabel: string
   title: string
   classes: Record<string, boolean>
 }
 
+function worldZRank(
+  category: WorldTagCategory,
+  isSelected: boolean,
+  isRoute: boolean,
+  isHovered: boolean,
+): number {
+  if (isHovered) return 120
+  if (isSelected) return 100
+  if (isRoute) return 90
+  switch (category) {
+    case 'city':
+      return 50
+    case 'mountain':
+      return 40
+    case 'water-road':
+      return 30
+    case 'sect':
+      return 20
+    default:
+      return 10
+  }
+}
+
 const renderNodes = computed<RenderNode[]>(() => {
   const routeNodes = new Set(props.highlight?.highlightedNodeIds ?? [])
   const worldScope = isWorldScope.value
-  return props.view.nodes.map((node, index) => {
-    const rect = toRect(boxFor(node.id, index))
-    const compact = rect.w < 130 || rect.h < 48
+  const u = worldTagUnitsPerPx.value
+  const bases = props.view.nodes.map((node, index) => toRect(boxFor(node.id, index)))
+  const useAnchorMode = worldScope && anchorTagMode.value
+  const worldPlacements: Map<string, WorldLabelPlacement> | null = useAnchorMode
+    ? new Map(
+        props.view.nodes.map((node, index) => {
+          const base = bases[index]
+          return [
+            node.id,
+            {
+              id: node.id,
+              showTag: true,
+              cx: base.cx,
+              cy: base.cy,
+              w: worldTagScreenWidth(node.name) * u,
+              h: 23 * u,
+              leaderFrom: null,
+              leaderTo: null,
+            } satisfies WorldLabelPlacement,
+          ]
+        }),
+      )
+    : worldScope
+      ? computeWorldLabelLayout(
+          props.view.nodes.map((node, index) => {
+            const base = bases[index]
+            const isSelected =
+              props.selection !== null &&
+              props.selection.kind === node.kind &&
+              props.selection.id === node.id
+            const isRoute = routeNodes.has(node.id) || routeNodes.has(node.layoutPlaceId)
+            return {
+              id: node.id,
+              name: node.name,
+              category: worldTagCategory(node),
+              anchorX: base.cx,
+              anchorY: base.cy,
+              forceVisible: isSelected || isRoute,
+            }
+          }),
+          viewport.value,
+          svgScreenSize.value.w,
+          svgScreenSize.value.h,
+          { x: 0, y: 0, w: mapVbWidth.value, h: VIEW_H },
+        )
+      : null
+
+  const entries = props.view.nodes.map((node, index) => {
+    const baseRect = bases[index]
+    const category = worldTagCategory(node)
     const isSelected =
       props.selection !== null &&
       props.selection.kind === node.kind &&
       props.selection.id === node.id
     const isRoute = routeNodes.has(node.id) || routeNodes.has(node.layoutPlaceId)
+    const isHovered = worldScope && hoveredNodeId.value === node.id
+    const placement = worldPlacements?.get(node.id) ?? null
+    // Hovering a collapsed anchor dot temporarily reveals its label above the dot without moving other tags.
+    const hoverReveal = worldScope && isHovered && placement !== null && !placement.showTag
+    const showTag = hoverReveal ? true : placement ? placement.showTag : true
+    const pillW = worldTagScreenWidth(node.name) * u
+    const pillH = 23 * u
+    const pillCx = hoverReveal ? baseRect.cx : placement ? placement.cx : baseRect.cx
+    const pillCy = hoverReveal ? baseRect.cy - 20.5 * u : placement ? placement.cy : baseRect.cy
+    const rect: CanvasRect = placement
+      ? {
+          x: pillCx - pillW / 2,
+          y: pillCy - pillH / 2,
+          w: placement.showTag || hoverReveal ? pillW : placement.w,
+          h: placement.showTag || hoverReveal ? pillH : placement.h,
+          cx: pillCx,
+          cy: pillCy,
+        }
+      : baseRect
+    const leaderD =
+      placement?.leaderFrom && placement?.leaderTo
+        ? `M ${round6(placement.leaderFrom.x)} ${round6(placement.leaderFrom.y)} L ${round6(placement.leaderTo.x)} ${round6(placement.leaderTo.y)}`
+        : hoverReveal
+          ? `M ${round6(baseRect.cx)} ${round6(baseRect.cy)} L ${round6(pillCx)} ${round6(pillCy + pillH / 2)}`
+          : null
+    const compact = worldScope ? false : rect.w < 130 || rect.h < 48
     const condition = conditionFor(node)
     const defaultEntryName = node.isAggregate ? defaultEntryNameFor(node) : null
-    const badges = layoutNodeBadges(rect, node, condition, worldScope)
+    const badges = worldScope && !showTag ? [] : layoutNodeBadges(rect, node, condition, worldScope, u)
     const ariaParts: string[] = [node.kind === 'region' ? '区域' : '地点', node.name]
     const titleParts: string[] = [...ariaParts]
     if (node.isAggregate) {
@@ -478,8 +644,7 @@ const renderNodes = computed<RenderNode[]>(() => {
     let metaLine: string | null = null
     let secondaryLine: string | null = null
     if (worldScope) {
-      const maxChars = Math.max(2, Math.floor((rect.w - 28) / 12.5))
-      displayName = truncateLabel(node.name, maxChars)
+      displayName = node.name
     } else if (compact) {
       const titleChars = Math.max(2, Math.min(7, Math.floor((rect.w - 16) / 12)))
       const metaChars = Math.max(3, Math.min(9, Math.floor((rect.w - 16) / 9)))
@@ -502,10 +667,10 @@ const renderNodes = computed<RenderNode[]>(() => {
     let metaY: number
     let secondaryY: number
     if (worldScope) {
-      titleFontSize = rect.h >= 4 ? Math.min(12.5, Math.max(1, (rect.h - 1) / 0.75)) : 0
+      titleFontSize = showTag ? 11.5 * u : 0
       const minTitleY = rect.y + titleFontSize * 0.75
       const maxTitleY = Math.max(minTitleY, rect.y + rect.h - 1)
-      titleY = clamp(rect.cy + 4.5, minTitleY, maxTitleY)
+      titleY = clamp(rect.cy + titleFontSize * 0.35, minTitleY, maxTitleY)
       metaY = titleY
       secondaryY = titleY
     } else {
@@ -548,38 +713,52 @@ const renderNodes = computed<RenderNode[]>(() => {
     }
 
     return {
-      node,
-      rect,
-      isSelected,
-      isRoute,
-      condition,
-      defaultEntryName,
-      compact,
-      category: worldTagCategory(node),
-      displayName,
-      metaLine,
-      secondaryLine,
-      titleFontSize,
-      titleY,
-      metaY,
-      secondaryY,
-      badges,
-      ariaLabel: ariaParts.join('，'),
-      title: titleParts.join('，'),
-      classes: {
-        'node-group': true,
-        'node-place': node.kind === 'place',
-        'node-region': node.kind === 'region',
-        'node-external': node.isExternal,
-        'node-aggregate': node.isAggregate,
-        'node-locked': node.isLocked,
-        'is-compact': compact,
-        'is-selected': isSelected,
-        'is-dragging': dragBox.value?.place === node.id,
-        'route-node': isRoute,
+      zRank: worldScope ? worldZRank(category, isSelected, isRoute, isHovered) : 0,
+      item: {
+        node,
+        rect,
+        isSelected,
+        isRoute,
+        condition,
+        defaultEntryName,
+        compact,
+        category,
+        displayName,
+        metaLine,
+        secondaryLine,
+        titleFontSize,
+        titleY,
+        metaY,
+        secondaryY,
+        badges,
+        titleX: worldScope ? rect.x + 16 * u : rect.x + 12,
+        markerX: rect.x + 8.5 * u,
+        markerScale: u,
+        anchorX: baseRect.cx,
+        anchorY: baseRect.cy,
+        showTag,
+        leaderD,
+        ariaLabel: ariaParts.join('，'),
+        title: titleParts.join('，'),
+        classes: {
+          'node-group': true,
+          'node-place': node.kind === 'place',
+          'node-region': node.kind === 'region',
+          'node-external': node.isExternal,
+          'node-aggregate': node.isAggregate,
+          'node-locked': node.isLocked,
+          'is-compact': compact,
+          'is-selected': isSelected,
+          'is-dragging': dragBox.value?.place === node.id,
+          'route-node': isRoute,
+          'tag-collapsed': worldScope && !showTag,
+          'is-hovered': isHovered,
+        },
       },
     }
   })
+  entries.sort((a, b) => a.zRank - b.zRank)
+  return entries.map((entry) => entry.item)
 })
 
 interface RenderEdge {
@@ -634,7 +813,21 @@ function shortcutPairKey(edge: GraphEdgeView): string {
 
 const renderEdges = computed<RenderEdge[]>(() => {
   const rectById = new Map<string, CanvasRect>()
+  const worldScope = isWorldScope.value
+  const worldU = worldScope ? worldTagUnitsPerPx.value : 1
+  const renderedById = new Map(renderNodes.value.map((item) => [item.node.id, item]))
   props.view.nodes.forEach((node, index) => {
+    const rendered = renderedById.get(node.id)
+    if (worldScope && rendered) {
+      // Connect to visible tag border when shown, or to the anchor dot center when collapsed.
+      rectById.set(
+        node.id,
+        rendered.showTag
+          ? rendered.rect
+          : { x: rendered.anchorX, y: rendered.anchorY, w: 0, h: 0, cx: rendered.anchorX, cy: rendered.anchorY },
+      )
+      return
+    }
     rectById.set(node.id, toRect(boxFor(node.id, index)))
   })
   const routeEdges = new Set(props.highlight?.highlightedEdgeIds ?? [])
@@ -685,6 +878,7 @@ const renderEdges = computed<RenderEdge[]>(() => {
         // Keep the perpendicular offset consistent for the unordered card pair even
         // when parallel shortcut edges are declared in opposite directions.
         if (edge.from > edge.to) offset = -offset
+        offset *= worldU
       }
     }
 
@@ -731,6 +925,12 @@ const renderEdges = computed<RenderEdge[]>(() => {
       dataRouteObstacle: isObstacle,
     })
   }
+  // Draw highlighted route / selected edges last so plain trunk lines never paint over them.
+  const drawWeight = (e: RenderEdge): number =>
+    (e.classes['route-edge'] ? 2 : 0) +
+    (e.classes['is-selected'] ? 4 : 0) +
+    (e.classes['route-obstacle'] ? 1 : 0)
+  edges.sort((a, b) => drawWeight(a) - drawWeight(b))
   return edges
 })
 
@@ -837,7 +1037,14 @@ function applyDragMove(event: PointerEvent): void {
   const rect = svgRef.value.getBoundingClientRect()
   const clientDx = event.clientX - dragState.startX
   const clientDy = event.clientY - dragState.startY
-  const delta = clientDeltaToNormalized(clientDx, clientDy, rect, viewport.value)
+  const delta = clientDeltaToNormalized(
+    clientDx,
+    clientDy,
+    rect,
+    viewport.value,
+    isWorldScope.value ? mapVbWidth.value : VIEW_W,
+    VIEW_H,
+  )
   const dx = delta.dx
   const dy = delta.dy
   const nextX = clamp(dragState.box.x + dx, 0, 1 - dragState.box.w)
@@ -871,6 +1078,14 @@ function finishDrag(event?: PointerEvent): void {
       h: round6(box.h),
     })
   }
+}
+
+function onNodePointerEnter(node: GraphNodeView): void {
+  if (isWorldScope.value) hoveredNodeId.value = node.id
+}
+
+function onNodePointerLeave(node: GraphNodeView): void {
+  if (hoveredNodeId.value === node.id) hoveredNodeId.value = null
 }
 
 function onWindowPointerMove(event: PointerEvent): void {
@@ -940,6 +1155,8 @@ function onWindowPanEnd(): void {
 }
 
 onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  resizeObserver = null
   window.removeEventListener('pointermove', onWindowPointerMove)
   window.removeEventListener('pointerup', onWindowPointerUp)
   window.removeEventListener('pointercancel', onWindowPointerUp)
@@ -970,8 +1187,8 @@ onBeforeUnmount(() => {
         class="world-map-bg"
         x="0"
         y="0"
-        width="1000"
-        height="620"
+        :width="mapVbWidth"
+        :height="VIEW_H"
         preserveAspectRatio="none"
         :href="backgroundUrl ?? undefined"
         aria-hidden="true"
@@ -982,6 +1199,16 @@ onBeforeUnmount(() => {
       <text v-if="renderNodes.length === 0" x="500" y="310" text-anchor="middle" class="canvas-empty-text">
         这个模组还没有地图数据
       </text>
+
+      <g class="edge-casing-layer" aria-hidden="true">
+        <path
+          v-for="edge in visibleEdges"
+          :key="`casing-${edge.edge.id}`"
+          class="edge-casing"
+          :class="{ 'route-casing': edge.classes['route-edge'] || edge.classes['is-selected'] }"
+          :d="edge.pathD"
+        />
+      </g>
 
       <g
         v-for="edge in visibleEdges"
@@ -1056,22 +1283,28 @@ onBeforeUnmount(() => {
         @keydown.enter.prevent="onNodeClick(item.node)"
         @keydown.space.prevent="onNodeClick(item.node)"
         @pointerdown.stop="onNodePointerDown(item.node, $event)"
+        @pointerenter="onNodePointerEnter(item.node)"
+        @pointerleave="onNodePointerLeave(item.node)"
       >
         <title>{{ item.title }}</title>
         <rect
-          v-if="isWorldScope"
+          v-if="isWorldScope && item.showTag"
           class="node-box world-tag-box"
           :x="item.rect.x"
           :y="item.rect.y"
           :width="item.rect.w"
           :height="item.rect.h"
-          rx="5"
-          :stroke-dasharray="item.node.kind === 'region' ? '4 2' : undefined"
+          :rx="5 * item.markerScale"
+          :stroke-dasharray="
+            item.node.kind === 'region'
+              ? `${4 * item.markerScale} ${2 * item.markerScale}`
+              : undefined
+          "
           @click.stop="onNodeClick(item.node)"
           @dblclick.stop="onNodeDoubleClick(item.node)"
         />
         <rect
-          v-else
+          v-if="!isWorldScope"
           class="node-box"
           :x="item.rect.x"
           :y="item.rect.y"
@@ -1083,7 +1316,7 @@ onBeforeUnmount(() => {
           @dblclick.stop="onNodeDoubleClick(item.node)"
         />
         <rect
-          v-if="item.isSelected && item.isRoute"
+          v-if="item.isSelected && item.isRoute && (!isWorldScope || item.showTag)"
           class="node-route-marker"
           :x="item.rect.x"
           :y="item.rect.y + 8"
@@ -1092,43 +1325,75 @@ onBeforeUnmount(() => {
           rx="2"
         />
         <template v-if="isWorldScope">
+          <path v-if="item.leaderD" class="world-tag-leader" :d="item.leaderD" />
           <g
-            class="world-tag-marker"
+            class="world-anchor-marker"
             :data-category="item.category"
-            :transform="`translate(${item.rect.x + 11.5} ${item.rect.cy})`"
+            :transform="`translate(${item.anchorX} ${item.anchorY}) scale(${item.markerScale})`"
           >
+            <circle class="world-anchor-hit" r="10" />
+            <circle class="world-anchor-halo" r="6.4" />
             <rect
               v-if="item.category === 'city'"
-              x="-4"
-              y="-4"
-              width="8"
-              height="8"
-              rx="1"
+              x="-4.5"
+              y="-4.5"
+              width="9"
+              height="9"
+              rx="1.2"
               fill="#b54534"
             />
             <polygon
               v-else-if="item.category === 'mountain'"
-              points="0,-5 5,4 -5,4"
+              points="0,-5.8 5.6,4.6 -5.6,4.6"
               fill="#3d5a5b"
             />
             <polygon
               v-else-if="item.category === 'water-road'"
-              points="0,-5.5 4.5,0 0,5.5 -4.5,0"
+              points="0,-6 5,0 0,6 -5,0"
               fill="#4d7a6e"
             />
-            <circle v-else-if="item.category === 'sect'" r="4.5" fill="#2f4858" />
-            <rect v-else x="-3.5" y="-3.5" width="7" height="7" fill="#8a6b45" />
+            <circle v-else-if="item.category === 'sect'" r="4.8" fill="#2f4858" />
+            <rect v-else x="-4" y="-4" width="8" height="8" fill="#8a6b45" />
           </g>
-          <text
-            v-if="item.titleFontSize > 0"
-            class="node-name node-title world-tag-title"
-            :x="item.rect.x + 22"
-            :y="item.titleY"
-            :font-size="item.titleFontSize"
-            :style="{ fontSize: `${item.titleFontSize}px` }"
-          >
-            {{ item.displayName }}
-          </text>
+          <template v-if="item.showTag">
+            <g
+              class="world-tag-marker"
+              :data-category="item.category"
+              :transform="`translate(${item.markerX} ${item.rect.cy}) scale(${item.markerScale * 0.8})`"
+            >
+              <rect
+                v-if="item.category === 'city'"
+                x="-4"
+                y="-4"
+                width="8"
+                height="8"
+                rx="1"
+                fill="#b54534"
+              />
+              <polygon
+                v-else-if="item.category === 'mountain'"
+                points="0,-5 5,4 -5,4"
+                fill="#3d5a5b"
+              />
+              <polygon
+                v-else-if="item.category === 'water-road'"
+                points="0,-5.5 4.5,0 0,5.5 -4.5,0"
+                fill="#4d7a6e"
+              />
+              <circle v-else-if="item.category === 'sect'" r="4.5" fill="#2f4858" />
+              <rect v-else x="-3.5" y="-3.5" width="7" height="7" fill="#8a6b45" />
+            </g>
+            <text
+              v-if="item.titleFontSize > 0"
+              class="node-name node-title world-tag-title"
+              :x="item.titleX"
+              :y="item.titleY"
+              :font-size="item.titleFontSize"
+              :style="{ fontSize: `${item.titleFontSize}px` }"
+            >
+              {{ item.displayName }}
+            </text>
+          </template>
           <g
             v-for="badge in item.badges"
             :key="badge.kind"
@@ -1140,7 +1405,14 @@ onBeforeUnmount(() => {
           >
             <title v-if="badge.title">{{ badge.title }}</title>
             <rect :width="badge.width" :height="badge.height" :rx="badge.rx" />
-            <text :x="badge.width / 2" :y="badge.textY" text-anchor="middle">{{ badge.label }}</text>
+            <text
+              :x="badge.width / 2"
+              :y="badge.textY"
+              :font-size="badge.fontSize ?? undefined"
+              text-anchor="middle"
+            >
+              {{ badge.label }}
+            </text>
           </g>
         </template>
         <template v-else>
@@ -1183,7 +1455,14 @@ onBeforeUnmount(() => {
           >
             <title v-if="badge.title">{{ badge.title }}</title>
             <rect :width="badge.width" :height="badge.height" :rx="badge.rx" />
-            <text :x="badge.width / 2" :y="badge.textY" text-anchor="middle">{{ badge.label }}</text>
+            <text
+              :x="badge.width / 2"
+              :y="badge.textY"
+              :font-size="badge.fontSize ?? undefined"
+              text-anchor="middle"
+            >
+              {{ badge.label }}
+            </text>
           </g>
         </template>
       </g>
@@ -1248,6 +1527,25 @@ onBeforeUnmount(() => {
           @click="showShortcuts = !showShortcuts"
         >
           密道捷径
+        </button>
+        <button
+          type="button"
+          role="switch"
+          class="canvas-button tag-mode-switch"
+          :class="{ 'is-active': anchorTagMode }"
+          :aria-checked="anchorTagMode ? 'true' : 'false'"
+          aria-label="标签原位模式开关"
+          :title="
+            anchorTagMode
+              ? '当前：标签原位（所有小签钉在真实地理锚点上，鼠标悬停可置顶查看被遮住的标签）。点击切换为标签避让。'
+              : '当前：标签避让（自动防叠字与引线排布，便于观察）。点击切换为标签原位（所有小签固定在真实锚点，便于对照相对位置）。'
+          "
+          @click="anchorTagMode = !anchorTagMode"
+        >
+          <span class="tag-switch-track" aria-hidden="true">
+            <span class="tag-switch-thumb" />
+          </span>
+          <span>{{ anchorTagMode ? '标签原位' : '标签避让' }}</span>
         </button>
       </template>
     </div>
@@ -1335,41 +1633,58 @@ onBeforeUnmount(() => {
 .edge-hit {
   fill: none;
   pointer-events: stroke;
+  vector-effect: non-scaling-stroke;
+}
+
+.edge-casing {
+  fill: none;
+  stroke: rgba(250, 244, 228, 0.85);
+  stroke-width: 5.5;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.edge-casing.route-casing {
+  stroke: rgba(244, 240, 255, 0.94);
+  stroke-width: 7;
 }
 
 .edge-line {
   fill: none;
-  stroke: #5c4f42;
-  stroke-width: 1.6;
-  opacity: 0.8;
+  stroke: #382d23;
+  stroke-width: 2.2;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.95;
   transition:
     stroke var(--dur-fast) var(--ease-standard),
     stroke-width var(--dur-fast) var(--ease-standard);
 }
 
 .edge-real .edge-line {
-  stroke: #5c4f42;
-  stroke-width: 1.6;
-  opacity: 0.8;
+  stroke: #382d23;
+  stroke-width: 2.2;
+  opacity: 0.95;
 }
 
 .shortcut-edge .edge-line {
-  stroke: #9c5a4a;
-  stroke-width: 1.4;
-  stroke-dasharray: 5 4;
-  opacity: 0.85;
+  stroke: #a84836;
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  opacity: 0.98;
 }
 
 .edge-group:hover .edge-line {
-  stroke: #3f352c;
-  stroke-width: 2.6;
+  stroke: #241c14;
+  stroke-width: 3;
   opacity: 1;
 }
 
 /* Route highlight is painted before selection so the active blue selection outline always wins. */
 .edge-group.route-edge .edge-line {
   stroke: var(--color-route);
-  stroke-width: 2.5;
+  stroke-width: 3.2;
   stroke-dasharray: none;
   opacity: 1;
 }
@@ -1384,7 +1699,7 @@ onBeforeUnmount(() => {
 .edge-group.is-selected.route-edge .edge-line,
 .edge-group.is-selected.route-obstacle .edge-line {
   stroke: var(--color-primary);
-  stroke-width: 2.5;
+  stroke-width: 3.2;
   stroke-dasharray: none;
   opacity: 1;
 }
@@ -1539,6 +1854,41 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
+.world-tag-leader {
+  fill: none;
+  stroke: rgba(74, 58, 42, 0.5);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.world-anchor-hit {
+  fill: transparent;
+  stroke: none;
+  pointer-events: all;
+  cursor: pointer;
+}
+
+.world-anchor-halo {
+  fill: #fbf5e8;
+  stroke: rgba(58, 45, 32, 0.45);
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+
+.node-group:hover .world-anchor-halo {
+  fill: var(--color-primary-soft);
+  stroke: var(--color-primary);
+}
+
+.world-anchor-marker > rect:not(.world-anchor-halo),
+.world-anchor-marker > polygon,
+.world-anchor-marker > circle:not(.world-anchor-halo):not(.world-anchor-hit) {
+  stroke: rgba(43, 35, 27, 0.35);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+
 .node-name {
   fill: var(--color-text);
   font-family: var(--font-sans);
@@ -1653,6 +2003,40 @@ onBeforeUnmount(() => {
 .canvas-button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.tag-mode-switch {
+  gap: 5px;
+}
+
+.tag-switch-track {
+  position: relative;
+  display: inline-block;
+  width: 22px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--color-border-strong, #c4b9a8);
+  transition: background var(--dur-fast) var(--ease-standard);
+}
+
+.tag-switch-thumb {
+  position: absolute;
+  top: 1.5px;
+  left: 1.5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+
+.tag-mode-switch[aria-checked='true'] .tag-switch-track {
+  background: var(--color-primary);
+}
+
+.tag-mode-switch[aria-checked='true'] .tag-switch-thumb {
+  transform: translateX(10px);
 }
 
 .canvas-zoom-readout {

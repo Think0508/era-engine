@@ -1,7 +1,7 @@
 # 世界一级干线与古风地理地图设计
 
 日期：2026-12-29
-状态：用户已批准设计（含古风地名小签 + 色标、AI 原创水墨底图 + 坐标配准、108 干线 + 可开关密道口径、传统青绿山水配色）
+状态：已实现并验收（含古风地名小签 + 色标、双模式标签开关「标签避让 / 标签原位」、用户指定地形原图直出 WebP 底图 + 阿尔伯斯配准、108 干线 + 可开关密道口径）
 关联：`2026-12-29-map-studio-design.md`（Map Studio 总规格）、`docs/map-system.md`（原生 layout 格式）
 
 ## 1. 背景与已核实事实
@@ -60,19 +60,23 @@ export interface GraphEdgeView {
 
 ## 4. 古风地名小签、色标与图例（世界作用域）
 
-- 世界作用域统一使用小签渲染（切换底图开关不改小签尺寸与位置）；非世界作用域保持既有卡片渲染不变。
-- `world.toml` 中 91 个节点盒尺寸统一 `w = 0.098`、`h = 0.05`（对应画布单位 `98 × 31`）。最长一级地名 5 字（`朱武连环庄`、`天山缥缈峰`）。
+- 世界作用域统一使用小签渲染（切换底图开关不改小签坐标锚点）；非世界作用域保持既有卡片渲染不变。
+- **双模式标签 switch（`role="switch"`，`aria-label="标签原位模式开关"`，仅世界作用域显示）**：
+  - **标签避让（默认，`aria-checked="false"`）**：采用纯函数标注引擎 `utils/world-label-layout.ts`（`computeWorldLabelLayout`）。每个一级地点的**真实经纬锚点**上永远绘制一颗带宣纸光晕的类型色标锚点（`.world-anchor-marker`，位置精确不偏移）；小签在屏幕上尺寸恒定（高 23px、宽 `24 + max(2, 字数) × 11.5` px，字号恒定 `11.5px`），优先放在锚点正上方/下方/四周候选位，偏离锚点时画细引线（`.world-tag-leader`）指回锚点。
+    - 碰撞按屏幕像素做 AABB 检测（留 3px/2px 间距），非强制小签之间**绝不重叠**，且非强制小签限制在底图矩形内；当前缩放摆不下的门派/湖路/庄园小签折叠为「只显示精确锚点色标」，滚轮/按钮放大后自动浮现。选中、路线高亮（`forceVisible`）优先放置且不折叠。缩放时保持视口当前宽高比，连线与小签描边使用 `vector-effect: non-scaling-stroke` 保持屏幕像素线宽恒定。
+  - **标签原位（`aria-checked="true"`）**：所有 91 个小签一律显示、中心精确钉在各自真实经纬锚点上、无引线，便于直观对照地理相对位置；重叠时鼠标悬停任一标签即浮到最上层。
+  - 两种模式下，鼠标悬停折叠态锚点都会临时在其上方浮现小签并置顶（不影响其他小签排布）。
 - 小签视觉：
-  - 盒 `.node-box.world-tag-box`：`rx="5"`，宣纸底 `rgba(250, 246, 235, 0.93)`，边框 `#6b5d4f`、`1px`；region 小签 `stroke-dasharray: 4 2`；路线/选中沿用现有 `.node-box` 高亮规则（必要时加 `.world-tag-box` 覆盖确保底色不被不透明默认色盖掉路线淡紫底）。
+  - 盒 `.node-box.world-tag-box`：`rx = 5*u`，宣纸底，边框 `#6b5d4f`；region 小签 `stroke-dasharray` 为 `4u 2u`；路线/选中沿用高亮规则。折叠态只画锚点，不渲染非世界卡片框（非世界 `.node-box` 使用独立 `v-if="!isWorldScope"`）。
   - 左侧色标 `worldTagCategory(node)`（导出纯函数供测试）：
-    - `city | capital | town` → `'city'`：朱砂方印（`#b54534`，`8×8` 正方形）
-    - `mountain | peak` → `'mountain'`：青黛三角（`#3d5a5b`，等边/等腰三角多边形）
-    - `lake | road | pass` → `'water-road'`：茶青菱点（`#4d7a6e`，菱形多边形）
-    - `node.kind === 'region'` 或 `type ∈ ['sect','faction','temple']` → `'sect'`：墨青圆点（`#2f4858`，`r=4.5`）
-    - 其余（庄园、镖局、城堡、province/country/region 等地界势力）→ `'estate'`：赭石小方点（`#8a6b45`，`7×7`）
-    - 色标中心 `(rect.x + 11.5, rect.cy)`。
-  - 地名 `<text class="node-name node-title world-tag-title">`：`x = rect.x + 22`、`y` 垂直居中基线（约 `rect.cy + 4.5` 并夹在盒内）、`font-size: 12.5`、`font-weight: 600`、墨色 `#2b2520`，最大字符数 `Math.max(2, Math.floor((rect.w - 28) / 12.5))`（`w=98` 时为 5，全部 91 名完整显示）。不渲染英文 `type` / meta 副标题；完整类型、入口、内部地点数、通行条件保留在组 `aria-label` 与 `<title>`。
-  - 入口/受限/外部徽标放小签上缘外侧小标签（`y` 约在 `rect.y - 7` 起、高 `14`，字号 `9.5`，右对齐从 `rect.x + rect.w - 4` 向左排），不压地名文字（地名顶约在 `rect.y + 10.6`）。
+    - `city | capital | town` → `'city'`：朱砂方印（`#b54534`）
+    - `mountain | peak` → `'mountain'`：青黛三角（`#3d5a5b`）
+    - `lake | road | pass` → `'water-road'`：茶青菱点（`#4d7a6e`）
+    - `node.kind === 'region'` 或 `type ∈ ['sect','faction','temple']` → `'sect'`：墨青圆点（`#2f4858`）
+    - 其余 → `'estate'`：赭石小方点（`#8a6b45`）
+  - 地名 `<text class="node-name node-title world-tag-title">`：`x = rect.x + 16*u`、字号 `11.5*u`（屏幕上恒 11.5px），中文名完整显示不截断；不渲染英文 `type` / meta 副标题；完整类型、入口、内部地点数、通行条件保留在组 `aria-label` 与 `<title>`。
+  - 入口/受限/外部徽标放小签上缘外侧小标签（宽自适应压缩确保多个徽标不越界），不压地名文字。
+- 世界干线连线端点：标签可见时连到**可见小签的边框交点**（`borderAnchor`），标签折叠时连到**锚点圆点中心**；所有连线绘制在锚点与小签之下；路线高亮/选中的连线排在普通连线之后绘制（上层连线），紫色 `3.2px` 线宽清晰可见。
 - 左下角 HTML 图例 `<details class="world-legend" open>`：`<summary>图例</summary>`，5 个色标图例项（城池、山岳、门派势力、湖泽道路、庄园地界）及说明“虚线框＝可下钻区域；朱砂虚线＝密道捷径”。`.map-canvas-shell` 保证 `position: relative`，图例 `position: absolute; left: 12px; bottom: 12px`。
 - 拖拽：世界作用域下所有小签（含 region 聚合小签）在 `canDrag` 时可拖动。`dragBox` 本地预览键仍用画布 `node.id`，`move-node` 事件 payload 的 `place` 发送 `node.layoutPlaceId`。非世界作用域保持仅可拖普通 place。
 
@@ -86,7 +90,7 @@ export interface GraphEdgeView {
 
 - 由项目现有 `serializeLayoutDoc` 序列化生成（保证 inline `points` 等格式与引擎一致）：
   - `[layout]`：`background = "assets/map/world-bg.webp"`，`zoom_levels = 1`。
-  - `[[layout.nodes]]`：恰好 91 个，按 `place` ID 排序；每个 `place` 是 91 个一级代表 place ID 之一；`w = 0.098`、`h = 0.05`；`x, y` 为左上角归一化坐标，所有盒落在 `[0.02, 0.98] × [0.03, 0.97]` 内；任意两盒在水平或垂直方向留有 **≥ 0.003** 归一化间距（零重叠且不相贴）。不写 `zoom`（默认 `[1, 1]` 全层级可见）。
+  - `[[layout.nodes]]`：恰好 91 个，按 `place` ID 排序；每个 `place` 是 91 个一级代表 place ID 之一；`x, y` 为归一化左上角坐标，盒中心 `(x + w/2, y + h/2)` 为该节点经纬种子投影到原图的归一化坐标 `(fx, fy)`，`w, h` 为有效盒尺寸元数据；所有中心落在图幅 `(0.01, 0.99)` 内。不写 `zoom`（默认全层级可见）。Studio 画布的小签屏幕尺寸由前端屏幕定尺寸公式计算，不依赖 `w, h` 像素值，因此地理落点可以精确忠实于真实经纬（重叠交由标签引擎处理）。
   - `[[layout.links]]`：恰好 108 条（对应 108 条一级干线声明，每个 `declarationId` 一条），每条 `edge` 为两端都在 91 个 `layout.nodes` 中的真实编译边 ID（`:forward` 或 `:reverse` 其一），`points` 为该两节点盒的**边框交点** 2 点（避免游戏 `MapView` 连线穿在按钮底下）。不写密道进 `world.toml`（其非一级端点不在 91 节点内，本就会被 `presentLayout` 过滤）。
 - 地理摆放规则（用户设计顺序：城市与山骨架 → 门派依傍 → 湖与道路）：
   - 以真实经纬投影到归一化坐标（经度约 73°E–130°E 映射 `x` 0.04–0.96，纬度约 18°N–52°N 映射 `y` 0.96–0.04），再按蓝本游戏性位置修正：
@@ -98,7 +102,10 @@ export interface GraphEdgeView {
 
 ## 6. 古风底图与原生 `background`
 
-- 图像（已记录的环境调整）：实施时调用 `opencode/seedream-5.5`、`opencode/muse-image-2.0` 及默认生图均返回服务商 `Invalid credential`（图像服务凭证在本环境整体失效）。经主代理确认改用**确定性程序化青绿山水绘制器**（HTML5 Canvas，固定种子 PRNG）：绘制器与节点坐标共用同一经纬→归一化投影函数（`lonMin=71, lonSpan=60`（71–131°E）、`latMin=16.8, latSpan=36.2`（16.8–53°N），使每经度与每纬度像素尺度接近且严格线性对应归一化坐标），绘制暖米绢本颗粒底、中国大陆真实海岸轮廓（含辽东/渤海/山东半岛/长三角/杭州湾）与台湾、海南及东海岛屿、西北浅赭石大漠、西部雪山与程式化青绿山水峰丛（受光石绿/背光花青黛青、白顶雪冠、山脚赭石晕染、墨褐细线勾勒与苔点、山间淡云气）、黄河几字弯与长江水系、右侧极浅花青海水与淡墨波纹，严格零文字零红标。前端 `<image>` 以 `preserveAspectRatio="none"` 铺满 `1000×620` 画布坐标空间，故图片分数坐标 `(fx, fy)` 与卡片归一化坐标 `box.x = fx, box.y = fy` 严格线性 1:1 对应。渲染后由主代理导出压缩 WebP 并亲自读图验收。，配色用低饱和石绿、三绿、花青、黛青、赭石、土黄、暖米黄绢本，**严禁任何文字、印章、红标、图标或边框题字**。主代理用视觉读图验收后压缩为 WebP（目标 ≤ 700 KB）存至 `mods/武侠/assets/map/world-bg.webp`。
+- 图像（最终方案，用户直接指定）：使用用户提供的分层设色中国地形原图 `wiki-china-relief.jpg`（`1968×1567`，等距/阿尔伯斯圆锥投影，含真实黄绿交织分层设色、蓝色河湖与深灰国界/省界线，无文字标注）**原图直转 WebP**（PIL `quality=86, method=6`，642,776 字节）存为 `mods/武侠/assets/map/world-bg.webp`（`1968×1567`）。**不裁切、不拉伸、不在右侧拼接海水色带**，保证零接缝与真实地形原貌。游戏内 `resolveAsset` 与 Map Studio 底图接口共用这一份文件。
+- 经纬配准（阿尔伯斯圆锥闭式模型 + 残差 TPS）：
+  - 通过 OpenCV Hough 直线求得多条经线（间距 2.932°，对应 5° 经网）的共同极点 `(983.2, -2311.06)` 与圆锥常数初值 `n ≈ 0.586`，再用 7 个高置信地理锚点（青海湖、呼伦湖、乌伦古湖、太湖质心精确像素 + 成山头、海南南端、台湾南端）拟合精确阿尔伯斯参数（`lon0 ≈ 104.03°E`，`n ≈ 0.5796`），并在残差（最大约 6–18px）上叠加轻量薄板样条（TPS）局部修正。
+  - 经 30 个著名城市（北京、西安、洛阳、成都、广州、苏州、大理等）落点图人工核验：全部落在真实省份/水系/海湾对应位置，最大偏差折到屏幕仅数像素。生成器 `toNorm(lon, lat)` 输出相对原图 `W=1968, H=1567` 的归一化分数坐标。
 - Map Studio 服务端只读接口：
   - `GET /api/studio/mods/:mod/layout-background?layoutId=<layoutId>`，走 `/api/studio/*` 既有 token 中间件。
   - `layoutId` 必须存在于当前工作区 `workspace.layouts` 且该布局 `background` 非空，否则 `404`（JSON `{ ok:false, code:'not_found', message }`，不读盘）。
@@ -107,9 +114,8 @@ export interface GraphEdgeView {
 - 前端 `StudioApiClient` 新增 `getLayoutBackground(modName: string, layoutId: string): Promise<Blob | null>`：带 `X-Map-Studio-Token` 头与超时请求，404 返回 `null`，其他非 2xx 抛 `ApiClientError`，2xx 返回 `response.blob()`。
 - `store` 管理 `backgroundUrl: string | null`：仅在世界作用域（`scopeId === null`）且 `layoutsForScope(ws, null)` 中存在 `background` 非空的布局时请求；带递增请求序号防慢响应竞态、按 `(modName, layoutId, workspace.version)` 缓存复用避免每次切换重拉；替换或清空时用 `URL.revokeObjectURL` 释放旧 Blob URL；加载失败静默回退为无底图（不抛错、不 `console.error` 刷屏，画布照常可用）；兼容测试中没有 `getLayoutBackground` 方法的假 API client。
 - `MapCanvas.vue` 新增可选 prop `backgroundUrl?: string | null`（默认 `null`）。世界作用域且 `backgroundUrl && showBackground` 时：
-  - `<svg>` 内最底层绘制 `<image class="world-map-bg" x="0" y="0" width="1000" height="620" preserveAspectRatio="none" :href="backgroundUrl" aria-hidden="true" />`（随 viewBox 平移缩放自然同步）。
-  - 画布容器加 `has-world-bg` class，把底图外的留白区域背景设为暖宣纸色（`#efe6d2`、去点阵背景），像装裱留白。
-  - 工具栏显示 `古风底图` 按钮（`aria-label="古风底图"`，`:aria-pressed="showBackground"`，默认 `true`，无 `backgroundUrl` 时 `disabled`）；点击只切换底图显示不改标签坐标。开启底图时的「适应视图」以完整底图范围 `{x:0,y:0,w:1000,h:620}` 适配窗口比例。
+  - `MapCanvas` 内部通过 `new Image()` 读取底图 `naturalWidth / naturalHeight` 得 `bgNaturalSize`；画布世界高度固定为 `VIEW_H = 620`，地图框宽 `mapVbWidth = 620 * naturalW / naturalH`（未读得尺寸时回退 `1000`）。`<image class="world-map-bg" x="0" y="0" :width="mapVbWidth" :height="620" preserveAspectRatio="none">` 的宽高比与原图严格一致，**任意模组任意比例底图均零拉伸**；世界节点归一化 `(box.x, box.y)` 同步按 `mapVbWidth` / `620` 映射到 viewBox，像素级对准经纬锚点；拖拽 `clientDeltaToNormalized` 也同步使用 `mapVbWidth` 换算。
+  - 画布容器加 `has-world-bg` class，底图外的留白区域背景为暖宣纸色（装裱留白）；「适应视图」与底图首次加载完成后自动以完整底图框 `{x:0, y:0, w:mapVbWidth, h:620}` 适配画布实际像素比例。
 - `App.vue` 只需把 `:background-url="store.backgroundUrl"` 传给 `<MapCanvas>`（集成阶段由主代理在合并后接线）。
 
 ## 7. 验收标准

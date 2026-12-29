@@ -4,1069 +4,1069 @@ zoom_levels = 1
 
 [[layout.nodes]]
 place = "baituo_manor"
-x = 0.102107
-y = 0.377499
-w = 0.098
-h = 0.05
+x = 0.079598
+y = 0.366282
+w = 0.07
+h = 0.037
 
 [[layout.nodes]]
 place = "chama_road"
-x = 0.276505
-y = 0.690005
-w = 0.098
-h = 0.05
+x = 0.383882
+y = 0.714462
+w = 0.07
+h = 0.037
 
 [[layout.nodes]]
 place = "changan"
-x = 0.530337
-y = 0.475915
-w = 0.098
-h = 0.05
+x = 0.559501
+y = 0.561574
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "changbaishan"
-x = 0.856411
-y = 0.309193
-w = 0.098
-h = 0.05
+x = 0.833298
+y = 0.315293
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "chengdu"
-x = 0.429025
-y = 0.582895
-w = 0.098
-h = 0.05
+x = 0.477414
+y = 0.657242
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "dali"
-x = 0.327505
-y = 0.744218
-w = 0.098
-h = 0.05
+x = 0.406272
+y = 0.787709
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "dali_duan"
-x = 0.429105
-y = 0.744253
-w = 0.098
-h = 0.05
+x = 0.381095
+y = 0.792077
+w = 0.07
+h = 0.037
 
 [[layout.nodes]]
 place = "dalun_temple"
-x = 0.360953
-y = 0.636493
-w = 0.098
-h = 0.05
+x = 0.300077
+y = 0.596126
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "daxueshan"
-x = 0.327515
-y = 0.582767
-w = 0.098
-h = 0.05
+x = 0.275569
+y = 0.565229
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "dongting_lake"
-x = 0.637954
-y = 0.74381
-w = 0.098
-h = 0.05
+x = 0.629565
+y = 0.685236
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "emei_gate"
-x = 0.479701
-y = 0.690198
-w = 0.098
-h = 0.05
+x = 0.458871
+y = 0.687524
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "feima_escort"
-x = 0.328919
-y = 0.261138
-w = 0.098
-h = 0.05
+x = 0.561299
+y = 0.552244
+w = 0.07
+h = 0.037
 
 [[layout.nodes]]
 place = "fuzhou"
-x = 0.734324
-y = 0.827796
-w = 0.098
-h = 0.05
+x = 0.755272
+y = 0.744396
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "guangming_peak"
-x = 0.123741
-y = 0.489696
-w = 0.098
-h = 0.05
+x = 0.167955
+y = 0.499309
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "guangzhou"
-x = 0.631481
-y = 0.90471
-w = 0.098
-h = 0.05
+x = 0.650521
+y = 0.83853
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "gumu_gate"
-x = 0.42873
-y = 0.529148
-w = 0.098
-h = 0.05
+x = 0.541886
+y = 0.582028
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "gusu"
-x = 0.835195
-y = 0.513037
-w = 0.098
-h = 0.05
+x = 0.763685
+y = 0.60943
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "hangzhou"
-x = 0.665754
-y = 0.635304
-w = 0.098
-h = 0.05
+x = 0.762807
+y = 0.636796
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "heimuya_gorilla_beach"
-x = 0.633541
-y = 0.26044
-w = 0.098
-h = 0.05
+x = 0.63523
+y = 0.445061
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "hengshan_north_jinlong_gorge"
-x = 0.532007
-y = 0.260498
-w = 0.098
-h = 0.05
+x = 0.624028
+y = 0.416211
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "hengshan_south_gate"
-x = 0.531201
-y = 0.797339
-w = 0.098
-h = 0.05
+x = 0.628493
+y = 0.727721
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "hengyang"
-x = 0.632741
-y = 0.797349
-w = 0.098
-h = 0.05
+x = 0.6319
+y = 0.743725
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "huashan_trail"
-x = 0.435994
-y = 0.422029
-w = 0.098
-h = 0.05
+x = 0.572724
+y = 0.554658
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "huibu"
-x = 0.227369
-y = 0.309541
-w = 0.098
-h = 0.05
+x = 0.212203
+y = 0.378611
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "jingang_sect"
-x = 0.106222
-y = 0.32389
-w = 0.098
-h = 0.05
+x = 0.068147
+y = 0.341675
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "jinguo"
-x = 0.744105
-y = 0.153414
-w = 0.098
-h = 0.05
+x = 0.760239
+y = 0.347152
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "jingxiang_road"
-x = 0.531214
-y = 0.850984
-w = 0.098
-h = 0.05
+x = 0.600626
+y = 0.6356
+w = 0.07
+h = 0.037
 
 [[layout.nodes]]
 place = "jingzhou"
-x = 0.564223
-y = 0.636625
-w = 0.098
-h = 0.05
+x = 0.621041
+y = 0.656805
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "jueqing_valley_mouth"
-x = 0.327117
-y = 0.529062
-w = 0.098
-h = 0.05
+x = 0.498377
+y = 0.646891
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "kongtong_tianti"
-x = 0.452399
-y = 0.367565
-w = 0.098
-h = 0.05
+x = 0.512894
+y = 0.535709
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "kunlun_mountain"
-x = 0.12364
-y = 0.436194
-w = 0.098
-h = 0.05
+x = 0.121844
+y = 0.465859
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "kunlun_pai_sansheng_ao"
-x = 0.207831
-y = 0.36834
-w = 0.098
-h = 0.05
+x = 0.136759
+y = 0.480676
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "leigushan"
-x = 0.639118
-y = 0.421123
-w = 0.098
-h = 0.05
+x = 0.6033
+y = 0.565895
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "lingzhou"
-x = 0.430458
-y = 0.31404
-w = 0.098
-h = 0.05
+x = 0.513818
+y = 0.464689
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "lingzhou_road"
-x = 0.439255
-y = 0.206867
-w = 0.098
-h = 0.05
+x = 0.528155
+y = 0.514506
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "luocha"
-x = 0.760083
-y = 0.099909
-w = 0.098
-h = 0.05
+x = 0.534795
+y = 0.108865
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "luoyang"
-x = 0.631877
-y = 0.474641
-w = 0.098
-h = 0.05
+x = 0.618119
+y = 0.547973
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "manqing"
-x = 0.845611
-y = 0.202163
-w = 0.098
-h = 0.05
+x = 0.813871
+y = 0.252603
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "mantuo_camellia_garden"
-x = 0.845265
-y = 0.737395
-w = 0.098
-h = 0.05
+x = 0.759839
+y = 0.619219
+w = 0.07
+h = 0.037
 
 [[layout.nodes]]
 place = "meizhuang_front_gate"
-x = 0.734387
-y = 0.881338
-w = 0.098
-h = 0.05
+x = 0.752426
+y = 0.643897
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "menggu_desert"
-x = 0.539605
-y = 0.153173
-w = 0.098
-h = 0.05
+x = 0.570073
+y = 0.269419
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "mizong_gate"
-x = 0.225606
-y = 0.529042
-w = 0.098
-h = 0.05
+x = 0.247671
+y = 0.661086
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "mu_prince_mansion"
-x = 0.429423
-y = 0.797811
-w = 0.098
-h = 0.05
+x = 0.410801
+y = 0.798129
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "piaomiao_foot"
-x = 0.204689
-y = 0.202395
-w = 0.098
-h = 0.05
+x = 0.193615
+y = 0.323244
+w = 0.0815
+h = 0.037
 
 [[layout.nodes]]
 place = "qingcheng_gate"
-x = 0.462622
-y = 0.636681
-w = 0.098
-h = 0.05
+x = 0.460837
+y = 0.650097
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "qinghai"
-x = 0.350729
-y = 0.368392
-w = 0.098
-h = 0.05
+x = 0.38076
+y = 0.521526
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "qinghai_black_sect"
-x = 0.328917
-y = 0.314734
-w = 0.098
-h = 0.05
+x = 0.410889
+y = 0.499225
+w = 0.07
+h = 0.037
 
 [[layout.nodes]]
 place = "qingliang_temple"
-x = 0.633549
-y = 0.314012
-w = 0.098
-h = 0.05
+x = 0.622427
+y = 0.435886
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "qingxi_road"
-x = 0.225869
-y = 0.743636
-w = 0.098
-h = 0.05
+x = 0.441435
+y = 0.731406
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "quanzhen_chongyang_gate"
-x = 0.428692
-y = 0.475626
-w = 0.098
-h = 0.05
+x = 0.547452
+y = 0.570162
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "shandong"
-x = 0.740659
-y = 0.430479
-w = 0.098
-h = 0.05
+x = 0.712829
+y = 0.478971
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "shangjia_fort"
-x = 0.744
-y = 0.20698
-w = 0.098
-h = 0.05
+x = 0.722299
+y = 0.495671
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "shaolin_shaoshi_trail"
-x = 0.554033
-y = 0.367555
-w = 0.098
-h = 0.05
+x = 0.616924
+y = 0.558204
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "shenlong_island"
-x = 0.790295
-y = 0.368042
-w = 0.098
-h = 0.05
+x = 0.785253
+y = 0.431122
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "shennong_gang"
-x = 0.429665
-y = 0.851393
-w = 0.098
-h = 0.05
+x = 0.433425
+y = 0.834774
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "shudao"
-x = 0.327169
-y = 0.47553
-w = 0.098
-h = 0.05
+x = 0.524292
+y = 0.606289
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "songshan_mountain"
-x = 0.632075
-y = 0.528146
-w = 0.098
-h = 0.05
+x = 0.627553
+y = 0.550084
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "songshan_pai_chaotian_gate"
-x = 0.655564
-y = 0.367609
-w = 0.098
-h = 0.05
+x = 0.627359
+y = 0.544936
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "taihang_road"
-x = 0.540944
-y = 0.206825
-w = 0.098
-h = 0.05
+x = 0.642791
+y = 0.476543
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "taihu_lake"
-x = 0.733657
-y = 0.56668
-w = 0.098
-h = 0.05
+x = 0.755639
+y = 0.61247
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "taishan_gate"
-x = 0.73507
-y = 0.314057
-w = 0.098
-h = 0.05
+x = 0.686068
+y = 0.498282
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "taiwan_zheng"
-x = 0.743656
-y = 0.774293
-w = 0.098
-h = 0.05
+x = 0.780526
+y = 0.798316
+w = 0.07
+h = 0.037
 
 [[layout.nodes]]
 place = "tangfan_road"
-x = 0.334441
-y = 0.421979
-w = 0.098
-h = 0.05
+x = 0.428077
+y = 0.542575
+w = 0.07
+h = 0.037
 
 [[layout.nodes]]
 place = "taohua_island_beach"
-x = 0.767273
-y = 0.620216
-w = 0.098
-h = 0.05
+x = 0.791662
+y = 0.641403
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "tianlong_sect"
-x = 0.845624
-y = 0.255669
-w = 0.098
-h = 0.05
+x = 0.811321
+y = 0.326028
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "tianlong_temple"
-x = 0.378171
-y = 0.690679
-w = 0.098
-h = 0.05
+x = 0.3989
+y = 0.774443
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "tianshan"
-x = 0.221903
-y = 0.255904
-w = 0.098
-h = 0.05
+x = 0.170349
+y = 0.292142
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "tiezhang_peak"
-x = 0.632799
-y = 0.850889
-w = 0.098
-h = 0.05
+x = 0.600756
+y = 0.734856
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "wangwu_mountain"
-x = 0.537587
-y = 0.421118
-w = 0.098
-h = 0.05
+x = 0.604751
+y = 0.533899
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "wanjie_valley"
-x = 0.328154
-y = 0.851348
-w = 0.098
-h = 0.05
+x = 0.394802
+y = 0.804067
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "wudang_jiejian_pool"
-x = 0.53058
-y = 0.58311
-w = 0.098
-h = 0.05
+x = 0.590938
+y = 0.60654
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "wudu_ridge"
-x = 0.529962
-y = 0.904907
-w = 0.098
-h = 0.05
+x = 0.5877
+y = 0.768445
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "wuguan_road"
-x = 0.581349
-y = 0.690155
-w = 0.098
-h = 0.05
+x = 0.581074
+y = 0.580604
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "wuliang_mountain"
-x = 0.327826
-y = 0.797764
-w = 0.098
-h = 0.05
+x = 0.412035
+y = 0.822745
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "xiake_beach"
-x = 0.821683
-y = 0.68386
-w = 0.098
-h = 0.05
+x = 0.865898
+y = 0.712088
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "xiangyang"
-x = 0.632097
-y = 0.581689
-w = 0.098
-h = 0.05
+x = 0.61682
+y = 0.613705
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "xihu_lake"
-x = 0.720109
-y = 0.689023
-w = 0.098
-h = 0.05
+x = 0.754582
+y = 0.637641
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "xingxiu_peak"
-x = 0.23281
-y = 0.421842
-w = 0.098
-h = 0.05
+x = 0.330687
+y = 0.546147
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "xixia"
-x = 0.43043
-y = 0.260508
-w = 0.098
-h = 0.05
+x = 0.492959
+y = 0.452082
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "xiyu"
-x = 0.1204
-y = 0.270328
-w = 0.098
-h = 0.05
+x = 0.12669
+y = 0.297847
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "xizang"
-x = 0.244897
-y = 0.636287
-w = 0.098
-h = 0.05
+x = 0.191833
+y = 0.625558
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "xueshan_plaza"
-x = 0.225957
-y = 0.582612
-w = 0.098
-h = 0.05
+x = 0.255084
+y = 0.567264
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "yangzhou"
-x = 0.733619
-y = 0.513162
-w = 0.098
-h = 0.05
+x = 0.740661
+y = 0.586733
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "yanjing"
-x = 0.73506
-y = 0.260549
-w = 0.098
-h = 0.05
+x = 0.670895
+y = 0.406697
+w = 0.047
+h = 0.037
 
 [[layout.nodes]]
 place = "yanmen_road"
-x = 0.641162
-y = 0.15313
-w = 0.098
-h = 0.05
+x = 0.624351
+y = 0.394708
+w = 0.07
+h = 0.037
 
 [[layout.nodes]]
 place = "yanmenguan"
-x = 0.531982
-y = 0.314053
-w = 0.098
-h = 0.05
+x = 0.610911
+y = 0.431696
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "yanziwu"
-x = 0.835435
-y = 0.566574
-w = 0.098
-h = 0.05
+x = 0.760913
+y = 0.595194
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "yaowang_garden"
-x = 0.536441
-y = 0.743791
-w = 0.098
-h = 0.05
+x = 0.538559
+y = 0.713192
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "zhangjiakou"
-x = 0.642489
-y = 0.206903
-w = 0.098
-h = 0.05
+x = 0.639286
+y = 0.385382
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "zhongnan_mountain"
-x = 0.530545
-y = 0.529484
-w = 0.098
-h = 0.05
+x = 0.556061
+y = 0.573479
+w = 0.0585
+h = 0.037
 
 [[layout.nodes]]
 place = "zhuwu_manor"
-x = 0.225244
-y = 0.475354
-w = 0.098
-h = 0.05
+x = 0.135712
+y = 0.514119
+w = 0.0815
+h = 0.037
 
 [[layout.links]]
 edge = "edge_baituo_manor_xiyu:forward"
-points = [ { x = 0.155374, y = 0.377499 }, { x = 0.165133, y = 0.320328 } ]
+points = [ { x = 0.12422, y = 0.366282 }, { x = 0.140568, y = 0.334847 } ]
 
 [[layout.links]]
 edge = "edge_chama_road_dali:forward"
-points = [ { x = 0.349023, y = 0.740005 }, { x = 0.352987, y = 0.744218 } ]
+points = [ { x = 0.421632, y = 0.751462 }, { x = 0.427022, y = 0.787709 } ]
 
 [[layout.links]]
 edge = "edge_chama_road_xizang:forward"
-points = [ { x = 0.310795, y = 0.690005 }, { x = 0.308607, y = 0.686287 } ]
+points = [ { x = 0.383882, y = 0.717675 }, { x = 0.238833, y = 0.654322 } ]
 
 [[layout.links]]
 edge = "edge_changan_feima_escort:forward"
-points = [ { x = 0.555892, y = 0.475915 }, { x = 0.401364, y = 0.311138 } ]
+points = [ { x = 0.606501, y = 0.563586 }, { x = 0.569931, y = 0.589244 } ]
 
 [[layout.links]]
 edge = "edge_changan_huashan_trail:forward"
-points = [ { x = 0.535567, y = 0.475915 }, { x = 0.528764, y = 0.472029 } ]
+points = [ { x = 0.606501, y = 0.571508 }, { x = 0.572724, y = 0.58382 } ]
 
 [[layout.links]]
 edge = "edge_changan_kongtong_tianti:forward"
-points = [ { x = 0.561354, y = 0.475915 }, { x = 0.519382, y = 0.417565 } ]
+points = [ { x = 0.559501, y = 0.565197 }, { x = 0.571367, y = 0.572709 } ]
 
 [[layout.links]]
 edge = "edge_changan_lingzhou_road:forward"
-points = [ { x = 0.570874, y = 0.475915 }, { x = 0.496718, y = 0.256867 } ]
+points = [ { x = 0.572941, y = 0.561574 }, { x = 0.567465, y = 0.551506 } ]
 
 [[layout.links]]
 edge = "edge_changan_luoyang:forward"
-points = [ { x = 0.628337, y = 0.5003 }, { x = 0.631877, y = 0.500256 } ]
+points = [ { x = 0.606501, y = 0.574621 }, { x = 0.618119, y = 0.571926 } ]
 
 [[layout.links]]
 edge = "edge_changan_shudao:forward"
-points = [ { x = 0.530337, y = 0.500822 }, { x = 0.425169, y = 0.500623 } ]
+points = [ { x = 0.568434, y = 0.598574 }, { x = 0.562359, y = 0.606289 } ]
 
 [[layout.links]]
 edge = "edge_changan_tangfan_road:forward"
-points = [ { x = 0.530337, y = 0.487424 }, { x = 0.432441, y = 0.46047 } ]
+points = [ { x = 0.559501, y = 0.576351 }, { x = 0.498077, y = 0.56662 } ]
 
 [[layout.links]]
 edge = "edge_changan_wuguan_road:forward"
-points = [ { x = 0.58529, y = 0.525915 }, { x = 0.624396, y = 0.690155 } ]
+points = [ { x = 0.606501, y = 0.596441 }, { x = 0.583762, y = 0.580604 } ]
 
 [[layout.links]]
 edge = "edge_changan_zhongnan_mountain:forward"
-points = [ { x = 0.579434, y = 0.525915 }, { x = 0.579448, y = 0.529484 } ]
+points = [ { x = 0.586591, y = 0.598574 }, { x = 0.581721, y = 0.573479 } ]
 
 [[layout.links]]
 edge = "edge_changbaishan_manqing:forward"
-points = [ { x = 0.902888, y = 0.309193 }, { x = 0.897134, y = 0.252163 } ]
+points = [ { x = 0.855118, y = 0.315293 }, { x = 0.844801, y = 0.289603 } ]
 
 [[layout.links]]
 edge = "edge_changbaishan_shenlong_island:forward"
-points = [ { x = 0.877324, y = 0.359193 }, { x = 0.867382, y = 0.368042 } ]
+points = [ { x = 0.854874, y = 0.352293 }, { x = 0.822177, y = 0.431122 } ]
 
 [[layout.links]]
 edge = "edge_changbaishan_tianlong_sect:forward"
-points = [ { x = 0.900373, y = 0.309193 }, { x = 0.899662, y = 0.305669 } ]
+points = [ { x = 0.833298, y = 0.348081 }, { x = 0.869821, y = 0.33024 } ]
 
 [[layout.links]]
 edge = "edge_changbaishan_yanjing:forward"
-points = [ { x = 0.856411, y = 0.314551 }, { x = 0.83306, y = 0.305191 } ]
+points = [ { x = 0.833298, y = 0.349693 }, { x = 0.717895, y = 0.412423 } ]
 
 [[layout.links]]
 edge = "edge_chengdu_emei_gate:forward"
-points = [ { x = 0.489832, y = 0.632895 }, { x = 0.516894, y = 0.690198 } ]
+points = [ { x = 0.493098, y = 0.694242 }, { x = 0.495937, y = 0.687524 } ]
 
 [[layout.links]]
 edge = "edge_chengdu_hengyang:forward"
-points = [ { x = 0.501773, y = 0.632895 }, { x = 0.657993, y = 0.797349 } ]
+points = [ { x = 0.524414, y = 0.688898 }, { x = 0.6319, y = 0.749069 } ]
 
 [[layout.links]]
 edge = "edge_chengdu_jueqing_valley_mouth:forward"
-points = [ { x = 0.430699, y = 0.582895 }, { x = 0.423443, y = 0.579062 } ]
+points = [ { x = 0.524414, y = 0.666636 }, { x = 0.498377, y = 0.676725 } ]
 
 [[layout.links]]
 edge = "edge_chengdu_qingcheng_gate:forward"
-points = [ { x = 0.493641, y = 0.632895 }, { x = 0.496006, y = 0.636681 } ]
+points = [ { x = 0.477414, y = 0.660234 }, { x = 0.518121, y = 0.687097 } ]
 
 [[layout.links]]
 edge = "edge_chengdu_qingxi_road:forward"
-points = [ { x = 0.446428, y = 0.632895 }, { x = 0.306466, y = 0.743636 } ]
+points = [ { x = 0.493373, y = 0.694242 }, { x = 0.478226, y = 0.731406 } ]
 
 [[layout.links]]
 edge = "edge_chengdu_shudao:forward"
-points = [ { x = 0.454308, y = 0.582895 }, { x = 0.399886, y = 0.52553 } ]
+points = [ { x = 0.517934, y = 0.657242 }, { x = 0.530772, y = 0.643289 } ]
 
 [[layout.links]]
 edge = "edge_chengdu_xiangyang:forward"
-points = [ { x = 0.527025, y = 0.607604 }, { x = 0.632097, y = 0.60698 } ]
+points = [ { x = 0.524414, y = 0.668403 }, { x = 0.61682, y = 0.639544 } ]
 
 [[layout.links]]
 edge = "edge_chengdu_xizang:forward"
-points = [ { x = 0.429025, y = 0.622104 }, { x = 0.342897, y = 0.647078 } ]
+points = [ { x = 0.477414, y = 0.673135 }, { x = 0.238833, y = 0.646665 } ]
 
 [[layout.links]]
 edge = "edge_chengdu_yaowang_garden:forward"
-points = [ { x = 0.494715, y = 0.632895 }, { x = 0.568751, y = 0.743791 } ]
+points = [ { x = 0.523033, y = 0.694242 }, { x = 0.54569, y = 0.713192 } ]
 
 [[layout.links]]
 edge = "edge_dali_dali_duan:forward"
-points = [ { x = 0.425505, y = 0.769235 }, { x = 0.429105, y = 0.769236 } ]
+points = [ { x = 0.406272, y = 0.813714 }, { x = 0.451095, y = 0.799399 } ]
 
 [[layout.links]]
 edge = "edge_dali_duan_tianlong_temple:forward"
-points = [ { x = 0.454337, y = 0.744253 }, { x = 0.450939, y = 0.740679 } ]
+points = [ { x = 0.428742, y = 0.792077 }, { x = 0.415503, y = 0.811443 } ]
 
 [[layout.links]]
 edge = "edge_dali_mu_prince_mansion:forward"
-points = [ { x = 0.424048, y = 0.794218 }, { x = 0.43088, y = 0.797811 } ]
+points = [ { x = 0.448022, y = 0.824709 }, { x = 0.421801, y = 0.798129 } ]
 
 [[layout.links]]
 edge = "edge_dali_qingxi_road:forward"
-points = [ { x = 0.327505, y = 0.768937 }, { x = 0.323869, y = 0.768917 } ]
+points = [ { x = 0.443215, y = 0.787709 }, { x = 0.457242, y = 0.768406 } ]
 
 [[layout.links]]
 edge = "edge_dali_tianlong_temple:forward"
-points = [ { x = 0.400163, y = 0.744218 }, { x = 0.403513, y = 0.740679 } ]
+points = [ { x = 0.42751, y = 0.787709 }, { x = 0.430412, y = 0.811443 } ]
 
 [[layout.links]]
 edge = "edge_dali_wanjie_valley:forward"
-points = [ { x = 0.376656, y = 0.794218 }, { x = 0.377003, y = 0.851348 } ]
+points = [ { x = 0.423303, y = 0.824709 }, { x = 0.430521, y = 0.804067 } ]
 
 [[layout.links]]
 edge = "edge_dali_wuliang_mountain:forward"
-points = [ { x = 0.376655, y = 0.794218 }, { x = 0.376676, y = 0.797764 } ]
+points = [ { x = 0.435851, y = 0.824709 }, { x = 0.435206, y = 0.822745 } ]
 
 [[layout.links]]
 edge = "edge_dalun_temple_daxueshan:forward"
-points = [ { x = 0.394393, y = 0.636493 }, { x = 0.392075, y = 0.632767 } ]
+points = [ { x = 0.314653, y = 0.596126 }, { x = 0.319493, y = 0.602229 } ]
 
 [[layout.links]]
 edge = "edge_daxueshan_kunlun_mountain:forward"
-points = [ { x = 0.341741, y = 0.582767 }, { x = 0.207414, y = 0.486194 } ]
+points = [ { x = 0.2762, y = 0.565229 }, { x = 0.179713, y = 0.502859 } ]
 
 [[layout.links]]
 edge = "edge_daxueshan_xueshan_plaza:forward"
-points = [ { x = 0.327515, y = 0.607692 }, { x = 0.323957, y = 0.607687 } ]
+points = [ { x = 0.275569, y = 0.586635 }, { x = 0.313584, y = 0.582858 } ]
 
 [[layout.links]]
 edge = "edge_dongting_lake_hengyang:forward"
-points = [ { x = 0.68452, y = 0.79381 }, { x = 0.684175, y = 0.797349 } ]
+points = [ { x = 0.657735, y = 0.722236 }, { x = 0.65648, y = 0.743725 } ]
 
 [[layout.links]]
 edge = "edge_dongting_lake_jingzhou:forward"
-points = [ { x = 0.669757, y = 0.74381 }, { x = 0.63042, y = 0.686625 } ]
+points = [ { x = 0.649527, y = 0.685236 }, { x = 0.653829, y = 0.693805 } ]
 
 [[layout.links]]
 edge = "edge_fuzhou_guangzhou:forward"
-points = [ { x = 0.749896, y = 0.877796 }, { x = 0.713909, y = 0.90471 } ]
+points = [ { x = 0.758185, y = 0.781396 }, { x = 0.694608, y = 0.83853 } ]
 
 [[layout.links]]
 edge = "edge_fuzhou_hangzhou:forward"
-points = [ { x = 0.774418, y = 0.827796 }, { x = 0.72366, y = 0.685304 } ]
+points = [ { x = 0.780068, y = 0.744396 }, { x = 0.785011, y = 0.673796 } ]
 
 [[layout.links]]
 edge = "edge_fuzhou_taiwan_zheng:forward"
-points = [ { x = 0.787685, y = 0.827796 }, { x = 0.788295, y = 0.824293 } ]
+points = [ { x = 0.791382, y = 0.781396 }, { x = 0.802916, y = 0.798316 } ]
 
 [[layout.links]]
 edge = "edge_fuzhou_xiake_beach:forward"
-points = [ { x = 0.798497, y = 0.827796 }, { x = 0.85551, y = 0.73386 } ]
+points = [ { x = 0.802272, y = 0.756372 }, { x = 0.865898, y = 0.738708 } ]
 
 [[layout.links]]
 edge = "edge_fuzhou_xiangyang:forward"
-points = [ { x = 0.77294, y = 0.827796 }, { x = 0.691481, y = 0.631689 } ]
+points = [ { x = 0.759173, y = 0.744396 }, { x = 0.659919, y = 0.650705 } ]
 
 [[layout.links]]
 edge = "edge_guangming_peak_kunlun_mountain:forward"
-points = [ { x = 0.172694, y = 0.489696 }, { x = 0.172687, y = 0.486194 } ]
+points = [ { x = 0.171703, y = 0.499309 }, { x = 0.176596, y = 0.502859 } ]
 
 [[layout.links]]
 edge = "edge_guangzhou_hengyang:forward"
-points = [ { x = 0.680774, y = 0.90471 }, { x = 0.681448, y = 0.847349 } ]
+points = [ { x = 0.670387, y = 0.83853 }, { x = 0.659034, y = 0.780725 } ]
 
 [[layout.links]]
 edge = "edge_gumu_gate_zhongnan_mountain:forward"
-points = [ { x = 0.52673, y = 0.55431 }, { x = 0.530545, y = 0.554322 } ]
+points = [ { x = 0.600386, y = 0.582887 }, { x = 0.556061, y = 0.60962 } ]
 
 [[layout.links]]
 edge = "edge_gusu_hangzhou:forward"
-points = [ { x = 0.849549, y = 0.563037 }, { x = 0.7494, y = 0.635304 } ]
+points = [ { x = 0.786591, y = 0.64643 }, { x = 0.786901, y = 0.636796 } ]
 
 [[layout.links]]
 edge = "edge_gusu_taihu_lake:forward"
-points = [ { x = 0.836874, y = 0.563037 }, { x = 0.829978, y = 0.56668 } ]
+points = [ { x = 0.763685, y = 0.636809 }, { x = 0.802639, y = 0.622091 } ]
 
 [[layout.links]]
 edge = "edge_gusu_yangzhou:forward"
-points = [ { x = 0.835195, y = 0.538097 }, { x = 0.831619, y = 0.538102 } ]
+points = [ { x = 0.768418, y = 0.60943 }, { x = 0.782928, y = 0.623733 } ]
 
 [[layout.links]]
 edge = "edge_hangzhou_taohua_island_beach:forward"
-points = [ { x = 0.763754, y = 0.653022 }, { x = 0.767273, y = 0.652498 } ]
+points = [ { x = 0.809807, y = 0.658425 }, { x = 0.791662, y = 0.656009 } ]
 
 [[layout.links]]
 edge = "edge_hangzhou_xihu_lake:forward"
-points = [ { x = 0.74005, y = 0.685304 }, { x = 0.743813, y = 0.689023 } ]
+points = [ { x = 0.762807, y = 0.65771 }, { x = 0.801582, y = 0.653727 } ]
 
 [[layout.links]]
 edge = "edge_hangzhou_yangzhou:forward"
-points = [ { x = 0.728645, y = 0.635304 }, { x = 0.768728, y = 0.563162 } ]
+points = [ { x = 0.778123, y = 0.636796 }, { x = 0.772345, y = 0.623733 } ]
 
 [[layout.links]]
 edge = "edge_heimuya_gorilla_beach_yanmenguan:forward"
-points = [ { x = 0.635184, y = 0.31044 }, { x = 0.628339, y = 0.314053 } ]
+points = [ { x = 0.63523, y = 0.447486 }, { x = 0.669411, y = 0.466271 } ]
 
 [[layout.links]]
 edge = "edge_hengshan_north_jinlong_gorge_yanmenguan:forward"
-points = [ { x = 0.580995, y = 0.310498 }, { x = 0.580994, y = 0.314053 } ]
+points = [ { x = 0.637607, y = 0.453211 }, { x = 0.655832, y = 0.431696 } ]
 
 [[layout.links]]
 edge = "edge_hengshan_south_gate_hengyang:forward"
-points = [ { x = 0.629201, y = 0.822344 }, { x = 0.632741, y = 0.822344 } ]
+points = [ { x = 0.655035, y = 0.764721 }, { x = 0.658108, y = 0.743725 } ]
 
 [[layout.links]]
 edge = "edge_hengyang_tiezhang_peak:forward"
-points = [ { x = 0.681768, y = 0.847349 }, { x = 0.681772, y = 0.850889 } ]
+points = [ { x = 0.6319, y = 0.754017 }, { x = 0.659256, y = 0.763572 } ]
 
 [[layout.links]]
 edge = "edge_hengyang_wudu_ridge:forward"
-points = [ { x = 0.657852, y = 0.847349 }, { x = 0.602851, y = 0.904907 } ]
+points = [ { x = 0.6319, y = 0.777333 }, { x = 0.645725, y = 0.768445 } ]
 
 [[layout.links]]
 edge = "edge_hengyang_xiangyang:forward"
-points = [ { x = 0.681666, y = 0.797349 }, { x = 0.681172, y = 0.631689 } ]
+points = [ { x = 0.653254, y = 0.743725 }, { x = 0.642466, y = 0.650705 } ]
 
 [[layout.links]]
 edge = "edge_hengyang_yaowang_garden:forward"
-points = [ { x = 0.63679, y = 0.797349 }, { x = 0.630392, y = 0.793791 } ]
+points = [ { x = 0.6319, y = 0.754033 }, { x = 0.597059, y = 0.741888 } ]
 
 [[layout.links]]
 edge = "edge_huashan_trail_luoyang:forward"
-points = [ { x = 0.533994, y = 0.46019 }, { x = 0.631877, y = 0.48648 } ]
+points = [ { x = 0.631224, y = 0.568226 }, { x = 0.618119, y = 0.570436 } ]
 
 [[layout.links]]
 edge = "edge_huibu_tianshan:forward"
-points = [ { x = 0.273821, y = 0.309541 }, { x = 0.273451, y = 0.305904 } ]
+points = [ { x = 0.226748, y = 0.378611 }, { x = 0.202804, y = 0.329142 } ]
 
 [[layout.links]]
 edge = "edge_jingang_sect_xiyu:forward"
-points = [ { x = 0.16184, y = 0.32389 }, { x = 0.162782, y = 0.320328 } ]
+points = [ { x = 0.119681, y = 0.341675 }, { x = 0.127906, y = 0.334847 } ]
 
 [[layout.links]]
 edge = "edge_jinguo_yanjing:forward"
-points = [ { x = 0.790994, y = 0.203414 }, { x = 0.786171, y = 0.260549 } ]
+points = [ { x = 0.760239, y = 0.381314 }, { x = 0.717895, y = 0.409535 } ]
 
 [[layout.links]]
 edge = "edge_jingxiang_road_jingzhou:forward"
-points = [ { x = 0.584064, y = 0.850984 }, { x = 0.609373, y = 0.686625 } ]
+points = [ { x = 0.643404, y = 0.6726 }, { x = 0.636763, y = 0.656805 } ]
 
 [[layout.links]]
 edge = "edge_jingxiang_road_xiangyang:forward"
-points = [ { x = 0.589579, y = 0.850984 }, { x = 0.671732, y = 0.631689 } ]
+points = [ { x = 0.639592, y = 0.6356 }, { x = 0.636354, y = 0.650705 } ]
 
 [[layout.links]]
 edge = "edge_jingzhou_wuguan_road:forward"
-points = [ { x = 0.621221, y = 0.686625 }, { x = 0.622351, y = 0.690155 } ]
+points = [ { x = 0.636234, y = 0.656805 }, { x = 0.618631, y = 0.617604 } ]
 
 [[layout.links]]
 edge = "edge_kunlun_mountain_kunlun_pai_sansheng_ao:forward"
-points = [ { x = 0.203659, y = 0.436194 }, { x = 0.225812, y = 0.41834 } ]
+points = [ { x = 0.169716, y = 0.502859 }, { x = 0.147387, y = 0.480676 } ]
 
 [[layout.links]]
 edge = "edge_kunlun_mountain_qinghai:forward"
-points = [ { x = 0.22164, y = 0.446564 }, { x = 0.350729, y = 0.408022 } ]
+points = [ { x = 0.180344, y = 0.490791 }, { x = 0.38076, y = 0.534859 } ]
 
 [[layout.links]]
 edge = "edge_kunlun_mountain_xiyu:forward"
-points = [ { x = 0.172152, y = 0.436194 }, { x = 0.169888, y = 0.320328 } ]
+points = [ { x = 0.150994, y = 0.465859 }, { x = 0.15029, y = 0.334847 } ]
 
 [[layout.links]]
 edge = "edge_kunlun_mountain_zhuwu_manor:forward"
-points = [ { x = 0.22164, y = 0.480079 }, { x = 0.225244, y = 0.481469 } ]
+points = [ { x = 0.160819, y = 0.502859 }, { x = 0.166737, y = 0.514119 } ]
 
 [[layout.links]]
 edge = "edge_leigushan_songshan_mountain:forward"
-points = [ { x = 0.686473, y = 0.471123 }, { x = 0.68272, y = 0.528146 } ]
+points = [ { x = 0.6542, y = 0.565895 }, { x = 0.629403, y = 0.587084 } ]
 
 [[layout.links]]
 edge = "edge_lingzhou_lingzhou_road:forward"
-points = [ { x = 0.48151, y = 0.31404 }, { x = 0.486203, y = 0.256867 } ]
+points = [ { x = 0.544777, y = 0.501689 }, { x = 0.549946, y = 0.514506 } ]
 
 [[layout.links]]
 edge = "edge_lingzhou_menggu_desert:forward"
-points = [ { x = 0.49642, y = 0.31404 }, { x = 0.571643, y = 0.203173 } ]
+points = [ { x = 0.542648, y = 0.464689 }, { x = 0.588243, y = 0.306419 } ]
 
 [[layout.links]]
 edge = "edge_lingzhou_qinghai:forward"
-points = [ { x = 0.442785, y = 0.36404 }, { x = 0.436402, y = 0.368392 } ]
+points = [ { x = 0.513818, y = 0.493227 }, { x = 0.42776, y = 0.529988 } ]
 
 [[layout.links]]
 edge = "edge_lingzhou_xixia:forward"
-points = [ { x = 0.479445, y = 0.31404 }, { x = 0.479443, y = 0.310508 } ]
+points = [ { x = 0.513818, y = 0.468986 }, { x = 0.539959, y = 0.484785 } ]
 
 [[layout.links]]
 edge = "edge_luocha_menggu_desert:forward"
-points = [ { x = 0.760083, y = 0.136747 }, { x = 0.637605, y = 0.166335 } ]
+points = [ { x = 0.56236, y = 0.145865 }, { x = 0.589508, y = 0.269419 } ]
 
 [[layout.links]]
 edge = "edge_luoyang_shandong:forward"
-points = [ { x = 0.729877, y = 0.479749 }, { x = 0.740659, y = 0.475371 } ]
+points = [ { x = 0.665119, y = 0.549352 }, { x = 0.712829, y = 0.514592 } ]
 
 [[layout.links]]
 edge = "edge_luoyang_songshan_mountain:forward"
-points = [ { x = 0.68097, y = 0.524641 }, { x = 0.680982, y = 0.528146 } ]
+points = [ { x = 0.665119, y = 0.571731 }, { x = 0.627553, y = 0.563326 } ]
 
 [[layout.links]]
 edge = "edge_luoyang_taihang_road:forward"
-points = [ { x = 0.672389, y = 0.474641 }, { x = 0.598432, y = 0.256825 } ]
+points = [ { x = 0.649498, y = 0.547973 }, { x = 0.664162, y = 0.513543 } ]
 
 [[layout.links]]
 edge = "edge_luoyang_wangwu_mountain:forward"
-points = [ { x = 0.636835, y = 0.474641 }, { x = 0.630629, y = 0.471118 } ]
+points = [ { x = 0.631605, y = 0.547973 }, { x = 0.644015, y = 0.570899 } ]
 
 [[layout.links]]
 edge = "edge_luoyang_xiangyang:forward"
-points = [ { x = 0.680928, y = 0.524641 }, { x = 0.681046, y = 0.581689 } ]
+points = [ { x = 0.641253, y = 0.584973 }, { x = 0.640686, y = 0.613705 } ]
 
 [[layout.links]]
 edge = "edge_luoyang_yanmenguan:forward"
-points = [ { x = 0.665326, y = 0.474641 }, { x = 0.596533, y = 0.364053 } ]
+points = [ { x = 0.641387, y = 0.547973 }, { x = 0.640393, y = 0.468696 } ]
 
 [[layout.links]]
 edge = "edge_mantuo_camellia_garden_taihu_lake:forward"
-points = [ { x = 0.877921, y = 0.737395 }, { x = 0.799001, y = 0.61668 } ]
+points = [ { x = 0.759839, y = 0.622673 }, { x = 0.802639, y = 0.641072 } ]
 
 [[layout.links]]
 edge = "edge_mantuo_camellia_garden_yanziwu:forward"
-points = [ { x = 0.892826, y = 0.737395 }, { x = 0.885874, y = 0.616574 } ]
+points = [ { x = 0.791238, y = 0.619219 }, { x = 0.793764, y = 0.632194 } ]
 
 [[layout.links]]
 edge = "edge_meizhuang_front_gate_xihu_lake:forward"
-points = [ { x = 0.781531, y = 0.881338 }, { x = 0.770965, y = 0.739023 } ]
+points = [ { x = 0.782302, y = 0.643897 }, { x = 0.771706, y = 0.674641 } ]
 
 [[layout.links]]
 edge = "edge_menggu_desert_yanmen_road:forward"
-points = [ { x = 0.637605, y = 0.178152 }, { x = 0.641162, y = 0.178151 } ]
+points = [ { x = 0.603286, y = 0.306419 }, { x = 0.649638, y = 0.394708 } ]
 
 [[layout.links]]
 edge = "edge_menggu_desert_zhangjiakou:forward"
-points = [ { x = 0.636476, y = 0.203173 }, { x = 0.643618, y = 0.206903 } ]
+points = [ { x = 0.605532, y = 0.306419 }, { x = 0.656577, y = 0.385382 } ]
 
 [[layout.links]]
 edge = "edge_mizong_gate_xizang:forward"
-points = [ { x = 0.279103, y = 0.579042 }, { x = 0.2894, y = 0.636287 } ]
+points = [ { x = 0.247671, y = 0.664634 }, { x = 0.238833, y = 0.65901 } ]
 
 [[layout.links]]
 edge = "edge_piaomiao_foot_tianshan:forward"
-points = [ { x = 0.261732, y = 0.252395 }, { x = 0.26286, y = 0.255904 } ]
+points = [ { x = 0.210265, y = 0.323244 }, { x = 0.217349, y = 0.328682 } ]
 
 [[layout.links]]
 edge = "edge_qinghai_qinghai_black_sect:forward"
-points = [ { x = 0.389566, y = 0.368392 }, { x = 0.38808, y = 0.364734 } ]
+points = [ { x = 0.42776, y = 0.527437 }, { x = 0.411355, y = 0.536225 } ]
 
 [[layout.links]]
 edge = "edge_qinghai_tangfan_road:forward"
-points = [ { x = 0.39213, y = 0.418392 }, { x = 0.39104, y = 0.421979 } ]
+points = [ { x = 0.42776, y = 0.548436 }, { x = 0.428077, y = 0.548549 } ]
 
 [[layout.links]]
 edge = "edge_qinghai_xingxiu_peak:forward"
-points = [ { x = 0.350729, y = 0.415603 }, { x = 0.33081, y = 0.424631 } ]
+points = [ { x = 0.38076, y = 0.55308 }, { x = 0.389187, y = 0.548399 } ]
 
 [[layout.links]]
 edge = "edge_qinghai_xizang:forward"
-points = [ { x = 0.389853, y = 0.418392 }, { x = 0.303773, y = 0.636287 } ]
+points = [ { x = 0.38076, y = 0.552966 }, { x = 0.238833, y = 0.631118 } ]
 
 [[layout.links]]
 edge = "edge_qingliang_temple_yanmenguan:forward"
-points = [ { x = 0.633549, y = 0.339032 }, { x = 0.629982, y = 0.339033 } ]
+points = [ { x = 0.622427, y = 0.443744 }, { x = 0.669411, y = 0.460838 } ]
 
 [[layout.links]]
 edge = "edge_quanzhen_chongyang_gate_zhongnan_mountain:forward"
-points = [ { x = 0.52497, y = 0.525626 }, { x = 0.532267, y = 0.529484 } ]
+points = [ { x = 0.605952, y = 0.599932 }, { x = 0.556061, y = 0.580709 } ]
 
 [[layout.links]]
 edge = "edge_shandong_shangjia_fort:forward"
-points = [ { x = 0.790033, y = 0.430479 }, { x = 0.792626, y = 0.25698 } ]
+points = [ { x = 0.753189, y = 0.515971 }, { x = 0.734689, y = 0.495671 } ]
 
 [[layout.links]]
 edge = "edge_shandong_taishan_gate:forward"
-points = [ { x = 0.788459, y = 0.430479 }, { x = 0.78527, y = 0.364057 } ]
+points = [ { x = 0.7162, y = 0.515971 }, { x = 0.735447, y = 0.498282 } ]
 
 [[layout.links]]
 edge = "edge_shaolin_shaoshi_trail_songshan_mountain:forward"
-points = [ { x = 0.615182, y = 0.417555 }, { x = 0.668926, y = 0.528146 } ]
+points = [ { x = 0.65729, y = 0.558204 }, { x = 0.639937, y = 0.587084 } ]
 
 [[layout.links]]
 edge = "edge_shennong_gang_wuliang_mountain:forward"
-points = [ { x = 0.431191, y = 0.851393 }, { x = 0.4243, y = 0.847764 } ]
+points = [ { x = 0.433425, y = 0.836825 }, { x = 0.470535, y = 0.857694 } ]
 
 [[layout.links]]
 edge = "edge_songshan_mountain_songshan_pai_chaotian_gate:forward"
-points = [ { x = 0.684733, y = 0.528146 }, { x = 0.700906, y = 0.417609 } ]
+points = [ { x = 0.671019, y = 0.550084 }, { x = 0.636643, y = 0.581936 } ]
 
 [[layout.links]]
 edge = "edge_taihang_road_yanjing:forward"
-points = [ { x = 0.638944, y = 0.245386 }, { x = 0.73506, y = 0.271988 } ]
+points = [ { x = 0.677962, y = 0.476543 }, { x = 0.688474, y = 0.443697 } ]
 
 [[layout.links]]
 edge = "edge_taihu_lake_yanziwu:forward"
-points = [ { x = 0.831657, y = 0.591629 }, { x = 0.835435, y = 0.591625 } ]
+points = [ { x = 0.790944, y = 0.61247 }, { x = 0.778358, y = 0.632194 } ]
 
 [[layout.links]]
 edge = "edge_tianshan_xiyu:forward"
-points = [ { x = 0.221903, y = 0.287867 }, { x = 0.2184, y = 0.288365 } ]
+points = [ { x = 0.170349, y = 0.313713 }, { x = 0.17369, y = 0.313276 } ]
 
 [[layout.links]]
 edge = "edge_wudang_jiejian_pool_xiangyang:forward"
-points = [ { x = 0.62858, y = 0.607424 }, { x = 0.632097, y = 0.607375 } ]
+points = [ { x = 0.649438, y = 0.63545 }, { x = 0.61682, y = 0.623841 } ]
 
 [[layout.links]]
 edge = "edge_xiangyang_yangzhou:forward"
-points = [ { x = 0.718134, y = 0.581689 }, { x = 0.745582, y = 0.563162 } ]
+points = [ { x = 0.66382, y = 0.627087 }, { x = 0.740661, y = 0.610351 } ]
 
 [[layout.links]]
 edge = "edge_xiyu_xizang:forward"
-points = [ { x = 0.177905, y = 0.320328 }, { x = 0.285392, y = 0.636287 } ]
+points = [ { x = 0.153867, y = 0.334847 }, { x = 0.211656, y = 0.625558 } ]
 
 [[layout.links]]
 edge = "edge_yanjing_zhangjiakou:forward"
-points = [ { x = 0.74092, y = 0.260549 }, { x = 0.734629, y = 0.256903 } ]
+points = [ { x = 0.671951, y = 0.406697 }, { x = 0.69098, y = 0.422382 } ]
 
 [[layout.links]]
 edge = "edge_yanmen_road_yanmenguan:forward"
-points = [ { x = 0.6732, y = 0.20313 }, { x = 0.597944, y = 0.314053 } ]
+points = [ { x = 0.649753, y = 0.431708 }, { x = 0.649759, y = 0.431696 } ]
 
 [[layout.links]]
 edge = "edge_yanmen_road_zhangjiakou:forward"
-points = [ { x = 0.690779, y = 0.20313 }, { x = 0.690872, y = 0.206903 } ]
+points = [ { x = 0.677571, y = 0.394708 }, { x = 0.650316, y = 0.422382 } ]

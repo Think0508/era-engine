@@ -12,9 +12,6 @@ const MAP_ROOT = __dirname
 const REPO_ROOT = resolve(MAP_ROOT, '../../..')
 const IMAGE_RELATIVE = 'assets/map/world-bg.webp'
 const IMAGE_PATH = resolve(MAP_ROOT, '..', IMAGE_RELATIVE)
-const NODE_W = 0.098
-const NODE_H = 0.05
-const MIN_GAP = 0.003
 
 function walkToml(dir: string): string[] {
   if (!existsSync(dir)) return []
@@ -103,7 +100,7 @@ describe('世界古风地图原生 layout', () => {
     expect(layout.zoomLevels).toBe(1)
   })
 
-  it('节点恰为 91 个一级代表 place，按 id 排序、尺寸统一、全部在界内且两两分离 ≥ 0.003', () => {
+  it('节点恰为 91 个一级代表 place，按真实经纬投影落在图幅界内且尺寸元数据有效', () => {
     const layout = worldLayout()
     const expected = expectedRepresentativeIds(map)
     expect(expected).toHaveLength(91)
@@ -112,25 +109,19 @@ describe('世界古风地图原生 layout', () => {
     for (const node of layout.nodes) {
       expect(map.catalog.getPlace(node.place)).not.toBeNull()
       expect(map.catalog.getRegion(node.place)).toBeNull()
-      expect(node.w).toBe(NODE_W)
-      expect(node.h).toBe(NODE_H)
+      expect(node.w).toBeGreaterThan(0.02)
+      expect(node.h).toBeGreaterThan(0.02)
       expect(node.zoom).toBeUndefined()
-      expect(node.x).toBeGreaterThanOrEqual(0.02 - 1e-9)
-      expect(node.x + node.w).toBeLessThanOrEqual(0.98 + 1e-9)
-      expect(node.y).toBeGreaterThanOrEqual(0.03 - 1e-9)
-      expect(node.y + node.h).toBeLessThanOrEqual(0.97 + 1e-9)
-    }
-    for (let i = 0; i < layout.nodes.length; i += 1) {
-      for (let j = i + 1; j < layout.nodes.length; j += 1) {
-        const a = layout.nodes[i]
-        const b = layout.nodes[j]
-        const gapX = Math.abs(a.x - b.x) - NODE_W
-        const gapY = Math.abs(a.y - b.y) - NODE_H
-        expect(
-          gapX >= MIN_GAP - 1e-9 || gapY >= MIN_GAP - 1e-9,
-          `${a.place} 与 ${b.place} 间距不足（gapX=${gapX.toFixed(5)}, gapY=${gapY.toFixed(5)}）`,
-        ).toBe(true)
-      }
+      const cx = node.x + node.w / 2
+      const cy = node.y + node.h / 2
+      expect(cx).toBeGreaterThan(0.01)
+      expect(cx).toBeLessThan(0.99)
+      expect(cy).toBeGreaterThan(0.01)
+      expect(cy).toBeLessThan(0.99)
+      expect(node.x).toBeGreaterThanOrEqual(-0.05)
+      expect(node.x + node.w).toBeLessThanOrEqual(1.05)
+      expect(node.y).toBeGreaterThanOrEqual(-0.05)
+      expect(node.y + node.h).toBeLessThanOrEqual(1.05)
     }
   })
 

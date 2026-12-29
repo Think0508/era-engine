@@ -825,6 +825,25 @@ describe('MapCanvas', () => {
     expect(edge.querySelector('.edge-label')).toBeNull()
   })
 
+  it('highlights a merged display edge when selection holds its opposite compiled direction id', async () => {
+    const { host: container, props } = mountCanvas({ scope: 'r1' })
+    props.workspace.compiled.edges.push({
+      id: 'e1:reverse',
+      from: 'p2',
+      to: 'p1',
+      timeCost: 15,
+      sourceFile: 'mods/demo/maps/edges/e.toml',
+      declarationId: 'e1',
+      direction: 'reverse',
+    })
+    props.selection = { kind: 'edge', id: 'e1:reverse' }
+    await nextTick()
+    const displayEdge = container.querySelector('[data-edge-id="e1:forward"]')!
+    expect(displayEdge.classList.contains('is-selected')).toBe(true)
+    expect(displayEdge.querySelector('.edge-label')).not.toBeNull()
+    expect(container.querySelector('[data-edge-id="e2:forward"]')!.classList.contains('is-selected')).toBe(false)
+  })
+
   it('keeps labels visible for selected, route and obstacle edges while labels are off', async () => {
     const { host: container, props } = mountCanvas({ scope: 'r1' })
     expect(container.querySelector('[data-edge-id="e1:forward"] .edge-label')).toBeNull()

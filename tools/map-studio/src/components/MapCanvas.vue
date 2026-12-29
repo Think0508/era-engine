@@ -159,7 +159,7 @@ export function clientToViewBoxPoint(
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { CompiledNodeDto, ModWorkspaceDto } from '../../shared/contracts'
 import type { Selection } from '../types'
 import type { GraphEdgeView, GraphNodeView, GraphView, RouteHighlight } from '../utils/graph-view'
@@ -870,7 +870,7 @@ const renderEdges = computed<RenderEdge[]>(() => {
     const isSelected =
       props.selection !== null &&
       props.selection.kind === 'edge' &&
-      props.selection.id === edge.id
+      (props.selection.id === edge.id || declarationIdMap.get(props.selection.id) === edge.baseId)
     const isRoute = routeEdges.has(edge.id) || routeDeclarations.has(edge.baseId)
     const isObstacle = obstacleEdges.has(edge.id) || obstacleDeclarations.has(edge.baseId)
     const interactive = isInteractiveEdge(edge)
@@ -1093,6 +1093,24 @@ function onNodePointerEnter(node: GraphNodeView): void {
 function onNodePointerLeave(node: GraphNodeView): void {
   if (hoveredNodeId.value === node.id) hoveredNodeId.value = null
 }
+
+function onAutoArrangeClick(): void {
+  emit('auto-arrange')
+  nextTick(() => {
+    if (!isWorldScope.value) fitView()
+  })
+}
+
+watch(
+  () => props.subgraphMode,
+  () => {
+    if (!isWorldScope.value) {
+      nextTick(() => {
+        if (!isWorldScope.value) fitView()
+      })
+    }
+  },
+)
 
 function onWindowPointerMove(event: PointerEvent): void {
   applyDragMove(event)
@@ -1580,7 +1598,7 @@ onBeforeUnmount(() => {
           aria-label="自动重排"
           :disabled="!canAutoArrange"
           title="按当前模式重排当前子图全部节点（含已保存位置）。可点「撤销」恢复，预览保存后写入布局文件。"
-          @click="emit('auto-arrange')"
+          @click="onAutoArrangeClick"
         >
           自动重排
         </button>

@@ -635,6 +635,21 @@ function relaxNetwork(
         ncx /= nIds.length
         ncy /= nIds.length
       }
+      const extTargetR = ringTargets?.get(id)
+      if (extTargetR !== undefined) {
+        // Radial mode: pull external nodes onto the dedicated outer ring around refCenter
+        const vx = ncx - refCenter.x
+        const vy = ncy - refCenter.y
+        const len = Math.hypot(vx, vy)
+        const ux = len > 1e-4 ? vx / len : Math.cos(hashSign(id, 'e') * 0.7)
+        const uy = len > 1e-4 ? vy / len : Math.sin(hashSign(id, 'e') * 0.7)
+        const tx = refCenter.x + ux * extTargetR
+        const ty = refCenter.y + uy * extTargetR
+        const d = delta.get(id)!
+        d.x += (tx - p.x) * 0.15
+        d.y += (ty - p.y) * 0.15
+        continue
+      }
       let vx = ncx - icx
       let vy = ncy - icy
       let len = Math.hypot(vx, vy)
@@ -707,12 +722,16 @@ function radialPositions(
   // Target ring radius per layer: monotonically increasing, capped inside canvas vertical half-span
   const maxLayer = Math.max(1, ...topology.internalIds.map((id) => topology.layerOf.get(id) ?? 1))
   const hasExt = topology.externalIds.length > 0
-  const ringCap = hasExt ? 0.31 : 0.38
+  const ringCap = hasExt ? 0.28 : 0.38
   const ringGap = Math.min(0.17, (ringCap - 0.16) / Math.max(1, Math.min(maxLayer, 4) - 0.2))
   const ringTargets = new Map<string, number>()
   for (const id of topology.internalIds) {
     const layer = topology.layerOf.get(id) ?? 1
     ringTargets.set(id, layer === 0 ? 0 : Math.min(ringCap, 0.16 + (layer - 1) * ringGap))
+  }
+  const outerTargetR = Math.min(0.39, ringCap + 0.1)
+  for (const id of topology.externalIds) {
+    ringTargets.set(id, outerTargetR)
   }
 
   const posBoxes = networkPositions(input, topology, anchorBoxes, sizes, centerFixedIds, ringTargets)

@@ -75,13 +75,13 @@ export function computeSubgraphLayout(input: TopoLayoutInput): Record<string, La
 
 ### 2.5 年轮模式（`radial`）
 
-1. 圆心 `C`：固定为工作空间画布中心 `(ASPECT/2, 0.5)`（`rootId` 若为固定锚点则保留在锚点位置不动，其余环仍以 `C` 为中心）。
-2. 内部节点按 BFS `layerOf` 分环：
-   - 第 0 层（仅 `rootId` 且无第 0 层其他节点）位于圆心（无固定锚点时）。
-   - 角度分配：按 BFS 树递归计算每个内部节点的 tidy 扇区中点角 `θ_ideal`（与网络模式初值同一扇区函数），同环内未固定节点按 `θ_ideal` 升序（同角按 `id`）排序后，在其环半径上均匀分布于 `[0, 2π)`（相对扇区序保持不变，交叉最少；孤立层节点排最末环外圈）。
-   - 环半径：由内向外累加，第 1 环起 `R_k = max(R_{k-1} + gapRing, m_k * chordMin / (2π))`（`chordMin` 由卡片切向有效宽度加间隙得出，`gapRing` 为径向通道间距）；若内部最大环半径加上卡片半高超过内环预算上限（无外部节点时 `0.41`，有外部节点时 `0.32`），对所有内部环半径等比压缩至预算内，靠后续矩形分离微调防重叠。
-3. 外部节点放在最外圈之外的「外环光环」：按各外部节点「内部邻居平均角度」（围绕 `C` 计算）升序排列（同角按 `id`）后均匀分布在外环圆上；外环半径为内部最大环半径加外环间距（总半径超出安全椭圆范围时，统一对整个排布做向画布中心的收缩并由分离 pass 保证零重叠）。
-4. 与网络模式共用同一套「固定锚点不动 + 非固定节点矩形分离 + 界内 clamp + `placeUnpinnedFallback` 兜底」后处理。
+采用业界成熟的**径向分层引力 + 弹性环力场**（避免把深链硬压成 N 个薄圆环导致重叠死锁）：
+
+1. 圆心 `C`：固定为工作空间画布中心 `(ASPECT/2, 0.5)`。未固定 `rootId` 作为额外固定点钉在圆心 `C`（松弛与最终分离中均不参与位移），使中心根永不漂移。
+2. 目标环半径 `ringTargets`：第 0 层为 0，第 `k` 层为 `min(ringCap, 0.16 + (k-1)*ringGap)`（有外部节点时 `ringCap = 0.28`、外环目标 `0.38`；无外部节点时 `ringCap = 0.38`）。
+3. 角度与初值：采用 **tidy radial tree 叶序连续角度**（DFS 收集所有内部叶节点按连续区间 `[-π/2, 3π/2)` 均匀赋角，自底向上每个父节点角度取其孩子角度的算术均值——不 wrap 所以无跨 ±π 均值陷阱），保证父子扇区连续、子树互不跨角。节点初值直接放在 `(C_x + cosθ * targetR, C_y + sinθ * targetR)` 上（外部节点初值朝内部邻居方向）。
+4. 弹性力场松弛：与网络模式**共用同一个力场引擎**（边弹簧 + 长程库仑排斥 + AABB 射线排斥 + 同父弱聚集 + 向心力），额外叠加一项指向各自 `ringTargets` 半径的径向吸引力，允许环内半径弹性浮动从而避免重叠；外部未固定节点额外受「沿其内部邻居方位、半径为外环目标 `outerTargetR` 的圆环目标点」拉力，自动吸附在最外圈外环上。
+5. 与网络模式共用同一套「固定锚点（及圆心根）不动 + 沿中心连线方向 AABB 推出重叠 + 界内 clamp + 停滞破对称微扰 + `placeUnpinnedFallback` 兜底」后处理。完全重合点的退化方向使用多角度哈希（非 ±1 二值，避免 N 个重合外部点分成两堆焊死），共享同一内部邻居的多个外部节点通过排斥与切向力在外圈扇形散开。
 
 ## 3. 双向边合并（`graph-view.ts` `nodeScopeView`）
 
@@ -111,6 +111,11 @@ export function computeSubgraphLayout(input: TopoLayoutInput): Record<string, La
   - 「自动重排」按钮：`class="canvas-button"`、`aria-label="自动重排"`、`:disabled="!canAutoArrange"`，`title` 说明“按当前模式重排全部节点（含已保存位置），可撤销，预览保存后生效到文件”，点击 emit `auto-arrange`。
 - `App.vue` 绑定：`:subgraph-mode="store.subgraphLayoutMode"`、`:can-auto-arrange="store.canEditLayout && store.graphView.scope.kind !== 'world'"`、`@change-subgraph-mode="store.setSubgraphLayoutMode"`、`@auto-arrange="store.autoArrangeCurrentScope()"`。
 - 非世界卡片视觉模板不改（沿用现有圆角卡片、`compact` 文本规则、`borderAnchor` 连线）。非世界连线本已走 `borderAnchor`（`renderEdges` 非世界分支不变），合并双向边后同一对卡片间只画一条直线与最多一个标签。世界作用域零变化。
+- `MapCanvas.vue` 非世界工具栏在「切模式 / 自动重排」后自动执行一次 `nextTick` 后的 `fitView()`，保证新排布完整框入当前视口，不出现节点贴边被裁。
+
+## 4.3 世界布局文件隔离保护（`utils/layout-file.ts`）
+
+`layoutTargetFileForScope` 的宽松复用匹配（`layout.id === scopeId` 或 `layout.nodes.some(n => n.place === scopeId)`）现在显式排除**世界布局**（`layout.id === 'world'` 或逻辑路径为 `maps/layout/world.toml`）。否则一旦 `world.toml` 含有一级节点（如 `luoyang`），进入 `luoyang` 子图就会把 `world.toml` 误判为该子图的专属 layout，把世界坐标和 `w/h` 小签尺寸当成子图锚点导致重叠，甚至在保存子图位置时覆写污染 `world.toml`。自定义非 `world` 布局的 `nodes.some` 兼容匹配保持不变。
 
 ## 5. 测试与验收
 

@@ -48,14 +48,22 @@ export function layoutTargetFileForScope(
   scopeId: string | null,
 ): string {
   const desiredId = layoutIdForScope(scopeId)
+  // World layout (world.toml / id "world") stores one rep-place node per top-level card.
+  // For non-world scopes, a place appearing inside world.toml must NEVER cause the child scope
+  // to read from or write into world.toml (that both anchors child nodes to world positions and
+  // risks overwriting world layout on save).
+  const isWorldLayout = (layout: LayoutDto): boolean =>
+    layout.id === 'world' || layoutLogicalPath(workspace, layout.file) === 'maps/layout/world.toml'
   const match =
     workspace.layouts.find((layout) => layout.id === desiredId) ??
     workspace.layouts.find(
       (layout) =>
         scopeId !== null &&
+        !isWorldLayout(layout) &&
         (layout.id === scopeId || layout.nodes.some((node) => node.place === scopeId)),
     ) ??
     workspace.layouts.find((layout) => {
+      if (scopeId !== null && isWorldLayout(layout)) return false
       const fileName = layout.file.split('/').pop() ?? ''
       const baseName = fileName.endsWith('.toml') ? fileName.slice(0, -'.toml'.length) : fileName
       return baseName === desiredId || (scopeId !== null && baseName === scopeId)

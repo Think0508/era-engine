@@ -86,6 +86,29 @@ describe('layout-file', () => {
     )
   })
 
+  it('never maps a child scope onto world.toml even when its place id appears in world nodes', () => {
+    const luoyangId = layoutIdForScope('luoyang')
+    const ws = makeWorkspace({
+      layouts: [
+        layout({
+          id: 'world',
+          file: 'mods/demo/maps/layout/world.toml',
+          nodes: [
+            { place: 'luoyang', x: 0.3, y: 0.4, w: 0.047, h: 0.037 },
+            { place: 'changan', x: 0.5, y: 0.4, w: 0.047, h: 0.037 },
+          ],
+        }),
+      ],
+    })
+    const expectedFile = `maps/layout/${luoyangId}.toml`
+    expect(layoutTargetFileForScope(ws, 'luoyang')).toBe(expectedFile)
+    expect(layoutsForScope(ws, 'luoyang')).toEqual([])
+    const op = buildLayoutUpdateOperation(ws, 'luoyang', {
+      nodes: [{ place: 'luoyang', x: 0.2, y: 0.2, w: 0.19, h: 0.1 }],
+    })
+    expect(op.targetFile).toBe(expectedFile)
+  })
+
   it('adds zoom_levels only for new layout files and preserves partial patches', () => {
     const workspace = makeWorkspace()
     const newOp = buildLayoutUpdateOperation(workspace, '洛陽城', {

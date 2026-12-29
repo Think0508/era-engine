@@ -247,6 +247,41 @@ describe('computeSubgraphLayout', () => {
     }
   })
 
+  it('never welds many coincident external neighbors sharing the same internal hub into stacked piles', () => {
+    const nodes: TopoLayoutNode[] = [
+      { id: 'gate', kind: 'place', parent: null, isExternal: false, isEntry: true },
+      { id: 'inner_a', kind: 'place', parent: null, isExternal: false, isEntry: false },
+      { id: 'inner_b', kind: 'place', parent: null, isExternal: false, isEntry: false },
+    ]
+    const edges = [
+      { from: 'gate', to: 'inner_a' },
+      { from: 'gate', to: 'inner_b' },
+    ]
+    // 9 external cities ALL connecting to the same internal hub (like 洛阳 external neighbors)
+    for (let i = 0; i < 9; i += 1) {
+      const id = `city_${i}`
+      nodes.push({ id, kind: 'place', parent: null, isExternal: true, isEntry: false })
+      edges.push({ from: 'gate', to: id })
+    }
+    for (const mode of MODES) {
+      const boxes = computeSubgraphLayout({ nodes, edges, mode, preferredCenterId: 'gate' })
+      expectClean(boxes)
+      // No two external nodes share near-identical centers
+      const extIds = nodes.filter((n) => n.isExternal).map((n) => n.id)
+      for (let i = 0; i < extIds.length; i += 1) {
+        for (let j = i + 1; j < extIds.length; j += 1) {
+          const a = boxes[extIds[i]!]!
+          const b = boxes[extIds[j]!]!
+          const d = Math.hypot(a.x - b.x, a.y - b.y)
+          expect(d, `${mode} ${extIds[i]} & ${extIds[j]} coincide`).toBeGreaterThan(0.02)
+        }
+      }
+      // Spread across a wide arc, not collapsed into one corner
+      const xs = extIds.map((id) => boxes[id]!.x)
+      expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(0.2)
+    }
+  })
+
   it('handles empty, single-node, and all-external inputs cleanly', () => {
     for (const mode of MODES) {
       expect(computeSubgraphLayout({ nodes: [], edges: [], mode })).toEqual({})

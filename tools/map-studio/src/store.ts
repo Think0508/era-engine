@@ -26,6 +26,8 @@ import type { GraphView, RouteHighlight } from './utils/graph-view'
 import { routeHighlight as makeRouteHighlight } from './utils/graph-view'
 import { computeDeterministicLayout } from './utils/graph-layout'
 import type { LayoutBox } from './utils/graph-layout'
+import { computeSubgraphLayout } from './utils/topo-layout'
+import type { SubgraphLayoutMode } from './utils/topo-layout'
 import {
   buildLayoutUpdateOperation,
   layoutTargetFileForScope,
@@ -147,6 +149,8 @@ export const useStudioStore = defineStore('map-studio', () => {
   let backgroundActiveKey: string | null = null
   let backgroundActiveUrl: string | null = null
 
+  const subgraphLayoutMode = ref<SubgraphLayoutMode>('network')
+
   const baseLayout = computed<Record<string, LayoutBox>>(() => {
     const ws = workspace.value
     if (!ws) return {}
@@ -160,15 +164,50 @@ export const useStudioStore = defineStore('map-studio', () => {
       if (!from || !to || from === to) continue
       layoutEdges.push({ from, to })
     }
-    const computedBoxes = computeDeterministicLayout({
-      nodes: view.nodes.map((node) => ({
-        id: node.layoutPlaceId,
-        kind: node.kind,
-        parent: node.parent,
-      })),
-      edges: layoutEdges,
-      existing: layoutsForScope(ws, scopeId.value),
-    })
+    let computedBoxes: Record<string, LayoutBox>
+    const scope = view.scope
+    if (scope.kind === 'world') {
+      computedBoxes = computeDeterministicLayout({
+        nodes: view.nodes.map((node) => ({
+          id: node.layoutPlaceId,
+          kind: node.kind,
+          parent: node.parent,
+        })),
+        edges: layoutEdges,
+        existing: layoutsForScope(ws, scopeId.value),
+      })
+    } else {
+      const scopeNode = scope.id
+        ? (ws.compiled.nodes.find((n) => n.id === scope.id) ?? null)
+        : null
+      const preferredCenterId = scopeNode
+        ? scopeNode.kind === 'place'
+          ? scopeNode.id
+          : (scopeNode.defaultEntry ?? null)
+        : null
+      const anchors: Record<string, LayoutBox> = {}
+      const visiblePlaceIds = new Set(view.nodes.map((n) => n.layoutPlaceId))
+      for (const layout of layoutsForScope(ws, scopeId.value)) {
+        for (const node of layout.nodes) {
+          if (visiblePlaceIds.has(node.place) && !anchors[node.place]) {
+            anchors[node.place] = { x: node.x, y: node.y, w: node.w, h: node.h }
+          }
+        }
+      }
+      computedBoxes = computeSubgraphLayout({
+        nodes: view.nodes.map((n) => ({
+          id: n.layoutPlaceId,
+          kind: n.kind,
+          parent: n.parent,
+          isExternal: n.isExternal,
+          isEntry: n.isEntry,
+        })),
+        edges: layoutEdges,
+        anchors,
+        mode: subgraphLayoutMode.value,
+        preferredCenterId,
+      })
+    }
     const positions: Record<string, LayoutBox> = {}
     for (const node of view.nodes) {
       const box = computedBoxes[node.layoutPlaceId]
@@ -512,6 +551,58 @@ export const useStudioStore = defineStore('map-studio', () => {
 
   function setScope(nextScopeId: string | null): void {
     scopeId.value = nextScopeId
+  }
+
+  function setSubgraphLayoutMode(mode: SubgraphLayoutMode): void {
+    subgraphLayoutMode.value = mode
+  }
+
+  function autoArrangeCurrentScope(): boolean {
+    const ws = workspace.value
+    const sid = scopeId.value
+    if (!ws || sid === null || !canEditLayout.value) return false
+    const view = graphView.value
+    if (view.scope.kind !== 'node' || view.nodes.length === 0) return false
+    const layoutEdges: { from: string; to: string }[] = []
+    for (const edge of view.edges) {
+      if (edge.from === edge.to) continue
+      layoutEdges.push({ from: edge.from, to: edge.to })
+    }
+    const scopeNode = ws.compiled.nodes.find((n) => n.id === sid) ?? null
+    const preferredCenterId = scopeNode
+      ? scopeNode.kind === 'place'
+        ? scopeNode.id
+        : (scopeNode.defaultEntry ?? null)
+      : null
+    const boxes = computeSubgraphLayout({
+      nodes: view.nodes.map((n) => ({
+        id: n.layoutPlaceId,
+        kind: n.kind,
+        parent: n.parent,
+        isExternal: n.isExternal,
+        isEntry: n.isEntry,
+      })),
+      edges: layoutEdges,
+      anchors: {},
+      mode: subgraphLayoutMode.value,
+      preferredCenterId,
+    })
+    const patchNodes: { place: string; x: number; y: number; w: number; h: number }[] = []
+    for (const n of view.nodes) {
+      const box = boxes[n.layoutPlaceId]
+      if (box) {
+        patchNodes.push({ place: n.layoutPlaceId, x: box.x, y: box.y, w: box.w, h: box.h })
+      }
+    }
+    patchNodes.sort((a, b) => (a.place < b.place ? -1 : a.place > b.place ? 1 : 0))
+    const operation = buildLayoutUpdateOperation(
+      ws,
+      sid,
+      { nodes: patchNodes },
+      operations.value,
+    )
+    addOperation(operation)
+    return true
   }
 
   function clearStalePreview(): void {
@@ -921,6 +1012,9 @@ export const useStudioStore = defineStore('map-studio', () => {
     reloadWorkspace,
     select,
     setScope,
+    subgraphLayoutMode,
+    setSubgraphLayoutMode,
+    autoArrangeCurrentScope,
     addOperation,
     addOperations,
     undo,

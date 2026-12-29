@@ -1211,3 +1211,191 @@ describe('useStudioStore', () => {
     }
   })
 })
+
+describe('subgraph topology layout store integration', () => {
+  function makeSubgraphWorkspace(locked = false): ModWorkspaceDto {
+    const places = [
+      { id: 'p1', name: '山门', type: 'entrance', tags: [], parent: 'r' },
+      { id: 'p2', name: '正殿', type: 'hall', tags: [], parent: 'r' },
+      { id: 'p3', name: '偏殿', type: 'hall', tags: [], parent: 'r' },
+      { id: 'p4', name: '后山', type: 'peak', tags: [], parent: 'r' },
+      { id: 'p5', name: '丹房', type: 'room', tags: [], parent: 'r' },
+      { id: 'ext', name: '洛阳', type: 'city', tags: [], parent: null },
+    ]
+    const decls = [
+      { id: 'e_bi', from: 'p1', to: 'p2', bidirectional: true },
+      { id: 'e_23', from: 'p2', to: 'p3', bidirectional: true },
+      { id: 'e_34', from: 'p3', to: 'p4', bidirectional: true },
+      { id: 'e_45', from: 'p4', to: 'p5', bidirectional: true },
+      { id: 'e_ext1', from: 'p1', to: 'ext', bidirectional: true },
+      { id: 'e_ext3', from: 'p3', to: 'ext', bidirectional: true },
+    ]
+    const compiledEdges = decls.flatMap((d) => [
+      {
+        id: `${d.id}:forward`,
+        from: d.from,
+        to: d.to,
+        timeCost: 10,
+        sourceFile: `mods/demo/maps/edges/${d.id}.toml`,
+        declarationId: d.id,
+        direction: 'forward' as const,
+      },
+      {
+        id: `${d.id}:reverse`,
+        from: d.to,
+        to: d.from,
+        timeCost: 10,
+        sourceFile: `mods/demo/maps/edges/${d.id}.toml`,
+        declarationId: d.id,
+        direction: 'reverse' as const,
+      },
+    ])
+    return makeWorkspace('demo', {
+      startingLocation: 'p1',
+      places: places.map((p, idx) => ({
+        ...p,
+        tags: p.tags as string[],
+        access_condition: null,
+        sourceFile: `mods/demo/maps/places/${p.id}.toml`,
+        sourceIndex: idx,
+      })),
+      regions: [
+        {
+          id: 'r',
+          name: '青云观',
+          type: 'sect',
+          default_entry: 'p1',
+          tags: [],
+          parent: null,
+          sourceFile: 'mods/demo/maps/regions/r.toml',
+          sourceIndex: 0,
+        },
+      ],
+      edgeDeclarations: decls.map((d, idx) => ({
+        sourceFile: `mods/demo/maps/edges/${d.id}.toml`,
+        sourceIndex: idx,
+        id: d.id,
+        from: d.from,
+        to: d.to,
+        time_cost: 10,
+        bidirectional: d.bidirectional,
+        condition: null,
+        blocked_message: null,
+        expandedEdgeIds: d.bidirectional ? [`${d.id}:forward`, `${d.id}:reverse`] : [`${d.id}:forward`],
+      })),
+      layouts: [
+        {
+          id: 'r',
+          file: 'mods/demo/maps/layout/r.toml',
+          zoomLevels: 1,
+          nodes: [{ place: 'p4', x: 0.8, y: 0.75, w: 0.15, h: 0.08 }],
+          links: [],
+        },
+      ],
+      mapFiles: locked
+        ? [
+            {
+              file: 'mods/demo/maps/layout/r.toml',
+              logicalPath: 'maps/layout/r.toml',
+              category: 'layout',
+              sha256: 'h',
+              originalText: '',
+              locked: true,
+              lockedReason: 'locked by fixture',
+            },
+          ]
+        : [],
+      compiled: {
+        nodes: [
+          { kind: 'region' as const, id: 'r', name: '青云观', type: 'sect', tags: [], parent: null, defaultEntry: 'p1' },
+          ...places.map((p) => ({
+            kind: 'place' as const,
+            id: p.id,
+            name: p.name,
+            type: p.type,
+            tags: p.tags,
+            parent: p.parent,
+          })),
+        ],
+        edges: compiledEdges,
+        layouts: [],
+      },
+    })
+  }
+
+  function expectNoOverlap(positions: Record<string, { x: number; y: number; w: number; h: number }>) {
+    const list = Object.values(positions)
+    for (let i = 0; i < list.length; i += 1) {
+      for (let j = i + 1; j < list.length; j += 1) {
+        const a = list[i]!
+        const b = list[j]!
+        const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)
+        const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)
+        expect(ox <= 1e-6 || oy <= 1e-6).toBe(true)
+      }
+    }
+  }
+
+  it('uses topology layout for node scopes, keeps saved anchors and manual moves across mode switches', async () => {
+    const { store } = await createLoadedStore(makeSubgraphWorkspace())
+    store.setScope('r')
+    expect(store.subgraphLayoutMode).toBe('network')
+    expect(store.layoutPositions.p4).toEqual({ x: 0.8, y: 0.75, w: 0.15, h: 0.08 })
+    expectNoOverlap(store.layoutPositions)
+
+    // Manual move p2 in this session -> becomes an override that must persist across mode switch
+    store.recordLayoutMove('p2', { x: 0.12, y: 0.66, w: 0.16, h: 0.09 }, 'r')
+    const manualP2 = { ...store.layoutPositions.p2! }
+    const networkP1 = { ...store.layoutPositions.p1! }
+
+    store.setSubgraphLayoutMode('radial')
+    expect(store.subgraphLayoutMode).toBe('radial')
+    expect(store.layoutPositions.p4).toEqual({ x: 0.8, y: 0.75, w: 0.15, h: 0.08 })
+    expect(store.layoutPositions.p2).toEqual(manualP2)
+    // Unpinned p1 should change position when switching mode
+    expect(store.layoutPositions.p1).not.toEqual(networkP1)
+  })
+
+  it('autoArrangeCurrentScope rearranges all nodes as one undoable update_layout operation', async () => {
+    const { store } = await createLoadedStore(makeSubgraphWorkspace())
+    // World scope refuses
+    expect(store.autoArrangeCurrentScope()).toBe(false)
+    expect(store.operationCount).toBe(0)
+
+    store.setScope('r')
+    store.recordLayoutMove('p1', { x: 0.05, y: 0.05, w: 0.16, h: 0.09 }, 'r')
+    const before = JSON.parse(JSON.stringify(store.layoutPositions)) as typeof store.layoutPositions
+    const opCountBefore = store.operationCount
+
+    const ok = store.autoArrangeCurrentScope()
+    expect(ok).toBe(true)
+    expect(store.operationCount).toBe(opCountBefore + 1)
+    expect(store.layoutPositions.p1).not.toMatchObject({ x: 0.05, y: 0.05 })
+    expect(store.layoutPositions.p4).not.toEqual({ x: 0.8, y: 0.75, w: 0.15, h: 0.08 })
+    expectNoOverlap(store.layoutPositions)
+
+    store.undo()
+    expect(store.layoutPositions).toEqual(before)
+    expect(store.operationCount).toBe(opCountBefore)
+  })
+
+  it('refuses auto-arrange when target layout file is locked', async () => {
+    const { store } = await createLoadedStore(makeSubgraphWorkspace(true))
+    store.setScope('r')
+    expect(store.canEditLayout).toBe(false)
+    expect(store.autoArrangeCurrentScope()).toBe(false)
+    expect(store.operationCount).toBe(0)
+  })
+
+  it('merges bidirectional edges in node scope while keeping selectedEdge resolvable', async () => {
+    const { store } = await createLoadedStore(makeSubgraphWorkspace())
+    store.setScope('r')
+    expect(store.graphView.edges).toHaveLength(6)
+    const mergedBi = store.graphView.edges.find((e) => e.baseId === 'e_bi')!
+    expect(mergedBi.bidirectional).toBe(true)
+    expect(mergedBi.id).toBe('e_bi:forward')
+    store.select({ kind: 'edge', id: mergedBi.id })
+    expect(store.selectedEdge?.id).toBe('e_bi:forward')
+    expect(store.selectedEdge?.declarationId).toBe('e_bi')
+  })
+})

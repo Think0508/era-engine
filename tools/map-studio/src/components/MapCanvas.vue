@@ -194,11 +194,15 @@ const props = withDefaults(
     highlight?: RouteHighlight | null
     canDrag?: boolean
     backgroundUrl?: string | null
+    subgraphMode?: 'network' | 'radial'
+    canAutoArrange?: boolean
   }>(),
   {
     highlight: null,
     canDrag: false,
     backgroundUrl: null,
+    subgraphMode: 'network',
+    canAutoArrange: false,
   },
 )
 
@@ -206,6 +210,8 @@ const emit = defineEmits<{
   select: [selection: Selection]
   'enter-scope': [id: string]
   'move-node': [payload: { place: string; x: number; y: number; w: number; h: number }]
+  'change-subgraph-mode': [mode: 'network' | 'radial']
+  'auto-arrange': []
 }>()
 
 const svgRef = ref<SVGSVGElement | null>(null)
@@ -1546,6 +1552,37 @@ onBeforeUnmount(() => {
             <span class="tag-switch-thumb" />
           </span>
           <span>{{ anchorTagMode ? '标签原位' : '标签避让' }}</span>
+        </button>
+      </template>
+      <template v-else>
+        <button
+          type="button"
+          role="switch"
+          class="canvas-button tag-mode-switch"
+          :class="{ 'is-active': subgraphMode === 'radial' }"
+          :aria-checked="subgraphMode === 'radial' ? 'true' : 'false'"
+          aria-label="年轮放射布局开关"
+          :title="
+            subgraphMode === 'radial'
+              ? '当前：年轮放射（默认入口居中，子地点按层一圈圈向外展开）。点击切换为网络力导向（保留已保存与手动拖动的位置）。'
+              : '当前：网络力导向（按连接拓扑聚簇自然生长）。点击切换为年轮放射（保留已保存与手动拖动的位置；点「自动重排」可全量按新模式重排）。'
+          "
+          @click="emit('change-subgraph-mode', props.subgraphMode === 'radial' ? 'network' : 'radial')"
+        >
+          <span class="tag-switch-track" aria-hidden="true">
+            <span class="tag-switch-thumb" />
+          </span>
+          <span>{{ subgraphMode === 'radial' ? '年轮放射' : '网络力导向' }}</span>
+        </button>
+        <button
+          type="button"
+          class="canvas-button"
+          aria-label="自动重排"
+          :disabled="!canAutoArrange"
+          title="按当前模式重排当前子图全部节点（含已保存位置）。可点「撤销」恢复，预览保存后写入布局文件。"
+          @click="emit('auto-arrange')"
+        >
+          自动重排
         </button>
       </template>
     </div>

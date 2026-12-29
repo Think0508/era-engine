@@ -607,9 +607,13 @@ onBeforeUnmount(() => {
           :selection="store.selection"
           :highlight="store.routeHighlight"
           :can-drag="!store.loading && store.canEditLayout"
+          :subgraph-mode="store.subgraphLayoutMode"
+          :can-auto-arrange="store.canEditLayout && store.graphView.scope.kind !== 'world'"
           @select="onCanvasSelect"
           @enter-scope="onCanvasEnterScope"
           @move-node="onCanvasMoveNode"
+          @change-subgraph-mode="store.setSubgraphLayoutMode"
+          @auto-arrange="store.autoArrangeCurrentScope()"
         />
       </template>
       <div v-else class="canvas-placeholder">

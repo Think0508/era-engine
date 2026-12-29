@@ -386,6 +386,8 @@ interface CanvasProps {
   highlight: RouteHighlight | null
   canDrag: boolean
   backgroundUrl: string | null
+  subgraphMode: 'network' | 'radial'
+  canAutoArrange: boolean
 }
 
 let mountedApp: ReturnType<typeof createApp> | null = null
@@ -399,6 +401,8 @@ function mountCanvas(
     canDrag?: boolean
     view?: GraphView
     backgroundUrl?: string | null
+    subgraphMode?: 'network' | 'radial'
+    canAutoArrange?: boolean
   } = {},
 ) {
   host = document.createElement('div')
@@ -415,10 +419,14 @@ function mountCanvas(
     highlight: null,
     canDrag: options.canDrag ?? false,
     backgroundUrl: options.backgroundUrl ?? null,
+    subgraphMode: options.subgraphMode ?? 'network',
+    canAutoArrange: options.canAutoArrange ?? true,
   })
   const select = vi.fn()
   const enterScope = vi.fn()
   const moveNode = vi.fn()
+  const changeSubgraphMode = vi.fn()
+  const autoArrange = vi.fn()
   const app = createApp({
     render: () =>
       h(MapCanvas, {
@@ -429,14 +437,18 @@ function mountCanvas(
         highlight: props.highlight,
         canDrag: props.canDrag,
         backgroundUrl: props.backgroundUrl,
+        subgraphMode: props.subgraphMode,
+        canAutoArrange: props.canAutoArrange,
         onSelect: select,
         onEnterScope: enterScope,
         onMoveNode: moveNode,
+        onChangeSubgraphMode: changeSubgraphMode,
+        onAutoArrange: autoArrange,
       }),
   })
   app.mount(host)
   mountedApp = app
-  return { host, props, workspace, select, enterScope, moveNode }
+  return { host, props, workspace, select, enterScope, moveNode, changeSubgraphMode, autoArrange }
 }
 
 function setScope(props: CanvasProps, workspace: ModWorkspaceDto, scope: string | null) {
@@ -1729,6 +1741,42 @@ describe('MapCanvas ancient background regressions', () => {
     expect(vy!).toBeLessThanOrEqual(0)
     expect(vx! + vw!).toBeGreaterThanOrEqual(1000)
     expect(vy! + vh!).toBeGreaterThanOrEqual(620)
+  })
+
+  it('renders subgraph layout mode switch and auto-arrange controls only outside world scope', async () => {
+    const world = mountCanvas({ scope: null })
+    expect(world.host.querySelector('button[aria-label="年轮放射布局开关"]')).toBeNull()
+    expect(world.host.querySelector('button[aria-label="自动重排"]')).toBeNull()
+
+    const { host: container, props, changeSubgraphMode, autoArrange } = mountCanvas({
+      scope: 'r1',
+      subgraphMode: 'network',
+      canAutoArrange: true,
+    })
+    const sw = container.querySelector<HTMLButtonElement>('button[role="switch"][aria-label="年轮放射布局开关"]')!
+    expect(sw).not.toBeNull()
+    expect(sw.getAttribute('aria-checked')).toBe('false')
+    expect(sw.textContent).toContain('网络力导向')
+
+    const btn = container.querySelector<HTMLButtonElement>('button[aria-label="自动重排"]')!
+    expect(btn).not.toBeNull()
+    expect(btn.disabled).toBe(false)
+
+    click(sw)
+    expect(changeSubgraphMode).toHaveBeenCalledWith('radial')
+    click(btn)
+    expect(autoArrange).toHaveBeenCalledTimes(1)
+
+    props.subgraphMode = 'radial'
+    await nextTick()
+    expect(sw.getAttribute('aria-checked')).toBe('true')
+    expect(sw.textContent).toContain('年轮放射')
+    click(sw)
+    expect(changeSubgraphMode).toHaveBeenLastCalledWith('network')
+
+    props.canAutoArrange = false
+    await nextTick()
+    expect(btn.disabled).toBe(true)
   })
 
   it('renders collapsed world tags with only an anchor marker and never leaks non-world boxes', async () => {
